@@ -69,6 +69,10 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
       throw new InputError('Provide an idempotency key and build plan.');
     res.status(202).json(repository().request(req.params,actor.id,body.idempotencyKey,body.plan));
   }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/:releaseId/history', (req,res) => trackRequest(req, async () => {
+    await authorize(req.params,res);
+    res.json(await repository().history(req.params,req.params.releaseId));
+  }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/:releaseId/approve', (req,res) => trackRequest(req, async () => {
     const actor = await authorize(req.params,res,['admin','operator']);
     if (Object.keys(object(req.body)).length) throw new InputError('No approval payload expected.');

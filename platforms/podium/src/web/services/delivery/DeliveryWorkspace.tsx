@@ -39,8 +39,8 @@ export function DeliveryWorkspace({ api, path, projectId, tenantId, environment,
       {error ? <FormError error={error} /> : !data ? <p role="status">Loading capabilities…</p> : (
         <ul>{data[domain].map((capability) => <li key={capability.name}>{capability.name}: {capability.status === 'planned' ? 'Planned' : 'Integration pending'}</li>)}</ul>
       )}
-      {data && domain === 'flow' && <WebsiteWorkspace api={api} path={path + '/websites'} environment={environment} />}
-      {data && <RuntimeOperations api={api} path={path + '/runtime/' + domain} domain={domain} environment={environment} />}
+      {data?.projectId===projectId && data.tenantId===tenantId && data.environment===environment && domain === 'flow' && <WebsiteWorkspace key={JSON.stringify([projectId,tenantId,environment])} api={api} path={path + '/websites'} environment={environment} />}
+      {data?.projectId===projectId && data.tenantId===tenantId && data.environment===environment && <RuntimeOperations key={JSON.stringify([projectId,tenantId,environment,domain])} api={api} path={path + '/runtime/' + domain} domain={domain} environment={environment} />}
     </section>
   );
 }

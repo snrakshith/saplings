@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { WebsiteInventory, WebsiteRelease } from '../../../shared/website-delivery.js';
+import type { WebsiteHistory, WebsiteInventory, WebsiteRelease } from '../../../shared/website-delivery.js';
 import { type consoleApi, message } from '../../api.js';
 import { FormError } from '../../forms/FormError.js';
 
 export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof consoleApi>;path:string;environment:string}) {
   const [inventory,setInventory] = useState<WebsiteInventory>();
+  const [history,setHistory] = useState<WebsiteHistory>();
   const [role,setRole] = useState('');
   const [actor,setActor] = useState('');
   const [repo,setRepo] = useState('');
@@ -33,6 +34,10 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
       setIdem(crypto.randomUUID());refresh(v=>v+1);
     } catch(cause){setError(message(cause));} finally{setBusy(false);}
   }
+  async function loadHistory(id:string) {
+    setBusy(true);setError('');setHistory(undefined);
+    try{setHistory(await api<WebsiteHistory>(path+'/'+id+'/history','GET',undefined,undefined,environment));}catch(cause){setError(message(cause));}finally{setBusy(false);}
+  }
   async function approve(id:string) {
     setBusy(true);setError('');
     try{await api(path+'/'+id+'/approve','POST',{},undefined,environment);refresh(v=>v+1);}
@@ -57,7 +62,9 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
     </form>}
     <Button type="button" disabled={busy} onClick={()=>refresh(v=>v+1)}>Refresh history</Button>
     {inventory ? <ul>{inventory.releases.map(r=><li key={r.id}><strong>{r.plan.repository}</strong> · {r.plan.commit.slice(0,12)} · {r.status}{r.plan.preview?' · '+r.plan.preview:''}
+      <Button type="button" disabled={busy} onClick={()=>void loadHistory(r.id)}>Release timeline</Button>
       {r.status==='awaiting-approval'&&r.requestedBy!==actor&&['admin','operator'].includes(role)&&<Button type="button" disabled={busy} onClick={()=>void approve(r.id)}>Approve release</Button>}</li>)}</ul>:<p role="status">Loading release history…</p>}
+    {history&&<section aria-label="Release timeline"><h3>Release timeline</h3><p><code>{history.releaseId}</code></p><p>Last 100 recorded status transitions; older releases may not have historical events.</p><ol>{history.events.map(e=><li key={e.sequence}>{new Date(e.at).toLocaleString()} · {e.status} · attempt {e.attempt}</li>)}</ol>{history.promotions.length>0&&<><h4>Target selection history (metadata only)</h4><ul>{history.promotions.map(e=><li key={e.revision}>Revision {e.revision} · {new Date(e.at).toLocaleString()}</li>)}</ul></>}<Button type="button" onClick={()=>setHistory(undefined)}>Close timeline</Button></section>}
     <h3>Custom domain ownership</h3>
     <p>Verified DNS ownership does not configure routing or TLS.</p>
     {['admin','editor'].includes(role)&&<form onSubmit={e=>{e.preventDefault();void domainAction(domain,false);}}>

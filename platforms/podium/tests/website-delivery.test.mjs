@@ -89,3 +89,19 @@ test('persisted DNS claims cannot be verified into another tenant scope',async()
  assert.equal(store.inventory(other).domains[0].status,'pending');
  }finally{db.close();}
 });
+
+test('website timeline persists every status/attempt transition and is tenant scoped',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+ db.exec("PRAGMA foreign_keys=ON; CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ const store=new WebsiteStore(db),r=store.request(scope,'editor','history-key-123456',plan);
+ store.approve(scope,r.id,'operator');const a=store.claim(scope);store.fail(scope,r.id,a.token);
+ const b=store.claim(scope);store.finish(scope,r.id,b.token,files);
+ store.selectRelease(scope,r.id,0,'operator');
+ const h=store.history(scope,r.id);
+ assert.deepEqual(h.events.map(x=>[x.status,x.attempt]),[['awaiting-approval',0],['queued',0],['running',1],['queued',1],['running',2],['ready',2]]);
+ assert.equal(h.promotions[0].revision,1);
+ assert.throws(()=>store.history({...scope,tenantId:'two'},r.id));
+ assert.equal(new WebsiteStore(db).history(scope,r.id).events.length,6);
+ }finally{db.close();}
+});

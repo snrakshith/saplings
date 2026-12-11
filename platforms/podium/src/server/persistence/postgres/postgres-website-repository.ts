@@ -1,6 +1,6 @@
 import { randomUUID, randomBytes } from 'node:crypto';
 import { pgTransaction, type PgPool, type PgQuery } from './postgres-repository.js';
-import type { WebsiteScope, WebsiteRelease, WebsitePlan, WebsiteInventory, WebsiteDomain, WebsiteTarget } from '../../../shared/website-delivery.js';
+import type { WebsiteHistory, WebsiteScope, WebsiteRelease, WebsitePlan, WebsiteInventory, WebsiteDomain, WebsiteTarget } from '../../../shared/website-delivery.js';
 import { InputError } from '../../input.js';
 import { artifactManifest, sha256, websitePlan, validDomain, domainChallenge } from '../../flow/website-plan.js';
 
@@ -40,6 +40,12 @@ export class PostgresWebsiteRepository {
     const releases=(await this.pool.query('SELECT * FROM '+table+' WHERE '+where+' ORDER BY created_at DESC,id DESC LIMIT 100',keys(scope))).rows.map(decode);
     const domains=(await this.pool.query('SELECT domain,token,status FROM console_pg_website_domains WHERE '+where+' ORDER BY domain LIMIT 100',keys(scope))).rows.map(domainView);
     return {releases,domains,target:await target(this.pool,scope)};
+  }
+  async history(scope:WebsiteScope,id:string):Promise<WebsiteHistory>{
+    await release(this.pool,scope,id);
+    const events=(await this.pool.query('SELECT sequence,status,attempt,at FROM console_pg_website_events WHERE '+where+' AND release_id=$4 ORDER BY sequence DESC LIMIT 100',[...keys(scope),id])).rows.reverse().map(r=>({sequence:Number(r.sequence),status:r.status as WebsiteRelease['status'],attempt:Number(r.attempt),at:Number(r.at)}));
+    const promotions=(await this.pool.query('SELECT revision,at FROM console_pg_website_promotions WHERE '+where+' AND release_id=$4 ORDER BY revision DESC LIMIT 100',[...keys(scope),id])).rows.reverse().map(r=>({revision:Number(r.revision),at:Number(r.at)}));
+    return {releaseId:id,events,promotions};
   }
   async request(scope:WebsiteScope,actor:string,idem:unknown,raw:unknown):Promise<WebsiteRelease>{
     if(typeof idem!=='string'||!/^[a-zA-Z0-9_-]{16,100}$/.test(idem))throw new InputError('Valid idempotency key required.');

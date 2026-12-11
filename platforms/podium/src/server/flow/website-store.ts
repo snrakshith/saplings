@@ -1,6 +1,6 @@
 import { randomUUID, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget, WebsiteDomain } from '../../shared/website-delivery.js';
+import type { WebsiteHistory, WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget, WebsiteDomain } from '../../shared/website-delivery.js';
 import { InputError } from '../input.js';
 import { artifactManifest, sha256, websitePlan, domainChallenge, validDomain } from './website-plan.js';
 
@@ -35,6 +35,22 @@ CREATE TABLE IF NOT EXISTS podium_website_promotions (
  PRIMARY KEY(project_id,tenant_id,environment,revision),
  FOREIGN KEY(project_id,tenant_id,environment,release_id) REFERENCES podium_website_releases(project_id,tenant_id,environment,id)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS podium_website_events (
+ sequence INTEGER PRIMARY KEY, project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL,
+ release_id TEXT NOT NULL,status TEXT NOT NULL,attempt INTEGER NOT NULL,at INTEGER NOT NULL,
+ FOREIGN KEY(project_id,tenant_id,environment,release_id) REFERENCES podium_website_releases(project_id,tenant_id,environment,id) ON DELETE CASCADE
+) STRICT;
+CREATE INDEX IF NOT EXISTS podium_website_events_scope ON podium_website_events(project_id,tenant_id,environment,release_id,sequence);
+CREATE TRIGGER IF NOT EXISTS podium_website_event_insert AFTER INSERT ON podium_website_releases
+BEGIN
+ INSERT INTO podium_website_events(project_id,tenant_id,environment,release_id,status,attempt,at) VALUES(NEW.project_id,NEW.tenant_id,NEW.environment,NEW.id,NEW.status,NEW.attempts,NEW.created_at);
+END;
+CREATE TRIGGER IF NOT EXISTS podium_website_event_update AFTER UPDATE OF status,attempts ON podium_website_releases
+WHEN OLD.status<>NEW.status OR OLD.attempts<>NEW.attempts
+BEGIN
+ INSERT INTO podium_website_events(project_id,tenant_id,environment,release_id,status,attempt,at) VALUES(NEW.project_id,NEW.tenant_id,NEW.environment,NEW.id,NEW.status,NEW.attempts,CAST(unixepoch('subsec')*1000 AS INTEGER));
+END;
+
 `;
 const scopeWhere = 'project_id=? AND tenant_id=? AND environment=?';
 const keys = (scope: WebsiteScope) => [scope.projectId,scope.tenantId,scope.environment] as const;
@@ -66,6 +82,12 @@ export class WebsiteStore {
   inventory(scope: WebsiteScope): WebsiteInventory {
     const releases = this.db.prepare('SELECT * FROM podium_website_releases WHERE '+scopeWhere+' ORDER BY created_at DESC,id DESC LIMIT 100').all(...keys(scope)).map(decode);
     return { releases, target: this.target(scope), domains: this.domains(scope) };
+  }
+  history(scope:WebsiteScope,id:string):WebsiteHistory {
+    this.row(scope,id);
+    const events=this.db.prepare('SELECT sequence,status,attempt,at FROM podium_website_events WHERE '+scopeWhere+' AND release_id=? ORDER BY sequence DESC LIMIT 100').all(...keys(scope),id).reverse().map(r=>({sequence:Number(r.sequence),status:r.status as WebsiteRelease['status'],attempt:Number(r.attempt),at:Number(r.at)}));
+    const promotions=this.db.prepare('SELECT revision,at FROM podium_website_promotions WHERE '+scopeWhere+' AND release_id=? ORDER BY revision DESC LIMIT 100').all(...keys(scope),id).reverse().map(r=>({revision:Number(r.revision),at:Number(r.at)}));
+    return {releaseId:id,events,promotions};
   }
   private domainView(row: Record<string,unknown>): WebsiteDomain {
     const domain = String(row.domain);

@@ -93,7 +93,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-04-11 | CloudFront routing | Planned |
 | PFA-04-12 | Build logs | Planned |
 | PFA-04-13 | Deployment health check | Planned |
-| PFA-04-14 | Deployment history | Partial |
+| PFA-04-14 | Deployment history | Implemented |
 | PFA-04-15 | End-to-end static deploy | Partial |
 
 ## Batch 5 — Domains, preview and rollback
@@ -319,3 +319,7 @@ GitHub recursive tree inspection at `2859757906be868697d920b0ff3ebfc2ef70c524` w
 ### Pending-task closure: resource sizing
 
 Extended the shared infra WorkloadInput and renderer with validated explicit CPU millicores and memory MiB. Existing consumers without resources retain previous defaults. Flow EKS plans convert 1024 CPU units per vCPU to millicores and pass the exact requests/limits into preview, provider apply and observation. Host accepts the actual quantities; autoscaling still fails closed. Added regression code; live provider and compilation verification remain pending.
+
+### Pending-task closure: website release history
+
+Added durable transactional website status/attempt events in SQLite and migration 12 in PostgreSQL, bounded scoped history API, revision history and release timeline UI. History records state transitions from installation of the trigger onward; older records are not fabricated. Live build stdout/stderr and traffic activation remain pending. Added restart and cross-tenant negative tests. UI children are keyed by scope to avoid stale selection on tenant/environment changes.

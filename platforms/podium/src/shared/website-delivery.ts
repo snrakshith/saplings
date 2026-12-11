@@ -26,3 +26,6 @@ export type ArtifactManifest = { files: { path: string; bytes: number; sha256: s
 export type WebsiteTarget = { revision: number; releaseId: string | null };
 export type WebsiteDomain = { domain: string; status: 'pending' | 'verified'; challenge: { name: string; value: string } };
 export type WebsiteInventory = { releases: WebsiteRelease[]; target: WebsiteTarget; domains: WebsiteDomain[] };
+
+export type WebsiteEvent = { sequence:number; status:WebsiteStatus; attempt:number; at:number };
+export type WebsiteHistory = { releaseId:string; events:WebsiteEvent[]; promotions:{revision:number;at:number}[] };
