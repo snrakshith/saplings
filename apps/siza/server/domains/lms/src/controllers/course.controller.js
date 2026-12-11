@@ -82,7 +82,7 @@ export const getCourseById = async (req, res, next) => {
       return res.status(404).json({ message: 'Course not found' });
     }
 
-    res.json(req.user?.role==='admin'?course:publicCourse(course,req.workspaceActor));
+    res.json(req.user?.role==='admin'?{...course.toObject(),enrolled:course.students.includes(req.workspaceActor.sub),enrollmentPending:course.pendingStudents.includes(req.workspaceActor.sub)}:publicCourse(course,req.workspaceActor));
   } catch (error) {
     next(error);
   }
@@ -279,7 +279,7 @@ export const deleteCourse = async (req, res, next) => {
   try {
     const deletedCourse = await Course.findOneAndUpdate(
       { _id: req.params.id, organizationId:req.workspaceActor.org, deletedAt: { $exists: false } },
-      { deletedAt: new Date() },
+      {$set:{deletedAt:new Date()},$inc:{__v:1}},
       { new: true }
     );
 
@@ -340,7 +340,8 @@ export const enrollInCourse = async (req, res, next) => {
     const updated=await Course.findOneAndUpdate({_id:course._id,organizationId:req.workspaceActor.org,status:'published',students:{$ne:studentObjectId},deletedAt:{$exists:false},enrollmentMode:'open',price:{$lte:0}},{$addToSet:{students:studentObjectId},$inc:{enrollments:1,__v:1},$push:{workspaceEvents:pending(event('lms',req.workspaceActor.org,studentObjectId,course._id,'course.enrolled'))}},{new:true});
     const current=updated??await Course.findOne({_id:course._id,organizationId:req.workspaceActor.org,status:'published',deletedAt:{$exists:false}});
     if(!current)return res.status(404).json({message:'Course not found'});
-    res.json(req.user?.role==='admin'?current:publicCourse(current,req.workspaceActor));
+    if(!current.students.includes(studentObjectId))return res.status(409).json({message:'Enrollment policy changed; retry'});
+    res.json(publicCourse(current,req.workspaceActor));
   } catch (error) {
     next(error);
   }

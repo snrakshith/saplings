@@ -9,6 +9,7 @@ const DEFAULT_SECTION = {
   video: '',
   image: '',
   pdf: '',
+  isPreview:false,
 };
 
 export const SectionForm = ({ initialValue = DEFAULT_SECTION, onSubmit, onCancel, submitLabel = 'Save Section' }) => {
@@ -76,6 +77,7 @@ export const SectionForm = ({ initialValue = DEFAULT_SECTION, onSubmit, onCancel
         </FormField>
       </div>
 
+      <label className="block"><input type="checkbox" checked={!!formState.isPreview} onChange={e=>updateField("isPreview",e.target.checked)}/> Allow preview before enrollment</label>
       <FormField label="Status">
         <select
           className={inputClasses}

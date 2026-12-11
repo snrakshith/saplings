@@ -13,7 +13,7 @@ const STATUS_FILTERS = [
 
 export default function CoursesPage() {
   const {
-    state: { courses, isLoading, error },
+    state: { courses, isLoading, error,userRole },
   } = useLms();
 
   const navigate = useNavigate();
@@ -31,7 +31,7 @@ export default function CoursesPage() {
   const filteredCourses = useMemo(() => {
     return courses.filter((course) => {
       const matchesStatus = statusFilter === 'all' || course.status === statusFilter;
-      const matchesSearch = course.title.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = [course.title,course.category,...(course.tags??[])].join(' ').toLowerCase().includes(searchTerm.toLowerCase());
       return matchesStatus && matchesSearch;
     });
   }, [courses, searchTerm, statusFilter]);
@@ -77,13 +77,7 @@ export default function CoursesPage() {
           <aside className="flex flex-col justify-between gap-4 rounded-2xl bg-white/10 p-6 backdrop-blur">
             <div className="space-y-3">
               <p className="text-sm text-white/80">Ready to launch something new?</p>
-              <button
-                type="button"
-                className="w-full rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-primary-500/30 transition hover:bg-primary-400"
-                onClick={() => navigate('/courses/new')}
-              >
-                + Create a course
-              </button>
+              {userRole==='admin'&&<button type="button" className="w-full rounded-full bg-primary-500 px-6 py-3 text-white" onClick={()=>navigate('/courses/new')}>+ Create a course</button>}
               <button
                 type="button"
                 className="w-full rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"

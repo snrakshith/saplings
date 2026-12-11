@@ -460,7 +460,7 @@ export type Actor={sub:string;org:string;role:string;grants:Record<string,string
 export function can(actor:Actor,domain:string|undefined,action:'read'|'write'):boolean {
   if(!domain||!actor)return false;
   const base=domain==='hrms-private'?'hrms':domain==='crm-all'?'crm':domain==='support-all'?'support':domain;
-  if(actor.enabledDomains!==undefined&&base!=='export'&&!actor.enabledDomains.includes(base))return false;
+  if(actor.enabledDomains!==undefined&&base!=='export'&&(!Array.isArray(actor.enabledDomains)||!actor.enabledDomains.includes(base)))return false;
   if(actor.role==='admin')return true;
   if(!['editor','viewer'].includes(actor.role))return false;
   const grant=Object.hasOwn(actor.grants,domain)?actor.grants[domain]:undefined;

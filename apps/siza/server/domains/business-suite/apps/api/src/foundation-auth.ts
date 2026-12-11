@@ -17,6 +17,7 @@ export function membershipAuth(pool:Pool,verify:IdentityVerifier):RequestHandler
       const org=String(rows[0].organization_id);
       if(claims.org!==undefined?claims.org!==org:!claims.memberships?.includes(org)){res.status(403).json({error:'membership_required'});return;}
       const grants=await pool.query('SELECT domain,access FROM siza_domain_grants WHERE organization_id=$1 AND user_id=$2',[org,claims.sub]);
+      if(!Array.isArray(rows[0].enabled_domains)||rows[0].enabled_domains.some((d:unknown)=>typeof d!=='string')){res.status(403).json({error:'entitlements_unavailable'});return;}
       const actor:Actor={sub:claims.sub,org,role:rows[0].role,enabledDomains:rows[0].enabled_domains,planKey:rows[0].plan_key,grants:Object.fromEntries(grants.rows.map(g=>[g.domain,g.access]))};
       res.locals.actor=actor;
       next();

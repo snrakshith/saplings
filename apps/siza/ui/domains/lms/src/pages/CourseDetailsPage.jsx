@@ -1,3 +1,4 @@
+import LearningPanel from '../components/learning/LearningPanel.jsx';
 import { Link } from 'react-router-dom';
 
 import { useLms } from '../context/LmsContext.jsx';
@@ -8,7 +9,7 @@ import { StatusBadge } from '../components/common/StatusBadge.jsx';
 import { useCourse } from '../hooks/useCourse.js';
 
 export default function CourseDetailsPage() {
-  const { course, isLoading } = useCourse();
+  const { course, isLoading, refresh } = useCourse();
   const {
     state: { userRole },
   } = useLms();
@@ -53,7 +54,7 @@ export default function CourseDetailsPage() {
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5 text-amber-400">
                   <path d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.322.988l-4.204 3.594a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.724-2.885a.563.563 0 0 0-.586 0L6.985 20.53a.562.562 0 0 1-.84-.61l1.285-5.385a.563.563 0 0 0-.182-.557L3.044 10.385a.563.563 0 0 1 .322-.988l5.518-.442a.563.563 0 0 0 .475-.345l2.125-5.111Z" />
                 </svg>
-                <span className="font-medium">{course.rating ?? '4.8'} rating</span>
+                <span className="font-medium">{course.rating ?? 0} rating</span>
                 <span className="text-slate-400">({course.reviews?.length || 0} reviews)</span>
               </div>
               <div className="flex items-center gap-2">
@@ -91,18 +92,7 @@ export default function CourseDetailsPage() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                className="w-full rounded-full bg-primary-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-primary-500/30 transition hover:bg-primary-400"
-              >
-                Add to cart
-              </button>
-              <button
-                type="button"
-                className="w-full rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
-              >
-                Buy now
-              </button>
+              <p className="text-sm text-slate-200">Use the learning workspace below to enroll and track your progress.</p>
 
               <ul className="space-y-3 text-sm text-slate-200">
                 <li className="flex items-center gap-3">
@@ -115,7 +105,7 @@ export default function CourseDetailsPage() {
                 </li>
                 <li className="flex items-center gap-3">
                   <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-white">∞</span>
-                  Lifetime access
+                  Workspace access subject to enrollment
                 </li>
               </ul>
 
@@ -132,6 +122,7 @@ export default function CourseDetailsPage() {
         </div>
       </section>
 
+      <LearningPanel key={course._id} course={course} onChanged={refresh}/>
       <section className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           <div className="space-y-2">
@@ -198,12 +189,7 @@ export default function CourseDetailsPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <h3 className="text-lg font-semibold text-slate-900">What you'll learn</h3>
             <ul className="mt-4 space-y-3 text-sm text-slate-600">
-              {(course.outcomes?.length ? course.outcomes : [
-                'Build end-to-end MERN applications with modern tooling',
-                'Design scalable React components and hooks',
-                'Implement secure authentication and authorization flows',
-                'Optimize performance and ship production-ready apps',
-              ]).map((item, idx) => (
+              {(course.outcomes?.length ? course.outcomes : course.prerequisites??[]).map((item, idx) => (
                 <li key={idx} className="flex gap-3">
                   <span className="mt-1 inline-flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-600">✓</span>
                   <span>{item}</span>
@@ -237,7 +223,7 @@ export default function CourseDetailsPage() {
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5 text-primary-500">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                 </svg>
-                Assignments & quizzes
+                Assessments when configured
               </li>
             </ul>
           </div>

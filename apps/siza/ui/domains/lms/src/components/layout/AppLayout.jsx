@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import {useAuth} from '../../context/AuthContext.jsx';
 import { useState } from 'react';
 
 import { Breadcrumbs } from '../navigation/Breadcrumbs.jsx';
@@ -14,6 +15,7 @@ const linkClass = ({ isActive }) =>
   }`;
 
 export const AppLayout = ({ children }) => {
+  const {user}=useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   return (
@@ -24,7 +26,7 @@ export const AppLayout = ({ children }) => {
         } hidden border-r border-slate-200 bg-white transition-all duration-300 md:block`}
       >
         <div className="flex h-16 items-center justify-center border-b border-slate-200 px-4">
-          <span className="text-lg font-semibold text-primary-600">LMS Admin</span>
+          <span className="text-lg font-semibold text-primary-600">Learning workspace</span>
         </div>
         <nav className="space-y-1 px-4 py-6">
           {navItems.map((item) => (
@@ -63,8 +65,8 @@ export const AppLayout = ({ children }) => {
                 SA
               </span>
               <div className="hidden text-right md:block">
-                <p className="text-sm font-medium text-slate-700">Super Admin</p>
-                <p className="text-xs text-slate-500">admin@lms.com</p>
+                <p className="text-sm font-medium text-slate-700">{user?.role==='admin'?'Instructor':'Learner'}</p>
+                <p className="text-xs text-slate-500">{user?'Verified workspace member':'Connect your workspace'}</p>
               </div>
             </div>
           </div>

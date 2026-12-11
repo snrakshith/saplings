@@ -71,6 +71,7 @@ export const apiRequest = (path, options = {}) => {
 };
 
 export const CourseApi = {
+  get:(id,options={})=>apiRequest('/api/courses/'+encodeURIComponent(id),options),
   list: (params, options = {}) => {
     const query = new URLSearchParams(params || {}).toString();
     return apiRequest(`/api/courses${query ? `?${query}` : ""}`, options);
@@ -135,6 +136,17 @@ export const CourseApi = {
     ),
 };
 
+export const LearningApi={
+  state:(id,options={})=>apiRequest('/api/courses/'+id+'/learning',options),
+  action:(id,lessonId,action)=>apiRequest('/api/courses/'+id+'/learning',{method:'PATCH',body:{lessonId,action}}),
+  attempt:(id,answers,attemptId)=>apiRequest('/api/courses/'+id+'/learning/attempts',{method:'POST',body:{answers,attemptId}}),
+  certificate:id=>apiRequest('/api/courses/'+id+'/learning/certificate',{method:'POST'}),
+  approve:id=>apiRequest('/api/courses/'+id+'/review/approve',{method:'POST'}),
+  assessment:(id,body)=>apiRequest('/api/courses/'+id+'/assessment',{method:'PUT',body}),
+  requests:id=>apiRequest('/api/courses/'+id+'/enrollment-requests'),
+  approveEnrollment:(id,learner)=>apiRequest('/api/courses/'+id+'/enrollment-requests/'+learner+'/approve',{method:'POST'}),
+  report:id=>apiRequest('/api/courses/'+id+'/learning/report'),
+};
 export const AuthApi = {
   register: (payload) =>
     apiRequest("/api/auth/register", { method: "POST", body: payload }),

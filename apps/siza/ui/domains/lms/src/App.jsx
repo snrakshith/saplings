@@ -12,6 +12,7 @@ const CourseEditPage = lazy(() => import('./pages/CourseEditPage.jsx'));
 
 export default function App() {
   const { state } = useLms();
+  const author=state.userRole==='admin';
 
   return (
     <AppLayout>
@@ -19,9 +20,9 @@ export default function App() {
         <Routes>
           <Route index element={<DashboardPage />} />
           <Route path="courses" element={<CoursesPage />} />
-          <Route path="courses/new" element={<CourseCreatePage />} />
+          <Route path="courses/new" element={author?<CourseCreatePage/>:<Navigate to="/courses" replace/>} />
           <Route path="courses/:courseId" element={<CourseDetailsPage />} />
-          <Route path="courses/:courseId/edit" element={<CourseEditPage />} />
+          <Route path="courses/:courseId/edit" element={author?<CourseEditPage/>:<Navigate to="/courses" replace/>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

@@ -1,3 +1,4 @@
+import InstructorPanel from '../components/learning/InstructorPanel.jsx';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -12,7 +13,7 @@ import { useCourse } from '../hooks/useCourse.js';
 
 export default function CourseEditPage() {
   const navigate = useNavigate();
-  const { course, isLoading, error } = useCourse();
+  const { course, isLoading, error, refresh } = useCourse();
   const {
     updateCourse,
     deleteCourse,
@@ -132,6 +133,7 @@ export default function CourseEditPage() {
 
   return (
     <div className="space-y-10">
+      <InstructorPanel key={course._id} course={course} refresh={refresh}/>
       <header className="overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 text-white shadow-xl">
         <div className="flex flex-col gap-6 p-10 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-4">

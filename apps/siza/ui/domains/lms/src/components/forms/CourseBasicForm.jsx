@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { FormField, inputClasses } from '../common/FormField.jsx';
 
@@ -14,6 +14,8 @@ const INITIAL_FORM = {
   subCategory: '',
   tags: [''],
   status: 'draft',
+  enrollmentMode:'open',
+  certificateValidityDays:365,
 };
 
 export const CourseBasicForm = ({ initialValue = INITIAL_FORM, onSubmit, submitLabel = 'Save Course' }) => {
@@ -26,7 +28,6 @@ export const CourseBasicForm = ({ initialValue = INITIAL_FORM, onSubmit, submitL
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isPublishable = useMemo(() => formState.title && formState.description && formState.category, [formState]);
 
   const updateField = (key, value) => {
     setFormState((prev) => ({ ...prev, [key]: value }));
@@ -59,6 +60,7 @@ export const CourseBasicForm = ({ initialValue = INITIAL_FORM, onSubmit, submitL
     try {
       await onSubmit?.({
         ...formState,
+        status:'draft',
         prerequisites: formState.prerequisites.filter(Boolean),
         tags: formState.tags.filter(Boolean),
       });
@@ -220,19 +222,7 @@ export const CourseBasicForm = ({ initialValue = INITIAL_FORM, onSubmit, submitL
       </div>
 
       <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-4">
-        <FormField label="Status" error={errors.status}>
-          <select
-            className={inputClasses}
-            value={formState.status}
-            onChange={(event) => updateField('status', event.target.value)}
-          >
-            <option value="draft">Draft</option>
-            <option value="published" disabled={!isPublishable}>
-              Published
-            </option>
-            <option value="unpublish">Unpublished</option>
-          </select>
-        </FormField>
+        <div><FormField label="Enrollment"><select className={inputClasses} value={formState.enrollmentMode} onChange={e=>updateField('enrollmentMode',e.target.value)}><option value="open">Open enrollment</option><option value="approval">Instructor approval</option></select></FormField><FormField label="Certificate validity (days)"><input className={inputClasses} type="number" min="1" max="3650" value={formState.certificateValidityDays} onChange={e=>updateField('certificateValidityDays',Number(e.target.value))}/></FormField><p className="text-xs text-slate-500">Changes are saved as drafts. Submit for review from the course editor.</p></div>
         <button
           type="submit"
           className="inline-flex items-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 disabled:cursor-not-allowed disabled:bg-slate-300"
