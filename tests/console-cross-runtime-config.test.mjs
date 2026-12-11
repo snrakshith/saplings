@@ -5,13 +5,13 @@ import { test } from 'vitest';
 import express from 'express';
 import { InMemoryStore, StoreRateState } from '../packages/sdk/dist/index.js';
 import { createRemoteConfig } from '../packages/uikit/dist/remote-config/index.js';
-import { configRoutes } from '../templates/starter/backend/src/services/config-routes.ts';
-import { createServiceAuth } from '../templates/starter/backend/src/services/auth.ts';
+import { configRoutes } from '../platforms/podium/templates/starter/backend/src/services/config-routes.ts';
+import { createServiceAuth } from '../platforms/podium/templates/starter/backend/src/services/auth.ts';
 import {
   runtimeTicketConfig,
   issueRuntimeTicket,
   verifyRuntimeTicket,
-} from '../templates/starter/backend/src/services/config-runtime-ticket.ts';
+} from '../platforms/podium/templates/starter/backend/src/services/config-runtime-ticket.ts';
 import { serviceRoutes } from '../platforms/podium/src/server/routes/services.ts';
 import { operatorMayAccess } from '../platforms/podium/src/server/middleware/operator-policy.ts';
 
