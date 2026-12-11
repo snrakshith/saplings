@@ -1,6 +1,6 @@
 # Batch 02 — LMS implementation
 
-Scope: initial implementation in PR #125, not production-certified. Batch 01 remains open for acceptance.
+Scope: extended implementation in PR #125, not production-certified. Batch 01 remains open for acceptance.
 
 | Work package | Implemented in this iteration | Remaining |
 | --- | --- | --- |
@@ -27,3 +27,7 @@ All paths are under /lms/api/courses.
 ## Verification
 
 Locally executed the dependency-free shared identity and LMS learning-rules tests retrieved from the PR: 2 passed, 0 failed. These tests use mocked identity and in-memory lesson/assessment fixtures; they do not exercise the databases, actual authentication provider, browser, concurrency or event ingestion. No CI run was started. Before release, verify the full course authoring-to-approval flow, learner enrollment/approval, cross-tenant and answer-key denial, progress persistence, duplicate attempts, certificate expiry, source event replay and UI accessibility. Do not close items until acceptance evidence is recorded.
+
+## Extended learning operations
+
+Added cohort creation and enrollment assignment, reusable question banks, instructor attendance records, local active-member checks, and certificate verification/revocation APIs. Cohort assignment requests enrollment rather than automatically approving it. Certificate verification is limited to the learner or administrator. Recertification, paid settlement, HR synchronization, manager-level reporting and database/browser verification remain pending.

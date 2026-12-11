@@ -131,3 +131,8 @@ The root [SETUP_INSTRUCTIONS.md](../SETUP_INSTRUCTIONS.md) is now a navigation s
 - [Current setup and full file inventory](domains/SIZA_CONSOLIDATION.md)
 
 The historical inventory records the pre-relocation paths; current destinations are under `apps/siza` with the same relative paths. All 132 original Siza Markdown documents are preserved byte-for-byte. Their standalone instructions are historical; use the current consolidation guide for Siza runtime paths.
+
+### Support and CMS
+
+- [Batch 03 — Support](BATCH_03_SUPPORT.md)
+- [Batch 04 — CMS](BATCH_04_CMS.md)

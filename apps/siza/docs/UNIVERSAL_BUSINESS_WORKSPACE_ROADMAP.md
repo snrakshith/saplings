@@ -1,6 +1,6 @@
 # Siza universal business workspace — product and engineering roadmap
 
-Status: implementation underway (Batches 01 and 02). Scope: PR #125; acceptance closure is tracked separately from code changes. Baseline: `54f83379a74e820f7b0a83295155b2a3d6dd798e`.
+Status: implementation underway (Batches 01–04). Scope: PR #125; acceptance closure is tracked separately from code changes. Baseline: `54f83379a74e820f7b0a83295155b2a3d6dd798e`.
 
 ## Product intent
 
@@ -32,7 +32,7 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 
 ## Batch roadmap and closure tracker
 
-72 planned engineering work packages across 12 batches (6 each). Each row includes implementation scope and acceptance evidence; initially Planned; Batch 01 and Batch 02 have implementation evidence in [BATCH_01_FOUNDATION.md](BATCH_01_FOUNDATION.md) and [BATCH_02_LMS.md](BATCH_02_LMS.md). Automated CI, DevSecOps and Documentation Pages triggers are temporarily paused; this does not waive the acceptance criteria. P0 = security/core prerequisites; P1 = business-complete workflows; P2 = optional advanced/provider-specific functionality. A mixed-priority batch ships P0 gates before dependent P1/P2 work. Batch 01 and security/build checks in Batch 12 are continuous prerequisites; Batches 02–10 can be developed independently after foundation, with Batch 11 integration as contracts stabilize. Mock providers are not live verification.
+72 planned engineering work packages across 12 batches (6 each). Each row includes implementation scope and acceptance evidence; initially Planned; Batches 01–04 have implementation evidence in [Batch 01](BATCH_01_FOUNDATION.md), [Batch 02](BATCH_02_LMS.md), [Batch 03](BATCH_03_SUPPORT.md) and [Batch 04](BATCH_04_CMS.md). Automated CI, DevSecOps and Documentation Pages triggers are temporarily paused; this does not waive the acceptance criteria. P0 = security/core prerequisites; P1 = business-complete workflows; P2 = optional advanced/provider-specific functionality. A mixed-priority batch ships P0 gates before dependent P1/P2 work. Batch 01 and security/build checks in Batch 12 are continuous prerequisites; Batches 02–10 can be developed independently after foundation, with Batch 11 integration as contracts stabilize. Mock providers are not live verification.
 
 ### Batch 01 — Shared foundation (P0)
 
@@ -60,23 +60,23 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-03-01 | Helpdesk intake | Portal, email and form intake, deduplication, customer/contact linking; untrusted payloads validated. | Planned |
-| SIZA-03-02 | Ticket workspace | Threaded replies, internal notes, attachments, tags, queues, assignments and search; internal notes hidden from customers. | Planned |
-| SIZA-03-03 | Ticket lifecycle | Typed statuses, transitions, reopen, merge and escalation with audited changes; invalid transitions rejected. | Planned |
-| SIZA-03-04 | SLA engine | Business hours, first response/resolution clocks, pause rules and escalations; deterministic timezone tests. | Planned |
-| SIZA-03-05 | Self-service | Knowledge articles, categories, search, feedback and authenticated customer portal; unpublished content private. | Planned |
-| SIZA-03-06 | Support analytics | Backlog, response time, resolution, CSAT, agent workload and automation rules; metrics reconcile with ticket events. | Planned |
+| SIZA-03-01 | Helpdesk intake | Portal, email and form intake, deduplication, customer/contact linking; untrusted payloads validated. | Partial — initial domain implementation; acceptance pending |
+| SIZA-03-02 | Ticket workspace | Threaded replies, internal notes, attachments, tags, queues, assignments and search; internal notes hidden from customers. | Partial — initial domain implementation; acceptance pending |
+| SIZA-03-03 | Ticket lifecycle | Typed statuses, transitions, reopen, merge and escalation with audited changes; invalid transitions rejected. | Partial — initial domain implementation; acceptance pending |
+| SIZA-03-04 | SLA engine | Business hours, first response/resolution clocks, pause rules and escalations; deterministic timezone tests. | Partial — initial domain implementation; acceptance pending |
+| SIZA-03-05 | Self-service | Knowledge articles, categories, search, feedback and authenticated customer portal; unpublished content private. | Partial — initial domain implementation; acceptance pending |
+| SIZA-03-06 | Support analytics | Backlog, response time, resolution, CSAT, agent workload and automation rules; metrics reconcile with ticket events. | Partial — initial domain implementation; acceptance pending |
 
 ### Batch 04 — CMS (P0/P1)
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-04-01 | Content modeling | Typed fields, relationships, reusable components and validation; schema constraints enforced on writes. | Planned |
-| SIZA-04-02 | Editorial workflow | Draft/review/approve/publish/schedule/unpublish with role checks, preview and immutable revisions. | Planned |
-| SIZA-04-03 | Content organization | Locales, taxonomy, folders, bulk operations and full-text search; locale fallback explicit. | Planned |
-| SIZA-04-04 | Asset library | Use existing object storage patterns, upload limits, metadata, variants and signed access; verify object ownership. | Planned |
-| SIZA-04-05 | Delivery and integration | Tenant-bound public delivery, pagination, cache invalidation and signed webhook delivery; no draft leakage. | Planned |
-| SIZA-04-06 | Content operations | SEO metadata, reusable templates, content calendar, revision compare/restore and publication reports. | Planned |
+| SIZA-04-01 | Content modeling | Typed fields, relationships, reusable components and validation; schema constraints enforced on writes. | Partial — initial domain implementation; acceptance pending |
+| SIZA-04-02 | Editorial workflow | Draft/review/approve/publish/schedule/unpublish with role checks, preview and immutable revisions. | Partial — initial domain implementation; acceptance pending |
+| SIZA-04-03 | Content organization | Locales, taxonomy, folders, bulk operations and full-text search; locale fallback explicit. | Partial — initial domain implementation; acceptance pending |
+| SIZA-04-04 | Asset library | Use existing object storage patterns, upload limits, metadata, variants and signed access; verify object ownership. | Partial — initial domain implementation; acceptance pending |
+| SIZA-04-05 | Delivery and integration | Tenant-bound public delivery, pagination, cache invalidation and signed webhook delivery; no draft leakage. | Partial — initial domain implementation; acceptance pending |
+| SIZA-04-06 | Content operations | SEO metadata, reusable templates, content calendar, revision compare/restore and publication reports. | Partial — initial domain implementation; acceptance pending |
 
 ### Batch 05 — Forms (P0/P1)
 
@@ -173,8 +173,8 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 | Batches | 12 |
 | Planned work packages | 72 |
 | Implemented and verified | 0 |
-| Partial | 12 |
-| Planned, not yet started | 60 |
+| Partial | 24 |
+| Planned, not yet started | 48 |
 
 These metrics track new roadmap work, not total existing Siza maturity. A row closes only with working UI where applicable, typed API and persistence, authorization and negative tests, automated unit/integration/browser evidence, operational docs and passing relevant CI. Use Partial, Implemented / verification pending, Blocked or Closed with links to evidence. Never count a schema or static form alone as complete.
 
