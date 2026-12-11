@@ -19,7 +19,7 @@ import {
 import {
   createBatch8AwsFixture,
   createBatch8DeploymentFixture,
-} from '../platforms/podium/fixtures/infrastructure-batch8.mjs';
+} from '../platforms/podium/tests/fixtures/infrastructure-batch8.mjs';
 
 const target = {
   project: 'portal',

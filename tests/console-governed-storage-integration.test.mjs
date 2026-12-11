@@ -5,7 +5,7 @@ import express from 'express';
 import { test } from 'vitest';
 import { createSapling } from '../packages/sdk/dist/index.js';
 import { createGovernedStorage } from '../packages/sdk/dist/domains/storage.js';
-import { signedStorageFixture } from '../platforms/podium/fixtures/storage-signed-provider-batch-10.mjs';
+import { signedStorageFixture } from '../platforms/podium/tests/fixtures/storage-signed-provider-batch-10.mjs';
 import {
   createLocalLogin,
   createServiceAuth,

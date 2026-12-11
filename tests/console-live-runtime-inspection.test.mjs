@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { harborTraffic } from '../templates/starter/backend/src/platform/harbor-traffic.ts';
+import { harborTraffic } from '../platforms/podium/templates/starter/backend/src/platform/harbor-traffic.ts';
 import {
   runtimeInspectionHost,
   projectInspection,
