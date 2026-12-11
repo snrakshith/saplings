@@ -16,7 +16,7 @@ router.post('/', async (req, res) => {
     if (typeof formId !== 'string' || (userEmail !== undefined && typeof userEmail !== 'string')) return res.status(400).json({ error: 'Invalid response details' });
 
     // Check if form exists and is published
-    const form = await Form.findOne({_id:formId,'settings.isPublished':true,organizationId:{$type:'string'}});
+    const form = await Form.findOne({_id:formId,'settings.isPublished':true,organizationId:{$type:'string'},archived:{$ne:true}});
     if (!form) {
       return res.status(404).json({ error: 'Form not found' });
     }

@@ -9,7 +9,7 @@ import { connectDB } from './config/db.js';
 import learningRoutes from './routes/learning.routes.js';
 import {Course} from './models/course.model.js';
 import {Learning} from './models/learning.model.js';
-import {startMongoDrain} from '../../../src/workspace-events.cjs';
+import {listDeadMongo,replayDeadMongo,startMongoDrain} from '../../../src/workspace-events.cjs';
 import courseRoutes from './routes/course.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
@@ -69,6 +69,8 @@ app.use((req, res, next) => {
 });
 app.use(attachUser);
 
+app.get('/api/workspace/outbox',workspaceAuth,async(req,res,next)=>{if(req.workspaceActor.role!=='admin')return res.status(403).json({message:'Forbidden'});try{res.json([...(await listDeadMongo(Course,req.workspaceActor.org)),...(await listDeadMongo(Learning,req.workspaceActor.org))].slice(0,100));}catch(e){next(e);}});
+app.post('/api/workspace/outbox/:id/replay',workspaceAuth,async(req,res,next)=>{if(req.workspaceActor.role!=='admin')return res.status(403).json({message:'Forbidden'});if(!/^[a-f0-9-]{36}$/i.test(req.params.id))return res.status(400).json({message:'Invalid ID'});try{const ok=await replayDeadMongo(Course,req.workspaceActor.org,req.params.id)||await replayDeadMongo(Learning,req.workspaceActor.org,req.params.id);res.status(ok?202:404).json({queued:ok});}catch(e){next(e);}});
 app.get('/api/workspace/me',workspaceAuth,(req,res)=>res.json({user:req.user}));
 // Legacy local account routes are not a workspace authorization source.
 app.use('/api/auth', authRoutes);

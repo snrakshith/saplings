@@ -8,7 +8,7 @@ import {createEventIngress} from './foundation-ingress.js';
 import { makeIdentityVerifier } from './foundation-identity.js';
 import { createMembershipRouter } from './foundation-members.js';
 import { membershipAuth } from './foundation-auth.js';
-import { canResource, canViewInboxEvent, ownedResources } from './foundation-policy.js';
+import { can, canResource, canViewInboxEvent, ownedResources } from './foundation-policy.js';
 import { appendEvent, startOutbox, replayDeadEvent } from './foundation-events.js';
 import { z } from 'zod';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -33,6 +33,15 @@ app.use('/api/support',createSupportRouter(pool));
 app.use('/api/v2',createBusinessRouter(pool));
 app.use('/api/workspace/members',createMembershipRouter(pool));
 app.get('/api/me',(_req,res)=>{res.set('Cache-Control','no-store').json(res.locals.actor);});
+app.get('/api/workspace/member-check/:id',async(req,res)=>{
+ const actor=res.locals.actor as Actor,id=z.string().uuid().safeParse(req.params.id);
+ if(!can(actor,'lms','write')||!id.success)return res.status(403).json({error:'forbidden'});
+ try{const {rows}=await pool.query("SELECT u.id FROM users u WHERE u.organization_id=$1 AND u.id=$2 AND NOT u.disabled AND (u.role='admin' OR EXISTS(SELECT 1 FROM siza_domain_grants g WHERE g.organization_id=u.organization_id AND g.user_id=u.id AND g.domain='lms' AND g.access IN ('read','write')))",[actor.org,id.data]);if(!rows.length)return res.status(404).json({error:'member_not_found'});res.json({id:id.data,organizationId:actor.org});}catch{return res.status(503).json({error:'membership_unavailable'});}
+});
+app.get('/api/workspace/outbox',async(_req,res)=>{
+ const actor=res.locals.actor as Actor;if(actor.role!=='admin')return res.status(403).json({error:'forbidden'});
+ try{const {rows}=await pool.query('SELECT id,resource,resource_id,event_type,attempts,dead_at FROM siza_outbox WHERE organization_id=$1 AND dead_at IS NOT NULL AND delivered_at IS NULL ORDER BY dead_at DESC LIMIT 100',[actor.org]);res.json(rows);}catch{return res.status(503).json({error:'outbox_unavailable'});}
+});
 app.get('/api/workspace/notifications',async(_req,res)=>{
  const actor=res.locals.actor as Actor;
  try{const {rows}=await pool.query('SELECT id,resource,resource_id,event_type,created_at FROM siza_workspace_notifications WHERE organization_id=$1 AND recipient_id=$2 ORDER BY created_at DESC,id DESC LIMIT 100',[actor.org,actor.sub]);res.json(rows.filter(row=>canViewInboxEvent(actor,row.resource)));}

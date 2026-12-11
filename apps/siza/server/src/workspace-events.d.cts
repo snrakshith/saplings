@@ -4,3 +4,5 @@ export function pending(e:DomainEvent):DomainEvent&{attempts:number;availableAt:
 export function deliver(e:DomainEvent,request?:typeof fetch):Promise<void>;
 export function startDrain<T extends DomainEvent>(read:()=>Promise<T[]>,ack:(e:T)=>Promise<unknown>,failed:(e:T)=>Promise<unknown>):()=>void;
 export function startMongoDrain(model:any):()=>void;
+export function listDeadMongo(model:any,org:string):Promise<{id:string;source:string;type:string;resourceId:string;attempts:number}[]>;
+export function replayDeadMongo(model:any,org:string,id:string):Promise<boolean>;

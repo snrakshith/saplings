@@ -3,6 +3,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface IForm extends Document {
   organizationId: string;
   ownerId:string;
+  archived?:boolean;
   workspaceEvents?:unknown[];
   title: string;
   description?: string;
@@ -46,6 +47,7 @@ const QuestionSchema = new Schema<IQuestion>({
 const FormSchema = new Schema<IForm>({
   organizationId:{type:String,required:true,index:true},
   ownerId:{type:String,required:true,immutable:true},
+  archived:{type:Boolean,default:false,index:true},
   workspaceEvents:{type:[Schema.Types.Mixed],default:[],select:false},
   title: { type: String, required: true },
   description: { type: String },

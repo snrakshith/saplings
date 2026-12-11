@@ -29,3 +29,13 @@ function startMongoDrain(Model){
 }
 function pending(e){return {...e,attempts:0,availableAt:new Date()};}
 exports.event=event;exports.deliver=deliver;exports.startDrain=startDrain;exports.startMongoDrain=startMongoDrain;exports.pending=pending;
+
+async function listDeadMongo(Model,organizationId){
+ const rows=await Model.find({organizationId,workspaceEvents:{$elemMatch:{attempts:{$gte:8}}}}).select('+workspaceEvents').limit(25).lean();
+ return rows.flatMap(row=>(row.workspaceEvents??[]).filter(e=>e.attempts>=8&&e.organizationId===organizationId).map(e=>({id:e.id,source:e.source,type:e.type,resourceId:e.resourceId,attempts:e.attempts}))).slice(0,100);
+}
+async function replayDeadMongo(Model,organizationId,id){
+ const result=await Model.updateOne({organizationId,workspaceEvents:{$elemMatch:{id,organizationId,attempts:{$gte:8}}}},{$set:{'workspaceEvents.$.attempts':0,'workspaceEvents.$.availableAt':new Date()}});
+ return result.modifiedCount===1;
+}
+exports.listDeadMongo=listDeadMongo;exports.replayDeadMongo=replayDeadMongo;

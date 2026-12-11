@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 type Member={id:string;email:string;role:string;disabled:boolean};
-const domains=['ads','crm','presales','support','hrms','hrms-private','wfm','lms','cms','forms','crm-all','support-all','export'];
+const domains=['ads','crm','presales','support','hrms','hrms-private','wfm','lms','cms','forms','crm-all','support-all','support-portal','export'];
 export default function WorkspaceMembers(){
  const [members,setMembers]=useState<Member[]>([]),[id,setId]=useState(''),[email,setEmail]=useState(''),[role,setRole]=useState('viewer'),[grants,setGrants]=useState<Record<string,string>>({}),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const token=sessionStorage.getItem('sapling_token');
