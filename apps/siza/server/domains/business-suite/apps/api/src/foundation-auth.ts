@@ -12,7 +12,7 @@ export function membershipAuth(pool:Pool,verify:IdentityVerifier):RequestHandler
       claims=await verify(token);
     } catch {res.status(401).json({error:'unauthorized'});return;}
     try {
-      const {rows}=await pool.query('SELECT u.id,u.role,u.organization_id FROM users u JOIN organizations o ON o.id=u.organization_id WHERE u.id=$1',[claims.sub]);
+      const {rows}=await pool.query('SELECT u.id,u.role,u.organization_id FROM users u JOIN organizations o ON o.id=u.organization_id WHERE u.id=$1 AND NOT u.disabled',[claims.sub]);
       if(rows.length!==1||!['admin','editor','viewer'].includes(rows[0].role)){res.status(403).json({error:'membership_required'});return;}
       const org=String(rows[0].organization_id);
       if(claims.org!==undefined?claims.org!==org:!claims.memberships?.includes(org)){res.status(403).json({error:'membership_required'});return;}

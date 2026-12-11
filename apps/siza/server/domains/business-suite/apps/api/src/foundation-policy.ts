@@ -466,7 +466,7 @@ export function can(actor:Actor,domain:string|undefined,action:'read'|'write'):b
 }
 export const businessInput=z.object({name:z.string().trim().min(1).max(256),status:z.string().min(1).max(64).optional(),data:z.record(z.string(),z.unknown()).optional()}).strict();
 export const businessPatch=businessInput.partial().refine(v=>Object.keys(v).length>0);
-export const referenceFields:Record<string,string>={contactId:'contacts',leadId:'leads',opportunityId:'opportunities',customerId:'customers',employeeId:'employees',campaignId:'campaigns',jobId:'jobs',courseId:'training_courses',managerId:'employees'};
+export const referenceFields:Record<string,string>={contactId:'contacts',leadId:'leads',opportunityId:'opportunities',customerId:'customers',employeeId:'employees',campaignId:'campaigns',jobId:'jobs',candidateId:'candidates',subscriptionId:'subscriptions',planId:'plans',invoiceId:'invoices',projectId:'projects',vendorId:'vendors',courseId:'training_courses',managerId:'employees'};
 export function extractReferences(resource:string,data:Record<string,unknown>){
   return Object.entries(data).flatMap(([key,value])=>{
     if(!Object.hasOwn(referenceFields,key)||value===undefined||value===null||value==='')return [];
@@ -475,8 +475,19 @@ export function extractReferences(resource:string,data:Record<string,unknown>){
   });
 }
 
+export const ownedResources=new Set(["contacts","leads","opportunities","quotes","contracts","tickets","onboardings","renewals","activities"]);
+export function canAccessAllRecords(actor:Actor,resource:string,action:'read'|'write'){
+ return actor.role==='admin'||can(actor,(domainFor(resource)??'unknown')+'-all',action);
+}
+export function ownsRecord(actor:Actor,resource:string,ownerId:string|undefined,action:'read'|'write'){
+ return canResource(actor,resource,action)&&(!ownedResources.has(resource)||canAccessAllRecords(actor,resource,action)||ownerId===actor.sub);
+}
+export function employeePublicFields(data:Record<string,unknown>){
+ return Object.fromEntries(Object.entries(data).filter(([k])=>['name','department','jobTitle','status','managerId','startDate'].includes(k)));
+}
 const restrictedResources=new Set(['performance_reviews','offers','candidates','interviews','leave_requests','training_enrollments']);
 export function canResource(actor:Actor,resource:string,action:'read'|'write'){
-  return can(actor,domainFor(resource),action)&&(!restrictedResources.has(resource)||can(actor,'hrms-private',action));
+  const domainAllowed=can(actor,domainFor(resource),action)||(['quotes','contracts'].includes(resource)&&can(actor,'presales',action));
+  return domainAllowed&&(!restrictedResources.has(resource)||can(actor,'hrms-private',action));
 }
 export function canViewInboxEvent(actor:Actor,resource:string){return canResource(actor,resource,'read');}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {can,canResource,domainFor,actorClaims,extractReferences,registry,legacyFields,businessInput,type Actor} from './foundation-policy.js';
+import {can,canResource,ownsRecord,employeePublicFields,domainFor,actorClaims,extractReferences,registry,legacyFields,businessInput,type Actor} from './foundation-policy.js';
 const actor:Actor={sub:'11111111-1111-4111-8111-111111111111',org:'22222222-2222-4222-8222-222222222222',role:'editor',grants:{crm:'write',support:'read'}};
 test('default deny, explicit domain grants and role ceilings',()=>{
  assert.equal(can(actor,'crm','write'),true);assert.equal(can(actor,'support','read'),true);assert.equal(can(actor,'support','write'),false);assert.equal(can(actor,'hrms','read'),false);assert.equal(can({...actor,role:'viewer'},'crm','write'),false);assert.equal(can({...actor,role:'unknown'},'crm','read'),false);assert.equal(can({...actor,role:'admin'},undefined,'read'),false);assert.equal(can(actor,'toString','read'),false);
@@ -22,4 +22,14 @@ test('sensitive HR resources require explicit additional grant',()=>{
  assert.equal(canResource(hr,'performance_reviews','read'),false);
  assert.equal(canResource({...hr,grants:{...hr.grants,'hrms-private':'read'}},'performance_reviews','write'),false);
  assert.equal(canResource({...hr,grants:{...hr.grants,'hrms-private':'write'}},'performance_reviews','write'),true);
+});
+
+test('ownership and restricted HR projection',()=>{
+ assert.equal(ownsRecord(actor,'contacts',actor.sub,'write'),true);
+ assert.equal(ownsRecord(actor,'contacts',actor.org,'read'),false);
+ assert.equal(ownsRecord({...actor,grants:{crm:'write','crm-all':'read'}},'contacts',actor.org,'read'),true);
+ assert.equal(ownsRecord({...actor,grants:{crm:'write','crm-all':'read'}},'contacts',actor.org,'write'),false);
+ assert.deepEqual(employeePublicFields({name:'A',email:'private',salary:123,department:'Engineering'}),{name:'A',department:'Engineering'});
+ assert.equal(canResource({...actor,grants:{presales:'read'}},'quotes','read'),true);
+ assert.equal(canResource({...actor,grants:{presales:'read'}},'contacts','read'),false);
 });

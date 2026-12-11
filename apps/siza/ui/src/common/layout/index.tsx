@@ -4,7 +4,7 @@ const groups = [
   { name: 'Platform administration', links: [['Configuration','/config'],['DCS feature flags','/dcs']] },
   { name: 'Content management', links: [['CMS Editor','/cms'],['CMS','/content-studio']] },
   { name: 'Learning management', links: [['LMS','/lms']] },
-  { name: 'Marketing & sales', links: [['Ads','/business-suite/ReachOS/Marketing/campaigns'],['CRM','/business-suite/DealOS/CRM/contacts'],['Pre-sales','/business-suite/DealOS/CRM/quotes']] },
+  { name: 'Marketing & sales', links: [['Ads','/business-suite/ReachOS/Marketing/campaigns'],['CRM','/business-suite/DealOS/CRM/contacts'],['Pre-sales','/business-suite/DealOS/PreSales/quotes']] },
   { name: 'Customer experience', links: [['Support','/business-suite/CareOS/CareOS/tickets']] },
   { name: 'People & workforce', links: [['HRMS','/business-suite/PeopleOS/PeopleOS/employees'],['WFM','/business-suite/PeopleOS/WorkforceOS/capacity_plans']] },
   { name: 'Forms and surveys', links: [['Forms','/forma']] },
@@ -46,7 +46,7 @@ export const Sidebar: React.FC = () => {
     return ()=>abort.abort();
   },[actor,token,inboxOpen]);
   const protectedLinks:Record<string,string>={Ads:'ads',CRM:'crm','Pre-sales':'crm',Support:'support',HRMS:'hrms',WFM:'wfm',Forms:'forms',LMS:'lms',CMS:'cms'};
-  const visible=(label:string)=>!protectedLinks[label]||actor?.role==='admin'||['read','write'].includes(actor?.grants?.[protectedLinks[label]]||'');
+  const visible=(label:string)=>!protectedLinks[label]||actor?.role==='admin'||['read','write'].includes(actor?.grants?.[protectedLinks[label]]||'')||(label==='Pre-sales'&&['read','write'].includes(actor?.grants?.presales||''));
   return <nav aria-label="Siza domains" style={{flex:'0 0 230px',width:230,boxSizing:'border-box',height:'100vh',position:'sticky',top:0,overflowY:'auto',padding:'16px',background:'#fff',borderRight:'1px solid #ddd',fontFamily:'system-ui,sans-serif',fontSize:14,color:'#222'}}>
     <div style={{fontWeight:700,fontSize:20,marginBottom:24}}>Siza</div>
     <form onSubmit={e=>{e.preventDefault();sessionStorage.setItem('sapling_token',draft.trim());setToken(draft.trim());window.location.reload();}} style={{marginBottom:16}}>
