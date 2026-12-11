@@ -16,7 +16,7 @@ function initialResource(){
   if(root==='business-suite'&&applications[app]?.[cap]?.includes(resource))return {app,cap,resource};
   return {app:'ReachOS',cap:'Marketing',resource:'campaigns'};
 }
-const statuses=['draft','active','pending','approved','completed','paused','cancelled'];
+const statuses=['draft','published','active','pending','approved','completed','paused','cancelled'];
 type GovernanceSelection = {group: GovernanceGroup; module: string};
 function initialGovernance(): GovernanceSelection | null {
   const [, root, section, service, module] = window.location.pathname.split('/');

@@ -21,6 +21,7 @@ type Actor={id:string;org:string;role:string}; type AuthRequest=Request&{actor?:
 const auth=async(req:AuthRequest,res:Response,next:NextFunction)=>{
  try{
   const a=await resolveWorkspaceActor(req.get('authorization'),'cms','read');
+  res.setHeader('Cache-Control','no-store');
   req.actor={id:a.sub,org:a.org,role:a.role==='admin'?'admin':mayAccess(a,'cms','write')?'editor':'viewer'};
   next();
  }catch(error){return res.status(error instanceof WorkspaceIdentityError?error.status:503).json({error:'identity_unavailable_or_denied'});}

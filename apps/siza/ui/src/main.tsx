@@ -12,6 +12,7 @@ const Vaulta = lazy(() => import('../domains/vaulta/src/App'));
 const ContentStudio = lazy(() => import('../domains/content-studio/src/App'));
 const WebBuilder = lazy(() => import('../domains/web-builder/src/SizaModule.jsx'));
 
+const WorkspaceRecovery=lazy(()=>import('./common/WorkspaceRecovery'));
 const WorkspaceMembers = lazy(() => import('./common/WorkspaceMembers'));
 const SupportPortal=lazy(()=>import('../domains/business-suite/src/SupportWorkspace'));
 const BusinessSuite = lazy(() => import('../domains/business-suite/src/App'));
@@ -29,7 +30,7 @@ function App() {
   const pathname = window.location.pathname;
   const domain = pathname.split('/')[1];
   const publicForm = domain === 'f' || (domain === 'forma' && pathname.startsWith('/forma/f/'));
-  const view = pathname==='/business-suite/support-portal' ? <SupportPortal api="/business-suite" token={sessionStorage.getItem('sapling_token')||''} portal/> : pathname==='/workspace/members' ? <WorkspaceMembers /> : domain === 'forma' || domain === 'form' || domain === 'f'
+  const view = pathname==='/workspace/recovery'? <WorkspaceRecovery/> : pathname==='/business-suite/support-portal' ? <SupportPortal api="/business-suite" token={sessionStorage.getItem('sapling_token')||''} portal/> : pathname==='/workspace/members' ? <WorkspaceMembers /> : domain === 'forma' || domain === 'form' || domain === 'f'
     ? <Forma basename={domain === 'forma' ? '/forma' : '/'} />
     : domain === 'lms' ? <LMS />
     : domain === 'task-master' ? <TaskMaster />
