@@ -8,11 +8,11 @@ From the repository root, using Docker Compose v2:
 
 ```sh
 export GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 32)"
-docker compose --project-directory . -p saplings-observability -f templates/starter/examples/observability/compose.yaml up -d
+docker compose --project-directory . -p saplings-observability -f platforms/podium/templates/starter/examples/observability/compose.yaml up -d
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
 ```
 
-Keep the password securely for subsequent commands and restarts. Open Grafana at http://127.0.0.1:3300 and sign in as `admin` with that password. Configure your service's OpenTelemetry SDK using the [package guide](../../../packages/observability/README.md). From another container, use a reachable service hostname instead of localhost.
+Keep the password securely for subsequent commands and restarts. Open Grafana at http://127.0.0.1:3300 and sign in as `admin` with that password. Configure your service's OpenTelemetry SDK using the [package guide](../../../../../packages/observability/README.md). From another container, use a reachable service hostname instead of localhost.
 
 ## Use with the Starter
 

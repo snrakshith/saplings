@@ -11,7 +11,7 @@ Saplings is a modular toolkit for building, securing, testing and operating appl
 | I want to… | Start here |
 | --- | --- |
 | Add SaaS services to an existing Node.js application | [SDK](packages/sdk/README.md) |
-| Build a new React and Express application | [Starter](templates/starter/README.md), [scaffolds](templates/starter/scaffolds/README.md), [MCP](packages/mcp/README.md) |
+| Build a new React and Express application | [Starter](platforms/podium/templates/starter/README.md), [scaffolds](platforms/podium/templates/starter/scaffolds/README.md), [MCP](packages/mcp/README.md) |
 | Route traffic and enforce ingress policy | [Harbor](packages/harbor/README.md) |
 | Manage identity, sessions and OAuth/OIDC flows | [Kingsman](packages/kingsman/README.md) |
 | Configure a project and tenant | [Developer Console](console/README.md) |
@@ -114,8 +114,8 @@ For the complete local application, durable PostgreSQL stack, developer console,
 | Path | Purpose |
 | --- | --- |
 | `packages/` | Reusable TypeScript libraries and npm package references |
-| `templates/starter/` | Runnable full-stack integration reference, scaffold profiles and examples |
-| `templates/` | Canonical starter, shared runtime and three category-specific pnpm monorepo profiles |
+| `platforms/podium/templates/starter/` | Runnable full-stack integration reference, scaffold profiles and examples |
+| `platforms/podium/templates/` | Canonical starter, shared runtime and three category-specific pnpm monorepo profiles |
 | `console/` | Local developer onboarding and operations console |
 | `docs/sites/` | Published developer guides, architecture and generated package pages |
 | `docs/` | Engineering records, feature inventory and release evidence |

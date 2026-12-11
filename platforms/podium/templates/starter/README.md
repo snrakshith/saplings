@@ -6,7 +6,7 @@ Use these applications as the starting point for a Saplings project. The starter
 
 ## Shared infrastructure capability
 
-After building workspace dependencies, use `pnpm infra:plan infra/workload.example.json` to preview a generic HTTP workload. Replace the illustrative image digest and adapt the health path and port to your application first. The command emits a plan, not a deployment. The durable Starter Helm workflow uses the shared chart at `packages/infra/helm/saplings-app` in the checkout. Generated applications receive their own chart from that canonical asset; migration, bootstrap and worker implementation remain application-owned. See [`@saplings/infra`](../../packages/infra/README.md).
+After building workspace dependencies, use `pnpm infra:plan infra/workload.example.json` to preview a generic HTTP workload. Replace the illustrative image digest and adapt the health path and port to your application first. The command emits a plan, not a deployment. The durable Starter Helm workflow uses the shared chart at `packages/infra/helm/saplings-app` in the checkout. Generated applications receive their own chart from that canonical asset; migration, bootstrap and worker implementation remain application-owned. See [`@saplings/infra`](../../../../packages/infra/README.md).
 
 ## Run your first app
 
@@ -22,7 +22,7 @@ pnpm dev
 
 ## Project layout
 
-| Path inside `templates/starter/` | What belongs there |
+| Path inside `platforms/podium/templates/starter/` | What belongs there |
 | --- | --- |
 | `package.json` | Commands for development, builds, browser verification, the Console, and Docker Compose |
 | `backend/src/config/` | Project identity, tenant, Kingsman realm, and Harbor routing policy for both profiles |
@@ -60,12 +60,12 @@ In Compose, mount the realm file read-only into bootstrap, the API, and the work
 
 | Package | Code and behavior you can try |
 | --- | --- |
-| [Middleware](../../packages/middleware/README.md) | Every API response gets an `X-Request-ID`. The profile requires server-verified identity before validating the request. |
-| [Validations](../../packages/validations/README.md) | Workspace profile writes normalize a valid display name and reject unsupported fields or interests. |
-| [Utils](../../packages/utils/README.md) | The profile route deduplicates interests before saving the member's preferences. |
-| [Security](../../packages/security/README.md) | The API runs Defender preflight checks before body parsing. Durable requests are checked against the configured origin. |
-| [Harbor](../../packages/harbor/README.md) | The durable SDK Catalog routes through an allowlisted loopback gateway and sends `X-Saplings-Gateway: harbor`. The local dashboard runs a separate Harbor route check. |
-| [Hooks](../../packages/hooks/README.md) | React uses `useAsync` to load data and save the profile and `useDebounce` to search the SDK Catalog. |
+| [Middleware](../../../../packages/middleware/README.md) | Every API response gets an `X-Request-ID`. The profile requires server-verified identity before validating the request. |
+| [Validations](../../../../packages/validations/README.md) | Workspace profile writes normalize a valid display name and reject unsupported fields or interests. |
+| [Utils](../../../../packages/utils/README.md) | The profile route deduplicates interests before saving the member's preferences. |
+| [Security](../../../../packages/security/README.md) | The API runs Defender preflight checks before body parsing. Durable requests are checked against the configured origin. |
+| [Harbor](../../../../packages/harbor/README.md) | The durable SDK Catalog routes through an allowlisted loopback gateway and sends `X-Saplings-Gateway: harbor`. The local dashboard runs a separate Harbor route check. |
+| [Hooks](../../../../packages/hooks/README.md) | React uses `useAsync` to load data and save the profile and `useDebounce` to search the SDK Catalog. |
 
 Sign in on **Identity** and save a **Workspace profile** from **Settings** or the dashboard to exercise the request pipeline. Each save records a `profile.updated` audit event in the same transaction. Authors and reviewers can read recent events on **Activity**. The appearance setting stays in the browser across sessions. The local profile resets with the API process and the durable profile persists in PostgreSQL. For protected routes, the application retains ownership of the Kingsman session and Console bearer token.
 
@@ -164,7 +164,7 @@ From `starter/`, install Playwright Chromium with `pnpm exec playwright install 
 
 The frontend uses React Router and loads feature pages on demand. The top-level `Providers` component owns the router, theme, TanStack Query client, session, locale, and error boundary. The session provider shares and invalidates request state after identity changes; `RequireSession` demonstrates a protected UI state on Activity and the profile-based Get started page. Projects can extend the onboarding page with their own requirements. Add routes in `frontend/src/app/routes.ts`; client navigation improves the experience but does not authorize requests. Server-side authorization remains mandatory.
 
-Browser diagnostics are gated by the server-confirmed Miner analytics consent; the default is no collection. `VITE_TELEMETRY_URL` is an optional destination, and application owners should review the data and privacy policy before enabling it. Backend request instrumentation comes from `@saplings/observability`. For a local collector and Grafana, see `templates/starter/examples/observability/README.md`.
+Browser diagnostics are gated by the server-confirmed Miner analytics consent; the default is no collection. `VITE_TELEMETRY_URL` is an optional destination, and application owners should review the data and privacy policy before enabling it. Backend request instrumentation comes from `@saplings/observability`. For a local collector and Grafana, see `platforms/podium/templates/starter/examples/observability/README.md`.
 
 The Settings page includes a small English/Spanish navigation example using `@saplings/utils/i18n`. It demonstrates locale persistence and fallback; application pages still need their own translations and review.
 

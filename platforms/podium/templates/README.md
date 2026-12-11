@@ -13,7 +13,7 @@ Internal Enterprise Tools and API-as-a-Service default to the mature starter fou
 
 The starter-backed app adds a signed-in Application page and category API using the same SDK, session and datastore. It includes Docker Compose, migration, worker, provider and observability source. Local mode uses demo credentials; durable mode requires configured infrastructure and provider verification. Live payments, AI, production identity, native device builds and product-specific workflows still require application-level acceptance.
 
-The canonical lowercase directory is `templates/starter/`. The standalone project-management, white-label-saas, ai-saas, b2b-saas, b2c-saas, data-analytics-saas and enterprise-saas categories have been removed; the separate project-management starter scaffold remains available.
+The canonical lowercase directory is `platforms/podium/templates/starter/`. The standalone project-management, white-label-saas, ai-saas, b2b-saas, b2c-saas, data-analytics-saas and enterprise-saas categories have been removed; the separate project-management starter scaffold remains available.
 
 The generated mature app's `pnpm test` runs the category domain tests and the starter category API security/replay regression. The repository also builds a representative generated web app using its installed checkout dependencies. Clean installation from a registry and a deployment of the generated app remain separate acceptance gates.
 

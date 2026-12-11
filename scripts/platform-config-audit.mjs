@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import { validateGatewayConfig } from '../packages/harbor/dist/index.js';
 import { validateRealmConfig } from '../packages/kingsman/dist/index.js';
 const gateway = validateGatewayConfig(
-    JSON.parse(fs.readFileSync('templates/starter/examples/platform/GatewayConfig.json', 'utf8')),
+    JSON.parse(fs.readFileSync('platforms/podium/templates/starter/examples/platform/GatewayConfig.json', 'utf8')),
   ),
   realm = validateRealmConfig(
     JSON.parse(
-      fs.readFileSync('templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
+      fs.readFileSync('platforms/podium/templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
     ),
   ),
   version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
@@ -174,9 +174,9 @@ function entries(actual, map, label) {
 const result = {
   version,
   sourceConfigFiles: [
-    'templates/starter/examples/platform/GatewayConfig.json',
-    'templates/starter/examples/platform/GatewayConfig.yaml',
-    'templates/starter/examples/platform/RealmConfig-full.json',
+    'platforms/podium/templates/starter/examples/platform/GatewayConfig.json',
+    'platforms/podium/templates/starter/examples/platform/GatewayConfig.yaml',
+    'platforms/podium/templates/starter/examples/platform/RealmConfig-full.json',
   ],
   gateway: entries(gateway.spec, g, 'Gateway'),
   realm: entries(realm.spec, r, 'Realm'),
@@ -202,7 +202,7 @@ fs.writeFileSync(
   'docs/evidence/platform-config-audit.json',
   JSON.stringify(result, null, 2) + '\n',
 );
-let md = `# Gateway and realm config coverage — ${version}\n\nConfig source: uploaded school-platform gateway JSON and full realm JSON, retained verbatim in templates/starter/examples/platform/. YAML is a separate default/orders example referencing realm main, NOT the school-platform realm. The original RealmConfig.status Ready snapshot is informational only. **Partial** means functional source exists but field parity/production proof is incomplete; **config-only** means declared but not wired.\n`;
+let md = `# Gateway and realm config coverage — ${version}\n\nConfig source: uploaded school-platform gateway JSON and full realm JSON, retained verbatim in platforms/podium/templates/starter/examples/platform/. YAML is a separate default/orders example referencing realm main, NOT the school-platform realm. The original RealmConfig.status Ready snapshot is informational only. **Partial** means functional source exists but field parity/production proof is incomplete; **config-only** means declared but not wired.\n`;
 for (const [title, rows] of [
   ['Gateway spec', result.gateway],
   ['Gateway plugin controls', result.plugins],
