@@ -1,0 +1,85 @@
+import {createHash,createSign} from 'node:crypto';
+import {object,InputError} from '../input.js';
+import type {WebsiteScope,WebsiteRelease,WebsitePlan} from '../../shared/website-delivery.js';
+import type {StaticBuildRunner} from './website-worker.js';
+import {relativePath,sha256,verifyGithubSignature,websitePlan} from './website-plan.js';
+
+export type GithubSourceBinding={scope:WebsiteScope;repository:string;repositoryId:number;installationId:number;branch:string;root:string;output:string};
+const scopeKey=(s:WebsiteScope)=>JSON.stringify([s.projectId,s.tenantId,s.environment]);
+function validBinding(b:GithubSourceBinding){
+ if(!b||!b.scope||!['development','staging','production','test'].includes(b.scope.environment)||
+ !/^[a-z0-9][a-z0-9-]{0,39}$/.test(b.scope.projectId)||!b.scope.tenantId||!Number.isSafeInteger(b.repositoryId)||b.repositoryId<1||
+ !Number.isSafeInteger(b.installationId)||b.installationId<1||!/^refs\/heads\/[a-zA-Z0-9][a-zA-Z0-9_./-]{0,150}$/.test(b.branch)||
+ b.branch.includes('..'))throw Error('Invalid GitHub source binding.');
+ const plan=websitePlan({repository:b.repository,commit:'a'.repeat(40),framework:'static',root:b.root,output:b.output});
+ if(plan.repository!==b.repository)throw Error('Canonical repository required.');
+ return structuredClone(b);
+}
+export function githubStaticSource(config:{appId:string;privateKey:string;bindings:readonly GithubSourceBinding[]},send=fetch,now=Date.now){
+ if(!/^\d{1,20}$/.test(config.appId)||!config.privateKey||!Array.isArray(config.bindings)||!config.bindings.length||config.bindings.length>100)throw Error('Invalid GitHub App source configuration.');
+ const bindings=config.bindings.map(validBinding);
+ if(new Set(bindings.map(b=>scopeKey(b.scope))).size!==bindings.length)throw Error('Duplicate GitHub source binding.');
+ function binding(scope:WebsiteScope,plan:WebsitePlan){
+  const b=bindings.find(b=>scopeKey(b.scope)===scopeKey(scope));
+  if(!b||plan.repository!==b.repository||plan.root!==b.root||plan.output!==b.output||plan.framework!=='static'||Object.keys(plan.secrets).length||Object.keys(plan.variables).length)throw new InputError('Unbound static repository or unsupported build plan.',403);
+  return b;
+ }
+ function jwt(){
+  const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url');
+  const iat=Math.floor(now()/1000)-30,body=enc({alg:'RS256',typ:'JWT'})+'.'+enc({iat,exp:iat+300,iss:config.appId});
+  return body+'.'+createSign('RSA-SHA256').update(body).sign(config.privateKey).toString('base64url');
+ }
+ async function request(path:string,token:string,signal:AbortSignal,body?:unknown,limit=8*1024*1024){
+  const res=await send('https://api.github.com'+path,{method:body===undefined?'GET':'POST',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(30000)]),headers:{authorization:'Bearer '+token,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28',...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  if(!res.ok||!res.body){await res.body?.cancel();throw Error('GitHub source unavailable.');}
+  const reader=res.body.getReader(),chunks:Uint8Array[]=[];let size=0;
+  try{for(;;){const x=await reader.read();if(x.done)break;size+=x.value.byteLength;if(size>limit){await reader.cancel();throw Error('GitHub source exceeds limit.');}chunks.push(x.value);}}
+  finally{reader.releaseLock();}
+  return object(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+ }
+ const sha=/^[a-f0-9]{40}$/;
+ const publicFile=/\.(?:html|css|js|mjs|json|png|jpg|jpeg|gif|webp|svg|ico|woff2?|ttf|txt|xml|webmanifest)$/i;
+ const blocked=/(?:^|\/)(?:node_modules|src|server|config|package(?:-lock)?\.json|tsconfig\.json|credentials\.json|secrets\.json)(?:\/|$)/i;
+ const runner:StaticBuildRunner={
+  async build({scope,release,signal}){
+   const b=binding(scope,release.plan),base='/repos/'+b.repository;
+   const issued=await request('/app/installations/'+b.installationId+'/access_tokens',jwt(),signal,{repository_ids:[b.repositoryId],permissions:{contents:'read'}});
+   if(typeof issued.token!=='string'||!issued.token||object(issued.permissions).contents!=='read')throw Error('GitHub read token unavailable.');
+   const token=issued.token;
+   const repo=await request(base,token,signal);
+   if(repo.id!==b.repositoryId||String(repo.full_name).toLowerCase()!==b.repository)throw Error('GitHub repository binding changed.');
+   const revision=await request(base+'/git/commits/'+release.plan.commit,token,signal);
+   const treeSha=object(revision.tree).sha;
+   if(revision.sha!==release.plan.commit||typeof treeSha!=='string'||!sha.test(treeSha))throw Error('GitHub commit receipt mismatch.');
+   const tree=await request(base+'/git/trees/'+treeSha+'?recursive=1',token,signal);
+   if(tree.sha!==treeSha||tree.truncated!==false||!Array.isArray(tree.tree)||tree.tree.length>10000)throw Error('Incomplete GitHub tree.');
+   const prefix=[b.root,b.output].filter(x=>x!=='.').join('/');
+   // Only a dedicated public output directory is permitted; never publish a repository root.
+   if(!prefix)throw Error('Dedicated static output directory required.');
+   const entries=tree.tree.map(object).filter(x=>typeof x.path==='string'&&x.path.startsWith(prefix+'/')&&x.type!=='tree');
+   if(!entries.length||entries.length>1000)throw Error('Static output file count exceeds limit.');
+   const files:{path:string;data:Uint8Array}[]=[];let total=0;
+   for(const entry of entries){
+    const path=relativePath(String(entry.path).slice(prefix.length+1));
+    if(entry.type!=='blob'||entry.mode!=='100644'||typeof entry.sha!=='string'||!sha.test(entry.sha)||!publicFile.test(path)||blocked.test(path)||typeof entry.size!=='number'||!Number.isSafeInteger(entry.size)||entry.size<0||entry.size>5*1024*1024||(total+=entry.size)>64*1024*1024)throw Error('Unsafe or oversized static output.');
+    const blob=await request(base+'/git/blobs/'+entry.sha,token,signal,undefined,8*1024*1024);
+    if(blob.sha!==entry.sha||blob.encoding!=='base64'||typeof blob.content!=='string'||blob.size!==entry.size)throw Error('GitHub blob receipt mismatch.');
+    const data=Buffer.from(blob.content.replace(/\s/g,''),'base64');
+    if(data.length!==entry.size||createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')!==entry.sha)throw Error('Git blob integrity mismatch.');
+    files.push({path,data});
+   }
+   return {checkedOutCommit:release.plan.commit,files};
+  }
+ };
+ return runner;
+}
+/** Signed raw push ingestion. Body hash provides replay-stable idempotency even if a delivery header is changed.
+ * Host chooses bindings and checks that a repository remains authorized. Never auto-approves. */
+export async function ingestGithubStaticPush(input:{body:Uint8Array;signature:string;secret:string;binding:GithubSourceBinding;authorize:(binding:GithubSourceBinding)=>Promise<boolean>;request:(scope:WebsiteScope,actor:string,idem:string,plan:WebsitePlan)=>WebsiteRelease|Promise<WebsiteRelease>}){
+ if(!verifyGithubSignature(input.body,input.signature,input.secret))throw new InputError('Invalid webhook signature.',403);
+ const b=validBinding(input.binding),event=object(JSON.parse(Buffer.from(input.body).toString('utf8')));
+ const repo=object(event.repository),installation=object(event.installation);
+ if(repo.id!==b.repositoryId||String(repo.full_name).toLowerCase()!==b.repository||installation.id!==b.installationId||event.ref!==b.branch||event.deleted!==false||typeof event.after!=='string'||!/^([a-f0-9]{40})$/.test(event.after)||/^0{40}$/.test(event.after)||!await input.authorize(b))throw new InputError('Webhook not authorized for this scope.',403);
+ const plan=websitePlan({repository:b.repository,commit:event.after,framework:'static',root:b.root,output:b.output});
+ return input.request(b.scope,'github-app:'+b.installationId,sha256(input.body),plan);
+}

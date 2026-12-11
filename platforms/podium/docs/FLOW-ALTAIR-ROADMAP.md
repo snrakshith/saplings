@@ -80,7 +80,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-04-01 | GitHub App integration | Planned |
+| PFA-04-01 | GitHub App integration | Partial |
 | PFA-04-02 | Signed webhook ingestion | Partial |
 | PFA-04-03 | Commit SHA pinning | Implemented |
 | PFA-04-04 | Static framework detection | Partial |
@@ -303,3 +303,7 @@ See [qualification and threat model](FLOW-ALTAIR-QUALIFICATION.md) for security 
 ## Closure iteration: shared journal persistence
 
 Added PostgreSQL runtime migration 11, shared admission policy and async repository contract, and PostgreSQL journal implementation with transactional tenant locking, idempotency, independent approval, DB-clock leases, unknown-outcome recovery and scoped history. Website and runtime worker primitives accept asynchronous repositories. Two-pool disposable PostgreSQL contract added. Active HTTP host still uses SQLite: full coordinated PostgreSQL cutover and legacy runtime integration remain open. No task promoted on the basis of unexecuted tests.
+
+### Closure iteration: static source and scheduling
+
+Added a repository-ID-bound GitHub App read-only source runner for dedicated static output directories, exact commit/tree/blob integrity verification, signed push ingestion with replay-stable approval proposals, and a round-robin runtime scheduler over explicit host bindings. No public webhook route or default host process is enabled; static source mode does not compile Vite/Astro. Added manually selectable CI qualification without restoring automatic triggers. Tests are authored, not executed; no live cloud or mobile publishing claimed.
