@@ -10,7 +10,7 @@ Run long-lived, multi-step business and infrastructure processes reliably across
 Durable orchestration Persist workflow state and resume execution after process or infrastructure restarts. Human approvals Model approvals, rejections, timeouts, delegation, and audit history. Versioning and migration Keep active workflows compatible as definitions change; provide explicit migration paths. Compensation and sagas Define compensating actions for partial completion where true distributed transactions are unavailable. Concurrency and timeouts Coordinate concurrent operations, enforce deadlines, and prevent duplicate execution. Operational visibility Expose workflow status, step history, retry state, owner, and recovery actions.
 
 ## Proposed architecture
-- **Package:** `@platform/workflows`.
+- **Package subpath:** `@saplings/capabilities/workflows`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Durable orchestration Persist workflow state and resume execution after process 
 • Workflow completion and failure rates • Age of oldest running workflow • Retries per activity • Compensation failure rate • Time spent awaiting human approval
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.

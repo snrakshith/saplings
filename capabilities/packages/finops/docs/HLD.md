@@ -10,7 +10,7 @@ Attribute shared infrastructure consumption to the tenants, projects, services, 
 Usage attribution Capture resource consumption with stable resource IDs, ownership tags, units, and time windows. Allocation and reporting Allocate shared and direct costs by tenant, project, service, and environment using documented methods. Budgets and alerts Support thresholds, forecasts, notifications, and escalation paths. Resource ownership Require cost owner, environment, service, and lifecycle metadata on billable resources. Waste detection Identify idle resources, oversized workloads, orphaned storage, and unused reserved capacity. Forecasting Estimate future spend and capacity needs from trends and planned growth. Showback and chargeback Provide transparent usage reporting and, where required, chargeback calculations.
 
 ## Proposed architecture
-- **Package:** `@platform/finops`.
+- **Package subpath:** `@saplings/capabilities/finops`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Usage attribution Capture resource consumption with stable resource IDs, ownersh
 • Percentage of spend with known owner • Invoice reconciliation variance • Budget forecast accuracy • Idle-resource spend • Cost per tenant or unit of product value
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.

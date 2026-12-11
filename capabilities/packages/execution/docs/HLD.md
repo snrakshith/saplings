@@ -10,7 +10,7 @@ Standardize the lifecycle, scheduling, resource limits, retry behavior, and obse
 Worker lifecycle Provide startup readiness, graceful shutdown, draining, and safe interruption handling. Queue abstraction Standardize message consumption, acknowledgments, visibility timeouts, and consumer lifecycle. Scheduling and priority Support scheduled tasks, priority classes, fairness, and tenant-level concurrency controls. Retries and dead letters Define retry classification, backoff, poison-message handling, and dead-letter replay. Cancellation and deadlines Allow operators and callers to cancel work and propagate execution budgets. Isolation and resource limits Set CPU, memory, concurrency, and execution-time limits per workload class. Progress and results Expose job status, progress, result retrieval, and operational history.
 
 ## Proposed architecture
-- **Package:** `@platform/execution`.
+- **Package subpath:** `@saplings/capabilities/execution`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Worker lifecycle Provide startup readiness, graceful shutdown, draining, and saf
 • Queue depth and oldest-message age • Job success and retry rates • Dead-letter volume • Worker shutdown drain time • Resource use per workload and tenant
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.

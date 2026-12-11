@@ -10,7 +10,7 @@ Make accessible behavior a platform default, so product teams can deliver usable
 Keyboard navigation Provide predictable tab order, visible focus, keyboard-operable controls, skip links, and escape behavior for overlays and dialogs. Screen-reader semantics Use correct names, roles, states, relationships, live-region announcements, and accessible descriptions. Color and visual presentation Define contrast requirements, non-color status indicators, zoom/reflow behavior, and support for high-contrast and reduced-motion preferences. Forms and validation Associate labels and help text with fields, announce errors, summarize validation failures, and move focus to useful recovery points. Testing and compliance Provide automated checks plus manual testing guidance. Treat automation as a useful signal, not proof of full conformance. User preferences Respect system and product preferences for font scaling, reduced motion, contrast, and other supported accessibility settings.
 
 ## Proposed architecture
-- **Package:** `@platform/accessibility`.
+- **Package subpath:** `@saplings/capabilities/accessibility`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Keyboard navigation Provide predictable tab order, visible focus, keyboard-opera
 • Critical accessibility defects per release • Automated test coverage of shared components • Keyboard and screen-reader task completion in manual audits • Time to remediate high-severity issues
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.

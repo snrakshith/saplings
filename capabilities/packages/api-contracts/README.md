@@ -1,6 +1,6 @@
 # D. Api Contracts
 
-**npm package:** `@platform/api-contracts`  
+**Package subpath:** `@saplings/capabilities/api-contracts`  
 **Suggested module:** API Standards + Contract Platform
 
 See `src/index.ts` for implemented code; `docs/` for four design/onboarding documents; `../../references/D_API_Contract_Governance.pdf` for the supplied PDF.

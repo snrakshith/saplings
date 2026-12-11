@@ -10,7 +10,7 @@ Centralize reusable delivery mechanics, template lifecycle, preference handling,
 Template management Version, review, localize, preview, and publish templates with clear ownership. Channel preferences Respect user and tenant delivery preferences and permitted channel choices. Delivery and failover Route through providers, handle provider outages, and support controlled failover. Receipts and suppression Track bounces, complaints, delivery receipts, unsubscribe state, and suppression lists. Deduplication and tracking Use stable notification identifiers and record lifecycle events without leaking sensitive content. Webhook security Sign outbound webhooks, retry safely, and protect replay and destination validation.
 
 ## Proposed architecture
-- **Package:** `@platform/communications`.
+- **Package subpath:** `@saplings/capabilities/communications`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Template management Version, review, localize, preview, and publish templates wi
 • Delivery success and latency by channel • Bounce and complaint rates • Provider failover frequency • Template render failures • Duplicate notification rate
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.

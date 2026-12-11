@@ -1,6 +1,6 @@
 # A. Globalization
 
-**npm package:** `@platform/globalization`  
+**Package subpath:** `@saplings/capabilities/globalization`  
 **Suggested module:** Globalization SDK + Locale Service
 
 See `src/index.ts` for implemented code; `docs/` for four design/onboarding documents; `../../references/A_Internationalization_Localization_Regional_Behavior.pdf` for the supplied PDF.

@@ -10,7 +10,7 @@ Manage the lifecycle of platform resources independently from the data-plane tra
 Provisioning Create, configure, and retire tenants, projects, databases, services, and related resources through repeatable workflows. Inventory and discovery Maintain resource inventory, ownership, dependencies, state, and service registration. Placement and capacity Choose regions, zones, hosts, and capacity pools according to policy and availability. Health and maintenance Standardize readiness, health checks, maintenance windows, and planned downtime communication. Upgrade and rollback Orchestrate staged upgrades, compatibility checks, and rollback or recovery paths. Backup and disaster recovery Coordinate backups, restores, failover, and verification against recovery objectives. Status and incidents Expose platform status, incident communication, and resource-level operational state.
 
 ## Proposed architecture
-- **Package:** `@platform/control-plane`.
+- **Package subpath:** `@saplings/capabilities/control-plane`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Provisioning Create, configure, and retire tenants, projects, databases, service
 • Provisioning lead time and success rate • Desired/observed state drift • Upgrade failure and rollback rates • Recovery objective attainment • Control-plane availability and queue age
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.

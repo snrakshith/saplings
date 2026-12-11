@@ -1,6 +1,6 @@
 # N. Control Plane
 
-**npm package:** `@platform/control-plane`  
+**Package subpath:** `@saplings/capabilities/control-plane`  
 **Suggested module:** Platform Control Plane
 
 See `src/index.ts` for implemented code; `docs/` for four design/onboarding documents; `../../references/N_Platform_Operations_Control_Plane.pdf` for the supplied PDF.

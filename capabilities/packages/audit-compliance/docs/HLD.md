@@ -10,7 +10,7 @@ Create trustworthy records of security-sensitive and business-significant action
 Audit record integrity Use append-oriented, access-controlled, and where needed tamper-evident records. Administrative history Record actor, action, target, timestamp, outcome, and relevant change summary. Policy-decision history Capture decision identifiers and reason codes while minimizing sensitive data. Access reviews Support periodic permission recertification, exceptions, and remediation tracking. Evidence collection Collect configuration, deployment, control-test, and operational evidence with provenance. Retention and legal hold Apply distinct retention and access rules to audit records and compliance artifacts. Data-subject requests Track privacy access, export, correction, and erasure workflows end to end. Separation of duties Require independent approvals for high-risk operations where policy demands it.
 
 ## Proposed architecture
-- **Package:** `@platform/audit-compliance`.
+- **Package subpath:** `@saplings/capabilities/audit-compliance`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Audit record integrity Use append-oriented, access-controlled, and where needed 
 • Audit event coverage for critical actions • Evidence collection freshness • Access-review completion rate • Audit pipeline lag and loss • Overdue remediation items
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.

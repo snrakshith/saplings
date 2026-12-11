@@ -1,7 +1,7 @@
 # Low-Level Design — Audit Compliance
 
 ## Package identity
-`@platform/audit-compliance` · `packages/audit-compliance/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/audit-compliance` · `packages/audit-compliance/src/index.ts` · ESM/TypeScript.
 
 ## Implementation map
 The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
