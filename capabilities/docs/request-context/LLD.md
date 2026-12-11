@@ -1,10 +1,10 @@
 # Low-Level Design — Request Context
 
 ## Package identity
-`@saplings/capabilities/request-context` · `packages/request-context/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/request-context` · `src/request-context/index.ts` · ESM/TypeScript.
 
 ## Implementation map
-The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
+The exported interfaces, functions, and classes in [`src/request-context/index.ts`](../../src/request-context/index.ts) are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
 
 ## Implemented mechanics
 - Input is represented by typed objects, with validation performed in the public entry points.

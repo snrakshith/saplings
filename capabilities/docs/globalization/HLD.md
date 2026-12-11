@@ -1,7 +1,7 @@
 # High-Level Design — Globalization
 
 ## Source of truth
-`references/A_Internationalization_Localization_Regional_Behavior.pdf` (original supplied capability PDF, preserved verbatim).
+[A_Internationalization_Localization_Regional_Behavior.pdf](../A_Internationalization_Localization_Regional_Behavior.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Provide a consistent way for product teams to support languages, locales, regional rules, and region-specific deployments without reimplementing globalization logic in every domain.
@@ -11,7 +11,7 @@ Internationalization (i18n) Design APIs, data models, and interfaces so text exp
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/globalization`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/globalization/index.ts`](../../src/globalization/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

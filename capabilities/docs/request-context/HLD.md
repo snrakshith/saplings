@@ -1,7 +1,7 @@
 # High-Level Design — Request Context
 
 ## Source of truth
-`references/C_Context_Propagation_Request_Lifecycle.pdf` (original supplied capability PDF, preserved verbatim).
+[C_Context_Propagation_Request_Lifecycle.pdf](../C_Context_Propagation_Request_Lifecycle.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Carry trusted request metadata consistently across API calls, service-to-service calls, queues, scheduled jobs, and background workers while preserving deadlines, identity, and traceability.
@@ -11,7 +11,7 @@ Correlation and tracing Propagate request IDs, correlation IDs, and trace contex
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/request-context`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/request-context/index.ts`](../../src/request-context/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

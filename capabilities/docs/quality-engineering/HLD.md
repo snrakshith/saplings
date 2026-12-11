@@ -1,7 +1,7 @@
 # High-Level Design — Quality Engineering
 
 ## Source of truth
-`references/Q_Testing_Quality_Engineering.pdf` (original supplied capability PDF, preserved verbatim).
+[Q_Testing_Quality_Engineering.pdf](../Q_Testing_Quality_Engineering.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Provide reusable test infrastructure and quality gates that help teams detect integration, security, resilience, performance, accessibility, and data-isolation defects before they affect customers.
@@ -11,7 +11,7 @@ Testing conventions Standardize test layers, naming, fixtures, coverage interpre
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/quality-engineering`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/quality-engineering/index.ts`](../../src/quality-engineering/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

@@ -1,10 +1,10 @@
 # Low-Level Design — Quality Engineering
 
 ## Package identity
-`@saplings/capabilities/quality-engineering` · `packages/quality-engineering/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/quality-engineering` · `src/quality-engineering/index.ts` · ESM/TypeScript.
 
 ## Implementation map
-The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
+The exported interfaces, functions, and classes in [`src/quality-engineering/index.ts`](../../src/quality-engineering/index.ts) are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
 
 ## Implemented mechanics
 - Input is represented by typed objects, with validation performed in the public entry points.
