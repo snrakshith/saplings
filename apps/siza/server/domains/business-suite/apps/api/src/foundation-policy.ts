@@ -305,6 +305,7 @@ export const registry = {
     "capability": "CRM"
   }
 } as Record<string,{application:string;capability:string}>;
+Object.assign(registry,{"advertiser_accounts":{"application":"ReachOS","capability":"Marketing"},"ad_groups":{"application":"ReachOS","capability":"Marketing"},"ads":{"application":"ReachOS","capability":"Marketing"},"creatives":{"application":"ReachOS","capability":"Marketing"},"audience_rules":{"application":"ReachOS","capability":"Marketing"},"companies":{"application":"DealOS","capability":"CRM"},"sales_activities":{"application":"DealOS","capability":"CRM"},"price_books":{"application":"DealOS","capability":"CRM"},"discovery_records":{"application":"DealOS","capability":"PreSales"},"demo_requests":{"application":"DealOS","capability":"PreSales"},"solution_designs":{"application":"DealOS","capability":"PreSales"},"rfp_responses":{"application":"DealOS","capability":"PreSales"},"poc_evaluations":{"application":"DealOS","capability":"PreSales"},"proposals":{"application":"DealOS","capability":"PreSales"},"departments":{"application":"PeopleOS","capability":"PeopleOS"},"onboarding_checklists":{"application":"PeopleOS","capability":"TalentOS"},"leave_policies":{"application":"PeopleOS","capability":"PeopleOS"},"employee_goals":{"application":"PeopleOS","capability":"PeopleOS"},"employee_skills":{"application":"PeopleOS","capability":"PeopleOS"},"compensation_records":{"application":"PeopleOS","capability":"PeopleOS"},"hr_cases":{"application":"PeopleOS","capability":"PeopleOS"},"workforce_availability":{"application":"PeopleOS","capability":"WorkforceOS"},"shift_templates":{"application":"PeopleOS","capability":"WorkforceOS"},"workforce_shifts":{"application":"PeopleOS","capability":"WorkforceOS"},"time_entries":{"application":"PeopleOS","capability":"WorkforceOS"},"timesheets":{"application":"PeopleOS","capability":"WorkforceOS"},"coverage_requirements":{"application":"PeopleOS","capability":"WorkforceOS"},"shift_swap_requests":{"application":"PeopleOS","capability":"WorkforceOS"},"field_assignments":{"application":"PeopleOS","capability":"WorkforceOS"}});
 export const legacyFields: Record<string,string[]> = {
   "campaigns": [
     "name",
@@ -450,7 +451,7 @@ export const domainFor = (resource:string):string|undefined => {
   if (!Object.hasOwn(registry,resource)) return undefined;
   const {application,capability}=registry[resource];
   if(application==='ReachOS')return 'ads';
-  if(application==='DealOS')return 'crm';
+  if(application==='DealOS')return capability==='PreSales'?'presales':'crm';
   if(application==='CareOS')return 'support';
   if(application==='PeopleOS')return capability==='WorkforceOS'?'wfm':'hrms';
   return application;
@@ -468,7 +469,7 @@ export function can(actor:Actor,domain:string|undefined,action:'read'|'write'):b
 }
 export const businessInput=z.object({name:z.string().trim().min(1).max(256),status:z.string().min(1).max(64).optional(),data:z.record(z.string(),z.unknown()).optional()}).strict();
 export const businessPatch=businessInput.partial().refine(v=>Object.keys(v).length>0);
-export const referenceFields:Record<string,string>={contactId:'contacts',leadId:'leads',opportunityId:'opportunities',customerId:'customers',employeeId:'employees',campaignId:'campaigns',jobId:'jobs',candidateId:'candidates',subscriptionId:'subscriptions',planId:'plans',invoiceId:'invoices',projectId:'projects',vendorId:'vendors',courseId:'training_courses',managerId:'employees'};
+export const referenceFields:Record<string,string>={contactId:'contacts',leadId:'leads',opportunityId:'opportunities',customerId:'customers',employeeId:'employees',campaignId:'campaigns',jobId:'jobs',candidateId:'candidates',subscriptionId:'subscriptions',planId:'plans',invoiceId:'invoices',projectId:'projects',vendorId:'vendors',courseId:'training_courses',managerId:'employees',targetEmployeeId:'employees',companyId:'companies',advertiserAccountId:'advertiser_accounts',adGroupId:'ad_groups',creativeId:'creatives',audienceId:'audiences',shiftId:'workforce_shifts',productId:'products'};
 export function extractReferences(resource:string,data:Record<string,unknown>){
   return Object.entries(data).flatMap(([key,value])=>{
     if(!Object.hasOwn(referenceFields,key)||value===undefined||value===null||value==='')return [];
@@ -477,7 +478,7 @@ export function extractReferences(resource:string,data:Record<string,unknown>){
   });
 }
 
-export const ownedResources=new Set(["contacts","leads","opportunities","quotes","contracts","tickets","onboardings","renewals","activities"]);
+export const ownedResources=new Set(["contacts","leads","opportunities","quotes","contracts","tickets","onboardings","renewals","activities","companies","sales_activities","price_books","discovery_records","demo_requests","solution_designs","rfp_responses","poc_evaluations","proposals"]);
 export function canAccessAllRecords(actor:Actor,resource:string,action:'read'|'write'){
  return actor.role==='admin'||can(actor,(domainFor(resource)??'unknown')+'-all',action);
 }
@@ -487,7 +488,7 @@ export function ownsRecord(actor:Actor,resource:string,ownerId:string|undefined,
 export function employeePublicFields(data:Record<string,unknown>){
  return Object.fromEntries(Object.entries(data).filter(([k])=>['name','department','jobTitle','status','managerId','startDate'].includes(k)));
 }
-const restrictedResources=new Set(['performance_reviews','offers','candidates','interviews','leave_requests','training_enrollments']);
+const restrictedResources=new Set(['performance_reviews','offers','candidates','interviews','leave_requests','training_enrollments','compensation_records','hr_cases','employee_goals','employee_skills','onboarding_checklists']);
 export function canResource(actor:Actor,resource:string,action:'read'|'write'){
   const domainAllowed=can(actor,domainFor(resource),action)||(['quotes','contracts'].includes(resource)&&can(actor,'presales',action));
   return domainAllowed&&(!restrictedResources.has(resource)||can(actor,'hrms-private',action));

@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
 import { and, eq, desc, ilike, sql, gte, lt } from 'drizzle-orm';
 import { z } from 'zod';
+import {domainContract,validateDomainData,initialState,allowedState,isApprovalResource} from './domain-contracts.js';
 import {verifyExternalReferences} from './foundation-external-references.js';
 import {previewImport} from '@saplings/sdk/data-exchange';
 import {reportingWindow} from '@saplings/sdk/reporting';
@@ -30,7 +31,7 @@ export function legacyValues(resource:string,input:z.infer<typeof businessPatch>
   const values:Record<string,unknown>={};
   const data={...(old?.metadata?.data??{}),...(input.data??{})};
   for(const k of fields)if(Object.hasOwn(input.data??{},k)){
-    const v=input.data![k];if(typeof v!=='string'||v.length>4096)throw Error('invalid field');
+    const raw=input.data![k];const v=typeof raw==='number'?String(raw):raw;if(typeof v!=='string'||v.length>4096)throw Error('invalid field');
     values[k]=v;
   }
   const nameKey=nameKeys.find(k=>fields.includes(k));
@@ -110,7 +111,7 @@ export function createBusinessRouter(pool:Pool){
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
     if(!['GET','HEAD'].includes(req.method)&&resource==='tickets')return res.status(409).json({error:'use_support_workflow'});
     if(!table||!ownedResources.has(resource))return res.status(404).json({error:'unknown_resource'});
-    if(actor.role!=='admin')return res.status(403).json({error:'forbidden'});
+    if(actor.role!=='admin'||!canResource(actor,resource,'write'))return res.status(403).json({error:'forbidden'});
     try{
       const id=z.string().uuid().parse(req.params.id),owner=z.object({ownerId:z.string().uuid()}).strict().parse(req.body).ownerId;
       const row=await db.transaction(async tx=>{
@@ -140,10 +141,12 @@ export function createBusinessRouter(pool:Pool){
     if(!canResource(actor,resource,'write'))return res.status(403).json({error:'forbidden'});
     try{
       const input=businessInput.parse(req.body);
+      if(domainContract(resource)){input.data=validateDomainData(resource,input.data??{});input.status=initialState(resource);}
       const record=await db.transaction(async tx=>{
         validateEmployeeWrite(actor,resource,input.data??{});
         await verifyReferences(tx,actor,resource,input.data??{},req.get('authorization'));
         const values=isLegacy(resource)?legacyValues(resource,input):input;
+        if(resource==='campaigns')values.metadata={...(values.metadata as Record<string,unknown>),provider:'mock',liveSpend:false};
         const [row]=await tx.insert(table).values({...values,organizationId:actor.org,...(ownedResources.has(resource)?{recordOwnerId:actor.sub}:{})}).returning() as any[];
         await appendEvent(tx,actor,resource,row.id,'create');return row;
       });
@@ -161,6 +164,13 @@ export function createBusinessRouter(pool:Pool){
         const where=and(eq(table.id,id),recordWhere(actor,resource,table,'write'));
         const [old]=await tx.select().from(table).where(where).for('update') as any[];
         if(!old)return undefined;
+        if(domainContract(resource)){
+          const previous=toRecord(resource,old,actor),current=previous.status;
+          if(input.status!==undefined&&!allowedState(resource,current,input.status,actor.role==='admin'))throw Error('invalid transition');
+          if(input.data&&Object.keys(input.data).length&&isApprovalResource(resource)&&!['draft','rejected'].includes(current))throw Error('approved data immutable');
+          if(input.data)input.data=validateDomainData(resource,{...previous.data,...input.data});
+          if(resource==='campaigns'&&input.status==='running'&&(!previous.data?.budgetMinor||Date.parse(String(previous.data.endAt))<=Date.now()))throw Error('invalid campaign budget or schedule');
+        }
         validateEmployeeWrite(actor,resource,input.data??{});
         await verifyReferences(tx,actor,resource,input.data??{},req.get('authorization'));
         const values=isLegacy(resource)?legacyValues(resource,input,old):{...input,...(input.data?{data:{...old.data,...input.data}}:{}),updatedAt:new Date()};

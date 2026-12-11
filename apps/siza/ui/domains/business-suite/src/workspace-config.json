@@ -5,7 +5,12 @@
         "campaigns",
         "audiences",
         "content_assets",
-        "marketing_events"
+        "marketing_events",
+        "advertiser_accounts",
+        "ad_groups",
+        "ads",
+        "creatives",
+        "audience_rules"
       ],
       "GrowthOS": [
         "funnels",
@@ -19,7 +24,10 @@
         "leads",
         "opportunities",
         "quotes",
-        "contracts"
+        "contracts",
+        "companies",
+        "sales_activities",
+        "price_books"
       ],
       "PartnerOS": [
         "partners",
@@ -28,7 +36,13 @@
       ],
       "PreSales": [
         "quotes",
-        "contracts"
+        "contracts",
+        "discovery_records",
+        "demo_requests",
+        "solution_designs",
+        "rfp_responses",
+        "poc_evaluations",
+        "proposals"
       ]
     },
     "RevenueOS": {
@@ -64,17 +78,32 @@
         "leave_requests",
         "performance_reviews",
         "training_courses",
-        "training_enrollments"
+        "training_enrollments",
+        "departments",
+        "leave_policies",
+        "employee_goals",
+        "employee_skills",
+        "compensation_records",
+        "hr_cases"
       ],
       "TalentOS": [
         "jobs",
         "candidates",
         "interviews",
-        "offers"
+        "offers",
+        "onboarding_checklists"
       ],
       "WorkforceOS": [
         "capacity_plans",
-        "resource_assignments"
+        "resource_assignments",
+        "workforce_availability",
+        "shift_templates",
+        "workforce_shifts",
+        "time_entries",
+        "timesheets",
+        "coverage_requirements",
+        "shift_swap_requests",
+        "field_assignments"
       ]
     },
     "FinanceOS": {
@@ -145,10 +174,12 @@
   "fields": {
     "campaigns": [
       "channel",
-      "budget",
-      "startDate",
-      "endDate",
-      "objective"
+      "budgetMinor",
+      "currency",
+      "startAt",
+      "endAt",
+      "objective",
+      "advertiserAccountId"
     ],
     "experiments": [
       "hypothesis",
@@ -157,15 +188,15 @@
       "primaryMetric"
     ],
     "leads": [
-      "email",
+      "contactId",
       "source",
-      "score",
-      "ownerId"
+      "score"
     ],
     "opportunities": [
-      "accountId",
-      "value",
+      "leadId",
+      "amountMinor",
       "currency",
+      "probability",
       "expectedClose"
     ],
     "plans": [
@@ -195,12 +226,13 @@
       "email",
       "department",
       "jobTitle",
+      "managerId",
       "startDate"
     ],
     "leave_requests": [
       "employeeId",
-      "fromDate",
-      "toDate",
+      "startDate",
+      "endDate",
       "leaveType"
     ],
     "candidates": [
@@ -277,6 +309,178 @@
       "sqlKey",
       "aggregation",
       "unit"
+    ],
+    "advertiser_accounts": [
+      "currency",
+      "accountReference"
+    ],
+    "ad_groups": [
+      "campaignId",
+      "placement"
+    ],
+    "ads": [
+      "adGroupId",
+      "creativeId",
+      "landingUrl"
+    ],
+    "creatives": [
+      "contentId",
+      "assetUrl",
+      "headline"
+    ],
+    "audience_rules": [
+      "audienceId",
+      "placement",
+      "exclusion",
+      "consentRequired"
+    ],
+    "companies": [
+      "website",
+      "industry"
+    ],
+    "sales_activities": [
+      "opportunityId",
+      "kind",
+      "dueAt",
+      "description"
+    ],
+    "price_books": [
+      "productId",
+      "currency",
+      "unitMinor"
+    ],
+    "discovery_records": [
+      "opportunityId",
+      "requirements",
+      "stakeholders",
+      "qualification"
+    ],
+    "demo_requests": [
+      "opportunityId",
+      "presenterId",
+      "startAt",
+      "endAt",
+      "outcome"
+    ],
+    "solution_designs": [
+      "opportunityId",
+      "contentId",
+      "technicalFit",
+      "estimateMinor",
+      "currency"
+    ],
+    "rfp_responses": [
+      "opportunityId",
+      "question",
+      "answer",
+      "dueAt",
+      "evidenceUrl"
+    ],
+    "poc_evaluations": [
+      "opportunityId",
+      "criteria",
+      "milestone",
+      "risk",
+      "outcome"
+    ],
+    "proposals": [
+      "opportunityId",
+      "currency",
+      "amountMinor",
+      "version",
+      "summary"
+    ],
+    "departments": [
+      "description"
+    ],
+    "onboarding_checklists": [
+      "employeeId",
+      "description",
+      "dueAt"
+    ],
+    "leave_policies": [
+      "leaveType",
+      "annualDays"
+    ],
+    "employee_goals": [
+      "employeeId",
+      "target",
+      "dueAt"
+    ],
+    "employee_skills": [
+      "employeeId",
+      "skill",
+      "level"
+    ],
+    "compensation_records": [
+      "employeeId",
+      "currency",
+      "amountMinor",
+      "effectiveDate"
+    ],
+    "hr_cases": [
+      "employeeId",
+      "category",
+      "description"
+    ],
+    "workforce_availability": [
+      "employeeId",
+      "startAt",
+      "endAt"
+    ],
+    "shift_templates": [
+      "durationMinutes",
+      "description"
+    ],
+    "workforce_shifts": [
+      "employeeId",
+      "projectId",
+      "startAt",
+      "endAt"
+    ],
+    "time_entries": [
+      "employeeId",
+      "shiftId",
+      "startAt",
+      "endAt",
+      "breakMinutes"
+    ],
+    "timesheets": [
+      "employeeId",
+      "projectId",
+      "startAt",
+      "endAt",
+      "minutes"
+    ],
+    "coverage_requirements": [
+      "startAt",
+      "endAt",
+      "requiredCount",
+      "skill"
+    ],
+    "shift_swap_requests": [
+      "shiftId",
+      "employeeId",
+      "targetEmployeeId",
+      "reason"
+    ],
+    "field_assignments": [
+      "employeeId",
+      "projectId",
+      "description",
+      "dueAt"
+    ],
+    "contacts": [
+      "email",
+      "companyId",
+      "source",
+      "consented"
+    ],
+    "quotes": [
+      "opportunityId",
+      "amountMinor",
+      "currency",
+      "validUntil"
     ]
   },
   "labels": {
