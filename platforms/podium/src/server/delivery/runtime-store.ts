@@ -36,6 +36,12 @@ export class RuntimeOperationStore {
   this.db.prepare('INSERT INTO podium_runtime_events VALUES(?,?,?,?,?,?,?,?)').run(...keys(scope),id,revision,status,actor,this.now());
  }
  list(scope:RuntimeScope,domain:RuntimeDomain){return this.db.prepare('SELECT * FROM podium_runtime_operations WHERE '+where+' AND domain=? ORDER BY created_at DESC,id DESC LIMIT 100').all(...keys(scope),domain).map(decode);}
+ summary(scope:RuntimeScope,domain:RuntimeDomain){
+  const rows=this.db.prepare('SELECT status,count(*) AS count FROM podium_runtime_operations WHERE '+where+' AND domain=? GROUP BY status').all(...keys(scope),domain);
+  const counts:Record<RuntimeStatus,number>={proposed:0,approved:0,cancelled:0,running:0,succeeded:0,failed:0,unknown:0};
+  for(const row of rows)if(Object.hasOwn(counts,String(row.status)))counts[row.status as RuntimeStatus]=Number(row.count);
+  return counts;
+ }
  history(scope:RuntimeScope,domain:RuntimeDomain,id:string){this.row(scope,id,domain);return this.db.prepare('SELECT revision,status,actor,at FROM podium_runtime_events WHERE '+where+' AND id=? ORDER BY revision').all(...keys(scope),id);}
  request(scope:RuntimeScope,domain:RuntimeDomain,actor:string,idem:unknown,raw:unknown){
   if(typeof idem!=='string'||!/^[a-zA-Z0-9_-]{16,100}$/.test(idem))throw new InputError('Valid idempotency key required.');

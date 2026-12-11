@@ -34,6 +34,7 @@ export function DeliveryWorkspace({ api, path, projectId, tenantId, environment,
   return (
     <section className="panel" aria-label={domain === 'flow' ? 'Flow delivery' : 'Altair data services'}>
       <h2>{domain === 'flow' ? 'Flow — application delivery' : 'Altair — data services'}</h2>
+      <p>Project: <strong>{projectId}</strong> · Tenant: <strong>{tenantId}</strong> · Environment: <strong>{environment}</strong></p>
       <p>Capability discovery for {environment}. No live build, deployment or provisioning operations are enabled.</p>
       {error ? <FormError error={error} /> : !data ? <p role="status">Loading capabilities…</p> : (
         <ul>{data[domain].map((capability) => <li key={capability.name}>{capability.name}: {capability.status === 'planned' ? 'Planned' : 'Integration pending'}</li>)}</ul>

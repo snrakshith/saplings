@@ -1,4 +1,5 @@
 import type { RuntimeScope, RuntimeDomain, RuntimeOperation } from '../../shared/runtime-operations.js';
+import { recordRuntimeOutcome,traceRuntimeOperation } from './runtime-telemetry.js';
 import type { RuntimeOperationStore } from './runtime-store.js';
 
 /** Qualified host adapters implement this boundary. No browser access or default live driver.
@@ -9,6 +10,8 @@ export interface RuntimeDriver {
  observe(input:{scope:RuntimeScope;operation:RuntimeOperation;signal:AbortSignal}):Promise<'verified'|'unknown'>;
 }
 export async function runRuntimeOperation(store:RuntimeOperationStore,scope:RuntimeScope,domain:RuntimeDomain,worker:string,driver:RuntimeDriver){
+ return traceRuntimeOperation(domain,async()=>{
+ const started=Date.now();
  const claim=store.claim(scope,domain,worker);if(!claim)return null;
  const {operation,token}=claim,controller=new AbortController();
  let lost=false;
@@ -23,8 +26,11 @@ export async function runRuntimeOperation(store:RuntimeOperationStore,scope:Runt
    else if(result==='submitted'&&!controller.signal.aborted&&await driver.observe({scope,operation,signal:controller.signal})==='verified')status='succeeded';
   }
   if(lost||controller.signal.aborted)status='unknown';
-  return store.settle(scope,domain,operation.id,token,worker,status);
+  const settled=store.settle(scope,domain,operation.id,token,worker,status);
+  await recordRuntimeOutcome(domain,settled.status,Date.now()-started);
+  return settled;
  }catch{
-  try{return store.settle(scope,domain,operation.id,token,worker,'unknown');}catch{throw Error('Operation outcome uncertain; reconcile before redispatch.');}
+  try{const settled=store.settle(scope,domain,operation.id,token,worker,'unknown');await recordRuntimeOutcome(domain,settled.status,Date.now()-started);return settled;}catch{throw Error('Operation outcome uncertain; reconcile before redispatch.');}
  }finally{clearInterval(tick);clearTimeout(timeout);controller.abort();}
+ });
 }

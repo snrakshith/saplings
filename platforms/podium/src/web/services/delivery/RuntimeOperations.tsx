@@ -1,6 +1,6 @@
 import { useEffect,useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { RuntimeDomain, RuntimeOperation } from '../../../shared/runtime-operations.js';
+import type { RuntimeDomain, RuntimeOperation, RuntimeStatus } from '../../../shared/runtime-operations.js';
 import { type consoleApi,message } from '../../api.js';
 import { FormError } from '../../forms/FormError.js';
 const image='registry.example.org/app@sha256:'+'a'.repeat(64);
@@ -10,22 +10,26 @@ const examples:Record<RuntimeDomain,Record<string,unknown>[]> = {
 };
 export function RuntimeOperations({api,path,domain,environment}:{api:ReturnType<typeof consoleApi>;path:string;domain:RuntimeDomain;environment:string}){
  const [items,setItems]=useState<RuntimeOperation[]>([]),[role,setRole]=useState(''),[actor,setActor]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,refresh]=useState(0);
+ const [summary,setSummary]=useState<Record<RuntimeStatus,number>>(),[filter,setFilter]=useState<'all'|RuntimeStatus>('all'),[detail,setDetail]=useState<RuntimeOperation>();
  const [plan,setPlan]=useState(()=>JSON.stringify(examples[domain][0],null,2)),[preview,setPreview]=useState(''),[history,setHistory]=useState<{id:string;events:unknown[]}>(),[idem,setIdem]=useState(()=>crypto.randomUUID());
- useEffect(()=>{const controller=new AbortController();Promise.all([api<{operations:RuntimeOperation[]}>(path,'GET',undefined,undefined,environment,controller.signal),api<{id:string;role:string}>('/session','GET',undefined,undefined,undefined,controller.signal)]).then(([data,session])=>{if(!controller.signal.aborted){setItems(data.operations);setRole(session.role);setActor(session.id);}}).catch((cause:unknown)=>{if(!controller.signal.aborted)setError(message(cause));});return()=>controller.abort();},[api,path,environment,version]);
+ useEffect(()=>{const controller=new AbortController();Promise.all([api<{operations:RuntimeOperation[];summary:Record<RuntimeStatus,number>}>(path,'GET',undefined,undefined,environment,controller.signal),api<{id:string;role:string}>('/session','GET',undefined,undefined,undefined,controller.signal)]).then(([data,session])=>{if(!controller.signal.aborted){setItems(data.operations);setSummary(data.summary);setDetail(old=>old?data.operations.find(item=>item.id===old.id):undefined);setRole(session.role);setActor(session.id);}}).catch((cause:unknown)=>{if(!controller.signal.aborted)setError(message(cause));});return()=>controller.abort();},[api,path,environment,version]);
  async function request(previewOnly:boolean){setBusy(true);setError('');setPreview('');try{const parsed:unknown=JSON.parse(plan);if(previewOnly)setPreview(JSON.stringify(await api(path+'/preview','POST',parsed,undefined,environment),null,2));else{await api(path,'POST',{plan:parsed,idempotencyKey:idem},undefined,environment);setIdem(crypto.randomUUID());refresh(v=>v+1);}}catch(cause){setError(message(cause));}finally{setBusy(false);}}
  async function transition(item:RuntimeOperation,action:'approve'|'cancel'){setBusy(true);setError('');try{await api(path+'/'+item.id+'/'+action,'POST',{revision:item.revision},undefined,environment);refresh(v=>v+1);}catch(cause){setError(message(cause));}finally{setBusy(false);}}
  async function loadHistory(id:string){setBusy(true);setError('');try{setHistory({id,events:await api<unknown[]>(path+'/'+id+'/history','GET',undefined,undefined,environment)});}catch(cause){setError(message(cause));}finally{setBusy(false);}}
  return <section className="panel"><h3>{domain==='flow'?'Backend and mobile delivery':'Data and scheduled workload operations'}</h3>
- <p>Durable proposals only. No live driver is enabled. Approval does not mean execution.</p><FormError error={error}/>
+ <p>Environment: <strong>{environment}</strong>. Durable proposals only. No live driver is enabled. Approval does not mean execution.</p><FormError error={error}/>
  {['admin','editor'].includes(role)&&<><label>Example plan<select onChange={e=>{setPlan(JSON.stringify(examples[domain][Number(e.target.value)],null,2));setPreview('');}} defaultValue="0">{examples[domain].map((example,i)=><option key={i} value={i}>{String(example.kind)}</option>)}</select></label>
  <label>Operation plan<textarea rows={12} value={plan} onChange={e=>{setPlan(e.target.value);setPreview('');}}/></label>
  <Button type="button" disabled={busy} onClick={()=>void request(true)}>Validate and preview</Button>
  <Button type="button" disabled={busy} onClick={()=>void request(false)}>Request operation</Button></>}
  {preview&&<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{preview}</pre>}
  <Button type="button" disabled={busy} onClick={()=>refresh(v=>v+1)}>Refresh operations</Button>
- <ul>{items.map(item=><li key={item.id}><strong>{item.plan.kind}: {item.plan.name}</strong> · {item.status} · revision {item.revision}<p><code>{item.id}</code></p><Button type="button" disabled={busy} onClick={()=>void loadHistory(item.id)}>View history</Button>
+ {summary&&<section aria-label="Operation status totals"><h4>Operation status totals</h4><dl>{Object.entries(summary).map(([status,count])=><div key={status}><dt>{status}</dt><dd>{count}</dd></div>)}</dl></section>}
+ <label>Filter by status<select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>{['all','proposed','approved','running','succeeded','failed','unknown','cancelled'].map(status=><option key={status} value={status}>{status}</option>)}</select></label>
+ <ul>{items.filter(item=>filter==='all'||item.status===filter).map(item=><li key={item.id}><strong>{item.plan.kind}: {item.plan.name}</strong> · {item.status} · revision {item.revision}<p><code>{item.id}</code></p><Button type="button" onClick={()=>setDetail(item)}>View details</Button><Button type="button" disabled={busy} onClick={()=>void loadHistory(item.id)}>View history</Button>
  {['admin','operator'].includes(role)&&item.status==='proposed'&&item.requestedBy!==actor&&<Button type="button" disabled={busy} onClick={()=>void transition(item,'approve')}>Approve</Button>}
  {['admin','operator'].includes(role)&&['proposed','approved'].includes(item.status)&&<Button type="button" disabled={busy} onClick={()=>void transition(item,'cancel')}>Cancel</Button>}</li>)}</ul>
+ {detail&&<section aria-label="Operation details"><h4>{detail.plan.name} — {detail.status}</h4><p>Requested {new Date(detail.createdAt).toLocaleString()}</p><p>Last updated {new Date(detail.updatedAt).toLocaleString()}</p><p>Provider outcome: {detail.outcome??'not dispatched'}</p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify({kind:detail.plan.kind,name:detail.plan.name,spec:Object.fromEntries(Object.entries(detail.plan.spec).filter(([key])=>!/(secret|signing|encryption)/i.test(key)))},null,2)}</pre><Button type="button" onClick={()=>setDetail(undefined)}>Close details</Button></section>}
  {history&&<section aria-label="Operation history"><h4>Operation history</h4><p><code>{history.id}</code></p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(history.events,null,2)}</pre></section>}
  </section>;
 }

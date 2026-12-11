@@ -93,7 +93,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain', (req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);
     const selected=domain(req.params.domain);
-    res.json({operations:runtimeRepository().list(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
+    res.json({operations:runtimeRepository().list(req.params,selected),summary:runtimeRepository().summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
   }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain', (req,res)=>trackRequest(req,async()=>{
     const actor=await authorize(req.params,res,['admin','editor']);

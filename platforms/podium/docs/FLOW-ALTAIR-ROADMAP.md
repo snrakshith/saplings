@@ -142,17 +142,17 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | --- | --- | --- |
 | PFA-07-01 | Android runner | Partial |
 | PFA-07-02 | Android signing | Partial |
-| PFA-07-03 | Android artifact discovery | Planned |
+| PFA-07-03 | Android artifact discovery | Implemented |
 | PFA-07-04 | Play publishing | Planned |
 | PFA-07-05 | macOS runner | Partial |
 | PFA-07-06 | iOS signing | Partial |
-| PFA-07-07 | iOS artifact discovery | Planned |
+| PFA-07-07 | iOS artifact discovery | Implemented |
 | PFA-07-08 | App Store Connect publishing | Planned |
 | PFA-07-09 | Expo manifest protocol | Planned |
 | PFA-07-10 | OTA asset publication | Planned |
 | PFA-07-11 | OTA signing and hashes | Planned |
 | PFA-07-12 | OTA rollback | Planned |
-| PFA-07-13 | Store status reconciliation | Planned |
+| PFA-07-13 | Store status reconciliation | Partial |
 | PFA-07-14 | Release approval and staged rollout | Partial |
 | PFA-07-15 | Device/store sandbox tests | Partial |
 
@@ -220,21 +220,21 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-11-01 | Unified sidebar refinement | Planned |
-| PFA-11-02 | Project/environment scope UX | Planned |
-| PFA-11-03 | Application inventory | Planned |
-| PFA-11-04 | Build and release detail UI | Planned |
+| PFA-11-01 | Unified sidebar refinement | Partial |
+| PFA-11-02 | Project/environment scope UX | Implemented |
+| PFA-11-03 | Application inventory | Partial |
+| PFA-11-04 | Build and release detail UI | Partial |
 | PFA-11-05 | Live build logs | Planned |
-| PFA-11-06 | Deployment details | Planned |
-| PFA-11-07 | Domain management UI | Planned |
-| PFA-11-08 | Database inventory | Planned |
-| PFA-11-09 | Backup management UI | Planned |
-| PFA-11-10 | Usage charts | Planned |
-| PFA-11-11 | OpenTelemetry tracing | Planned |
-| PFA-11-12 | Metrics and alerts | Planned |
+| PFA-11-06 | Deployment details | Partial |
+| PFA-11-07 | Domain management UI | Partial |
+| PFA-11-08 | Database inventory | Partial |
+| PFA-11-09 | Backup management UI | Partial |
+| PFA-11-10 | Usage charts | Partial |
+| PFA-11-11 | OpenTelemetry tracing | Implemented |
+| PFA-11-12 | Metrics and alerts | Partial |
 | PFA-11-13 | Notification integration | Planned |
 | PFA-11-14 | Developer CLI/MCP integration | Planned |
-| PFA-11-15 | Accessible browser E2E | Planned |
+| PFA-11-15 | Accessible browser E2E | Partial |
 
 ## Batch 12 — Security and production qualification
 
@@ -242,14 +242,14 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | --- | --- | --- |
 | PFA-12-01 | Threat model | Planned |
 | PFA-12-02 | OIDC production qualification | Planned |
-| PFA-12-03 | Cross-tenant adversarial tests | Planned |
-| PFA-12-04 | Secrets redaction | Planned |
+| PFA-12-03 | Cross-tenant adversarial tests | Partial |
+| PFA-12-04 | Secrets redaction | Partial |
 | PFA-12-05 | Build sandbox penetration testing | Planned |
 | PFA-12-06 | Supply chain SBOM | Planned |
-| PFA-12-07 | Artifact attestations | Planned |
+| PFA-12-07 | Artifact attestations | Partial |
 | PFA-12-08 | Provider IAM least privilege | Planned |
 | PFA-12-09 | Operator compatibility matrix | Planned |
-| PFA-12-10 | CI regression gates | Planned |
+| PFA-12-10 | CI regression gates | Partial |
 | PFA-12-11 | Backup/restore qualification | Planned |
 | PFA-12-12 | Performance and capacity testing | Planned |
 | PFA-12-13 | SLO and alert runbooks | Planned |
@@ -291,3 +291,7 @@ See [runtime delivery implementation](FLOW-ALTAIR-RUNTIME-OPERATIONS.md). Adds d
 ### Runtime preview and safety increment
 
 Added non-applied ECS Fargate task-definition previews with supported CPU/memory pairing, CloudNativePG preview and explicit unresolved operator/cluster requirements for MongoDB, Kafka and Valkey. Operation history is available from the UI. Duplicate active/uncertain resource requests are blocked; lifecycle requests reject deleted databases, overlapping operations and storage shrink. These changes do not establish live provider readiness or close cloud execution tasks.
+
+## Batches 6, 7, 11 and 12 increment
+
+Opt-in EKS driver reuses the existing infrastructure provider with host-owned binding, authorization and dispatch gate. Native mobile driver composition requires verified checkout, platform runner and signing receipt; frozen output artifact discovery now hashes Android APK/AAB and iOS IPA files and rejects symlinks. No concrete native runner, registry or store client is enabled. Shared operation totals, filters, details and explicit scope labels added to existing workspaces. Runtime telemetry uses the existing observability package with enum-only attributes. Added contract tests and a combined delivery qualification script; tests not run in connector environment. Production evidence and threat-model follow-up remain open.
