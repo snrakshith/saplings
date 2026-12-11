@@ -1,4 +1,4 @@
-import type { DurableBrowserState } from './postgres-repository.js';
+import type { DurableBrowserState } from './persistence/postgres/postgres-repository.js';
 import type { SharedRateLimit } from './shared-rate-limit.js';
 import {
   trackRequest,
@@ -15,7 +15,7 @@ import { authorizationCodeClient, type AuthorizationCodeSettings } from '@saplin
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { memoryBrowserState, type BrowserStateStore } from './browser-state.js';
 import { InputError } from './input.js';
-import type { PersonalSettingsRepository } from './personal-settings.js';
+import type { PersonalSettingsRepository } from './settings/personal-settings.js';
 
 const stateCookie = 'saplings-console-login';
 const sessionCookie = 'saplings-console-session';

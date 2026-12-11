@@ -1,6 +1,6 @@
 import { backgroundAuthorization } from './worker-authorization.js';
-import type { CatalogComponentStore } from '../../catalog-components.js';
-import type { DeveloperTeams } from '../../developer-teams.js';
+import type { CatalogComponentStore } from '../../catalog/catalog-components.js';
+import type { DeveloperTeams } from '../../teams/developer-teams.js';
 import { qualifyExistingSource } from './qualification.js';
 import { existingCategories } from '../../../project-provisioning.js';
 import { sqliteMockScm } from './mock-scm.js';
