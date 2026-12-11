@@ -47,6 +47,10 @@ function canonical(path, aliases) {
     seen.add(path);
     path = aliases.get(path);
   }
+  if (path === podium + 'test' || path.startsWith(podium + 'test/'))
+    return path.replace(podium + 'test', podium + 'tests');
+  if (path === podium + 'fixtures' || path.startsWith(podium + 'fixtures/'))
+    return path.replace(podium + 'fixtures', podium + 'tests/fixtures');
   return templatePath.test(path) ? podium + path : path;
 }
 
@@ -77,7 +81,7 @@ export function inspectFile(file, content, aliases) {
   const lines = content.split('\n');
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const pattern = /(?:^|[^\w./-])((?:\.\.\/)*templates\/(?:starter(?:-assets\.json)?|_shared|mobile-saas|api-as-a-service|internal-enterprise-tools|manifest\.json|README\.md)(?:[\w./-]*))|(?:^|[^\w./-])(platforms\/podium\/(?:ops|storage-broker|template-governance)\/[\w./-]+)/g;
+    const pattern = /(?:^|[^\w./-])((?:\.\.\/)*templates\/(?:starter(?:-assets\.json)?|_shared|mobile-saas|api-as-a-service|internal-enterprise-tools|manifest\.json|README\.md)(?:[\w./-]*))|(?:^|[^\w./-])(platforms\/podium\/(?:ops|storage-broker|template-governance|test|fixtures)\/[\w./-]+)/g;
     for (const match of line.matchAll(pattern)) {
       const path = match[1] ?? match[2];
       if (!findings.some((entry) => entry.line === i + 1 && (entry.path === path || entry.path.endsWith(path))))

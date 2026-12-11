@@ -100,3 +100,12 @@ test('console capability modules own one canonical implementation', () => {
     );
   }
 });
+
+
+test('Podium regression and simulation suites use one tests tree', () => {
+  const root = resolve(source, '..');
+  assert.ok(!existsSync(resolve(root, 'test')));
+  assert.ok(!existsSync(resolve(root, 'fixtures')));
+  assert.ok(existsSync(resolve(root, 'tests/fixtures/harness.mjs')));
+  assert.ok(existsSync(resolve(root, 'tests/fixtures/project-self-service-crash.mjs')));
+});

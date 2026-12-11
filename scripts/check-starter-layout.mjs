@@ -39,4 +39,11 @@ if (tracked.includes('templates')) {
 }
 assert.ok(tracked.includes('platforms/podium/templates/manifest.json'));
 assert.ok(tracked.includes('platforms/podium/templates/starter/package.json'));
-console.log('Canonical Podium Starter exists; no duplicate template source is tracked.');
+for (const old of ['platforms/podium/test', 'platforms/podium/fixtures']) {
+  assert.throws(() => lstatSync(old), { code: 'ENOENT' });
+  assert.ok(!tracked.some((path) => path === old || path.startsWith(old + '/')));
+}
+assert.ok(lstatSync('platforms/podium/tests').isDirectory());
+assert.ok(lstatSync('platforms/podium/tests/fixtures').isDirectory());
+assert.ok(tracked.includes('platforms/podium/tests/fixtures/project-self-service-crash.mjs'));
+console.log('Canonical Podium Starter and consolidated test directories verified.');
