@@ -1,6 +1,6 @@
 # K. Execution
 
-**npm package:** `@platform/execution`  
+**Package subpath:** `@saplings/capabilities/execution`  
 **Suggested module:** Execution Runtime
 
 See `src/index.ts` for implemented code; `docs/` for four design/onboarding documents; `../../references/K_Background_Processing_Resource_Lifecycle.pdf` for the supplied PDF.

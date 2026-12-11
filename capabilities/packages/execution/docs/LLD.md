@@ -1,7 +1,7 @@
 # Low-Level Design — Execution
 
 ## Package identity
-`@platform/execution` · `packages/execution/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/execution` · `packages/execution/src/index.ts` · ESM/TypeScript.
 
 ## Implementation map
 The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.

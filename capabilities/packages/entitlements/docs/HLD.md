@@ -10,7 +10,7 @@ Give product domains a single, reliable way to evaluate plan capabilities, quota
 Plans and entitlements Represent plans, feature capabilities, limits, add-ons, and customer-specific grants. Subscription lifecycle Model trial, active, grace, suspended, canceled, and grandfathered states with explicit transitions. Usage metering Collect billable events with stable schemas, timestamps, units, source identity, and deduplication keys. Limits and overages Support soft warnings, hard enforcement, burst allowances, overage policies, and quota windows. Caching and invalidation Define safe caching for entitlement decisions and reliable invalidation when commercial state changes. Migration Support plan changes, grandfathered customers, staged migrations, and rollback or reconciliation procedures.
 
 ## Proposed architecture
-- **Package:** `@platform/entitlements`.
+- **Package subpath:** `@saplings/capabilities/entitlements`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Plans and entitlements Represent plans, feature capabilities, limits, add-ons, a
 • Entitlement decision latency and error rate • Quota enforcement correctness • Metering-to-billing reconciliation variance • Duplicate or missing usage events • Stale entitlement cache duration
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.

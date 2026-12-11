@@ -1,7 +1,7 @@
 # Low-Level Design — Entitlements
 
 ## Package identity
-`@platform/entitlements` · `packages/entitlements/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/entitlements` · `packages/entitlements/src/index.ts` · ESM/TypeScript.
 
 ## Implementation map
 The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
