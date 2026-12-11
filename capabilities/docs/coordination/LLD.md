@@ -1,10 +1,10 @@
 # Low-Level Design — Coordination
 
 ## Package identity
-`@saplings/capabilities/coordination` · `packages/coordination/src/index.ts` · ESM/TypeScript.
+`@saplings/capabilities/coordination` · `src/coordination/index.ts` · ESM/TypeScript.
 
 ## Implementation map
-The exported interfaces, functions, and classes in `src/index.ts` are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
+The exported interfaces, functions, and classes in [`src/coordination/index.ts`](../../src/coordination/index.ts) are the **current executable contract**. Read that file before integrating; this document describes responsibilities rather than claiming unimplemented APIs exist.
 
 ## Implemented mechanics
 - Input is represented by typed objects, with validation performed in the public entry points.

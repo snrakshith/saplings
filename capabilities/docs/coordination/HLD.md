@@ -1,7 +1,7 @@
 # High-Level Design — Coordination
 
 ## Source of truth
-`references/J_Concurrency_Coordination.pdf` (original supplied capability PDF, preserved verbatim).
+[J_Concurrency_Coordination.pdf](../J_Concurrency_Coordination.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Provide clear, bounded coordination primitives for services and workers that share resources, while avoiding unrealistic guarantees such as universal exactly-once execution.
@@ -11,7 +11,7 @@ Optimistic concurrency Use versions, ETags, compare-and-swap, or conditional wri
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/coordination`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/coordination/index.ts`](../../src/coordination/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.

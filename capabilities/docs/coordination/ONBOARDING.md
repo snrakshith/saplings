@@ -8,9 +8,9 @@
 ## First steps
 1. From `capabilities/`, run `npm install`.
 2. Run `npm run build` to compile all capability modules.
-3. Read `references/J_Concurrency_Coordination.pdf` and this package's `docs/HLD.md` / `docs/LLD.md`.
+3. Read [J_Concurrency_Coordination.pdf](../J_Concurrency_Coordination.pdf) and [HLD](HLD.md) / [LLD](LLD.md).
 4. Import exports from `@saplings/capabilities/coordination` in a consumer that has installed the built capabilities package.
-5. Check source in `src/index.ts` for the actual exported interfaces.
+5. Check source at [`src/coordination/index.ts`](../../src/coordination/index.ts) for the actual exported interfaces.
 
 ## Development workflow
 - Extend the typed contract with backwards compatibility in mind.

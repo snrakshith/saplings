@@ -1,7 +1,7 @@
 # High-Level Design — Data Lifecycle
 
 ## Source of truth
-`references/I_Data_Lifecycle_Schema_Evolution.pdf` (original supplied capability PDF, preserved verbatim).
+[I_Data_Lifecycle_Schema_Evolution.pdf](../I_Data_Lifecycle_Schema_Evolution.pdf) (original supplied capability PDF, preserved verbatim).
 
 ## Intent and boundary
 Make data change, retention, portability, recovery, and migration predictable across services, databases, events, and tenant environments.
@@ -11,7 +11,7 @@ Schema and migrations Standardize migration versioning, expand-contract changes,
 
 ## Proposed architecture
 - **Package subpath:** `@saplings/capabilities/data-lifecycle`.
-- **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
+- **Entry point:** [`src/data-lifecycle/index.ts`](../../src/data-lifecycle/index.ts); typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
 - **Deployment:** this package is a library/contract, **not automatically a standalone microservice**. Persistent/shared concerns will need external adapters and an owner-operated control plane when productionized.
