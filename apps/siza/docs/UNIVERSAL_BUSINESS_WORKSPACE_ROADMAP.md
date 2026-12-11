@@ -1,6 +1,6 @@
 # Siza universal business workspace — product and engineering roadmap
 
-Status: implementation underway (Batches 01–04). Scope: PR #125; acceptance closure is tracked separately from code changes. Baseline: `54f83379a74e820f7b0a83295155b2a3d6dd798e`.
+Status: implementation underway (Batches 01–10). Scope: PRs #125 and #126; acceptance closure is tracked separately from code changes. Baseline: `54f83379a74e820f7b0a83295155b2a3d6dd798e`.
 
 ## Product intent
 
@@ -32,7 +32,7 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 
 ## Batch roadmap and closure tracker
 
-72 planned engineering work packages across 12 batches (6 each). Each row includes implementation scope and acceptance evidence; initially Planned; Batches 01–04 have implementation evidence in [Batch 01](BATCH_01_FOUNDATION.md), [Batch 02](BATCH_02_LMS.md), [Batch 03](BATCH_03_SUPPORT.md) and [Batch 04](BATCH_04_CMS.md). Automated CI, DevSecOps and Documentation Pages triggers are temporarily paused; this does not waive the acceptance criteria. P0 = security/core prerequisites; P1 = business-complete workflows; P2 = optional advanced/provider-specific functionality. A mixed-priority batch ships P0 gates before dependent P1/P2 work. Batch 01 and security/build checks in Batch 12 are continuous prerequisites; Batches 02–10 can be developed independently after foundation, with Batch 11 integration as contracts stabilize. Mock providers are not live verification.
+72 planned engineering work packages across 12 batches (6 each). Each row includes implementation scope and acceptance evidence; initially Planned; Batches 01–04 have implementation evidence in [Batch 01](BATCH_01_FOUNDATION.md), [Batch 02](BATCH_02_LMS.md), [Batch 03](BATCH_03_SUPPORT.md) and [Batch 04](BATCH_04_CMS.md). Batches 05–10 are tracked in [Batches 05–10](BATCHES_05_10_BUSINESS_DOMAINS.md). Automated CI, DevSecOps and Documentation Pages triggers are temporarily paused; this does not waive the acceptance criteria. P0 = security/core prerequisites; P1 = business-complete workflows; P2 = optional advanced/provider-specific functionality. A mixed-priority batch ships P0 gates before dependent P1/P2 work. Batch 01 and security/build checks in Batch 12 are continuous prerequisites; Batches 02–10 can be developed independently after foundation, with Batch 11 integration as contracts stabilize. Mock providers are not live verification.
 
 ### Batch 01 — Shared foundation (P0)
 
@@ -82,67 +82,67 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-05-01 | Builder expansion | Sections, reusable templates, conditional branching, calculations and validation; reject cycles and invalid schemas. | Planned |
-| SIZA-05-02 | Publication and access | Versioned publication, public/private/embed modes, scheduling, expiry and access controls; drafts not public. | Planned |
-| SIZA-05-03 | Response lifecycle | Server-validated submissions, autosave, edit policy, deduplication and spam controls; replay safe. | Planned |
-| SIZA-05-04 | Advanced inputs | File upload, rating, matrix, date/time, signature capture and accessibility; signed file access and validation. | Planned |
-| SIZA-05-05 | Automation | Approval flows, notifications, signed webhooks, CRM lead and support ticket creation; retry without duplicates. | Planned |
-| SIZA-05-06 | Analytics and exports | Funnels, completion, drop-off, response filters, CSV exports and consent/retention controls; export permission tests. | Planned |
+| SIZA-05-01 | Builder expansion | Sections, reusable templates, conditional branching, calculations and validation; reject cycles and invalid schemas. | Partial — domain implementation; acceptance pending |
+| SIZA-05-02 | Publication and access | Versioned publication, public/private/embed modes, scheduling, expiry and access controls; drafts not public. | Partial — domain implementation; acceptance pending |
+| SIZA-05-03 | Response lifecycle | Server-validated submissions, autosave, edit policy, deduplication and spam controls; replay safe. | Partial — domain implementation; acceptance pending |
+| SIZA-05-04 | Advanced inputs | File upload, rating, matrix, date/time, signature capture and accessibility; signed file access and validation. | Partial — domain implementation; acceptance pending |
+| SIZA-05-05 | Automation | Approval flows, notifications, signed webhooks, CRM lead and support ticket creation; retry without duplicates. | Partial — domain implementation; acceptance pending |
+| SIZA-05-06 | Analytics and exports | Funnels, completion, drop-off, response filters, CSV exports and consent/retention controls; export permission tests. | Partial — domain implementation; acceptance pending |
 
 ### Batch 06 — Ads (P0/P1/P2)
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-06-01 | Campaign hierarchy | Advertiser accounts, campaigns, ad groups, ads, creatives, objectives and validated lifecycle states. | Planned |
-| SIZA-06-02 | Audience and targeting | Segments, exclusions, placement rules, consent and audience eligibility; no sensitive-data targeting by default. | Planned |
-| SIZA-06-03 | Budget and approvals | Currency-aware budgets, schedules, pacing and approval gates; no spend without explicit approval. | Planned |
-| SIZA-06-04 | Creative workflow | CMS-backed assets, variants, preview, landing-page links and review history. | Planned |
-| SIZA-06-05 | Measurement | Impressions/clicks/conversions, UTM attribution, cost metrics and reporting; dedupe event ingestion. | Planned |
-| SIZA-06-06 | Provider integration | Mock adapter first; explicit credentials, quotas, reconciliation and pause switch for external networks; no live campaign/spend by default. | Planned |
+| SIZA-06-01 | Campaign hierarchy | Advertiser accounts, campaigns, ad groups, ads, creatives, objectives and validated lifecycle states. | Partial — domain implementation; acceptance pending |
+| SIZA-06-02 | Audience and targeting | Segments, exclusions, placement rules, consent and audience eligibility; no sensitive-data targeting by default. | Partial — domain implementation; acceptance pending |
+| SIZA-06-03 | Budget and approvals | Currency-aware budgets, schedules, pacing and approval gates; no spend without explicit approval. | Partial — domain implementation; acceptance pending |
+| SIZA-06-04 | Creative workflow | CMS-backed assets, variants, preview, landing-page links and review history. | Partial — domain implementation; acceptance pending |
+| SIZA-06-05 | Measurement | Impressions/clicks/conversions, UTM attribution, cost metrics and reporting; dedupe event ingestion. | Partial — domain implementation; acceptance pending |
+| SIZA-06-06 | Provider integration | Mock adapter first; explicit credentials, quotas, reconciliation and pause switch for external networks; no live campaign/spend by default. | Partial — domain implementation; acceptance pending |
 
 ### Batch 07 — CRM (P0/P1)
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-07-01 | Customer and account records | Companies, contacts, relationships, ownership, custom fields and duplicate merge with audit. | Planned |
-| SIZA-07-02 | Lead management | Capture, qualification, scoring, routing, source tracking and convert-to-opportunity; conversion atomic and replay safe. | Planned |
-| SIZA-07-03 | Sales pipeline | Configurable stages, kanban, opportunity detail, activity timeline and stage constraints. | Planned |
-| SIZA-07-04 | Sales engagement | Tasks, reminders, meetings, email logging and templates; consent and scoped visibility enforced. | Planned |
-| SIZA-07-05 | Revenue workflow | Products, price books, quotes, approval, contracts, won/lost and customer handoff; consistent currency math. | Planned |
-| SIZA-07-06 | CRM intelligence | Forecast, funnel conversion, weighted pipeline, territory/team dashboards and controlled import/export. | Planned |
+| SIZA-07-01 | Customer and account records | Companies, contacts, relationships, ownership, custom fields and duplicate merge with audit. | Partial — domain implementation; acceptance pending |
+| SIZA-07-02 | Lead management | Capture, qualification, scoring, routing, source tracking and convert-to-opportunity; conversion atomic and replay safe. | Partial — domain implementation; acceptance pending |
+| SIZA-07-03 | Sales pipeline | Configurable stages, kanban, opportunity detail, activity timeline and stage constraints. | Partial — domain implementation; acceptance pending |
+| SIZA-07-04 | Sales engagement | Tasks, reminders, meetings, email logging and templates; consent and scoped visibility enforced. | Partial — domain implementation; acceptance pending |
+| SIZA-07-05 | Revenue workflow | Products, price books, quotes, approval, contracts, won/lost and customer handoff; consistent currency math. | Partial — domain implementation; acceptance pending |
+| SIZA-07-06 | CRM intelligence | Forecast, funnel conversion, weighted pipeline, territory/team dashboards and controlled import/export. | Partial — domain implementation; acceptance pending |
 
 ### Batch 08 — Pre-sales (P0/P1)
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-08-01 | Discovery and qualification | Requirements, stakeholders, use cases, qualification checklist and opportunity link. | Planned |
-| SIZA-08-02 | Demo management | Demo requests, scheduling, owners, templates and outcome tracking; prevent double booking. | Planned |
-| SIZA-08-03 | Solution workspace | Architecture/design documents, solution catalog, technical fit, estimates and review workflow. | Planned |
-| SIZA-08-04 | RFP and RFI | Questionnaires, response library, deadlines, evidence, versioning and approval. | Planned |
-| SIZA-08-05 | POC and evaluation | Success criteria, trial plan, milestones, risk register, feedback and sign-off. | Planned |
-| SIZA-08-06 | Proposal and sales handoff | Versioned proposals, commercial review, acceptance, CRM stage update and delivery handoff; audited one-time transition. | Planned |
+| SIZA-08-01 | Discovery and qualification | Requirements, stakeholders, use cases, qualification checklist and opportunity link. | Partial — domain implementation; acceptance pending |
+| SIZA-08-02 | Demo management | Demo requests, scheduling, owners, templates and outcome tracking; prevent double booking. | Partial — domain implementation; acceptance pending |
+| SIZA-08-03 | Solution workspace | Architecture/design documents, solution catalog, technical fit, estimates and review workflow. | Partial — domain implementation; acceptance pending |
+| SIZA-08-04 | RFP and RFI | Questionnaires, response library, deadlines, evidence, versioning and approval. | Partial — domain implementation; acceptance pending |
+| SIZA-08-05 | POC and evaluation | Success criteria, trial plan, milestones, risk register, feedback and sign-off. | Partial — domain implementation; acceptance pending |
+| SIZA-08-06 | Proposal and sales handoff | Versioned proposals, commercial review, acceptance, CRM stage update and delivery handoff; audited one-time transition. | Partial — domain implementation; acceptance pending |
 
 ### Batch 09 — HRMS (P0/P1/P2)
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-09-01 | Employee system of record | Directory, employee profile, org chart, departments, employment lifecycle and field-level privacy. | Planned |
-| SIZA-09-02 | Recruitment and onboarding | Jobs, applicants, interview panels, scorecards, offers, onboarding checklist and secure document handling. | Planned |
-| SIZA-09-03 | Leave and attendance policy | Entitlements, holiday calendars, accrual rules, requests and manager approval; no duplicate accrual. | Planned |
-| SIZA-09-04 | Performance and skills | Goals, review cycles, feedback, skills matrix and learning assignments with scoped manager access. | Planned |
-| SIZA-09-05 | Compensation and payroll interface | Salary history, pay components, approved time exports and payroll adapter boundaries; restrict sensitive fields; statutory calculation deferred pending jurisdiction validation. | Planned |
-| SIZA-09-06 | Employee self-service | Profile change requests, documents, offboarding, HR case requests and people analytics; retention and offboarding revocation tests. | Planned |
+| SIZA-09-01 | Employee system of record | Directory, employee profile, org chart, departments, employment lifecycle and field-level privacy. | Partial — domain implementation; acceptance pending |
+| SIZA-09-02 | Recruitment and onboarding | Jobs, applicants, interview panels, scorecards, offers, onboarding checklist and secure document handling. | Partial — domain implementation; acceptance pending |
+| SIZA-09-03 | Leave and attendance policy | Entitlements, holiday calendars, accrual rules, requests and manager approval; no duplicate accrual. | Partial — domain implementation; acceptance pending |
+| SIZA-09-04 | Performance and skills | Goals, review cycles, feedback, skills matrix and learning assignments with scoped manager access. | Partial — domain implementation; acceptance pending |
+| SIZA-09-05 | Compensation and payroll interface | Salary history, pay components, approved time exports and payroll adapter boundaries; restrict sensitive fields; statutory calculation deferred pending jurisdiction validation. | Partial — domain implementation; acceptance pending |
+| SIZA-09-06 | Employee self-service | Profile change requests, documents, offboarding, HR case requests and people analytics; retention and offboarding revocation tests. | Partial — domain implementation; acceptance pending |
 
 ### Batch 10 — Workforce management (P0/P1)
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-10-01 | Resource and skills planning | Employee/contractor availability, skill requirements, capacity and project assignments; use HRMS identity. | Planned |
-| SIZA-10-02 | Shift scheduling | Templates, rosters, availability, timezone-aware scheduling and overlap checks; approval/publish lifecycle. | Planned |
-| SIZA-10-03 | Time and attendance | Clock-in/out, breaks, corrections, approval and immutable history; handle offline replay and DST. | Planned |
-| SIZA-10-04 | Timesheets | Project/cost-center allocation, submit/approve/reject/lock and payroll export; no duplicate payment/export effects. | Planned |
-| SIZA-10-05 | Workforce optimization | Demand forecasts, coverage warnings, overtime thresholds and suggested assignments; human confirmation required. | Planned |
-| SIZA-10-06 | Field operations | Task dispatch, shift swaps, absence handling, manager dashboard and utilization reporting; audit approvals. | Planned |
+| SIZA-10-01 | Resource and skills planning | Employee/contractor availability, skill requirements, capacity and project assignments; use HRMS identity. | Partial — domain implementation; acceptance pending |
+| SIZA-10-02 | Shift scheduling | Templates, rosters, availability, timezone-aware scheduling and overlap checks; approval/publish lifecycle. | Partial — domain implementation; acceptance pending |
+| SIZA-10-03 | Time and attendance | Clock-in/out, breaks, corrections, approval and immutable history; handle offline replay and DST. | Partial — domain implementation; acceptance pending |
+| SIZA-10-04 | Timesheets | Project/cost-center allocation, submit/approve/reject/lock and payroll export; no duplicate payment/export effects. | Partial — domain implementation; acceptance pending |
+| SIZA-10-05 | Workforce optimization | Demand forecasts, coverage warnings, overtime thresholds and suggested assignments; human confirmation required. | Partial — domain implementation; acceptance pending |
+| SIZA-10-06 | Field operations | Task dispatch, shift swaps, absence handling, manager dashboard and utilization reporting; audit approvals. | Partial — domain implementation; acceptance pending |
 
 ### Batch 11 — Cross-domain workflows (P1)
 
@@ -173,8 +173,8 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 | Batches | 12 |
 | Planned work packages | 72 |
 | Implemented and verified | 0 |
-| Partial | 24 |
-| Planned, not yet started | 48 |
+| Partial | 60 |
+| Planned, not yet started | 12 |
 
 These metrics track new roadmap work, not total existing Siza maturity. A row closes only with working UI where applicable, typed API and persistence, authorization and negative tests, automated unit/integration/browser evidence, operational docs and passing relevant CI. Use Partial, Implemented / verification pending, Blocked or Closed with links to evidence. Never count a schema or static form alone as complete.
 

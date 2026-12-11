@@ -59,3 +59,7 @@ See [implementation and setup notes](docs/BATCH_01_FOUNDATION.md) for the new Bu
 ## Batch 02 LMS
 
 See [LMS implementation and acceptance tracker](docs/BATCH_02_LMS.md). Automatic CI, DevSecOps and Documentation Pages triggers are temporarily commented out; all jobs and manual dispatch remain. Restore and run the checks before release.
+
+## Batches 05–10
+
+See [Business domain implementation](docs/BATCHES_05_10_BUSINESS_DOMAINS.md) for the Forms, Ads, CRM, Pre-sales, HRMS and workforce additions and remaining gaps. Use Node 22 and build the root workspace packages first. No live advertising spend, payroll settlement or automatic workflow execution is enabled by this work.

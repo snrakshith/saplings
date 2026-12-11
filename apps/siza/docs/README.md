@@ -136,3 +136,5 @@ The historical inventory records the pre-relocation paths; current destinations 
 
 - [Batch 03 — Support](BATCH_03_SUPPORT.md)
 - [Batch 04 — CMS](BATCH_04_CMS.md)
+
+- [Batches 05–10 — Business domain implementation and acceptance](BATCHES_05_10_BUSINESS_DOMAINS.md)
