@@ -42,16 +42,20 @@ pnpm run verify:starter
 pnpm test
 ```
 
-The strict audit is a structural check, not proof of behavioral equivalence. Full checkout audit and wrapper deletion remain pending; the connector session cannot execute Git commands against the repository. Preserve the intentionally paused CI triggers; manual validation is required before merge.
+The strict audit is a structural check, not proof of behavioral equivalence. The strict check now rejects any tracked entry in the old operational, storage, governance, test and fixture directories, including non-code redirect files. It also discovers side-effect test wrappers and extensionless frontend imports. Full checkout audit and wrapper deletion remain pending; the connector session cannot execute Git commands against the repository. Preserve the intentionally paused CI triggers; manual validation is required before merge.
+
+## Local qualification entry point
+
+Run `pnpm run qualify:podium-layout` from a clean checkout with browser prerequisites installed. It stops on the first failed command and includes the strict path audit, frozen install, builds, formatting, lint and the documented regression commands. It does not modify CI triggers or substitute for a successful run. The strict gate is expected to fail while the legacy entries remain.
 
 ## Engineering closure tracker — PR #129
 
 | Batch | Implementation status | Verification / remaining work |
 | --- | --- | --- |
-| 6 | Partial | Canonical test tree migration, selected repository regression callers and audit rules updated. Full repository content audit remains outstanding. |
+| 6 | Partial | Canonical test tree migration, selected repository regression callers and audit rules updated. Thirteen additional regression suites now import canonical modules directly. Full repository content audit remains outstanding. |
 | 7 | Partial | Old test and fixture directories removed. Root templates symlink and other compatibility re-exports retained until internal references are qualified. |
 | 8 | Implemented | All 123 original test/fixture files relocated under tests/; nested crash fixture preserved. Package scripts, Vitest discovery, browser acceptance and Starter PostgreSQL contract imports updated. Full suite execution pending. |
-| 9 | Partial | Shared scaffold loading and selected canonical imports implemented. Remaining re-exports require full caller reconciliation. |
+| 9 | Partial | Shared scaffold loading and selected canonical imports implemented. Additional settings, governance, frontend, infrastructure and adapter regression callers migrated; remaining re-exports require full caller reconciliation. |
 | 10 | Verification pending | Frozen-lockfile installation, TypeScript builds, lint/format, browser, engineering and fixture regressions remain unexecuted in this connector session. |
 
 The checkout could not be retrieved from the local execution environment (GitHub DNS resolution failed). GitHub tree-level inventory checks are not a substitute for executing the application and regression suites. Do not merge based on relocation counts alone.

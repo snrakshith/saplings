@@ -57,3 +57,36 @@ test('scans tracked files, rewrites callers and leaves aliases for explicit revi
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('recognizes side-effect test wrappers and extensionless frontend imports', () => {
+  const prefix = 'platforms/podium/';
+  const legacySuite = prefix + 'storage-broker/native-broker.test.mjs';
+  const suite = prefix + 'runtime/storage/native-broker.suite.mjs';
+  const legacyWeb = prefix + 'src/web/app/Sidebar.tsx';
+  const web = prefix + 'src/web/app/navigation/Sidebar.tsx';
+  const map = new Map([
+    [legacySuite, "// Compatibility entry point; relocated.\nimport '../runtime/storage/native-broker.suite.mjs';\n"],
+    [suite, 'export const suite = true;'],
+    [legacyWeb, "// Compatibility entry point; relocated.\nexport * from './navigation/Sidebar.js';\n"],
+    [web, 'export const Sidebar = () => null;'],
+  ]);
+  const { aliases, wrappers } = discoverWrappers(map);
+  assert.equal(wrappers.length, 2);
+  assert.equal(aliases.get(legacySuite), suite);
+  assert.equal(
+    inspectFile(prefix + 'src/web/app/App.tsx', "import { Sidebar } from './Sidebar';", aliases).updated,
+    "import { Sidebar } from './navigation/Sidebar';",
+  );
+});
+
+test('declaration wrappers require a canonical declaration, not only a runtime module', () => {
+  const prefix = 'platforms/podium/';
+  const old = prefix + 'template-governance/core.d.mts';
+  const map = new Map([
+    [old, "// Compatibility entry point; relocated.\nexport * from '../shared/templates/core.mjs';\n"],
+    [prefix + 'shared/templates/core.mjs', 'export const value = true;'],
+  ]);
+  assert.equal(discoverWrappers(map).wrappers.length, 0);
+  map.set(prefix + 'shared/templates/core.d.mts', 'export declare const value: boolean;');
+  assert.equal(discoverWrappers(map).aliases.get(old), prefix + 'shared/templates/core.d.mts');
+});

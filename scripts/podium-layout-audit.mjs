@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 const podium = 'platforms/podium/';
 const templatePath = /^templates(?:\/(?:starter|_shared|mobile-saas|api-as-a-service|internal-enterprise-tools|manifest\.json|starter-assets\.json|README\.md)(?:\/|$)|\/$|$)/;
 const textDecoder = new TextDecoder('utf-8', { fatal: true });
+const legacyDirectories = ['ops', 'storage-broker', 'template-governance', 'test', 'fixtures'];
 const ignored = new Set(['scripts/podium-layout-audit.mjs', 'tests/podium-layout-audit.test.mjs']);
 const relativeTo = (file, target) => {
   const result = posix.relative(posix.dirname(file), target);
@@ -18,12 +19,13 @@ export function discoverWrappers(files) {
   for (const [file, content] of files) {
     if (!file.startsWith(podium) || file.includes('/templates/')) continue;
     const match = content.match(
-      /^\/\/ (?:Compatibility|Stable module) entry point;[^\n]*\nexport \* from ['"](\.\.?\/[^'"\n]+)['"];\s*$/,
+      /^\/\/ (?:Compatibility|Stable module) entry point;[^\n]*\n(?:export \* from |import )['"](\.\.?\/[^'"\n]+)['"];\s*$/,
     );
     if (!match) continue;
     const target = posix.normalize(posix.join(posix.dirname(file), match[1]));
     const candidates = [target, target.replace(/\.js$/, '.ts'), target.replace(/\.js$/, '.tsx')];
-    if (file.endsWith('.d.mts')) candidates.unshift(target.replace(/\.mjs$/, '.d.mts'));
+    if (file.endsWith('.d.mts'))
+      candidates.splice(0, candidates.length, target.replace(/\.mjs$/, '.d.mts'));
     const actual = candidates.find((candidate) => candidate !== file && files.has(candidate));
     if (!actual) continue;
     wrappers.push({ file, target: actual });
@@ -31,6 +33,10 @@ export function discoverWrappers(files) {
     if (/\.tsx?$/.test(file)) {
       const emitted = (path) => path.replace(/\.tsx?$/, '.js');
       aliases.set(emitted(file), emitted(actual));
+      if (file.startsWith(podium + 'src/web/')) {
+        const extensionless = (path) => path.replace(/\.tsx?$/, '');
+        aliases.set(extensionless(file), extensionless(actual));
+      }
       if (file.startsWith(podium + 'src/server/')) {
         const dist = (path) => emitted(path).replace(podium + 'src/', podium + 'dist/');
         aliases.set(dist(file), dist(actual));
@@ -133,6 +139,11 @@ export function audit(root, { rewrite = false } = {}) {
     scannedTextFiles: files.size,
     skipped,
     rootTemplateAlias: tracked.includes('templates'),
+    legacyEntries: tracked.filter((file) =>
+      legacyDirectories.some((directory) =>
+        file === podium + directory || file.startsWith(podium + directory + '/'),
+      ),
+    ),
     wrappers,
     changed,
     findings,
@@ -146,6 +157,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   const report = audit(root, { rewrite: args.includes('--rewrite') });
   console.log(JSON.stringify(report, null, 2));
-  if (args.includes('--check') && (report.rootTemplateAlias || report.wrappers.length || report.findings.some(({ kind }) => kind === 'rewrite')))
+  if (
+    args.includes('--check') &&
+    (report.rootTemplateAlias ||
+      report.legacyEntries.length ||
+      report.wrappers.length ||
+      report.findings.some(({ kind }) => kind === 'rewrite'))
+  )
     process.exitCode = 1;
 }
