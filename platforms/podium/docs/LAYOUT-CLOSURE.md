@@ -46,7 +46,7 @@ The strict audit is a structural check, not proof of behavioral equivalence. The
 
 ## Local qualification entry point
 
-Run `pnpm run qualify:podium-layout` from a clean checkout with browser prerequisites installed. It stops on the first failed command and includes the strict path audit, frozen install, builds, formatting, lint and the documented regression commands. It does not modify CI triggers or substitute for a successful run. The strict gate is expected to fail while the legacy entries remain.
+Run `pnpm run qualify:podium-layout` from a clean checkout with browser prerequisites installed. It stops on the first failed command and includes the strict path audit, frozen install, builds, formatting, lint and the documented regression commands. It does not modify CI triggers or substitute for a successful run. The strict gate is expected to fail while the legacy entries remain. The existing CI workflow also exposes the optional `podium_layout` manual input on the selected branch. This runs the same qualification command and uploads the read-only audit report even when qualification fails. No automatic triggers have been enabled. A successful run has not been observed.
 
 ## Engineering closure tracker — PR #129
 
