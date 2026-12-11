@@ -10,7 +10,7 @@ Help teams build, ship, and operate services using consistent golden paths while
 Scaffolding Provide maintained service templates, repository setup, and baseline CI/CD configuration. Service catalog Track service purpose, owner, lifecycle, dependencies, APIs, dashboards, and runbooks. Architecture records Capture architecture decision records and important trade-offs. Golden paths Offer reference implementations for common service types, deployment patterns, and integrations. Local development Provide reproducible local environments, test dependencies, fixtures, and seeded datasets. Version and deprecation policy Manage SDK compatibility, platform support windows, and migration workflows. Operational readiness Check ownership, alerts, runbooks, SLOs, security controls, and deployment provenance before production.
 
 ## Proposed architecture
-- **Package:** `@platform/developer-platform`.
+- **Package subpath:** `@saplings/capabilities/developer-platform`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Scaffolding Provide maintained service templates, repository setup, and baseline
 • Time to first successful deployment • Time spent on environment setup • Template adoption and upgrade lag • Service catalog completeness • Developer satisfaction and platform support load
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.

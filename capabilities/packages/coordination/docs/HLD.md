@@ -10,7 +10,7 @@ Provide clear, bounded coordination primitives for services and workers that sha
 Optimistic concurrency Use versions, ETags, compare-and-swap, or conditional writes to prevent lost updates. Leases and locks Provide time-bounded distributed leases with fencing tokens where stale holders could cause damage. Duplicate detection Deduplicate messages and commands using stable idempotency keys and bounded retention. Ordering and partitioning Define per-key ordering guarantees and partition strategy for messages and events. Conflict resolution Document conflict detection and domain-owned resolution policies. Backpressure Use bounded queues, concurrency limits, and load shedding to protect dependencies. Fairness Support per-tenant and per-resource concurrency caps to prevent noisy-neighbor effects.
 
 ## Proposed architecture
-- **Package:** `@platform/coordination`.
+- **Package subpath:** `@saplings/capabilities/coordination`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Optimistic concurrency Use versions, ETags, compare-and-swap, or conditional wri
 • Lock/lease contention and expiry • Duplicate message rate • Queue depth and age • Optimistic conflict rate • Per-tenant fairness and throttling events
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.

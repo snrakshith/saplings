@@ -2,14 +2,14 @@
 
 ## Prerequisites
 - Node.js 22+ and npm 10+ recommended.
-- TypeScript is configured at workspace root.
+- TypeScript is configured at the capabilities package root.
 - No infrastructure credentials or test framework required for this starter.
 
 ## First steps
-1. From repository root, run `npm install`.
-2. Run `npm run build` to compile all packages.
+1. From `capabilities/`, run `npm install`.
+2. Run `npm run build` to compile all capability modules.
 3. Read `references/P_Developer_Experience_Platform_Governance.pdf` and this package's `docs/HLD.md` / `docs/LLD.md`.
-4. Import exports from `@platform/developer-platform` in a workspace consumer.
+4. Import exports from `@saplings/capabilities/developer-platform` in a consumer that has installed the built capabilities package.
 5. Check source in `src/index.ts` for the actual exported interfaces.
 
 ## Development workflow

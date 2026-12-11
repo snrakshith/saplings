@@ -10,7 +10,7 @@ Make data change, retention, portability, recovery, and migration predictable ac
 Schema and migrations Standardize migration versioning, expand-contract changes, rollback strategy, and deployment ordering. Event and API evolution Maintain compatibility across producers and consumers during staggered deployments. Lifecycle and archival Define retention, archival, deletion, and legal-hold behavior by data class. Portability Support controlled data export/import with integrity checks, authorization, and resumability. Recovery Define backup, restore, disaster-recovery, and recovery validation contracts. Lineage and quality Track data provenance, quality checks, reconciliation, and tenant moves across shards or regions.
 
 ## Proposed architecture
-- **Package:** `@platform/data-lifecycle`.
+- **Package subpath:** `@saplings/capabilities/data-lifecycle`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Schema and migrations Standardize migration versioning, expand-contract changes,
 • Migration failure rate • Restore-test success rate • Retention-policy compliance • Data reconciliation discrepancies • Tenant migration duration and rollback rate
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.
