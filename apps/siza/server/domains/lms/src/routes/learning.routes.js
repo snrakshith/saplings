@@ -2,6 +2,7 @@ import {Router} from 'express';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {Course} from '../models/course.model.js';
+import {Cohort,QuestionBank,Attendance} from '../models/learning-ops.model.js';
 import {Learning} from '../models/learning.model.js';
 import {workspaceAuthor} from '../middleware/workspace-auth.js';
 import {event,pending} from '../../../../src/workspace-events.cjs';
@@ -14,6 +15,10 @@ const quiz=z.object({title:z.string().trim().min(1).max(150),maxAttempts:z.numbe
 const fail=(res,status,message)=>res.status(status).json({message});
 const filter=req=>({_id:objectId.parse(req.params.id),organizationId:req.workspaceActor.org,deletedAt:{$exists:false}});
 const wrap=fn=>async(req,res,next)=>{try{await fn(req,res);}catch(e){if(e instanceof z.ZodError)return fail(res,400,'Invalid learning request');if(e.name==='VersionError'||e.code===11000)return fail(res,409,'Concurrent update; refresh and retry');next(e);}};
+async function activeMember(req,id){
+ const response=await fetch('http://127.0.0.1:5108/api/workspace/member-check/'+id,{headers:{authorization:req.get('authorization')},signal:AbortSignal.timeout(3000),redirect:'error'});
+ if(!response.ok)return false;const a=await response.json();return a.id===id&&a.organizationId===req.workspaceActor.org;
+}
 async function enrolled(req,res){
  const course=await Course.findOne({...filter(req),status:'published',students:req.workspaceActor.sub});
  if(!course){fail(res,404,'Published enrollment not found');return null;}
@@ -44,6 +49,7 @@ router.get('/:id/enrollment-requests',workspaceAuthor,wrap(async(req,res)=>{
 }));
 router.post('/:id/enrollment-requests/:learner/approve',workspaceAuthor,wrap(async(req,res)=>{
  const learner=uuid.parse(req.params.learner);
+ if(!await activeMember(req,learner))return fail(res,403,'Active LMS membership required');
  const course=await Course.findOneAndUpdate({...filter(req),status:'published',pendingStudents:learner,students:{$ne:learner}},{$pull:{pendingStudents:learner},$addToSet:{students:learner},$inc:{enrollments:1,__v:1},$push:{workspaceEvents:pending(event('lms',req.workspaceActor.org,learner,req.params.id,'course.enrolled'))}},{new:true});
  if(!course)return fail(res,409,'Pending enrollment not found');
  res.json({approved:true});
@@ -86,6 +92,54 @@ router.post('/:id/learning/certificate',wrap(async(req,res)=>{
 router.get('/:id/learning/report',workspaceAuthor,wrap(async(req,res)=>{
  const course=await Course.findOne(filter(req));if(!course)return fail(res,404,'Course not found');
  const rows=await Learning.find({organizationId:req.workspaceActor.org,courseId:course._id,revision:course.contentRevision}).select('learnerId completed attempts certificate').limit(1000).lean();
- res.json({enrolled:course.students.length,pending:course.pendingStudents.length,active:rows.length,completed:rows.filter(r=>learningComplete(course,r)).length,certified:rows.filter(r=>r.certificate&&new Date(r.certificate.expiresAt)>new Date()).length,limited:rows.length===1000});
+ res.json({enrolled:course.students.length,pending:course.pendingStudents.length,active:rows.length,completed:rows.filter(r=>learningComplete(course,r)).length,certified:rows.filter(r=>r.certificate&&!r.certificate.revokedAt&&new Date(r.certificate.expiresAt)>new Date()).length,limited:rows.length===1000});
+}));
+router.get('/:id/cohorts',workspaceAuthor,wrap(async(req,res)=>{
+ const course=await Course.findOne(filter(req));if(!course)return fail(res,404,'Course not found');
+ res.json(await Cohort.find({organizationId:req.workspaceActor.org,courseId:course._id}).limit(100).lean());
+}));
+router.post('/:id/cohorts',workspaceAuthor,wrap(async(req,res)=>{
+ const input=z.object({name:z.string().trim().min(1).max(100),members:z.array(uuid).max(50)}).strict().parse(req.body);
+ const course=await Course.findOne(filter(req));if(!course)return fail(res,404,'Course not found');
+ const members=[...new Set(input.members)];const valid=await Promise.all(members.map(id=>activeMember(req,id)));if(valid.some(v=>!v))return fail(res,400,'Invalid cohort member');
+ const row=await Cohort.create({organizationId:req.workspaceActor.org,courseId:course._id,name:input.name,members});res.status(201).json(row);
+}));
+router.post('/:id/cohorts/:cohort/assign',workspaceAuthor,wrap(async(req,res)=>{
+ const course=await Course.findOne({...filter(req),status:'published'});if(!course)return fail(res,404,'Published course not found');
+ const cohort=await Cohort.findOne({_id:objectId.parse(req.params.cohort),organizationId:req.workspaceActor.org,courseId:course._id});if(!cohort)return fail(res,404,'Cohort not found');
+ const valid=await Promise.all(cohort.members.map(id=>activeMember(req,id)));const members=cohort.members.filter((_,i)=>valid[i]);
+ await Course.updateOne({...filter(req),status:'published'},[{$set:{pendingStudents:{$setUnion:['$pendingStudents',{$setDifference:[members,'$students']}]},__v:{$add:['$__v',1]}}}]);
+ res.json({requested:members.length});
+}));
+router.get('/:id/question-banks',workspaceAuthor,wrap(async(req,res)=>{
+ if(!await Course.exists(filter(req)))return fail(res,404,'Course not found');
+ res.json(await QuestionBank.find({organizationId:req.workspaceActor.org}).sort({name:1}).limit(100).lean());
+}));
+router.post('/:id/question-banks',workspaceAuthor,wrap(async(req,res)=>{
+ if(!await Course.exists(filter(req)))return fail(res,404,'Course not found');
+ const input=z.object({name:z.string().trim().min(1).max(100),assessment:quiz}).strict().parse(req.body);
+ res.status(201).json(await QuestionBank.create({organizationId:req.workspaceActor.org,name:input.name,questions:input.assessment.questions}));
+}));
+router.put('/:id/attendance',workspaceAuthor,wrap(async(req,res)=>{
+ const input=z.object({learnerId:uuid,session:z.string().trim().min(1).max(100),present:z.boolean()}).strict().parse(req.body);
+ const course=await Course.findOne({...filter(req),students:input.learnerId});if(!course||!await activeMember(req,input.learnerId))return fail(res,404,'Enrolled member not found');
+ const key={organizationId:req.workspaceActor.org,courseId:course._id,learnerId:input.learnerId,session:input.session};
+ res.json(await Attendance.findOneAndUpdate(key,{$set:{present:input.present,recordedBy:req.workspaceActor.sub}},{upsert:true,new:true}));
+}));
+router.get('/:id/attendance',workspaceAuthor,wrap(async(req,res)=>{
+ if(!await Course.exists(filter(req)))return fail(res,404,'Course not found');
+ res.json(await Attendance.find({organizationId:req.workspaceActor.org,courseId:req.params.id}).sort({updatedAt:-1}).limit(200).lean());
+}));
+router.get('/:id/certificates/:certificate',wrap(async(req,res)=>{
+ const id=uuid.parse(req.params.certificate);
+ const course=await Course.findOne(filter(req));if(!course)return fail(res,404,'Course not found');
+ const query={organizationId:req.workspaceActor.org,courseId:course._id,'certificate.id':id,...(req.workspaceActor.role==='admin'?{}:{learnerId:req.workspaceActor.sub})};
+ const row=await Learning.findOne(query).select('certificate');if(!row)return fail(res,404,'Certificate not found');
+ res.json({certificate:row.certificate,valid:!row.certificate.revokedAt&&+new Date(row.certificate.expiresAt)>Date.now()});
+}));
+router.post('/:id/certificates/:certificate/revoke',workspaceAuthor,wrap(async(req,res)=>{
+ if(req.workspaceActor.role!=='admin')return fail(res,403,'Administrator required');
+ const id=uuid.parse(req.params.certificate),course=await Course.findOne(filter(req));if(!course)return fail(res,404,'Course not found');
+ const row=await Learning.findOneAndUpdate({organizationId:req.workspaceActor.org,courseId:course._id,'certificate.id':id,'certificate.revokedAt':{$exists:false}},{$set:{'certificate.revokedAt':new Date(),'certificate.revokedBy':req.workspaceActor.sub},$inc:{__v:1}},{new:true});if(!row)return fail(res,404,'Certificate not found or already revoked');res.json({revoked:true});
 }));
 export default router;

@@ -8,6 +8,7 @@ import dotenv from 'dotenv';
 import { connectDB } from './config/db.js';
 import learningRoutes from './routes/learning.routes.js';
 import {Course} from './models/course.model.js';
+import {Cohort,QuestionBank,Attendance} from './models/learning-ops.model.js';
 import {Learning} from './models/learning.model.js';
 import {listDeadMongo,replayDeadMongo,startMongoDrain} from '../../../src/workspace-events.cjs';
 import courseRoutes from './routes/course.routes.js';
@@ -89,7 +90,7 @@ const PORT = Number(process.env.PORT || 5000);
 const startServer = async () => {
   try {
     await connectDB();
-    await Promise.all([Course.init(),Learning.init()]);
+    await Promise.all([Course.init(),Learning.init(),Cohort.init(),QuestionBank.init(),Attendance.init()]);
     startMongoDrain(Course);startMongoDrain(Learning);
     app.listen(PORT, process.env.HOST || '0.0.0.0', () => {
       console.log(`Server listening on port ${PORT}`);

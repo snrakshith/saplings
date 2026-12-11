@@ -145,6 +145,13 @@ export const LearningApi={
   assessment:(id,body)=>apiRequest('/api/courses/'+id+'/assessment',{method:'PUT',body}),
   requests:id=>apiRequest('/api/courses/'+id+'/enrollment-requests'),
   approveEnrollment:(id,learner)=>apiRequest('/api/courses/'+id+'/enrollment-requests/'+learner+'/approve',{method:'POST'}),
+  cohorts:id=>apiRequest('/api/courses/'+id+'/cohorts'),
+  createCohort:(id,body)=>apiRequest('/api/courses/'+id+'/cohorts',{method:'POST',body}),
+  assignCohort:(id,cohort)=>apiRequest('/api/courses/'+id+'/cohorts/'+cohort+'/assign',{method:'POST'}),
+  banks:id=>apiRequest('/api/courses/'+id+'/question-banks'),
+  saveBank:(id,body)=>apiRequest('/api/courses/'+id+'/question-banks',{method:'POST',body}),
+  attendance:id=>apiRequest('/api/courses/'+id+'/attendance'),
+  markAttendance:(id,body)=>apiRequest('/api/courses/'+id+'/attendance',{method:'PUT',body}),
   report:id=>apiRequest('/api/courses/'+id+'/learning/report'),
 };
 export const AuthApi = {
