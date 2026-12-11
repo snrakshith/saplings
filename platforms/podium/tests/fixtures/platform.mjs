@@ -1,7 +1,7 @@
 import { createMockDeploymentProvider, createInfisicalStatusReader } from '@saplings/infra';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
-import { githubEvidence } from '../src/server/github-evidence.ts';
-import { createMockTenantRuntime } from '../src/server/runtime-tenant.ts';
+import { githubEvidence } from '../../src/server/github-evidence.ts';
+import { createMockTenantRuntime } from '../../src/server/runtime-tenant.ts';
 import { createFaultPlan } from './faults.mjs';
 
 export function createPlatformFixture() {

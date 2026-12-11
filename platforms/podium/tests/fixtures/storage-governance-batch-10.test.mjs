@@ -1,4 +1,4 @@
-import { createGovernedStorage } from '../../../packages/sdk/dist/storage/governed.js';
+import { createGovernedStorage } from '../../../../packages/sdk/dist/storage/governed.js';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 

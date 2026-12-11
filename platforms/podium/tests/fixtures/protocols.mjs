@@ -2,7 +2,7 @@ import { createHash, randomBytes, verify } from 'node:crypto';
 import {
   S3StorageAdapter,
   AwsNotificationsAdapter,
-} from '../../../packages/adapters/dist/aws/index.js';
+} from '../../../../packages/adapters/dist/aws/index.js';
 import { InMemoryStore, InMemoryStorage } from '@saplings/sdk';
 import { createFaultPlan, fixtureTenant } from './faults.mjs';
 

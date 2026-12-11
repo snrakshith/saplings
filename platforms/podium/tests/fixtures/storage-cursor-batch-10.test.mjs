@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { InMemoryStorage, StorageService } from '../../../packages/sdk/dist/storage/storage.js';
+import { InMemoryStorage, StorageService } from '../../../../packages/sdk/dist/storage/storage.js';
 
 test('configured cursor continues across service recreation and replicas; rejects another actor/key', async () => {
   const provider = new InMemoryStorage();

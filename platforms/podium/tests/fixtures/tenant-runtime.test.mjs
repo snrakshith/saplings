@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'vitest';
-import { createBoundTenantRuntime } from '../src/server/runtime-tenant.ts';
+import { createBoundTenantRuntime } from '../../src/server/runtime-tenant.ts';
 import { createDurableTenantFixture } from './tenant-runtime.mjs';
 
 const scope = {

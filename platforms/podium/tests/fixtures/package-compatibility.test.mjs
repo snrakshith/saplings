@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { dependencyIssue, installedRangeMatches } from '../src/server/package-compatibility.ts';
+import { dependencyIssue, installedRangeMatches } from '../../src/server/package-compatibility.ts';
 const pkg = (name, version, dependencies = {}) => ({
   name: '@saplings/' + name,
   version,
