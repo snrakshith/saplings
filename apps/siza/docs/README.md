@@ -5,6 +5,7 @@ Central index for the original documentation, design notes, PRDs and API collect
 ## Batch implementation
 
 - [Batch 01 foundation implementation and setup](BATCH_01_FOUNDATION.md)
+- [Batch 02 LMS implementation and acceptance tracker](BATCH_02_LMS.md)
 
 ## Product roadmap
 

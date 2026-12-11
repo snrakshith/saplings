@@ -1,6 +1,6 @@
 # Siza universal business workspace — product and engineering roadmap
 
-Status: proposed / planned. Scope: PR #125, with no implementation closure implied. Baseline: `54f83379a74e820f7b0a83295155b2a3d6dd798e`.
+Status: implementation underway (Batches 01 and 02). Scope: PR #125; acceptance closure is tracked separately from code changes. Baseline: `54f83379a74e820f7b0a83295155b2a3d6dd798e`.
 
 ## Product intent
 
@@ -32,29 +32,29 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 
 ## Batch roadmap and closure tracker
 
-72 planned engineering work packages across 12 batches (6 each). Each row includes implementation scope and acceptance evidence; initially Planned; Batch 01 has expanded implementation evidence in [BATCH_01_FOUNDATION.md](BATCH_01_FOUNDATION.md). P0 = security/core prerequisites; P1 = business-complete workflows; P2 = optional advanced/provider-specific functionality. A mixed-priority batch ships P0 gates before dependent P1/P2 work. Batch 01 and security/build checks in Batch 12 are continuous prerequisites; Batches 02–10 can be developed independently after foundation, with Batch 11 integration as contracts stabilize. Mock providers are not live verification.
+72 planned engineering work packages across 12 batches (6 each). Each row includes implementation scope and acceptance evidence; initially Planned; Batch 01 and Batch 02 have implementation evidence in [BATCH_01_FOUNDATION.md](BATCH_01_FOUNDATION.md) and [BATCH_02_LMS.md](BATCH_02_LMS.md). Automated CI, DevSecOps and Documentation Pages triggers are temporarily paused; this does not waive the acceptance criteria. P0 = security/core prerequisites; P1 = business-complete workflows; P2 = optional advanced/provider-specific functionality. A mixed-priority batch ships P0 gates before dependent P1/P2 work. Batch 01 and security/build checks in Batch 12 are continuous prerequisites; Batches 02–10 can be developed independently after foundation, with Batch 11 integration as contracts stabilize. Mock providers are not live verification.
 
 ### Batch 01 — Shared foundation (P0)
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-01-01 | Identity and organization | Use verified identity and tenant membership across all nine domains; deny invalid or cross-tenant access, including LMS/CMS/Form administration. | Partial — foundation expanded; acceptance pending |
-| SIZA-01-02 | Permission model | Define domain action scopes and record ownership; negative tests cover employee private data, support queues, drafts and sales records. | Partial — foundation expanded; acceptance pending |
-| SIZA-01-03 | Workspace navigation | Add nine domain entry points with deep links, entitlement-aware navigation and shared loading/error/empty states; retain all existing routes. | Partial — foundation expanded; acceptance pending |
-| SIZA-01-04 | Business data contracts | Establish canonical customer, contact, employee, campaign and content references; typed schemas, tenant-scoped FKs or validated service references; reconcile v1/v2 duplicate table mappings. | Partial — foundation expanded; acceptance pending |
-| SIZA-01-05 | Workflow and event foundation | Add durable outbox, typed events, idempotent consumers, retry and replay; demonstrate duplicate delivery has one effect. | Partial — foundation expanded; acceptance pending |
-| SIZA-01-06 | Shared services | Integrate existing notification, file, search, audit, reporting and UI primitives through adapters; authorization applies to exports and signed links. | Partial — foundation expanded; acceptance pending |
+| SIZA-01-01 | Identity and organization | Use verified identity and tenant membership across all nine domains; deny invalid or cross-tenant access, including LMS/CMS/Form administration. | Partial — additional implementation; integration acceptance pending |
+| SIZA-01-02 | Permission model | Define domain action scopes and record ownership; negative tests cover employee private data, support queues, drafts and sales records. | Partial — additional implementation; integration acceptance pending |
+| SIZA-01-03 | Workspace navigation | Add nine domain entry points with deep links, entitlement-aware navigation and shared loading/error/empty states; retain all existing routes. | Partial — additional implementation; integration acceptance pending |
+| SIZA-01-04 | Business data contracts | Establish canonical customer, contact, employee, campaign and content references; typed schemas, tenant-scoped FKs or validated service references; reconcile v1/v2 duplicate table mappings. | Partial — additional implementation; integration acceptance pending |
+| SIZA-01-05 | Workflow and event foundation | Add durable outbox, typed events, idempotent consumers, retry and replay; demonstrate duplicate delivery has one effect. | Partial — additional implementation; integration acceptance pending |
+| SIZA-01-06 | Shared services | Integrate existing notification, file, search, audit, reporting and UI primitives through adapters; authorization applies to exports and signed links. | Partial — additional implementation; integration acceptance pending |
 
 ### Batch 02 — LMS (P0/P1)
 
 | ID | Work package | Scope and acceptance criteria | Status |
 | --- | --- | --- | --- |
-| SIZA-02-01 | Course authoring | Extend course/section CRUD with media, prerequisites, drafts, preview and publishing approval; learners cannot read unauthorized drafts. | Planned |
-| SIZA-02-02 | Learning catalog and enrollment | Catalog, categories, search, cohorts, assignments and enrollment approval; duplicate enrollment prevented. | Planned |
-| SIZA-02-03 | Learner experience | Player, bookmarks, resume, lesson completion and persisted progress; refresh restores accurate state. | Planned |
-| SIZA-02-04 | Assessments | Question banks, quizzes, attempt limits, grading and feedback; scores calculated server-side. | Planned |
-| SIZA-02-05 | Certification | Completion rules, certificates, expiry and recertification; certificates issued only for verified completion. | Planned |
-| SIZA-02-06 | Learning operations | Instructor dashboard, attendance, learning reports, HR training sync and notifications; managers see authorized employees only. | Planned |
+| SIZA-02-01 | Course authoring | Extend course/section CRUD with media, prerequisites, drafts, preview and publishing approval; learners cannot read unauthorized drafts. | Partial — initial implementation; acceptance pending |
+| SIZA-02-02 | Learning catalog and enrollment | Catalog, categories, search, cohorts, assignments and enrollment approval; duplicate enrollment prevented. | Partial — initial implementation; acceptance pending |
+| SIZA-02-03 | Learner experience | Player, bookmarks, resume, lesson completion and persisted progress; refresh restores accurate state. | Partial — initial implementation; acceptance pending |
+| SIZA-02-04 | Assessments | Question banks, quizzes, attempt limits, grading and feedback; scores calculated server-side. | Partial — initial implementation; acceptance pending |
+| SIZA-02-05 | Certification | Completion rules, certificates, expiry and recertification; certificates issued only for verified completion. | Partial — initial implementation; acceptance pending |
+| SIZA-02-06 | Learning operations | Instructor dashboard, attendance, learning reports, HR training sync and notifications; managers see authorized employees only. | Partial — initial implementation; acceptance pending |
 
 ### Batch 03 — Support system (P0/P1)
 
@@ -173,8 +173,8 @@ Evidence files: `server/src/domains.mjs`, `ui/src/common/layout/index.tsx`, `ui/
 | Batches | 12 |
 | Planned work packages | 72 |
 | Implemented and verified | 0 |
-| Partial | 6 |
-| Planned, not yet started | 66 |
+| Partial | 12 |
+| Planned, not yet started | 60 |
 
 These metrics track new roadmap work, not total existing Siza maturity. A row closes only with working UI where applicable, typed API and persistence, authorization and negative tests, automated unit/integration/browser evidence, operational docs and passing relevant CI. Use Partial, Implemented / verification pending, Blocked or Closed with links to evidence. Never count a schema or static form alone as complete.
 

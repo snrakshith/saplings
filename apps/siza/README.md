@@ -2,7 +2,7 @@
 
 Siza has one frontend entry and one public backend address. Existing domain features are preserved as separate modules; the platform sidebar groups them by purpose. Existing page-level navigation and domain providers are retained. The initial consolidation was an integration refactor; planned functional expansion is tracked separately in the [universal business workspace roadmap](docs/UNIVERSAL_BUSINESS_WORKSPACE_ROADMAP.md).
 
-The former `platforms/loki` application was relocated in its entirety to `apps/siza`. Siza is the only active application; there is no legacy runtime or compatibility alias. Domain routes, ports, databases and security restrictions are unchanged.
+The former `platforms/loki` application was relocated in its entirety to `apps/siza`. Siza is the only active application; there is no legacy runtime or compatibility alias. The original consolidation retained domain routes, ports and databases; later Batch 01 and Batch 02 changes extend the authorization and learning contracts.
 
 ## Domain map
 
@@ -33,7 +33,7 @@ The existing CRM and other Business Suite capabilities remain part of Siza. Busi
 
 Use Node 22+, npm and pnpm. From `apps/siza`:
 
-1. Configure each domain backend's own environment file in its server directory; CMS API needs `DATABASE_URL` and a strong `JWT_SECRET`. Copy its example from `server/domains/cms/.env.example` into `server/domains/cms/apps/api/.env` and follow the [CMS documentation](docs/domains/cms/GETTING_STARTED.md) for schema and S3 setup (historical standalone instructions; use the unified paths in the documentation index). Configure Vaulta storage and LMS auth using their original settings. Configure Web Builder using its [domain setup notes](docs/domains/web-builder/README.md), including a dedicated JWT secret. Keep MongoDB and PostgreSQL running as appropriate.
+1. Configure each domain backend's own environment file in its server directory; CMS API needs `DATABASE_URL` and shared workspace identity. Copy its example from `server/domains/cms/.env.example` into `server/domains/cms/apps/api/.env` and follow the [CMS documentation](docs/domains/cms/GETTING_STARTED.md) for schema and S3 setup (historical standalone instructions; use the unified paths in the documentation index). Configure Vaulta storage and LMS auth using their original settings. Configure Web Builder using its [domain setup notes](docs/domains/web-builder/README.md), including a dedicated JWT secret. Keep MongoDB and PostgreSQL running as appropriate.
 2. Run `npm run install:all` to install the frontend, platform server and API module dependencies. The consolidated UI lockfile must be generated and committed before release.
 3. Run `npm run build`, then `npm start`; open http://127.0.0.1:5000. For UI development, start the backend and run `npm run dev:ui` in another terminal; open http://localhost:3000.
 4. Run `npm test` for the gateway route mapping tests.
@@ -42,7 +42,7 @@ Use Node 22+, npm and pnpm. From `apps/siza`:
 
 The backend entry starts eight existing API implementations as loopback-only child processes (ports 5101–5108), plus two opt-in development governance processes (5109–5110), with one public HTTP gateway on port 5000. This preserves incompatible Express versions, Mongoose default connections, relative Vaulta storage paths and per-domain environment variables. It is not a single-process modular monolith. The API gateway forwards streams without buffering, preserving multipart uploads, response status, and cookies. Set `SIZA_HOST` and `SIZA_PORT` for the public listener; the Vite development proxy assumes port 5000. Domain secrets can be configured in domain-local .env files or with names such as `SIZA_LMS_JWT_SECRET`, `SIZA_CMS_DATABASE_URL` and `SIZA_VAULTA_MONGODB_URI`; unscoped parent values for shared secret/DB names are intentionally not passed through.
 
-The domain navigation uses a single React root and one Vite build, with lazy-loaded views and domain-local router basenames. Switching domains loads a new document to isolate existing global styles and state. Existing public form links remain outside the administrative sidebar. Existing domain auth remains separate; no unified sign-on or cross-domain role changes were introduced.
+The domain navigation uses a single React root and one Vite build, with lazy-loaded views and domain-local router basenames. Switching domains loads a new document to isolate existing global styles and state. Existing public form links remain outside the administrative sidebar. LMS, CMS, Forms and Business Suite now share workspace membership and grants. Auxiliary domain authentication remains separate.
 
 ## Release checks
 
@@ -50,8 +50,12 @@ Release verification requires dependency install/build/typecheck, browser regres
 
 ## Siza domains
 
-See the [Siza consolidation guide](docs/domains/SIZA_CONSOLIDATION.md) for database setup, route mapping, governance security restrictions, and the complete preserved-file inventory. Business Suite requires its own DATABASE_URL and JWT_SECRET. Governance is disabled by default and must never be exposed beyond local development; verified identity is still missing.
+See the [Siza consolidation guide](docs/domains/SIZA_CONSOLIDATION.md) for database setup, route mapping, governance security restrictions, and the complete preserved-file inventory. Business Suite requires its own DATABASE_URL and configured workspace identity; JWT_SECRET is development-only. Governance is disabled by default and must never be exposed beyond local development; verified identity is still missing.
 
 ## Batch 01 foundation
 
 See [implementation and setup notes](docs/BATCH_01_FOUNDATION.md) for the new Business Suite identity settings, Forms access and verification gaps. Batch 01 now integrates the root SDK and shared Kingsman membership adapter; build the root workspace first. Acceptance checks remain outstanding; do not deploy as a multi-tenant production service yet.
+
+## Batch 02 LMS
+
+See [LMS implementation and acceptance tracker](docs/BATCH_02_LMS.md). Automatic CI, DevSecOps and Documentation Pages triggers are temporarily commented out; all jobs and manual dispatch remain. Restore and run the checks before release.
