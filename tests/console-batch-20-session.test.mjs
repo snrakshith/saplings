@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import { test } from 'vitest';
 import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 import { browserAuthentication } from '../platforms/podium/src/server/browser-auth.ts';
-import { asyncBrowserState } from '../platforms/podium/src/server/postgres-repository.ts';
+import { asyncBrowserState } from '../platforms/podium/src/server/persistence/postgres/postgres-repository.ts';
 import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
 
 test('two Console instances share one-time login and deny revoked cookies across both instances', async () => {
