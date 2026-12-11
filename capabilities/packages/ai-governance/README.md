@@ -1,6 +1,6 @@
 # R. Ai Governance
 
-**npm package:** `@platform/ai-governance`  
+**Package subpath:** `@saplings/capabilities/ai-governance`  
 **Suggested module:** AI Runtime + Model Governance
 
 See `src/index.ts` for implemented code; `docs/` for four design/onboarding documents; `../../references/R_AI_Model_Governance.pdf` for the supplied PDF.

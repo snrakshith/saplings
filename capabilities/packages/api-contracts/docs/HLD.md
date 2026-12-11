@@ -10,7 +10,7 @@ Make APIs and events predictable, discoverable, testable, and evolvable across p
 Schema registry Store and discover API, event, and message schemas with ownership, versions, and compatibility rules. Contract-first development Support specification-first design, validation, code generation, and review before implementation. Consumer-driven testing Verify provider changes against known consumer expectations and important integration contracts. Lifecycle policies Define deprecation notices, sunset dates, migration guidance, and compatibility support windows. Common conventions Standardize pagination, filtering, sorting, bulk operations, error formats, and stable error codes. SDK generation Generate and publish client SDKs with explicit language support, release versions, and compatibility guarantees.
 
 ## Proposed architecture
-- **Package:** `@platform/api-contracts`.
+- **Package subpath:** `@saplings/capabilities/api-contracts`.
 - **Entry point:** `src/index.ts`; typed public API, with a local/reference implementation.
 - **Consumers:** domain services and shared infrastructure that need this capability.
 - **Authority:** domain services continue to own product-specific business decisions.
@@ -27,7 +27,7 @@ Schema registry Store and discover API, event, and message schemas with ownershi
 • Breaking changes detected before release • Contract-test pass rate • Deprecated API usage • Time to publish SDKs after API release • Consumer incidents caused by contract drift
 
 ## Architecture decisions
-1. Use standalone packages to maintain versioned, independently consumable contracts.
+1. Use one versioned package with independently consumable capability subpaths.
 2. Prefer dependency inversion; provide injected adapters for infrastructure-backed operations.
 3. Scope state by tenant wherever applicable, with server-side authorization remaining authoritative.
 4. Memory-backed reference implementations are non-durable and unsuitable for distributed operation without an adapter.
