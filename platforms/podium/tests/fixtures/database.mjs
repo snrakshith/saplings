@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';
-import { ConsoleStore } from '../src/server/store.ts';
+import { ConsoleStore } from '../../src/server/store.ts';
 
 /** Real local SQLite snapshot/reopen fixture, not PostgreSQL replica failover. */
 export async function createDatabaseFixture() {

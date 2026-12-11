@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createBatch9McpGuard } from '../../../packages/mcp/src/batch-9-guard.ts';
+import { createBatch9McpGuard } from '../../../../packages/mcp/src/batch-9-guard.ts';
 
 test('IDP-06-035 host confirmation binds tool and arguments; agent cannot self-authorize', async () => {
   let writes = 0;

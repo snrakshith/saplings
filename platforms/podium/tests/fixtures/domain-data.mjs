@@ -1,4 +1,4 @@
-import { createRemoteConfig } from '../../../packages/uikit/dist/remote-config/index.js';
+import { createRemoteConfig } from '../../../../packages/uikit/dist/remote-config/index.js';
 import { fixtureTenant } from './faults.mjs';
 
 /** Stable event sequence; real SDK ingestion is exercised, not a fabricated dashboard. */

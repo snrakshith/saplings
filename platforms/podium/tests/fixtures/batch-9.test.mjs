@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import * as api from '../template-governance/core.mjs';
+import * as api from '../../template-governance/core.mjs';
 
 async function runCases(api, check) {
   const {
@@ -110,7 +110,7 @@ async function runCases(api, check) {
         'create_category_application'
     )
       throw Error('schema');
-    fail(() => generationRequest(c, { name: '../bad' }));
+    fail(() => generationRequest(c, { name: '../../bad' }));
     fail(() => generationRequest(c, { name: 'app', foundation: 'starter' }));
     fail(() => generationRequest(c, { name: 'app', command: 'rm' }));
   });
