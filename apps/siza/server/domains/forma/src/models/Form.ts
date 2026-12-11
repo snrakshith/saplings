@@ -1,6 +1,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IForm extends Document {
+  organizationId: string;
   title: string;
   description?: string;
   questions: IQuestion[];
@@ -41,6 +42,7 @@ const QuestionSchema = new Schema<IQuestion>({
 });
 
 const FormSchema = new Schema<IForm>({
+  organizationId:{type:String,required:true,index:true},
   title: { type: String, required: true },
   description: { type: String },
   questions: [QuestionSchema],

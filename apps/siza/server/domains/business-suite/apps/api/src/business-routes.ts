@@ -34,7 +34,7 @@ function legacyValues(resource:string,input:z.infer<typeof businessPatch>,old?:a
   values.metadata={...(old?.metadata??{}),data,displayName:input.name??old?.metadata?.displayName,lifecycleStatus:input.status??old?.metadata?.lifecycleStatus};
   return values;
 }
-async function verifyReferences(tx:any,actor:Actor,resource:string,data:Record<string,unknown>){
+export async function verifyReferences(tx:any,actor:Actor,resource:string,data:Record<string,unknown>){
   for(const ref of extractReferences(resource,data)){
     const table=tableFor(ref.resource);
     const rows=await tx.select({id:table.id}).from(table).where(and(eq(table.id,ref.id),eq(table.organizationId,actor.org))).limit(1);

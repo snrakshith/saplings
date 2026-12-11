@@ -51,3 +51,7 @@ Release verification requires dependency install/build/typecheck, browser regres
 ## Siza domains
 
 See the [Siza consolidation guide](docs/domains/SIZA_CONSOLIDATION.md) for database setup, route mapping, governance security restrictions, and the complete preserved-file inventory. Business Suite requires its own DATABASE_URL and JWT_SECRET. Governance is disabled by default and must never be exposed beyond local development; verified identity is still missing.
+
+## Batch 01 foundation
+
+See [implementation and setup notes](docs/BATCH_01_FOUNDATION.md) for the new Business Suite identity settings, Forms access and verification gaps. Batch 01 is partial; do not deploy as a multi-tenant production service yet.

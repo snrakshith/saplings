@@ -1,26 +1,34 @@
 import rateLimit from 'express-rate-limit';
 import express from 'express';
 import Form, { IForm } from '../models/Form';
-import { v4 as uuidv4 } from 'uuid';
+import { requireForms } from '../workspace-auth';
 
 const router = express.Router();
 router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 
 // Get all forms
-router.get('/', async (req, res) => {
+router.get('/', requireForms('read'), async (req, res) => {
   try {
-    const forms = await Form.find().sort({ createdAt: -1 });
+    const forms = await Form.find({organizationId:res.locals.organizationId}).sort({ createdAt: -1 });
     res.json(forms);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch forms' });
   }
 });
 
+// Explicit public read never exposes draft content or tenant metadata.
+router.get('/public/:id', async(req,res)=>{
+  try{
+    const form=await Form.findOne({_id:req.params.id,'settings.isPublished':true,organizationId:{$type:'string'}}).select('title description questions settings');
+    if(!form)return res.status(404).json({error:'Form not found'});
+    res.json(form);
+  }catch{return res.status(404).json({error:'Form not found'});}
+});
 // Get a specific form by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireForms('read'), async (req, res) => {
   try {
-    const form = await Form.findById(req.params.id);
+    const form = await Form.findOne({_id:req.params.id,organizationId:res.locals.organizationId});
     if (!form) {
       return res.status(404).json({ error: 'Form not found' });
     }
@@ -31,20 +39,21 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create a new form
-router.post('/', async (req, res) => {
+router.post('/', requireForms('write'), async (req, res) => {
   try {
     const { title, description, questions, settings } = req.body;
     
     const form = new Form({
+      organizationId:res.locals.organizationId,
       title,
       description,
       questions: questions || [],
       settings: {
-        isPublished: false,
         allowMultipleResponses: true,
         collectEmail: false,
         showProgressBar: true,
-        ...settings
+        ...settings,
+        isPublished: false
       }
     });
 
@@ -56,19 +65,19 @@ router.post('/', async (req, res) => {
 });
 
 // Update a form
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireForms('write'), async (req, res) => {
   try {
     const { title, description, questions, settings } = req.body;
     
-    const form = await Form.findByIdAndUpdate(
-      req.params.id,
+    const form = await Form.findOneAndUpdate(
+      {_id:req.params.id,organizationId:res.locals.organizationId},
       {
         title,
         description,
         questions,
-        settings: { ...settings }
+        ...(settings ? Object.fromEntries(Object.entries(settings).filter(([key])=>['allowMultipleResponses','collectEmail','showProgressBar'].includes(key)).map(([key,value])=>['settings.'+key,value])) : {})
       },
-      { new: true }
+      { new: true, runValidators:true }
     );
 
     if (!form) {
@@ -82,15 +91,15 @@ router.put('/:id', async (req, res) => {
 });
 
 // Publish/unpublish a form
-router.patch('/:id/publish', async (req, res) => {
+router.patch('/:id/publish', requireForms('write'), async (req, res) => {
   try {
     const { isPublished } = req.body;
     if (typeof isPublished !== 'boolean') return res.status(400).json({ error: 'Invalid publication status' });
     
-    const form = await Form.findByIdAndUpdate(
-      req.params.id,
+    const form = await Form.findOneAndUpdate(
+      {_id:req.params.id,organizationId:res.locals.organizationId},
       { 'settings.isPublished': isPublished },
-      { new: true }
+      { new: true, runValidators:true }
     );
 
     if (!form) {
@@ -104,9 +113,9 @@ router.patch('/:id/publish', async (req, res) => {
 });
 
 // Delete a form
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireForms('write'), async (req, res) => {
   try {
-    const form = await Form.findByIdAndDelete(req.params.id);
+    const form = await Form.findOneAndDelete({_id:req.params.id,organizationId:res.locals.organizationId});
     if (!form) {
       return res.status(404).json({ error: 'Form not found' });
     }

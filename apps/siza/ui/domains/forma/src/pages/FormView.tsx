@@ -85,7 +85,7 @@ const FormView: React.FC = () => {
 
   const fetchForm = async () => {
     try {
-      const formData = await formAPI.getById(id!);
+      const formData = await formAPI.getPublic(id!);
       setForm(formData);
     } catch (error) {
       console.error('Failed to fetch form:', error);

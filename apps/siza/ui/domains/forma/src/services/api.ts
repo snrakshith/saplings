@@ -10,8 +10,15 @@ const api = axios.create({
   },
 });
 
+api.interceptors.request.use(config=>{
+  const publicRequest=config.url?.startsWith('/forms/public/')||(config.method==='post'&&config.url==='/responses');
+  const token=sessionStorage.getItem('sapling_token');
+  if(!publicRequest&&token)config.headers.Authorization='Bearer '+token;
+  return config;
+});
 // Form API
 export const formAPI = {
+  getPublic: async (id:string):Promise<Form> => (await api.get('/forms/public/'+encodeURIComponent(id))).data,
   getAll: async (): Promise<Form[]> => {
     const response = await api.get("/forms");
     return response.data;
