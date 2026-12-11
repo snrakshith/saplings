@@ -3,7 +3,7 @@ import {z} from 'zod';
 const {previewImport}=require('@saplings/sdk/data-exchange') as {previewImport:(rows:unknown[],validate:(row:Record<string,unknown>)=>Record<string,unknown>,maxRows:number)=>{canCommit:boolean}};
 const choice=z.string().trim().min(1).max(500);
 export const question=z.object({id:z.string().regex(/^[A-Za-z0-9_-]{1,100}$/).refine(v=>!['__proto__','constructor','prototype'].includes(v)),type:z.enum(['text','textarea','email','number','select','radio','checkbox','rating','date']),title:z.string().trim().min(1).max(500),description:z.string().max(2000).optional(),required:z.boolean().default(false),options:z.array(choice).max(100).optional(),placeholder:z.string().max(500).optional(),min:z.number().finite().optional(),max:z.number().finite().optional(),step:z.number().positive().finite().optional(),section:z.string().max(100).optional(),visibleIf:z.object({questionId:z.string(),equals:z.union([z.string(),z.number()])}).strict().optional()}).strip();
-export const settingsSchema=z.object({allowMultipleResponses:z.boolean().default(true),collectEmail:z.boolean().default(false),showProgressBar:z.boolean().default(true),accessMode:z.enum(['public','private','embed']).default('public'),opensAt:z.string().datetime({offset:true}).nullable().optional(),closesAt:z.string().datetime({offset:true}).nullable().optional()}).strip().refine(s=>!s.opensAt||!s.closesAt||Date.parse(s.opensAt)<Date.parse(s.closesAt));
+export const settingsSchema=z.object({allowMultipleResponses:z.boolean().default(true),collectEmail:z.boolean().default(false),showProgressBar:z.boolean().default(true),accessMode:z.enum(['public','private','embed']).default('public'),consentQuestionId:z.string().max(100).nullable().optional(),opensAt:z.string().datetime({offset:true}).nullable().optional(),closesAt:z.string().datetime({offset:true}).nullable().optional()}).strip().refine(s=>!s.opensAt||!s.closesAt||Date.parse(s.opensAt)<Date.parse(s.closesAt));
 export const draftSchema=z.object({title:z.string().trim().min(1).max(256),description:z.string().max(10000).optional(),questions:z.array(question).max(200),settings:settingsSchema}).strip().superRefine((v,ctx)=>{
  const seen=new Set<string>();
  for(const q of v.questions){
@@ -11,6 +11,7 @@ export const draftSchema=z.object({title:z.string().trim().min(1).max(256),descr
   if(seen.has(q.id)||q.visibleIf&&!seen.has(q.visibleIf.questionId)||q.min!==undefined&&q.max!==undefined&&q.min>q.max||['select','radio','checkbox'].includes(q.type)&&(!q.options?.length||new Set(q.options).size!==q.options.length))ctx.addIssue({code:z.ZodIssueCode.custom,message:'Invalid question graph or options'});
   seen.add(q.id);
  }
+ if(v.settings.consentQuestionId){const q=v.questions.find(q=>q.id===v.settings.consentQuestionId);if(!q||q.visibleIf||!q.required||!['radio','select'].includes(q.type)||q.options?.length!==2||!q.options.includes('Yes')||!q.options.includes('No'))ctx.addIssue({code:z.ZodIssueCode.custom,message:'Consent question must be unconditional, required, Yes/No'});}
  if(!v.settings.allowMultipleResponses&&v.settings.accessMode!=='private')ctx.addIssue({code:z.ZodIssueCode.custom,message:'Single response requires authenticated access'});
 });
 export type Draft=z.infer<typeof draftSchema>;

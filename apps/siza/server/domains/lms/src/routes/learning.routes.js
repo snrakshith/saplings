@@ -43,6 +43,25 @@ router.put('/:id/assessment',workspaceAuthor,wrap(async(req,res)=>{
  if(!course)return fail(res,404,'Course not found');
  res.json({assessment:course.assessment,revision:course.contentRevision});
 }));
+router.post('/:id/integration/assign/:learner',workspaceAuthor,wrap(async(req,res)=>{
+ if(req.workspaceActor.role!=='admin')return fail(res,403,'Administrator required');
+ const learner=uuid.parse(req.params.learner);if(!await activeMember(req,learner))return fail(res,403,'Active learner required');
+ const course=await Course.findOne({...filter(req),status:'published'});if(!course)return fail(res,404,'Published course not found');
+ // Never bypass approval or paid-course policy. Replay is naturally idempotent.
+ if(!course.students.includes(learner)&&!course.pendingStudents.includes(learner)){
+ const result=await Course.updateOne({...filter(req),status:'published',contentRevision:course.contentRevision,students:{$ne:learner},pendingStudents:{$ne:learner}},{$addToSet:{pendingStudents:learner},$inc:{__v:1}});
+ if(!result.modifiedCount){const current=await Course.findOne({...filter(req),status:'published',contentRevision:course.contentRevision});if(!current||!current.students.includes(learner)&&!current.pendingStudents.includes(learner))return fail(res,409,'Course changed');}
+ }
+ res.json({organizationId:req.workspaceActor.org,courseId:course.id,learnerId:learner,revision:course.contentRevision});
+}));
+router.get('/:id/integration/completion/:learner',workspaceAuthor,wrap(async(req,res)=>{
+ if(req.workspaceActor.role!=='admin')return fail(res,403,'Administrator required');
+ const learner=uuid.parse(req.params.learner),revision=z.coerce.number().int().positive().parse(req.query.revision);
+ const course=await Course.findOne({...filter(req),status:'published',contentRevision:revision,students:learner});if(!course||!await activeMember(req,learner))return fail(res,404,'Active enrollment not found');
+ const row=await Learning.findOne({organizationId:req.workspaceActor.org,courseId:course._id,learnerId:learner,revision});
+ if(!row?.certificate||row.certificate.revokedAt||+new Date(row.certificate.expiresAt)<=Date.now()||!learningComplete(course,row))return fail(res,409,'Verified certificate required');
+ res.set('Cache-Control','no-store').json({organizationId:req.workspaceActor.org,courseId:course.id,learnerId:learner,revision,certificateId:row.certificate.id,completedAt:row.certificate.issuedAt});
+}));
 router.get('/:id/enrollment-requests',workspaceAuthor,wrap(async(req,res)=>{
  const course=await Course.findOne(filter(req));if(!course)return fail(res,404,'Course not found');
  res.json(course.pendingStudents);

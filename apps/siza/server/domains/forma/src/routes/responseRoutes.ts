@@ -29,6 +29,24 @@ router.post('/',async(req,res)=>{
  catch(e){if((e as {code?:number}).code!==11000)throw e;const row=await Response.findOne(key).select('+fingerprint');if(row?.fingerprint===fingerprint)return res.json(project(row));return res.status(409).json({error:'duplicate_response'});}
  }catch{return res.status(400).json({error:'invalid_response'});}
 });
+// Explicit administrator-mediated intake. Only selected fields are projected;
+ // the current publication must match the actual submitted version.
+router.get('/integration/:id',requireForms('read'),async(req,res)=>{
+ try{
+ const a=res.locals.workspaceActor;if(a.role!=='admin')return res.status(403).json({error:'admin_required'});
+ const input=z.object({kind:z.enum(['lead','ticket']),nameQuestion:z.string().max(100),bodyQuestion:z.string().max(100).optional()}).strict().parse(req.query);
+ const response=await Response.findOne({_id:req.params.id,organizationId:a.org}).lean();if(!response)return res.status(404).json({error:'not_found'});
+ const form=await Form.findOne({_id:response.formId,organizationId:a.org,archived:{$ne:true}});if(!form?.publication||form.publication.version!==response.version)return res.status(409).json({error:'publication_history_unavailable'});
+ const draft=draftSchema.parse(form.publication.draft),answers=new Map(response.answers.map(x=>[x.questionId,x.value]));
+ const name=z.string().trim().min(1).max(256).parse(answers.get(input.nameQuestion));
+ if(input.kind==='lead'){
+  if(!draft.settings.consentQuestionId||answers.get(draft.settings.consentQuestionId)!=='Yes'||!draft.settings.collectEmail||!response.userEmail)return res.status(409).json({error:'explicit_consent_required'});
+  return res.set('Cache-Control','no-store').json({id:String(response._id),organizationId:a.org,formId:response.formId,name,email:response.userEmail,consent:true,version:response.version});
+ }
+ const body=z.string().trim().min(1).max(12000).parse(answers.get(input.bodyQuestion??''));
+ res.set('Cache-Control','no-store').json({id:String(response._id),organizationId:a.org,formId:response.formId,name,body,version:response.version});
+ }catch{return res.status(400).json({error:'invalid_source_mapping'});}
+});
 // Dedicated export grant; stable question IDs preserve historical response columns.
 router.get('/export/:formId',requireForms('read'),async(req,res)=>{
  try{

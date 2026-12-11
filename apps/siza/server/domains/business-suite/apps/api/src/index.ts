@@ -3,6 +3,7 @@ import { createBusinessRouter, verifyReferences, recordWhere, legacyResponse, va
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import {createIntegrationRouter} from './integration-routes.js';
 import {createDomainActions} from './domain-actions.js';
 import {domainContract} from './domain-contracts.js';
 import {createSupportRouter} from './support-routes.js';
@@ -31,6 +32,7 @@ const fields:Record<string,string[]>={
 type Actor=import('./foundation-policy.js').Actor;
 app.use('/internal/workspace-events',createEventIngress(pool));
 app.use('/api',membershipAuth(pool,verifyIdentity));
+app.use('/api/integrations',createIntegrationRouter(pool));
 app.use('/api/domain',createDomainActions(pool));
 app.use('/api/support',createSupportRouter(pool));
 app.use('/api/v2',createBusinessRouter(pool));

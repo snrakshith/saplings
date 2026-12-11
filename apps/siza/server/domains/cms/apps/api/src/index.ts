@@ -71,6 +71,13 @@ app.get('/api/workspace/references/:id',auth,wrap(async(req,res)=>{
  if(!entry)return res.status(404).json({error:'reference_not_found'});
  res.json(entry);
 }));
+app.get('/api/workspace/knowledge/:id',auth,allow('admin'),wrap(async(req,res)=>{
+ const id=z.string().uuid().parse(req.params.id);
+ const [entry]=await db.select().from(s.entries).where(and(eq(s.entries.id,id),eq(s.entries.organizationId,org(req)),isNotNull(s.entries.publishedVersion),eq(s.entries.archived,false))).limit(1);
+ if(!entry)return res.status(404).json({error:'not_found'});
+ const data=z.object({title:z.string().trim().min(1).max(256),body:z.string().trim().min(1).max(50000)}).parse(entry.publishedData);
+ res.set('Cache-Control','no-store').json({id,organizationId:org(req),version:entry.publishedVersion,...data});
+}));
 app.get('/api/content/:model',auth,wrap(async(req,res)=>{
  await getModel(req.params.model,org(req));const q=pagination.parse(req.query);
  const conditions=[eq(s.entries.model,req.params.model),eq(s.entries.organizationId,org(req)),eq(s.entries.archived,false)];

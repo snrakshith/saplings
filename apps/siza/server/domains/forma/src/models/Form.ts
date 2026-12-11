@@ -15,7 +15,7 @@ export interface IForm extends Document {
     allowMultipleResponses: boolean;
     collectEmail: boolean;
     showProgressBar: boolean;
-    accessMode?:'public'|'private'|'embed';opensAt?:string|null;closesAt?:string|null;
+    accessMode?:'public'|'private'|'embed';consentQuestionId?:string|null;opensAt?:string|null;closesAt?:string|null;
   };
   createdAt: Date;
   updatedAt: Date;
@@ -63,7 +63,7 @@ const FormSchema = new Schema<IForm>({
     isPublished: { type: Boolean, default: false },
     allowMultipleResponses: { type: Boolean, default: true },
     collectEmail: { type: Boolean, default: false },
-    showProgressBar: { type: Boolean, default: true },accessMode:{type:String,default:'public'},opensAt:{type:String},closesAt:{type:String}
+    showProgressBar: { type: Boolean, default: true },accessMode:{type:String,default:'public'},consentQuestionId:{type:String},opensAt:{type:String},closesAt:{type:String}
   }
 }, {
   timestamps: true
