@@ -393,7 +393,7 @@ export class BillingService {
       await requireActiveTenant(tx,ctx.tenantId);
       const sub=await tx.get<Row>(ctx.tenantId,'subscriptions',subscriptionId);
       if(!sub||!['active','trialing'].includes(String(sub.status)))return {allowed:false,reason:'inactive-subscription'};
-      if(sub.status==='trialing'&&typeof sub.trialEndsAt==='string'&&Date.parse(sub.trialEndsAt)<=Date.now())return {allowed:false,reason:'expired-trial'};
+      if(sub.status==='trialing'&&(typeof sub.trialEndsAt!=='string'||!Number.isFinite(Date.parse(sub.trialEndsAt))||Date.parse(sub.trialEndsAt)<=Date.now()))return {allowed:false,reason:'expired-trial'};
       const override=await tx.get<Entitlement>(ctx.tenantId,'entitlements',feature);
       if(override&&(override.expiresAt===undefined||Date.parse(override.expiresAt)>Date.now()))return {allowed:override.enabled,reason:'explicit-override'};
       const planId=text(sub.planId,'plan',200);

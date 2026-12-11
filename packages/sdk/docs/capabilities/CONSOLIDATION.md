@@ -7,7 +7,7 @@ Greenfield: no standalone capabilities package or compatibility layer. The SDK o
 | A Globalization | UI Kit I18n delegation; locale context retained | Pending |
 | B Accessibility | Hardened preference and contrast validation; component integration remains | Pending |
 | C Request context | Verified claims boundary | Pending |
-| D API contracts | HTTP metadata registry and existing event contracts; durable API registry remains | Pending |
+| D API contracts | Immutable tenant-scoped HTTP metadata and existing event contracts | Pending |
 | E Security/privacy | Kingsman authorization and shared redaction/hash | Pending |
 | F Entitlements | BillingService subscription resolution and explicit override; plan quota policy remains separate | Pending |
 | G Workflows | Transactional DB checkpoints and independent approval; external effects use ProviderWorkflow | Pending |
@@ -17,7 +17,7 @@ Greenfield: no standalone capabilities package or compatibility layer. The SDK o
 | K Execution | Automation, jobs, worker runtime and drain gate | Pending |
 | L Communications | Published template and preference resolution, retry exports; delivery worker wiring remains | Pending |
 | M Audit compliance | Transactional tenant hash chain with canonical audit events | Pending |
-| N Control plane | Desired-state persistence and ProviderOperations; provider kind binding and failure recovery review remains | Pending |
+| N Control plane | Desired-state persistence and ProviderOperations; persisted provider-kind binding and explicit retry revision | Pending |
 | O FinOps | Tenant ledger and budgets; provider ingestion remains | Pending |
 | P Developer platform | Persistent service ownership and ADR registry; Podium catalog integration remains | Pending |
 | Q Quality engineering | Versioned policies, min/max threshold checks and observations; runner ingestion remains | Pending |
@@ -29,7 +29,7 @@ Greenfield: no standalone capabilities package or compatibility layer. The SDK o
 | --- | --- | --- |
 | 1 Inventory and ownership | Partial | Exhaustive repository reference audit |
 | 2 Commercial/runtime | Partial | Plan quota enforcement integration; worker orchestration verification |
-| 3 Context/security/data/audit | Partial | API registry persistence, DB evidence protection and end-to-end policy verification |
+| 3 Context/security/data/audit | Partial | DB evidence protection and end-to-end policy verification |
 | 4 Communications/control-plane/developer/quality | Partial | Wire delivery, catalog and quality runner integrations; provider reconciliation failure cases |
 | 5 Globalization/accessibility/search/FinOps/AI | Partial | UI accessibility consumption, search and cost providers, deployed AI client verification |
 | 6 Documentation/package cleanup | Structural implementation complete | Reconcile historical examples and npm pack verification |

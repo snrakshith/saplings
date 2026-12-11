@@ -49,3 +49,17 @@ describe('SDK foundation consolidation',()=>{
   await expect(ai.generate(ctx(),{model:'m',promptVersion:'v1',input:'secret input',maxOutputTokens:10})).rejects.toThrow('Output blocked');expect(called).toBe(1);expect(JSON.stringify(await store.list('a','audit'))).not.toContain('secret input');
  });
 });
+
+import { ContractRegistry } from '../packages/sdk/dist/http/api-contracts.js';
+import { ControlPlane } from '../packages/sdk/dist/platform/resource-reconciliation.js';
+import { ProviderOperations } from '../packages/sdk/dist/platform/provider-operations.js';
+describe('SDK capability contracts and provisioning',()=>{
+ it('persists immutable API versions per tenant',async()=>{
+ const store=new InMemoryStore(),c=new ContractRegistry(store,allow),contract={name:'project',version:'1.0.0',owner:'team',schema:{type:'object'}};
+ await c.publish(ctx(),contract);await expect(c.publish(ctx(),contract)).rejects.toThrow();expect(await c.get(ctx('b'),'project','1.0.0')).toBeUndefined();expect((await new ContractRegistry(store,allow).get(ctx(),'project','1.0.0')).owner).toBe('team');
+ });
+ it('binds provider kind and deduplicates concurrent reconciliation',async()=>{
+ const store=new InMemoryStore();let calls=0;const ops=new ProviderOperations(store,{fixture:{submit:async()=>{calls++;return {state:'succeeded'};},inspect:async()=>({state:'succeeded'})}});
+ const cp=new ControlPlane(store,ops,allow);await cp.request(ctx(),{id:'r',region:'test',kind:'fixture',desiredState:'ready'});await Promise.all([cp.reconcile(ctx(),'r'),cp.reconcile(ctx(),'r')]);expect(calls).toBe(1);expect((await cp.get(ctx(),'r')).observedState).toBe('ready');await expect(cp.request(ctx(),{id:'r',region:'test',kind:'other',desiredState:'deleted'},1)).rejects.toThrow();expect(await cp.get(ctx('b'),'r')).toBeUndefined();
+ });
+});
