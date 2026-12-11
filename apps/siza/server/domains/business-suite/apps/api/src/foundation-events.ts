@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { projectNotification } from './foundation-notification-store.js';
 import { outbox, auditLogs } from './schema.js';
 import type { Actor } from './foundation-policy.js';
 export async function appendEvent(tx:any,actor:Actor,resource:string,resourceId:string,action:'create'|'update'){
@@ -17,7 +18,7 @@ export async function processOne(pool:Pool):Promise<boolean>{
     await client.query('SAVEPOINT deliver');
     try {
       const receipt=await client.query("INSERT INTO siza_event_receipts(event_id,consumer,organization_id) VALUES($1,'workspace-inbox',$2) ON CONFLICT DO NOTHING RETURNING event_id",[e.id,e.organization_id]);
-      if(receipt.rowCount)await client.query('INSERT INTO siza_workspace_notifications(event_id,organization_id,recipient_id,resource,resource_id,event_type) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_id) DO NOTHING',[e.id,e.organization_id,e.actor_id,e.resource,e.resource_id,e.event_type]);
+      if(receipt.rowCount)await projectNotification(client,e);
       await client.query('UPDATE siza_outbox SET delivered_at=now() WHERE id=$1',[e.id]);
     }catch{
       await client.query('ROLLBACK TO SAVEPOINT deliver');

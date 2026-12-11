@@ -45,7 +45,7 @@ export const Sidebar: React.FC = () => {
       .catch(()=>{if(!abort.signal.aborted)setInboxError('Inbox unavailable');});
     return ()=>abort.abort();
   },[actor,token,inboxOpen]);
-  const protectedLinks:Record<string,string>={Ads:'ads',CRM:'crm','Pre-sales':'crm',Support:'support',HRMS:'hrms',WFM:'wfm',Forms:'forms',LMS:'lms',CMS:'cms'};
+  const protectedLinks:Record<string,string>={Ads:'ads',CRM:'crm','Pre-sales':'crm',Support:'support',HRMS:'hrms',WFM:'wfm',Forms:'forms',LMS:'lms',CMS:'cms','CMS Editor':'cms'};
   const visible=(label:string)=>!protectedLinks[label]||actor?.role==='admin'||['read','write'].includes(actor?.grants?.[protectedLinks[label]]||'')||(label==='Pre-sales'&&['read','write'].includes(actor?.grants?.presales||''));
   return <nav aria-label="Siza domains" style={{flex:'0 0 230px',width:230,boxSizing:'border-box',height:'100vh',position:'sticky',top:0,overflowY:'auto',padding:'16px',background:'#fff',borderRight:'1px solid #ddd',fontFamily:'system-ui,sans-serif',fontSize:14,color:'#222'}}>
     <div style={{fontWeight:700,fontSize:20,marginBottom:24}}>Siza</div>

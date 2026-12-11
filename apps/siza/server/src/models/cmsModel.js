@@ -1,11 +1,11 @@
 import mongoose from "mongoose";
 
 const cmsDocumentSchema = new mongoose.Schema({
+  organizationId:{type:String,required:true,immutable:true},
   type: {
     type: String,
     required: true,
-    enum: ['terms-and-conditions', 'privacy-policy'],
-    unique: true
+    enum: ['terms-and-conditions', 'privacy-policy']
   },
   title: {
     type: String,
@@ -40,7 +40,7 @@ cmsDocumentSchema.pre('save', function(next) {
 });
 
 // Create indexes
-cmsDocumentSchema.index({ type: 1 });
+cmsDocumentSchema.index({ organizationId:1,type:1 },{unique:true});
 cmsDocumentSchema.index({ version: 1 });
 
 const CMSDocument = mongoose.model('CMSDocument', cmsDocumentSchema);

@@ -14,7 +14,7 @@ const bumpVersion = (currentVersion, versionType) => {
 // Get all CMS documents
 export const getAllDocuments = async (req, res) => {
   try {
-    const documents = await CMSDocument.find().sort({ type: 1 });
+    const documents = await CMSDocument.find({organizationId:req.workspaceActor.org}).sort({ type: 1 });
     res.status(200).json(documents);
   } catch (error) {
     console.error('Error fetching all documents:', error);
@@ -38,17 +38,16 @@ export const getDocument = async (req, res) => {
       });
     }
 
-    let document = await CMSDocument.findOne({ type });
+    let document = await CMSDocument.findOne({ type,organizationId:req.workspaceActor.org });
     
     // If document doesn't exist, create a default one
     if (!document) {
-      document = new CMSDocument({
+      return res.status(200).json({
         type,
         title: type === 'terms-and-conditions' ? 'Terms and Conditions' : 'Privacy Policy',
         content: '<p>Please add your content here...</p>',
         version: '0.0.0'
       });
-      await document.save();
     }
 
     res.status(200).json(document);
@@ -84,7 +83,7 @@ export const saveDocument = async (req, res) => {
 
     if (typeof type !== 'string' || !type.trim()) return res.status(400).json({ message: 'Invalid document type' });
     // Find existing document
-    let document = await CMSDocument.findOne({ type });
+    let document = await CMSDocument.findOne({ type,organizationId:req.workspaceActor.org });
     
     let newVersion = version || '0.0.0';
     
@@ -103,6 +102,7 @@ export const saveDocument = async (req, res) => {
     } else {
       // Create new document
       document = new CMSDocument({
+        organizationId:req.workspaceActor.org,
         type,
         title,
         content,
@@ -138,7 +138,7 @@ export const updateDocument = async (req, res) => {
       });
     }
 
-    const document = await CMSDocument.findOne({ type });
+    const document = await CMSDocument.findOne({ type,organizationId:req.workspaceActor.org });
     
     if (!document) {
       return res.status(404).json({ 
@@ -181,7 +181,7 @@ export const deleteDocument = async (req, res) => {
       });
     }
 
-    const document = await CMSDocument.findOneAndDelete({ type });
+    const document = await CMSDocument.findOneAndDelete({ type,organizationId:req.workspaceActor.org });
     
     if (!document) {
       return res.status(404).json({ 
