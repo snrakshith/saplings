@@ -3,7 +3,8 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
 import { and, eq, desc, ilike, sql, gte, lt } from 'drizzle-orm';
 import { z } from 'zod';
-import {domainContract,validateDomainData,initialState,allowedState,isApprovalResource} from './domain-contracts.js';
+import {lockOrganization,guardDomainMutation} from './domain-guards.js';
+import {domainContract,validateDomainData,domainStoredData,initialState,allowedState,isApprovalResource} from './domain-contracts.js';
 import {verifyExternalReferences} from './foundation-external-references.js';
 import {previewImport} from '@saplings/sdk/data-exchange';
 import {reportingWindow} from '@saplings/sdk/reporting';
@@ -22,7 +23,7 @@ export function toRecord(resource:string,row:any,actor?:Actor){
   if(!isLegacy(resource))return row;
   const meta=row.metadata??{};
   const data=Object.fromEntries((legacyFields[resource]??[]).filter(k=>row[k]!==null&&row[k]!==undefined).map(k=>[k,row[k]]));
-  const merged={...(meta.data??{}),...data};
+  const merged=domainContract(resource)?{...data,...(meta.data??{})}:{...(meta.data??{}),...data};
   const visible=resource==='employees'&&actor&&!can(actor,'hrms-private','read')?employeePublicFields(merged):merged;
   return {id:row.id,organizationId:row.organizationId,recordOwnerId:row.recordOwnerId,name:row.name??row.title??row.subject??meta.displayName??row.id,status:row.status??row.stage??meta.lifecycleStatus??'draft',data:visible,createdAt:row.createdAt};
 }
@@ -143,9 +144,10 @@ export function createBusinessRouter(pool:Pool){
       const input=businessInput.parse(req.body);
       if(domainContract(resource)){input.data=validateDomainData(resource,input.data??{});input.status=initialState(resource);}
       const record=await db.transaction(async tx=>{
+        if(domainContract(resource)){await lockOrganization(tx,actor.org);await guardDomainMutation(tx,actor.org,resource,null,input.data??{},input.status??'draft');}
         validateEmployeeWrite(actor,resource,input.data??{});
         await verifyReferences(tx,actor,resource,input.data??{},req.get('authorization'));
-        const values=isLegacy(resource)?legacyValues(resource,input):input;
+        const values:Record<string,unknown>=isLegacy(resource)?legacyValues(resource,input):input;
         if(resource==='campaigns')values.metadata={...(values.metadata as Record<string,unknown>),provider:'mock',liveSpend:false};
         const [row]=await tx.insert(table).values({...values,organizationId:actor.org,...(ownedResources.has(resource)?{recordOwnerId:actor.sub}:{})}).returning() as any[];
         await appendEvent(tx,actor,resource,row.id,'create');return row;
@@ -161,15 +163,19 @@ export function createBusinessRouter(pool:Pool){
     try{
       const id=z.string().uuid().parse(req.params.id),input=businessPatch.parse(req.body);
       const record=await db.transaction(async tx=>{
+        if(domainContract(resource))await lockOrganization(tx,actor.org);
         const where=and(eq(table.id,id),recordWhere(actor,resource,table,'write'));
         const [old]=await tx.select().from(table).where(where).for('update') as any[];
         if(!old)return undefined;
         if(domainContract(resource)){
           const previous=toRecord(resource,old,actor),current=previous.status;
           if(input.status!==undefined&&!allowedState(resource,current,input.status,actor.role==='admin'))throw Error('invalid transition');
-          if(input.data&&Object.keys(input.data).length&&isApprovalResource(resource)&&!['draft','rejected'].includes(current))throw Error('approved data immutable');
-          if(input.data)input.data=validateDomainData(resource,{...previous.data,...input.data});
-          if(resource==='campaigns'&&input.status==='running'&&(!previous.data?.budgetMinor||Date.parse(String(previous.data.endAt))<=Date.now()))throw Error('invalid campaign budget or schedule');
+          if((input.name!==undefined&&input.name!==previous.name||input.data&&Object.keys(input.data).length)&&isApprovalResource(resource)&&!['draft','rejected'].includes(current))throw Error('approved data immutable');
+          const merged={...previous.data,...input.data};
+          const normalized=validateDomainData(resource,domainStoredData(resource,merged));
+          if(input.data)input.data=normalized;
+          await guardDomainMutation(tx,actor.org,resource,id,normalized,input.status??current);
+          if(resource==='campaigns'&&input.status==='running'&&(!normalized.budgetMinor||Date.parse(String(normalized.endAt))<=Date.now()))throw Error('invalid campaign budget or schedule');
         }
         validateEmployeeWrite(actor,resource,input.data??{});
         await verifyReferences(tx,actor,resource,input.data??{},req.get('authorization'));

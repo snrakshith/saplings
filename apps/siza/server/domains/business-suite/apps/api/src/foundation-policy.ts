@@ -460,7 +460,7 @@ export const actorClaims=z.object({sub:z.string().uuid(),org:z.string().uuid(),e
 export type Actor={sub:string;org:string;role:string;grants:Record<string,string>;enabledDomains?:string[];planKey?:string};
 export function can(actor:Actor,domain:string|undefined,action:'read'|'write'):boolean {
   if(!domain||!actor)return false;
-  const base=domain==='hrms-private'?'hrms':domain==='crm-all'?'crm':['support-all','support-portal'].includes(domain)?'support':domain;
+  const base=domain==='hrms-private'?'hrms':domain==='crm-all'?'crm':domain==='presales-all'?'presales':['support-all','support-portal'].includes(domain)?'support':domain;
   if(actor.enabledDomains!==undefined&&base!=='export'&&(!Array.isArray(actor.enabledDomains)||!actor.enabledDomains.includes(base)))return false;
   if(actor.role==='admin')return true;
   if(!['editor','viewer'].includes(actor.role))return false;

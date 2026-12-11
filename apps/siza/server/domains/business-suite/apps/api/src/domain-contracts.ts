@@ -10,7 +10,7 @@ const contracts:Record<string,z.ZodTypeAny>={
  ad_groups:z.object({campaignId:id,placement:short}).strict(),
  ads:z.object({adGroupId:id,creativeId:id,landingUrl:url}).strict(),
  creatives:z.object({contentId:id.optional(),assetUrl:url.optional(),headline:short}).strict().refine(v=>v.contentId||v.assetUrl),
- audience_rules:z.object({audienceId:id,placement:short,exclusion:short.optional(),consentRequired:z.literal(true)}).strict(),
+ audience_rules:z.object({audienceId:id,placement:short,exclusion:short.optional(),consentRequired:bool.refine(v=>v===true)}).strict(),
  campaigns:z.object({channel:short,budgetMinor:money,currency,startAt:time,endAt:time,objective:short,advertiserAccountId:id.optional()}).strict().refine(v=>Date.parse(v.endAt)>Date.parse(v.startAt)),
  companies:z.object({website:url.optional(),industry:short.optional()}).strict(),
  contacts:z.object({email:z.string().email().max(254),companyId:id.optional(),source:short.optional(),consented:bool.optional(),company:short.optional(),name:short.optional()}).strict(),
@@ -58,3 +58,8 @@ export function allowedState(resource:string,from:string,to:string,admin:boolean
  return ({draft:['active','cancelled'],active:['completed','cancelled'],completed:[],cancelled:[]} as Record<string,string[]>)[from]?.includes(to)??false;
 }
 export function isApprovalResource(resource:string){return approval.has(resource);}
+
+export function domainStoredData(resource:string,data:Record<string,unknown>){
+ const legacyMeta:Record<string,string[]>={campaigns:['name','status','budget'],leads:['status'],opportunities:['name','stage','amount'],quotes:['status','amount'],leave_requests:['status']};
+ return Object.fromEntries(Object.entries(data).filter(([k])=>!(legacyMeta[resource]??[]).includes(k)));
+}
