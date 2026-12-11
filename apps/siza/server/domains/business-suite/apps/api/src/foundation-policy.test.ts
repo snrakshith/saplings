@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {can,domainFor,actorClaims,extractReferences,registry,legacyFields,businessInput,type Actor} from './foundation-policy.js';
+const actor:Actor={sub:'11111111-1111-4111-8111-111111111111',org:'22222222-2222-4222-8222-222222222222',role:'editor',grants:{crm:'write',support:'read'}};
+test('default deny, explicit domain grants and role ceilings',()=>{
+ assert.equal(can(actor,'crm','write'),true);assert.equal(can(actor,'support','read'),true);assert.equal(can(actor,'support','write'),false);assert.equal(can(actor,'hrms','read'),false);assert.equal(can({...actor,role:'viewer'},'crm','write'),false);assert.equal(can({...actor,role:'unknown'},'crm','read'),false);assert.equal(can({...actor,role:'admin'},undefined,'read'),false);assert.equal(can(actor,'toString','read'),false);
+});
+test('verified token requires UUID subject and organization plus expiry',()=>{
+ assert.equal(actorClaims.safeParse({sub:actor.sub,org:actor.org,exp:123}).success,true);assert.equal(actorClaims.safeParse({sub:actor.sub,org:'other'}).success,false);
+});
+test('resource ownership and canonical reference validation',()=>{
+ assert.equal(domainFor('employees'),'hrms');assert.equal(domainFor('resource_assignments'),'wfm');assert.equal(domainFor('tickets'),'support');assert.equal(domainFor('__proto__'),undefined);
+ assert.ok(Object.keys(legacyFields).every(r=>Object.hasOwn(registry,r)));
+ assert.deepEqual(extractReferences('leads',{contactId:actor.sub}),[{resource:'contacts',id:actor.sub}]);
+ assert.throws(()=>extractReferences('leads',{contactId:{ne:'x'}}));
+ assert.equal(businessInput.safeParse({name:'x',organizationId:actor.org}).success,false);
+});

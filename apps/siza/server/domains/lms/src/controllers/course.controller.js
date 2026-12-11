@@ -25,7 +25,9 @@ export const getCourses = async (req, res, next) => {
     const filters = { deletedAt: { $exists: false } };
     if ((req.query.status !== undefined && typeof req.query.status !== 'string') || (req.query.search !== undefined && typeof req.query.search !== 'string') || (req.query.category !== undefined && typeof req.query.category !== 'string')) return res.status(400).json({ message: 'Invalid course query' });
 
-    if (req.query.status) {
+    if (req.user?.role !== 'admin') {
+      filters.status = 'published';
+    } else if (req.query.status) {
       filters.status = req.query.status;
     }
 
@@ -58,7 +60,7 @@ export const getCourses = async (req, res, next) => {
 
 export const getCourseById = async (req, res, next) => {
   try {
-    const course = await Course.findOne({ _id: req.params.id, deletedAt: { $exists: false } });
+    const course = await Course.findOne({ _id: req.params.id, deletedAt: { $exists: false }, ...(req.user?.role === 'admin' ? {} : {status:'published'}) });
 
     if (!course) {
       return res.status(404).json({ message: 'Course not found' });
@@ -293,7 +295,9 @@ export const updateCourseStatus = async (req, res, next) => {
 export const enrollInCourse = async (req, res, next) => {
   try {
     const { studentId: payloadStudentId } = req.validatedBody ?? req.body;
-    const studentObjectId = payloadStudentId || req.user?._id?.toString();
+    const ownId=req.user?._id?.toString();
+    if(!ownId || (payloadStudentId && payloadStudentId!==ownId && req.user.role!=='admin'))return res.status(403).json({message:'Cannot enroll another learner'});
+    const studentObjectId = payloadStudentId || ownId;
 
     if (!studentObjectId) {
       return res.status(400).json({ message: 'studentId is required' });
@@ -305,13 +309,9 @@ export const enrollInCourse = async (req, res, next) => {
       return res.status(404).json({ message: 'Course not found' });
     }
 
-    if (!course.students.map((id) => id.toString()).includes(studentObjectId)) {
-      course.students.push(studentObjectId);
-      course.enrollments += 1;
-      await course.save();
-    }
-
-    res.json(course);
+    const updated=await Course.findOneAndUpdate({_id:course._id,status:'published',students:{$ne:studentObjectId},deletedAt:{$exists:false}},{$addToSet:{students:studentObjectId},$inc:{enrollments:1}},{new:true});
+    if(!updated && course.status!=='published')return res.status(404).json({message:'Course not found'});
+    res.json(updated??course);
   } catch (error) {
     next(error);
   }

@@ -1,33 +1,93 @@
 import { Router } from 'express';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
-import { and, eq } from 'drizzle-orm';
+import type { Pool } from 'pg';
+import { and, eq, desc } from 'drizzle-orm';
 import { z } from 'zod';
+import * as legacy from './schema.js';
 import * as tables from './business-schema.js';
-const registry = {"campaigns": {"application": "ReachOS", "capability": "Marketing"}, "audiences": {"application": "ReachOS", "capability": "Marketing"}, "content_assets": {"application": "ReachOS", "capability": "Marketing"}, "marketing_events": {"application": "ReachOS", "capability": "Marketing"}, "funnels": {"application": "ReachOS", "capability": "GrowthOS"}, "experiments": {"application": "ReachOS", "capability": "GrowthOS"}, "attribution_models": {"application": "ReachOS", "capability": "GrowthOS"}, "contacts": {"application": "DealOS", "capability": "CRM"}, "leads": {"application": "DealOS", "capability": "CRM"}, "opportunities": {"application": "DealOS", "capability": "CRM"}, "quotes": {"application": "DealOS", "capability": "CRM"}, "contracts": {"application": "DealOS", "capability": "CRM"}, "partners": {"application": "DealOS", "capability": "PartnerOS"}, "referrals": {"application": "DealOS", "capability": "PartnerOS"}, "commissions": {"application": "DealOS", "capability": "PartnerOS"}, "plans": {"application": "RevenueOS", "capability": "RevenueOS"}, "subscriptions": {"application": "RevenueOS", "capability": "RevenueOS"}, "invoices": {"application": "RevenueOS", "capability": "RevenueOS"}, "payments": {"application": "RevenueOS", "capability": "RevenueOS"}, "usage_records": {"application": "RevenueOS", "capability": "RevenueOS"}, "entitlements": {"application": "RevenueOS", "capability": "RevenueOS"}, "customers": {"application": "CareOS", "capability": "CareOS"}, "tickets": {"application": "CareOS", "capability": "CareOS"}, "sla_policies": {"application": "CareOS", "capability": "CareOS"}, "onboardings": {"application": "CareOS", "capability": "SuccessOS"}, "renewals": {"application": "CareOS", "capability": "SuccessOS"}, "health_scores": {"application": "CareOS", "capability": "SuccessOS"}, "success_plans": {"application": "CareOS", "capability": "SuccessOS"}, "knowledge_articles": {"application": "CareOS", "capability": "KnowledgeOS"}, "knowledge_categories": {"application": "CareOS", "capability": "KnowledgeOS"}, "employees": {"application": "PeopleOS", "capability": "PeopleOS"}, "leave_requests": {"application": "PeopleOS", "capability": "PeopleOS"}, "performance_reviews": {"application": "PeopleOS", "capability": "PeopleOS"}, "training_courses": {"application": "PeopleOS", "capability": "PeopleOS"}, "training_enrollments": {"application": "PeopleOS", "capability": "PeopleOS"}, "jobs": {"application": "PeopleOS", "capability": "TalentOS"}, "candidates": {"application": "PeopleOS", "capability": "TalentOS"}, "interviews": {"application": "PeopleOS", "capability": "TalentOS"}, "offers": {"application": "PeopleOS", "capability": "TalentOS"}, "capacity_plans": {"application": "PeopleOS", "capability": "WorkforceOS"}, "resource_assignments": {"application": "PeopleOS", "capability": "WorkforceOS"}, "accounts": {"application": "FinanceOS", "capability": "FinanceOS"}, "journal_entries": {"application": "FinanceOS", "capability": "FinanceOS"}, "receivables": {"application": "FinanceOS", "capability": "FinanceOS"}, "payables": {"application": "FinanceOS", "capability": "FinanceOS"}, "budgets": {"application": "FinanceOS", "capability": "SpendOS"}, "expenses": {"application": "FinanceOS", "capability": "SpendOS"}, "expense_approvals": {"application": "FinanceOS", "capability": "SpendOS"}, "vendors": {"application": "FinanceOS", "capability": "ProcureOS"}, "purchase_orders": {"application": "FinanceOS", "capability": "ProcureOS"}, "legal_agreements": {"application": "GovernanceOS", "capability": "LegalOS"}, "policy_acknowledgements": {"application": "GovernanceOS", "capability": "LegalOS"}, "risks": {"application": "GovernanceOS", "capability": "TrustOS"}, "controls": {"application": "GovernanceOS", "capability": "TrustOS"}, "evidence_records": {"application": "GovernanceOS", "capability": "TrustOS"}, "products": {"application": "ProductOS", "capability": "ProductOS"}, "features": {"application": "ProductOS", "capability": "ProductOS"}, "feature_requests": {"application": "ProductOS", "capability": "ProductOS"}, "roadmaps": {"application": "ProductOS", "capability": "ProductOS"}, "projects": {"application": "ProductOS", "capability": "ProjectOS"}, "sprints": {"application": "ProductOS", "capability": "ProjectOS"}, "project_tasks": {"application": "ProductOS", "capability": "ProjectOS"}, "milestones": {"application": "ProductOS", "capability": "ProjectOS"}, "incidents": {"application": "OperationsOS", "capability": "ServiceOS"}, "changes": {"application": "OperationsOS", "capability": "ServiceOS"}, "service_catalog": {"application": "OperationsOS", "capability": "ServiceOS"}, "workflow_definitions": {"application": "OperationsOS", "capability": "WorkOS"}, "approval_requests": {"application": "OperationsOS", "capability": "WorkOS"}, "assets": {"application": "OperationsOS", "capability": "AssetOS"}, "software_licenses": {"application": "OperationsOS", "capability": "AssetOS"}, "metric_definitions": {"application": "BusinessIntelligence", "capability": "InsightOS"}, "dashboard_definitions": {"application": "BusinessIntelligence", "capability": "InsightOS"}, "saved_reports": {"application": "BusinessIntelligence", "capability": "InsightOS"}} as Record<string,{application:string,capability:string}>;
-const createInput=z.object({name:z.string().min(1).max(256),status:z.string().max(64).optional(),data:z.record(z.unknown()).optional()}).strict();
-const patchInput=createInput.partial().refine(v=>Object.keys(v).length>0);
+import { registry, legacyFields, domainFor, can, businessInput, businessPatch, extractReferences, type Actor } from './foundation-policy.js';
+import { appendEvent } from './foundation-events.js';
+const isLegacy=(resource:string)=>Object.hasOwn(legacyFields,resource);
+function tableFor(resource:string):any {
+  if(!Object.hasOwn(registry,resource))return undefined;
+  return (isLegacy(resource)?legacy:tables as any)[resource as keyof typeof legacy];
+}
+const nameKeys=['name','title','subject'];
+function toRecord(resource:string,row:any){
+  if(!isLegacy(resource))return row;
+  const meta=row.metadata??{};
+  const data=Object.fromEntries((legacyFields[resource]??[]).filter(k=>row[k]!==null&&row[k]!==undefined).map(k=>[k,row[k]]));
+  return {id:row.id,organizationId:row.organizationId,name:row.name??row.title??row.subject??meta.displayName??row.id,status:row.status??row.stage??meta.lifecycleStatus??'draft',data:{...(meta.data??{}),...data},createdAt:row.createdAt};
+}
+function legacyValues(resource:string,input:z.infer<typeof businessPatch>,old?:any){
+  const fields=legacyFields[resource]??[];
+  const values:Record<string,unknown>={};
+  const data={...(old?.metadata?.data??{}),...(input.data??{})};
+  for(const k of fields)if(Object.hasOwn(input.data??{},k)){
+    const v=input.data![k];if(typeof v!=='string'||v.length>4096)throw Error('invalid field');
+    values[k]=v;
+  }
+  const nameKey=nameKeys.find(k=>fields.includes(k));
+  if(nameKey&&input.name!==undefined)values[nameKey]=input.name;
+  const statusKey=fields.includes('status')?'status':fields.includes('stage')?'stage':undefined;
+  if(statusKey&&input.status!==undefined)values[statusKey]=input.status;
+  values.metadata={...(old?.metadata??{}),data,displayName:input.name??old?.metadata?.displayName,lifecycleStatus:input.status??old?.metadata?.lifecycleStatus};
+  return values;
+}
+async function verifyReferences(tx:any,actor:Actor,resource:string,data:Record<string,unknown>){
+  for(const ref of extractReferences(resource,data)){
+    const table=tableFor(ref.resource);
+    const rows=await tx.select({id:table.id}).from(table).where(and(eq(table.id,ref.id),eq(table.organizationId,actor.org))).limit(1);
+    if(!rows.length)throw Error('invalid reference');
+  }
+}
 export function createBusinessRouter(pool:Pool){
- const db=drizzle(pool); const router=Router();
- router.get('/catalog',(_req,res)=>res.json(registry));
- router.get('/:resource',async(req,res)=>{try{
-  const table=(tables as Record<string,any>)[req.params.resource]; if(!registry[req.params.resource]||!table)return res.status(404).json({error:'unknown_resource'});
-  const actor=res.locals.actor as {org:string}; if(!actor?.org)return res.status(401).json({error:'unauthorized'});
-  res.json(await db.select().from(table).where(eq(table.organizationId,actor.org)).limit(100));
- }catch(e){console.error(e);res.status(500).json({error:'internal_error'})}});
- router.post('/:resource',async(req,res)=>{try{
-  const table=(tables as Record<string,any>)[req.params.resource];if(!registry[req.params.resource]||!table)return res.status(404).json({error:'unknown_resource'});
-  const actor=res.locals.actor as {org:string;role:string};if(!actor?.org)return res.status(401).json({error:'unauthorized'});
-  if(!['admin','editor'].includes(actor.role))return res.status(403).json({error:'forbidden'});
-  const input=createInput.parse(req.body);const [record]=await db.insert(table).values({...input,organizationId:actor.org}).returning();res.status(201).json(record);
- }catch(e){console.error(e);res.status(400).json({error:'invalid_request'})}});
- router.patch('/:resource/:id',async(req,res)=>{try{
-  const table=(tables as Record<string,any>)[req.params.resource];if(!registry[req.params.resource]||!table)return res.status(404).json({error:'unknown_resource'});
-  const actor=res.locals.actor as {org:string;role:string};if(!actor?.org)return res.status(401).json({error:'unauthorized'});
-  if(!['admin','editor'].includes(actor.role))return res.status(403).json({error:'forbidden'});
-  const id=z.string().uuid().parse(req.params.id),input=patchInput.parse(req.body);
-  const [record]=await db.update(table).set({...input,updatedAt:new Date()}).where(and(eq(table.id,id),eq(table.organizationId,actor.org))).returning();
-  if(!record)return res.status(404).json({error:'not_found'});res.json(record);
- }catch(e){console.error(e);res.status(400).json({error:'invalid_request'})}});
- return router;
+  const db=drizzle(pool);const router=Router();
+  router.get('/catalog',(_req,res)=>{
+    const actor=res.locals.actor as Actor;
+    res.json(Object.fromEntries(Object.entries(registry).filter(([r])=>can(actor,domainFor(r),'read'))));
+  });
+  router.get('/:resource',async(req,res)=>{
+    const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!table)return res.status(404).json({error:'unknown_resource'});
+    if(!can(actor,domainFor(resource),'read'))return res.status(403).json({error:'forbidden'});
+    try{const rows=await db.select().from(table).where(eq(table.organizationId,actor.org)).orderBy(desc(table.createdAt),desc(table.id)).limit(100);
+      res.json(rows.map(row=>toRecord(resource,row)));
+    }catch{res.status(500).json({error:'internal_error'});}
+  });
+  router.post('/:resource',async(req,res)=>{
+    const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!table)return res.status(404).json({error:'unknown_resource'});
+    if(!can(actor,domainFor(resource),'write'))return res.status(403).json({error:'forbidden'});
+    try{
+      const input=businessInput.parse(req.body);
+      const record=await db.transaction(async tx=>{
+        await verifyReferences(tx,actor,resource,input.data??{});
+        const values=isLegacy(resource)?legacyValues(resource,input):input;
+        const [row]=await tx.insert(table).values({...values,organizationId:actor.org}).returning() as any[];
+        await appendEvent(tx,actor,resource,row.id,'create');return row;
+      });
+      res.status(201).json(toRecord(resource,record));
+    }catch{res.status(400).json({error:'invalid_request'});}
+  });
+  router.patch('/:resource/:id',async(req,res)=>{
+    const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
+    if(!table)return res.status(404).json({error:'unknown_resource'});
+    if(!can(actor,domainFor(resource),'write'))return res.status(403).json({error:'forbidden'});
+    try{
+      const id=z.string().uuid().parse(req.params.id),input=businessPatch.parse(req.body);
+      const record=await db.transaction(async tx=>{
+        const where=and(eq(table.id,id),eq(table.organizationId,actor.org));
+        const [old]=await tx.select().from(table).where(where).for('update') as any[];
+        if(!old)return undefined;
+        await verifyReferences(tx,actor,resource,input.data??{});
+        const values=isLegacy(resource)?legacyValues(resource,input,old):{...input,...(input.data?{data:{...old.data,...input.data}}:{}),updatedAt:new Date()};
+        const [row]=await tx.update(table).set(values).where(where).returning() as any[];
+        await appendEvent(tx,actor,resource,id,'update');return row;
+      });
+      if(!record)return res.status(404).json({error:'not_found'});
+      res.json(toRecord(resource,record));
+    }catch{res.status(400).json({error:'invalid_request'});}
+  });
+  return router;
 }
