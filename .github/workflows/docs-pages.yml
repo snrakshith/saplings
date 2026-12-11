@@ -1,8 +1,9 @@
 name: Documentation Pages
 
 on:
-  pull_request:
-    branches: [main]
+  # Temporarily paused to conserve Actions usage; restore automatic triggers before release.
+  # pull_request:
+  #   branches: [main]
   workflow_dispatch:
 
 permissions: {}
