@@ -22,7 +22,7 @@ services:
   provider-init:
     profiles: [starter]
     image: saplings-starter-api:local
-    build: { context: ., dockerfile: templates/starter/deploy/Dockerfile.api }
+    build: { context: ., dockerfile: platforms/podium/templates/starter/deploy/Dockerfile.api }
     environment: *provider-sandbox
     command: [node, dist/deployment/providers/bootstrap-storage.js]
     depends_on:

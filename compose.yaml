@@ -1,4 +1,4 @@
 # Preserve the repository's original Compose entry point for shared local services.
 include:
-  - path: templates/starter/deploy/compose.yaml
+  - path: platforms/podium/templates/starter/deploy/compose.yaml
     project_directory: .

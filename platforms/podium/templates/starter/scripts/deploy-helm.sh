@@ -11,7 +11,7 @@ values=${5:-}
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 chart="$script_dir/../deploy/helm/saplings-app"
 if [[ ! -d "$chart" ]]; then
-  chart="$script_dir/../../../packages/infra/helm/saplings-app"
+  chart="$script_dir/../../../../../packages/infra/helm/saplings-app"
 fi
 chart="$(cd "$chart" && pwd)"
 if [[ "$mode" != plan && "$mode" != apply ]]; then

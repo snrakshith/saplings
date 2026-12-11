@@ -5,15 +5,15 @@ import assert from 'node:assert/strict';
 for (const legacy of ['starter', 'examples', 'deploy', 'infra'])
   assert.throws(() => lstatSync(legacy), { code: 'ENOENT' });
 assert.ok(lstatSync('templates/starter').isDirectory());
-assert.ok(lstatSync('templates/starter/examples').isDirectory());
+assert.ok(lstatSync('platforms/podium/templates/starter/examples').isDirectory());
 assert.ok(lstatSync('packages/infra').isDirectory());
-const manifest = JSON.parse(readFileSync('templates/starter-assets.json', 'utf8'));
+const manifest = JSON.parse(readFileSync('platforms/podium/templates/starter-assets.json', 'utf8'));
 for (const path of manifest.files)
   assert.ok(
     lstatSync(
       path.startsWith('deploy/helm/')
         ? 'packages/infra/' + path.slice('deploy/'.length)
-        : 'templates/starter/' + path,
+        : 'platforms/podium/templates/starter/' + path,
     ).isFile(),
     'Missing canonical asset: ' + path,
   );
@@ -28,4 +28,6 @@ for (const path of [
 ])
   assert.ok(tracked.includes(path), 'Missing infrastructure asset: ' + path);
 assert.ok(!tracked.includes('packages/infra/kubernetes/runner-cronjob.yaml'));
-console.log('Canonical Starter exists; root aliases and duplicate infrastructure are absent.');
+assert.ok(!tracked.some((path) => path.startsWith('templates/')));
+assert.ok(lstatSync('templates').isSymbolicLink());
+console.log('Canonical Podium Starter exists; no duplicate template source is tracked.');

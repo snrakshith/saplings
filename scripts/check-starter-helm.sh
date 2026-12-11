@@ -14,8 +14,8 @@ args=(
   --set-string setup.existingMigrationSecret=migration-test
   --set-string setup.existingBootstrapSecret=bootstrap-test
 )
-if [[ -f templates/starter/scripts/deploy-helm.sh ]]; then
-  deploy=templates/starter/scripts/deploy-helm.sh
+if [[ -f platforms/podium/templates/starter/scripts/deploy-helm.sh ]]; then
+  deploy=platforms/podium/templates/starter/scripts/deploy-helm.sh
 else
   deploy=scripts/deploy-helm.sh
 fi

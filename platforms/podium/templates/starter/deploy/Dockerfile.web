@@ -5,6 +5,6 @@ COPY . .
 RUN pnpm install --frozen-lockfile && pnpm run build && pnpm exec tsc -p packages/quality-browser-runtime && pnpm run build:web
 FROM nginx:stable-alpine
 RUN apk upgrade --no-cache
-COPY templates/starter/deploy/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=builder /repo/templates/starter/frontend/dist /usr/share/nginx/html
+COPY platforms/podium/templates/starter/deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /repo/platforms/podium/templates/starter/frontend/dist /usr/share/nginx/html
 EXPOSE 8443

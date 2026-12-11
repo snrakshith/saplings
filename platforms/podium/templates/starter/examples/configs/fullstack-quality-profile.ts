@@ -55,7 +55,7 @@ export default defineQualityConfig({
     },
     metricsPath: '/metrics',
     healthPath: '/health',
-    openapi: 'templates/starter/examples/configs/openapi.yaml',
+    openapi: 'platforms/podium/templates/starter/examples/configs/openapi.yaml',
     kubernetes: {
       namespace: process.env.QUALITY_NAMESPACE ?? 'sapling-quality',
       deployment: 'sapling-example-api',
@@ -75,7 +75,7 @@ export default defineQualityConfig({
       { name: 'desktop', width: 1440, height: 900 },
     ],
     visual: { baselineDir: 'quality-baselines', thresholdRatio: 0.01 },
-    bundle: { directory: 'templates/starter/frontend/dist', maxTotalGzipKb: 350 },
+    bundle: { directory: 'platforms/podium/templates/starter/frontend/dist', maxTotalGzipKb: 350 },
     perf: { maxNavigationMs: 4000, maxLcpMs: 2500, maxLongTaskMs: 200 },
     accessibility: { wcagTags: ['wcag2a', 'wcag2aa', 'wcag21aa'], criticalViolationsMax: 0 },
     memory: { iterations: 5, maxHeapGrowthMb: 15 },

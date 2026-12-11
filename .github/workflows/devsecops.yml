@@ -170,7 +170,7 @@ jobs:
           mkdir -p security-evidence/dast
           chmod a+w security-evidence/dast
           pnpm run starter:prepare
-          docker compose --project-directory . --env-file templates/starter/.starter/compose.env -p saplings-security -f templates/starter/deploy/compose.yaml --profile starter build api web
+          docker compose --project-directory . --env-file platforms/podium/templates/starter/.starter/compose.env -p saplings-security -f platforms/podium/templates/starter/deploy/compose.yaml --profile starter build api web
           docker image inspect saplings-starter-api:local saplings-security-web:latest --format '{{.Id}}' > security-evidence/image-ids.txt
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         if: always() && steps.build.outcome == 'success'
@@ -212,8 +212,8 @@ jobs:
         id: stack
         if: always() && steps.build.outcome == 'success'
         run: |
-          docker compose --project-directory . --env-file templates/starter/.starter/compose.env -p saplings-security -f templates/starter/deploy/compose.yaml --profile starter up --no-build --wait --wait-timeout 180
-          curl --fail --silent --show-error --cacert templates/starter/.starter/tls-cert.pem https://localhost:8443/ready
+          docker compose --project-directory . --env-file platforms/podium/templates/starter/.starter/compose.env -p saplings-security -f platforms/podium/templates/starter/deploy/compose.yaml --profile starter up --no-build --wait --wait-timeout 180
+          curl --fail --silent --show-error --cacert platforms/podium/templates/starter/.starter/tls-cert.pem https://localhost:8443/ready
       - name: ZAP passive baseline against disposable HTTPS application
         if: always() && steps.stack.outcome == 'success'
         run: |
@@ -229,8 +229,8 @@ jobs:
       - name: Shut down disposable services
         if: always()
         run: |
-          if test -f templates/starter/.starter/compose.env; then
-            docker compose --project-directory . --env-file templates/starter/.starter/compose.env -p saplings-security -f templates/starter/deploy/compose.yaml --profile starter down --volumes
+          if test -f platforms/podium/templates/starter/.starter/compose.env; then
+            docker compose --project-directory . --env-file platforms/podium/templates/starter/.starter/compose.env -p saplings-security -f platforms/podium/templates/starter/deploy/compose.yaml --profile starter down --volumes
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
@@ -349,8 +349,8 @@ jobs:
           trap 'rm -f "$values"' EXIT
           printf '%s\n' "$VALUES" > "$values"
           export SAPLINGS_DEPLOY_CONFIRM="$CONTEXT/$NAMESPACE/$RELEASE"
-          bash templates/starter/scripts/deploy-helm.sh plan "$CONTEXT" "$NAMESPACE" "$RELEASE" "$values"
-          bash templates/starter/scripts/deploy-helm.sh apply "$CONTEXT" "$NAMESPACE" "$RELEASE" "$values"
+          bash platforms/podium/templates/starter/scripts/deploy-helm.sh plan "$CONTEXT" "$NAMESPACE" "$RELEASE" "$values"
+          bash platforms/podium/templates/starter/scripts/deploy-helm.sh apply "$CONTEXT" "$NAMESPACE" "$RELEASE" "$values"
 
   devsecops-required:
     name: DevSecOps required
