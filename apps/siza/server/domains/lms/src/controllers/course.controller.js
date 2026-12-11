@@ -2,6 +2,13 @@ import mongoose from 'mongoose';
 
 import { Course } from '../models/course.model.js';
 
+function publicCourse(doc){
+  const course=doc.toObject();
+  delete course.students;
+  // Never expose unpublished sections or other learners' enrollment identifiers.
+  course.chapters=(course.chapters??[]).map(chapter=>({...chapter,sections:(chapter.sections??[]).filter(section=>section.status==='published')}));
+  return course;
+}
 const parsePaginationParams = (req) => {
   const page = Math.max(Number(req.query.page) || 1, 1);
   const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 100);
@@ -45,7 +52,7 @@ export const getCourses = async (req, res, next) => {
     ]);
 
     res.json({
-      data: courses,
+      data: req.user?.role==='admin'?courses:courses.map(publicCourse),
       pagination: {
         page,
         limit,
@@ -66,7 +73,7 @@ export const getCourseById = async (req, res, next) => {
       return res.status(404).json({ message: 'Course not found' });
     }
 
-    res.json(course);
+    res.json(req.user?.role==='admin'?course:publicCourse(course));
   } catch (error) {
     next(error);
   }
@@ -311,7 +318,7 @@ export const enrollInCourse = async (req, res, next) => {
 
     const updated=await Course.findOneAndUpdate({_id:course._id,status:'published',students:{$ne:studentObjectId},deletedAt:{$exists:false}},{$addToSet:{students:studentObjectId},$inc:{enrollments:1}},{new:true});
     if(!updated && course.status!=='published')return res.status(404).json({message:'Course not found'});
-    res.json(updated??course);
+    res.json(req.user?.role==='admin'?(updated??course):publicCourse(updated??course));
   } catch (error) {
     next(error);
   }

@@ -133,6 +133,14 @@ jobs:
         with:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
+      - name: Siza gateway and foundation policy tests
+        run: |
+          node --test apps/siza/server/test/*.test.mjs
+          pnpm exec tsx --test apps/siza/server/domains/business-suite/apps/api/src/foundation-policy.test.ts
+      - name: Siza durable outbox integration
+        env:
+          SIZA_TEST_DATABASE_URL: postgres://postgres:sapling_ci_admin@localhost:5432/sapling_test
+        run: pnpm exec tsx --test apps/siza/server/domains/business-suite/apps/api/src/foundation-events.integration.test.ts
       - run: pnpm run verify:build
       - run: pnpm run build:console
       - run: pnpm run build:adapters

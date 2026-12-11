@@ -38,3 +38,9 @@ export function startOutbox(pool:Pool){
   timer.unref();
   return ()=>clearInterval(timer);
 }
+
+export async function replayDeadEvent(pool:Pool,actor:Actor,eventId:string){
+  if(actor.role!=='admin')return false;
+  const {rowCount}=await pool.query('UPDATE siza_outbox SET attempts=0,available_at=now(),dead_at=NULL WHERE id=$1 AND organization_id=$2 AND dead_at IS NOT NULL AND delivered_at IS NULL',[eventId,actor.org]);
+  return rowCount===1;
+}

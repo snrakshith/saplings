@@ -458,13 +458,13 @@ export const domainFor = (resource:string):string|undefined => {
 export const actorClaims=z.object({sub:z.string().uuid(),org:z.string().uuid(),exp:z.number().int().positive()});
 export type Actor={sub:string;org:string;role:string;grants:Record<string,string>};
 export function can(actor:Actor,domain:string|undefined,action:'read'|'write'):boolean {
-  if(!domain)return false;
+  if(!domain||!actor)return false;
   if(actor.role==='admin')return true;
   if(!['editor','viewer'].includes(actor.role))return false;
   const grant=Object.hasOwn(actor.grants,domain)?actor.grants[domain]:undefined;
   return action==='read' ? grant==='read'||grant==='write' : actor.role==='editor'&&grant==='write';
 }
-export const businessInput=z.object({name:z.string().trim().min(1).max(256),status:z.string().min(1).max(64).optional(),data:z.record(z.unknown()).optional()}).strict();
+export const businessInput=z.object({name:z.string().trim().min(1).max(256),status:z.string().min(1).max(64).optional(),data:z.record(z.string(),z.unknown()).optional()}).strict();
 export const businessPatch=businessInput.partial().refine(v=>Object.keys(v).length>0);
 export const referenceFields:Record<string,string>={contactId:'contacts',leadId:'leads',opportunityId:'opportunities',customerId:'customers',employeeId:'employees',campaignId:'campaigns',jobId:'jobs',courseId:'training_courses',managerId:'employees'};
 export function extractReferences(resource:string,data:Record<string,unknown>){
@@ -474,3 +474,9 @@ export function extractReferences(resource:string,data:Record<string,unknown>){
     return [{resource:referenceFields[key],id:z.string().uuid().parse(value)}];
   });
 }
+
+const restrictedResources=new Set(['performance_reviews','offers','candidates','interviews','leave_requests','training_enrollments']);
+export function canResource(actor:Actor,resource:string,action:'read'|'write'){
+  return can(actor,domainFor(resource),action)&&(!restrictedResources.has(resource)||can(actor,'hrms-private',action));
+}
+export function canViewInboxEvent(actor:Actor,resource:string){return canResource(actor,resource,'read');}

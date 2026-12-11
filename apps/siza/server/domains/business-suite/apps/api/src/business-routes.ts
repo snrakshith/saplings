@@ -5,12 +5,13 @@ import { and, eq, desc } from 'drizzle-orm';
 import { z } from 'zod';
 import * as legacy from './schema.js';
 import * as tables from './business-schema.js';
-import { registry, legacyFields, domainFor, can, businessInput, businessPatch, extractReferences, type Actor } from './foundation-policy.js';
+import { registry, legacyFields, canResource, businessInput, businessPatch, extractReferences, type Actor } from './foundation-policy.js';
 import { appendEvent } from './foundation-events.js';
 const isLegacy=(resource:string)=>Object.hasOwn(legacyFields,resource);
 function tableFor(resource:string):any {
   if(!Object.hasOwn(registry,resource))return undefined;
-  return (isLegacy(resource)?legacy:tables as any)[resource as keyof typeof legacy];
+  const source = isLegacy(resource) ? legacy : tables;
+  return (source as Record<string,unknown>)[resource];
 }
 const nameKeys=['name','title','subject'];
 function toRecord(resource:string,row:any){
@@ -45,12 +46,12 @@ export function createBusinessRouter(pool:Pool){
   const db=drizzle(pool);const router=Router();
   router.get('/catalog',(_req,res)=>{
     const actor=res.locals.actor as Actor;
-    res.json(Object.fromEntries(Object.entries(registry).filter(([r])=>can(actor,domainFor(r),'read'))));
+    res.json(Object.fromEntries(Object.entries(registry).filter(([r])=>canResource(actor,r,'read'))));
   });
   router.get('/:resource',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
     if(!table)return res.status(404).json({error:'unknown_resource'});
-    if(!can(actor,domainFor(resource),'read'))return res.status(403).json({error:'forbidden'});
+    if(!canResource(actor,resource,'read'))return res.status(403).json({error:'forbidden'});
     try{const rows=await db.select().from(table).where(eq(table.organizationId,actor.org)).orderBy(desc(table.createdAt),desc(table.id)).limit(100);
       res.json(rows.map(row=>toRecord(resource,row)));
     }catch{res.status(500).json({error:'internal_error'});}
@@ -58,7 +59,7 @@ export function createBusinessRouter(pool:Pool){
   router.post('/:resource',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
     if(!table)return res.status(404).json({error:'unknown_resource'});
-    if(!can(actor,domainFor(resource),'write'))return res.status(403).json({error:'forbidden'});
+    if(!canResource(actor,resource,'write'))return res.status(403).json({error:'forbidden'});
     try{
       const input=businessInput.parse(req.body);
       const record=await db.transaction(async tx=>{
@@ -73,7 +74,7 @@ export function createBusinessRouter(pool:Pool){
   router.patch('/:resource/:id',async(req,res)=>{
     const resource=req.params.resource,table=tableFor(resource),actor=res.locals.actor as Actor;
     if(!table)return res.status(404).json({error:'unknown_resource'});
-    if(!can(actor,domainFor(resource),'write'))return res.status(403).json({error:'forbidden'});
+    if(!canResource(actor,resource,'write'))return res.status(403).json({error:'forbidden'});
     try{
       const id=z.string().uuid().parse(req.params.id),input=businessPatch.parse(req.body);
       const record=await db.transaction(async tx=>{

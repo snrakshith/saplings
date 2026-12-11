@@ -33,6 +33,18 @@ export const Sidebar: React.FC = () => {
       .catch(()=>{if(!abort.signal.aborted)setAuthStatus('Workspace identity unavailable or denied');});
     return ()=>abort.abort();
   },[token]);
+  const [inbox,setInbox]=useState<{id:string;resource:string;event_type:string;created_at:string}[]>([]);
+  const [inboxError,setInboxError]=useState('');
+  const [inboxOpen,setInboxOpen]=useState(false);
+  useEffect(()=>{
+    const abort=new AbortController();setInbox([]);setInboxError('');
+    if(!actor||!token||!inboxOpen)return;
+    fetch('/business-suite/api/workspace/notifications',{headers:{Authorization:'Bearer '+token},signal:abort.signal})
+      .then(async r=>{if(!r.ok)throw Error('Inbox unavailable');return r.json();})
+      .then(rows=>{if(!abort.signal.aborted)setInbox(rows);})
+      .catch(()=>{if(!abort.signal.aborted)setInboxError('Inbox unavailable');});
+    return ()=>abort.abort();
+  },[actor,token,inboxOpen]);
   const protectedLinks:Record<string,string>={Ads:'ads',CRM:'crm','Pre-sales':'crm',Support:'support',HRMS:'hrms',WFM:'wfm',Forms:'forms'};
   const visible=(label:string)=>!protectedLinks[label]||actor?.role==='admin'||['read','write'].includes(actor?.grants?.[protectedLinks[label]]||'');
   return <nav aria-label="Siza domains" style={{flex:'0 0 230px',width:230,boxSizing:'border-box',height:'100vh',position:'sticky',top:0,overflowY:'auto',padding:'16px',background:'#fff',borderRight:'1px solid #ddd',fontFamily:'system-ui,sans-serif',fontSize:14,color:'#222'}}>
@@ -44,6 +56,12 @@ export const Sidebar: React.FC = () => {
       {token&&<button type="button" onClick={()=>{sessionStorage.removeItem('sapling_token');setToken('');window.location.reload();}}>Disconnect</button>}
       <p role="status" style={{fontSize:11}}>{authStatus}</p>
     </form>
+    {actor&&<div style={{marginBottom:16}}>
+      <button type="button" aria-expanded={inboxOpen} onClick={()=>setInboxOpen(v=>!v)}>Workspace inbox</button>
+      {inboxOpen&&<section aria-label="Workspace notifications">
+        {inboxError?<p role="alert">{inboxError}</p>:!inbox.length?<p>No recent notifications.</p>:<ul style={{paddingLeft:16}}>{inbox.map(n=><li key={n.id}>{n.resource.replaceAll('_',' ')} · {n.event_type.replace('business.','')}<br/><small>{new Date(n.created_at).toLocaleString()}</small></li>)}</ul>}
+      </section>}
+    </div>}
     {groups.filter(group=>group.links.some(([label])=>visible(label))).map(group => <div key={group.name} style={{marginBottom:20}}>
       <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.04em',color:'#666',marginBottom:6}}>{group.name}</div>
       {group.links.filter(([label])=>visible(label)).map(([label, href]) => {

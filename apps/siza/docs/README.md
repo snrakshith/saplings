@@ -2,6 +2,10 @@
 
 Central index for the original documentation, design notes, PRDs and API collections preserved during the domain consolidation. All 25 original documentation/collection files from the first consolidation and the subsequently added Web Builder plan are retained byte-for-byte. The six original HTML application entry points are source files, not documentation; five remain unchanged in the relocated domain UIs and the common UI entry was updated by the original refactor.
 
+## Batch implementation
+
+- [Batch 01 foundation implementation and setup](BATCH_01_FOUNDATION.md)
+
 ## Product roadmap
 
 - [Universal business workspace roadmap and engineering tracker](UNIVERSAL_BUSINESS_WORKSPACE_ROADMAP.md) — nine target domains, shared architecture, 12 batches and 72 planned work packages.
