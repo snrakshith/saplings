@@ -347,6 +347,15 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.podium_delivery
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: saplings_delivery_ci_only
+          POSTGRES_DB: saplings_delivery_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -359,3 +368,7 @@ jobs:
       - run: pnpm run build
       - run: pnpm run build:console
       - run: pnpm --filter @saplings/console run test:delivery-qualification
+      - run: node scripts/qualify-podium-delivery-postgres.mjs
+        env:
+          SAPLINGS_DISPOSABLE_DELIVERY_POSTGRES: 'yes'
+          SAPLINGS_DELIVERY_POSTGRES_URL: postgres://postgres:saplings_delivery_ci_only@127.0.0.1:5432/saplings_delivery_test

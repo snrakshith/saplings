@@ -202,7 +202,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | --- | --- | --- |
 | PFA-10-01 | Worker execution boundaries | Partial |
 | PFA-10-02 | Queue admission | Implemented |
-| PFA-10-03 | Fair scheduling | Partial |
+| PFA-10-03 | Fair scheduling | Implemented |
 | PFA-10-04 | Timeouts and cancellation | Partial |
 | PFA-10-05 | Retry classification | Partial |
 | PFA-10-06 | Worker heartbeat | Implemented |
@@ -311,3 +311,7 @@ Added a repository-ID-bound GitHub App read-only source runner for dedicated sta
 ### Closure iteration: database provider and reconciliation
 
 Added opt-in create-only CloudNativePG driver using the existing Kubernetes runner and host binding, server dry-run, identity checks, durable dispatch guard and operator Ready observation. Native connection, security and live qualification remain outstanding. Added trusted unknown-outcome reconciliation with independent authorization, read-only observation and revision CAS in both repositories. See [closure iteration](FLOW-ALTAIR-CLOSURE.md). No task is promoted purely because a provider interface or test exists.
+
+### Evidence and qualification follow-up
+
+GitHub recursive tree inspection at `2859757906be868697d920b0ff3ebfc2ef70c524` was complete (9,771 entries, not truncated), with zero tracked paths under old `martin/flow` or `platforms/altair`. This confirms relocation, not a repository-wide content reference audit. The fair round-robin scheduler is implemented for explicit host bindings; automatic host startup remains partial. Added mocked GitHub App/blob integrity and CloudNativePG tests, native connectivity gate, and disposable PostgreSQL contracts in the manually selected CI job. No test execution or live provider evidence available.

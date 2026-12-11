@@ -12,6 +12,8 @@ type Input={scope:RuntimeScope;operation:RuntimeOperation;signal:AbortSignal;fen
 export function createPostgresProvisioner(config:{
  bindings:readonly Binding[];runner:KubernetesRunner;
  authorize(scope:RuntimeScope,operation:RuntimeOperation):Promise<boolean>;
+ /** Host performs scoped native client connection, verified TLS and credential/endpoint checks. */
+ verifyConnectivity(scope:RuntimeScope,operation:RuntimeOperation,signal:AbortSignal):Promise<boolean>;
  dispatch(input:Input,write:()=>Promise<void>):Promise<'submitted'|'rejected-before-write'|'unknown'>;
 }):RuntimeDriver {
  const key=(s:RuntimeScope)=>JSON.stringify([s.projectId,s.tenantId,s.environment]);
@@ -64,7 +66,7 @@ export function createPostgresProvisioner(config:{
    const status=object(v.status??{});
    // Operator readiness is not native client connectivity; host must separately qualify TLS, network and credentials.
    const conditions=Array.isArray(status.conditions)?status.conditions.map(object):[];
-   return status.readyInstances===t.instances&&conditions.some(c=>c.type==='Ready'&&c.status==='True')&&!signal.aborted?'verified':'unknown';
+   return status.readyInstances===t.instances&&conditions.some(c=>c.type==='Ready'&&c.status==='True')&&!signal.aborted&&await config.verifyConnectivity(scope,operation,signal)&&!signal.aborted?'verified':'unknown';
   }
  };
 }

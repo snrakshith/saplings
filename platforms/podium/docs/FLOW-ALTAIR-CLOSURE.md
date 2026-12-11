@@ -19,3 +19,7 @@
 | 11–12 | Full UX/browser regression, telemetry exporters/alerts, notification and MCP/CLI, actual security, SBOM, capacity and release qualification |
 
 Do not interpret provider contracts as live integrations. The static output directory must be reviewed for accidental publication of private data. The configured GitHub App key and Kubernetes identity stay host-side. No deployment or qualification was executed in this development environment.
+
+## Verification entry points
+
+Manual Actions CI → Run workflow → branch `feat/podium-flow-altair-batches-1-2` → select `podium_delivery`. It runs the build, delivery regression and both disposable PostgreSQL contracts. No auto-trigger restored. CloudNativePG completion now requires host-supplied native connectivity verification in addition to operator readiness. Git tree inspection confirms the legacy directories are absent, but content reference audit and full workspace build are still unverified.

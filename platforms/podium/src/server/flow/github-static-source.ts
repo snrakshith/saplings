@@ -12,7 +12,7 @@ function validBinding(b:GithubSourceBinding){
  !Number.isSafeInteger(b.installationId)||b.installationId<1||!/^refs\/heads\/[a-zA-Z0-9][a-zA-Z0-9_./-]{0,150}$/.test(b.branch)||
  b.branch.includes('..'))throw Error('Invalid GitHub source binding.');
  const plan=websitePlan({repository:b.repository,commit:'a'.repeat(40),framework:'static',root:b.root,output:b.output});
- if(plan.repository!==b.repository)throw Error('Canonical repository required.');
+ if(plan.repository!==b.repository||[plan.root,plan.output].every(v=>v==='.'))throw Error('Canonical repository required.');
  return structuredClone(b);
 }
 export function githubStaticSource(config:{appId:string;privateKey:string;bindings:readonly GithubSourceBinding[]},send=fetch,now=Date.now){

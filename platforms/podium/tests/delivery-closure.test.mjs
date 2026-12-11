@@ -46,3 +46,48 @@ test('unknown reconciliation requires independent provider observation and curre
  assert.equal(await reconcileRuntimeOperation(store,s,'altair',unknown,'operator',host),null);
  }finally{db.close();}
 });
+
+test('GitHub App source runner verifies repository and blob identity',async()=>{
+ const {createHash,generateKeyPairSync}=await import('node:crypto');
+ const {githubStaticSource}=await import('../dist/server/flow/github-static-source.js');
+ const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const data=Buffer.from('<html>fixture</html>'),blobSha=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex');
+ const commit='a'.repeat(40),tree='b'.repeat(40),binding={scope:s,repository:'owner/repo',repositoryId:123,installationId:456,branch:'refs/heads/main',root:'.',output:'public'};
+ const config={appId:'123',privateKey:privateKey.export({format:'pem',type:'pkcs8'}).toString(),bindings:[binding]};
+ const release={plan:{repository:'owner/repo',commit,framework:'static',root:'.',output:'public',preview:null,secrets:{},variables:{}}};
+ let tamper=false;
+ const send=async(url,opts)=>{
+  const path=new URL(url).pathname;
+  let out;
+  if(path==='/app/installations/456/access_tokens'){assert.deepEqual(JSON.parse(opts.body),{repository_ids:[123],permissions:{contents:'read'}});out={token:'fixture-token',permissions:{contents:'read'}};}
+  else if(path==='/repos/owner/repo')out={id:123,full_name:'owner/repo'};
+  else if(path.endsWith('/git/commits/'+commit))out={sha:commit,tree:{sha:tree}};
+  else if(path.endsWith('/git/trees/'+tree))out={sha:tree,truncated:false,tree:[{path:'public/index.html',type:'blob',mode:'100644',sha:blobSha,size:data.length}]};
+  else if(path.endsWith('/git/blobs/'+blobSha))out={sha:blobSha,size:data.length,encoding:'base64',content:(tamper?Buffer.alloc(data.length):data).toString('base64')};
+  else throw Error('Unexpected path');
+  return new Response(JSON.stringify(out),{headers:{'content-type':'application/json'}});
+ };
+ const runner=githubStaticSource(config,send);
+ const input={scope:s,release,signal:new AbortController().signal};
+ const built=await runner.build(input);assert.equal(built.checkedOutCommit,commit);assert.deepEqual(Buffer.from(built.files[0].data),data);
+ await assert.rejects(runner.build({...input,scope:other}));
+ tamper=true;await assert.rejects(runner.build(input));
+});
+test('CloudNativePG driver requires native connection verification after readiness',async()=>{
+ const {createPostgresProvisioner}=await import('../dist/server/altair/postgres-provisioner.js');
+ const nsUid='00000000-0000-0000-0000-000000000001';
+ const operation={id:'fixture-operation',plan:{kind:'database',name:'db',spec:{engine:'postgres',plan:'dev',storageGiB:10}},status:'running',revision:3,requestedBy:'editor',approvedBy:'operator',createdAt:1,updatedAt:1,outcome:null};
+ let created=null,connected=false;
+ const runner=async(args,stdin)=>{
+  if(args.includes('jsonpath={.metadata.uid}'))return {stdout:nsUid};
+  if(args.includes('get'))return {stdout:created?JSON.stringify(created):''};
+  if(args.includes('create')&&!args.includes('--dry-run=server'))created={...JSON.parse(stdin),status:{readyInstances:1,conditions:[{type:'Ready',status:'True'}]}};
+  return {stdout:''};
+ };
+ const driver=createPostgresProvisioner({bindings:[{scope:s,context:'fixture',namespaceUid:nsUid}],runner,authorize:async()=>true,verifyConnectivity:async()=>connected,dispatch:async(_input,write)=>{await write();return 'submitted';}});
+ const input={scope:s,operation,signal:new AbortController().signal,fence:'fixture'};
+ assert.equal(await driver.execute(input),'submitted');
+ assert.equal(await driver.observe(input),'unknown');
+ connected=true;assert.equal(await driver.observe(input),'verified');
+ assert.equal(await driver.authorize(other,operation),false);
+});
