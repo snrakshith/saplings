@@ -17,12 +17,17 @@ const buildAuthResponse = (user) => {
 
 export const register = async (req, res, next) => {
   try {
-    const existing = await User.findOne({ email: req.body.email });
+    const { name, email, password } = req.body ?? {};
+    if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' ||
+        typeof password !== 'string' || !password || Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(400).json({ message: 'Invalid registration details' });
+    }
+    const existing = await User.findOne({ email });
     if (existing) {
       return res.status(409).json({ message: 'Email already registered' });
     }
 
-    const user = await User.create(req.body);
+    const user = await User.create({ name, email, password });
     const { token, user: sanitizedUser } = buildAuthResponse(user);
 
     res.cookie('token', token, AUTH_COOKIE_OPTIONS);
@@ -34,13 +39,18 @@ export const register = async (req, res, next) => {
 
 export const login = async (req, res, next) => {
   try {
-    const user = await User.findOne({ email: req.body.email });
+    const { email, password } = req.body ?? {};
+    if (typeof email !== 'string' || typeof password !== 'string' ||
+        Buffer.byteLength(password, 'utf8') > 72) {
+      return res.status(401).json({ message: 'Invalid credentials' });
+    }
+    const user = await User.findOne({ email });
 
     if (!user) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    const passwordValid = await user.comparePassword(req.body.password);
+    const passwordValid = await user.comparePassword(password);
 
     if (!passwordValid) {
       return res.status(401).json({ message: 'Invalid credentials' });

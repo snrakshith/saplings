@@ -28,5 +28,61 @@
     "location": "runtime/valkey.ts:26",
     "lineSha256": "9b5ae3e06dfac593b1d00e26bb97a1ab762ea4bef43263610d305abe73952f91",
     "reason": "The Redis call evaluates fixed Lua with separate keys and arguments."
+  },
+  {
+    "checkId": "EVAL_INPUT",
+    "location": "realtime/admission.ts:60",
+    "lineSha256": "2e7ba8a07eccc7ea1a862cd3aa4230fe0aa1ec7cff02b95c95ae357042008b65",
+    "sourceSha256": "c1b1bae0e4c7c30c4fa3a9384d37d22b824ff63e48cd71829c5d6903dd7dfa03",
+    "reason": "Redis executes module-local constant Lua; caller-controlled values are passed separately as keys and arguments, not interpolated into the script."
+  },
+  {
+    "checkId": "EVAL_INPUT",
+    "location": "realtime/admission.ts:67",
+    "lineSha256": "b2e72e3af86c423b35427c475d23bbdfad996363cc0819edab43af5e9c6c11a2",
+    "sourceSha256": "c1b1bae0e4c7c30c4fa3a9384d37d22b824ff63e48cd71829c5d6903dd7dfa03",
+    "reason": "Redis executes module-local constant Lua; caller-controlled values are passed separately as keys and arguments, not interpolated into the script."
+  },
+  {
+    "checkId": "EVAL_INPUT",
+    "location": "realtime/admission.ts:92",
+    "lineSha256": "fb62a5743433cf3bca66cf4fd8a1eab9a4a32d4cd865ecb272b77222b3a4605c",
+    "sourceSha256": "c1b1bae0e4c7c30c4fa3a9384d37d22b824ff63e48cd71829c5d6903dd7dfa03",
+    "reason": "Redis executes module-local constant Lua; caller-controlled values are passed separately as keys and arguments, not interpolated into the script."
+  },
+  {
+    "checkId": "EVAL_INPUT",
+    "location": "realtime/admission.ts:105",
+    "lineSha256": "92cd0f1f5a651cc29c16cbd2dbdb3a63f579ab53f32e31672427640a3f4a894a",
+    "sourceSha256": "c1b1bae0e4c7c30c4fa3a9384d37d22b824ff63e48cd71829c5d6903dd7dfa03",
+    "reason": "Redis executes module-local constant Lua; caller-controlled values are passed separately as keys and arguments, not interpolated into the script."
+  },
+  {
+    "checkId": "EVAL_INPUT",
+    "location": "realtime/journal.ts:62",
+    "lineSha256": "a6a8b9eea78ae515d92af09531353608d0dea53ae58603ae4be06da4a37a8e86",
+    "sourceSha256": "820e3aecdf0a9b38e24a28d06f61f617f50f68caab25d343cae52672bc8f2f4f",
+    "reason": "Redis client interface declaration, not executable JavaScript evaluation."
+  },
+  {
+    "checkId": "EVAL_INPUT",
+    "location": "realtime/journal.ts:87",
+    "lineSha256": "311f6c430c35bacb8497977a34c8c348c4708bab74067be0f85fe535912247c0",
+    "sourceSha256": "820e3aecdf0a9b38e24a28d06f61f617f50f68caab25d343cae52672bc8f2f4f",
+    "reason": "Redis executes module-local constant Lua; caller-controlled values are passed separately as keys and arguments, not interpolated into the script."
+  },
+  {
+    "checkId": "EVAL_INPUT",
+    "location": "realtime/journal.ts:96",
+    "lineSha256": "b2c3c320e7ca8f42cba46c3957ba5649009685e913e1ffa32889099c0b7ec8c8",
+    "sourceSha256": "820e3aecdf0a9b38e24a28d06f61f617f50f68caab25d343cae52672bc8f2f4f",
+    "reason": "Redis executes module-local constant Lua; caller-controlled values are passed separately as keys and arguments, not interpolated into the script."
+  },
+  {
+    "checkId": "EVAL_INPUT",
+    "location": "realtime/journal.ts:103",
+    "lineSha256": "17f1fe7b4f08bb37f9ddd390a841284d247f1ffd0ead0b4e950646d2141a5a8b",
+    "sourceSha256": "820e3aecdf0a9b38e24a28d06f61f617f50f68caab25d343cae52672bc8f2f4f",
+    "reason": "Redis executes module-local constant Lua; caller-controlled values are passed separately as keys and arguments, not interpolated into the script."
   }
 ]
