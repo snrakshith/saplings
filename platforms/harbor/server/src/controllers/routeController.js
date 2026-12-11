@@ -189,6 +189,7 @@ class RouteController {
     try {
       const { id } = req.params;
       const { active } = req.body;
+      if (typeof active !== 'boolean') return res.status(400).json({ error: 'Invalid active status' });
 
       const route = await Route.findByIdAndUpdate(
         id,

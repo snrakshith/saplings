@@ -27,6 +27,7 @@ export const createSchool = async (req, res) => {
       });
     }
 
+    if (typeof school_code !== 'string' || !school_code.trim()) return res.status(400).json({ success: false, message: 'Invalid school code' });
     // Check if school with this code already exists
     const existingSchool = await School.findOne({ school_code });
     if (existingSchool) {

@@ -49,6 +49,7 @@ export const onboardTeacher = async (req, res) => {
       });
     }
 
+    if (typeof school_code !== 'string' || !school_code.trim()) return res.status(400).json({ success: false, message: 'Invalid school code' });
     // Check if school exists and is active
     const school = await School.findOne({ school_code, school_status: true });
     if (!school) {
@@ -181,6 +182,7 @@ export const onboardTeacher = async (req, res) => {
 export const searchTeachers = async (req, res) => {
   try {
     const { query, school_id, page = 1, limit = 10 } = req.query;
+    if ((school_id !== undefined && typeof school_id !== 'string') || (query !== undefined && typeof query !== 'string')) return res.status(400).json({ success: false, message: 'Invalid search query' });
     
     if (!query) {
       return res.status(400).json({
@@ -435,6 +437,7 @@ export const disableTeacher = async (req, res) => {
 export const getAllTeachers = async (req, res) => {
   try {
     const { school_id, status, page = 1, limit = 10 } = req.query;
+    if (school_id !== undefined && typeof school_id !== 'string') return res.status(400).json({ success: false, message: 'Invalid school ID' });
     
     let query = {};
     if (school_id) {

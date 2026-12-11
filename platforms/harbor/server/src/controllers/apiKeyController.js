@@ -10,6 +10,7 @@ class ApiKeyController {
   async getAllApiKeys(req, res) {
     try {
       const { page = 1, limit = 10, active, consumerId } = req.query;
+      if (consumerId !== undefined && typeof consumerId !== 'string') return res.status(400).json({ error: 'Invalid consumer ID' });
       const skip = (page - 1) * limit;
 
       const query = {};
@@ -82,7 +83,7 @@ class ApiKeyController {
       const { consumerId, name, rateLimit, routes, expiresAt } = req.body;
 
       // Validate required fields
-      if (!consumerId) {
+      if (typeof consumerId !== 'string' || !consumerId) {
         return res.status(400).json({
           error: 'Bad Request',
           message: 'Consumer ID is required',

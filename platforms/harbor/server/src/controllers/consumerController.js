@@ -87,6 +87,7 @@ class ConsumerController {
         });
       }
 
+      if (typeof consumerData?.email !== 'string' || !consumerData.email.trim()) return res.status(400).json({ error: 'Invalid email' });
       // Check if email already exists
       const existingConsumer = await Consumer.findOne({ email: consumerData.email });
       if (existingConsumer) {

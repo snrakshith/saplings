@@ -15,6 +15,7 @@ export const createFeedback = async (req, res) => {
       });
     }
 
+    if (typeof receiver_id !== 'string') return res.status(400).json({ success: false, message: 'Invalid receiver ID' });
     // Get receiver details
     const receiver = await Student.findById(receiver_id);
     if (!receiver) {
@@ -62,6 +63,7 @@ export const getFeedbacks = async (req, res) => {
   try {
     const { user_id, school_id } = req.user;
     const { status, user_type = 'sender', page = 1, limit = 10 } = req.query;
+    if (status !== undefined && typeof status !== 'string') return res.status(400).json({ success: false, message: 'Invalid status' });
 
     const query = {};
     
