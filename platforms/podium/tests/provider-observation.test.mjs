@@ -48,3 +48,20 @@ test('usage history only accepts bounded, ordered and fresh numeric samples, pre
   assert.equal((await read(invalid)).state,'unknown');
  }
 });
+
+test('native observation reuses authorized provider read and never invokes mutation or invents usage',async()=>{
+ const {createNativeDeliveryObservation}=await import('../dist/server/delivery/native-observation.js');
+ const operation={id,status:'succeeded',revision:3,plan:{kind:'container',name:'api',spec:{target:'eks'}}};
+ const repository={get(){return operation;}};
+ let reads=0;
+ const profile={scope,domain:'flow',operationId:id,provider:'container:eks',driver:{async authorize(){return true;},async observe(){reads++;return 'verified';},async execute(){throw Error('must never execute');}}};
+ const reader=createNativeDeliveryObservation(repository,[profile]);
+ const view=await readDeliveryObservation(reader,scope,'flow',repository);
+ assert.equal(view.state,'available');assert.equal(view.resources[0].state,'ready');assert.equal(view.resources[0].cpuPercent,null);assert.equal(reads,1);
+ assert.equal((await readDeliveryObservation(reader,{...scope,tenantId:'foreign'},'flow',repository)).state,'unknown');assert.equal(reads,1);
+ const denied=createNativeDeliveryObservation(repository,[{...profile,driver:{...profile.driver,async authorize(){return false;}}}]);
+ assert.equal((await readDeliveryObservation(denied,scope,'flow',repository)).state,'unknown');assert.equal(reads,1);
+ const unknown=createNativeDeliveryObservation(repository,[{...profile,driver:{...profile.driver,async observe(){return 'unknown';}}}]);
+ assert.equal((await readDeliveryObservation(unknown,scope,'flow',repository)).resources[0].state,'unknown');
+ assert.throws(()=>createNativeDeliveryObservation(repository,[profile,profile]));
+});

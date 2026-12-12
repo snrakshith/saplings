@@ -476,8 +476,19 @@ if(Boolean(telemetrySettings)!==Boolean(telemetryToken))throw Error('Configure d
 const deliveryTelemetry=telemetrySettings&&telemetryToken
   ? (await import('./delivery/telemetry-host.js')).createDeliveryTelemetryHost(JSON.parse(telemetrySettings),telemetryToken)
   : undefined;
+const nativeObservationModule=process.env.SAPLINGS_DELIVERY_NATIVE_OBSERVATION_MODULE;
+if(nativeObservationModule&&deliveryTelemetry)throw Error('Choose one delivery observation provider.');
+let nativeDeliveryObservation:import('./delivery/provider-observation.js').DeliveryObservationReader|undefined;
+if(nativeObservationModule){
+ const {isAbsolute}=await import('node:path'),{pathToFileURL}=await import('node:url');
+ if(!isAbsolute(nativeObservationModule))throw Error('Absolute trusted native observation module required.');
+ const host=await import(pathToFileURL(nativeObservationModule).href);
+ if(typeof host.createNativeObservationProfiles!=='function')throw Error('Invalid native observation host.');
+ const {createNativeDeliveryObservation}=await import('./delivery/native-observation.js');
+ nativeDeliveryObservation=createNativeDeliveryObservation(store.runtimeOperations,await host.createNativeObservationProfiles());
+}
 const server = createConsoleApp({
-  deliveryObservation:deliveryTelemetry?.observation,
+  deliveryObservation:nativeDeliveryObservation??deliveryTelemetry?.observation,
   deliveryDiagnostics:deliveryTelemetry?.diagnostics,
   postgresDeliveryHealth,
   deliveryReconciliation,
