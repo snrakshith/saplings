@@ -1,14 +1,14 @@
-# utils-i18n-numberformatoptions — NumberFormatOptions (utils/i18n)
+# utils-i18n-numberformatoptions — NumberFormatOptions (uikit/src/utils/i18n)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable type-level contract exported by utils/i18n.ts.
+Reusable type-level contract declared in packages/uikit/src/utils/i18n.ts.
 
 **Primary consumer:** Frontend or backend TypeScript developer.
 
 ## Functional contract
-Use NumberFormatOptions through its public package entry point. The declaration in the technical specification is the current contract.
+Use NumberFormatOptions through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
@@ -25,7 +25,7 @@ Use NumberFormatOptions through its public package entry point. The declaration 
 Typecheck valid and invalid uses of NumberFormatOptions; verify declaration resolution and assignability in an actual consuming package.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Exported type contract. This is a specification for the current and target behavior, not a production certification.

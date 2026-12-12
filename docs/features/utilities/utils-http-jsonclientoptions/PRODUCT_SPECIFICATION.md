@@ -1,14 +1,14 @@
-# utils-http-jsonclientoptions — JsonClientOptions (utils/http)
+# utils-http-jsonclientoptions — JsonClientOptions (uikit/src/utils/http)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable type-level contract exported by utils/http.ts.
+Reusable type-level contract declared in packages/uikit/src/utils/http.ts.
 
 **Primary consumer:** Frontend or backend TypeScript developer.
 
 ## Functional contract
-Use JsonClientOptions through its public package entry point. The declaration in the technical specification is the current contract.
+Use JsonClientOptions through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.

@@ -13,7 +13,7 @@ Workspace package retained; full installed-workspace release gate open. Package-
 ```json
 {
   "name": "@saplings/adapters",
-  "version": "0.3.0",
+  "version": "0.3.4",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -169,26 +169,11 @@ Workspace package retained; full installed-workspace release gate open. Package-
       "types": "./dist/payments/razorpay.d.ts",
       "default": "./dist/payments/razorpay.js"
     },
-    "./notifications/receipts": {
-      "types": "./dist/notifications/receipts.d.ts",
-      "default": "./dist/notifications/receipts.js"
-    }
-  },
-  "peerDependencies": {
-    "@saplings/sdk": "^0.18.0",
-    "@saplings/miner": "^0.1.0",
-    "@aws-sdk/client-s3": "^3.0.0",
-    "@aws-sdk/client-sesv2": "^3.0.0",
-    "@aws-sdk/client-sns": "^3.0.0",
-    "@aws-sdk/s3-request-presigner": "^3.0.0",
-    "drizzle-orm": "^0.45.2",
-    "pg": "^8.0.0"
-  }
-}
+    "
 ```
 
 ## Configuration and dependencies
-Dependencies: none. Peer dependencies: @saplings/sdk, @saplings/miner, @aws-sdk/client-s3, @aws-sdk/client-sesv2, @aws-sdk/client-sns, @aws-sdk/s3-request-presigner, drizzle-orm, pg.
+Dependencies: @saplings/types. Peer dependencies: @saplings/sdk, @saplings/miner, @aws-sdk/client-s3, @aws-sdk/client-sesv2, @aws-sdk/client-sns, @aws-sdk/s3-request-presigner, drizzle-orm, pg.
 
 ## Execution, persistence and consistency
 Compile types and code, enforce package export map, verify dependency graph and clean consuming application; keep dev-only quality out of runtime.
@@ -206,6 +191,6 @@ Build/typecheck results, package/bundle size, dependency audit, consumer test re
 Build and pack @saplings/adapters from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
 
 ## Deployment and compatibility
-The root workspace version is 0.17.0; this package declares version 0.3.0. Use its actual manifest and published release metadata to resolve compatibility. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
+Use pnpm workspace builds and the matching package manifest versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
 
 [Product specification](PRODUCT_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)

@@ -1,24 +1,24 @@
-# utils-date-isleapyear — isLeapYear (utils/date)
+# utils-date-isleapyear — isLeapYear (uikit/src/utils/date)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/utils/src/date.ts:102`
-- `packages/utils/package.json`
+- `packages/uikit/src/utils/date.ts:168`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/utils/date.ts#L168).
+
 ```typescript
-isLeapYear = (input: number | DateInput): boolean => {
-  const year = typeof input === "number" ? input : toDate(input).getFullYear();
-  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-}
+export const isLeapYear = (input: number | DateInput): boolean => {
+  const year = typeof input === 'number' ? input : toDate(input).getFullYear();
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/uikit/utils/date export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Pure helpers should not mutate inputs unless explicitly documented; stateful/async utilities must bound resources, cancel/clean up, and preserve documented errors.

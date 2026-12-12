@@ -1,21 +1,30 @@
-# adapter-app-index-graphqlexecutor — graphqlExecutor (adapter-app/index)
+# adapter-app-index-graphqlexecutor — graphqlExecutor (uikit/src/utils/graphql)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/adapter-app/src/index.ts:7`
-- `packages/adapter-app/package.json`
+- `packages/uikit/src/utils/graphql.ts:29`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/utils/graphql.ts#L29).
+
 ```typescript
-export function graphqlExecutor(schema:GraphQLSchema,maxDepth=10,maxNodes=250):NonNullable<OperationsSettings['graphql']>
+export function graphqlExecutor(
+  schema: GraphQLSchema,
+  maxDepth = 10,
+  maxNodes = 250,
+): GraphQLExecutor {
+  if (
+    !Number.isSafeInteger(maxDepth) ||
+    maxDepth < 1 ||
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/uikit/utils/graphql export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Use bounded provider I/O, durable operation identity, reconcile ambiguous outcomes, atomic local state and explicit rollback where supported.

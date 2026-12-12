@@ -1,14 +1,14 @@
-# utils-types-awaitable — Awaitable (utils/types)
+# utils-types-awaitable — Awaitable (types/src/utility)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable type-level contract exported by utils/types.ts.
+Reusable type-level contract declared in packages/types/src/utility.ts.
 
 **Primary consumer:** Frontend or backend TypeScript developer.
 
 ## Functional contract
-Use Awaitable through its public package entry point. The declaration in the technical specification is the current contract.
+Use Awaitable through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
@@ -25,7 +25,7 @@ Use Awaitable through its public package entry point. The declaration in the tec
 Typecheck valid and invalid uses of Awaitable; verify declaration resolution and assignability in an actual consuming package.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Exported type contract. This is a specification for the current and target behavior, not a production certification.

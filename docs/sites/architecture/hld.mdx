@@ -65,7 +65,7 @@ flowchart TB
   Console --> LocalDB[(Local SQLite)]
 ```
 
-The diagram combines possible configured production dependencies with the durable Starter reference. Not every dependency is required by every application. Local Starter mode uses in-memory reference state and temporary credentials; durable mode uses PostgreSQL, Kingsman, an independent worker and configured providers. The [Starter guide](https://github.com/snrakshith/saplings/blob/main/starter/README.md) documents actual startup and deployment commands.
+The diagram combines possible configured production dependencies with the durable Starter reference. Not every dependency is required by every application. Local Starter mode uses in-memory reference state and temporary credentials; durable mode uses PostgreSQL, Kingsman, an independent worker and configured providers. The [Starter guide](https://github.com/snrakshith/saplings/blob/main/platforms/podium/templates/starter/README.md) documents actual startup and deployment commands.
 
 For AWS-oriented deployments, use reviewed [OpenTofu](https://github.com/snrakshith/saplings/tree/main/infra/opentofu), [Helm](https://github.com/snrakshith/saplings/tree/main/infra/helm) and [deployment references](https://github.com/snrakshith/saplings/tree/main/deploy). Treat VPC, private application/data networking, TLS, IAM, database backups and secret delivery as target-environment design and acceptance requirements. The templates do not establish deployed infrastructure or a validated AWS topology.
 

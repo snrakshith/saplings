@@ -1,5 +1,7 @@
 # PR #98 — consolidated engineering audit, 2026-12-06
 
+> Historical, commit-scoped audit. Not current implementation or readiness evidence. Use the [canonical task checklist](CONSOLE_IDP_ENGINEERING_CHECKLIST.md), [execution backlog](CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) and [Podium engineering records](../platforms/podium/docs/FLOW-ALTAIR-ROADMAP.md) for their respective scopes. The original task-level observations remain intact.
+
 Audit baseline: `4a8d3a9eb91496e31af13efa0a391440653e5fea`. Scope: 668 canonical tasks, 45 batches. PR #98 consolidates batches 26–45; earlier batches are inherited. This is a complete inventory reconciliation, not a complete source/runtime acceptance audit. No CI troubleshooting or runtime tests performed.
 
 ## Batch status reconciliation

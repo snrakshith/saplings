@@ -66,7 +66,7 @@ pnpm run start:console
 
 Open http://127.0.0.1:4178 and unlock it with the terminal token. Select **Saplings Starter → Local workspace**. The console discovers the local project; if a custom API port is used, configure the Console's `SAPLINGS_STARTER_PORT`. Console drafts persist in SQLite; local application records need not survive process restart.
 
-See [Starter](starter/README.md) and [Console](console/README.md) for walkthroughs, config paths and operator workflows.
+See [Starter](platforms/podium/templates/starter/README.md) and [Console](platforms/podium/README.md) for walkthroughs, config paths and operator workflows.
 
 ## 5. Run the durable Starter
 
@@ -95,9 +95,9 @@ Stop the stack with `pnpm stack:down` (or `pnpm stack:down --providers --observa
 | `starter/backend/src/config/harbor.ts` | Gateway routes and upstream policy |
 | `starter/.env.example` | Durable environment contract |
 | `starter/.starter/` | Generated local-only secrets and Compose settings |
-| `console/README.md` | Console port, token, SQLite and service target settings |
+| `platforms/podium/README.md` | Console port, token, SQLite and service target settings |
 
-Use secret references and environment-specific credentials, not committed secrets. For AWS and Cashfree, follow the provider sections in [Starter](starter/README.md) and [SDK providers](docs/sites/sdk/providers.mdx). Run external integrations only with authorized sandbox resources first.
+Use secret references and environment-specific credentials, not committed secrets. For AWS and Cashfree, follow the provider sections in [Starter](platforms/podium/templates/starter/README.md) and [SDK providers](docs/sites/sdk/providers.mdx). Run external integrations only with authorized sandbox resources first.
 
 ## 7. Use MCP and the CLI
 

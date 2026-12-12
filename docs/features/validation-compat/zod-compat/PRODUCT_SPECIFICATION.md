@@ -8,7 +8,7 @@ Upstream Zod compatibility
 **Primary consumer:** TypeScript API developer.
 
 ## Functional contract
-Pinned upstream entry points (v3/v4/Mini/Core/locales); native parser preserved.
+Pinned upstream Zod entry points (v3/v4/Mini/Core/locales); native parser preserved.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.

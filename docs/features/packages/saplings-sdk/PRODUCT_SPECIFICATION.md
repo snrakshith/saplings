@@ -8,7 +8,7 @@ Maintain @saplings/sdk as an independently consumable workspace package in the u
 **Primary consumer:** SDK/platform maintainer.
 
 ## Functional contract
-Package entry points: ..
+Package entry points: ., ./tenancy, ./billing, ./metering, ./entitlements, ./workflows, ./webhooks, ./notifications, ./governance, ./authorization, ./storage, ./data-exchange, ./branding, ./growth, ./support, ./reporting, ./collaboration, ./documents, ./documents/template, ./offline, ./offline/indexeddb, ./offline/secure-store, ./realtime, ./realtime/ack, ./realtime/admission, ./realtime/journal, ./accessibility, ./ai-governance, ./api-contracts, ./audit-compliance, ./communications, ./control-plane, ./coordination, ./data-lifecycle, ./developer-platform, ./execution, ./finops, ./globalization, ./quality-engineering, ./request-context, ./search, ./security-privacy, ./delivery.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.

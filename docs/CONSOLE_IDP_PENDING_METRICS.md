@@ -1,8 +1,10 @@
 # Console IDP — pending metrics and acceptance register
 
+> Historical reconciliation checkpoint (6 December 2026), not a current development percentage. Consult the [canonical task checklist](CONSOLE_IDP_ENGINEERING_CHECKLIST.md) and [execution backlog](CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) for recorded task state; for the distinct Podium / Flow / Altair workstream use its [engineering roadmap](../platforms/podium/docs/FLOW-ALTAIR-ROADMAP.md). Preserve all acceptance requirements below.
+
 Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`. Canonical [master checklist](./CONSOLE_IDP_ENGINEERING_CHECKLIST.md), current PR #100 projection, and [batch backlog](./CONSOLE_IDP_BATCH_PENDING_BACKLOG.md) define current status. Earlier implementation checkpoints below remain historical evidence.
 
-## 1. Canonical metrics
+## 1. Historical checkpoint metrics
 
 | Status | Tasks | Original estimate (hours) |
 |---|---:|---:|
@@ -15,7 +17,7 @@ Reconciled 2026-12-06 on merged main `fa6ec3d8acede68d810e7fc4866900e5780cea3c`.
 | Total | 668 | 2658 |
 
 - Documented closure: 240/668 (35.93%). 407 internal, 21 external outstanding.
-- Current next actions: 392 verification, 4 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
+- Next actions at this checkpoint: 392 verification, 4 documented further engineering, 11 assessment, 21 external; old 309 dev/triage label superseded.
 - Internal original effort 1752 hours; external 108; not remaining time. Internal P0 160, P1 228, P2 19.
 - Reconciled merged source PRs #61, #77, #98, #99. PR #100 follow-ups move thirty-one task gaps to Verification pending, including native storage, MCP v2 cancellation, legacy storage cutover and six identity/Harbor tasks. Seven historical native broker tests, two adapted migration tests and four new isolated cutover tests passed. Eight additional isolated lineage assertions passed with history/digest doubles; four native identity compensation cases passed with real SQLite and validator/store harness, and two TLS-edge cases passed with real HTTPS. Full PostgreSQL, Helm, workspace and live acceptance unexecuted. No integrated runtime acceptance at that checkpoint. Eight scoped Batch 29 tasks subsequently closed. Subsequent numbered historical iteration sections retain their original checkpoint metrics.
 

@@ -1,14 +1,14 @@
-# realtime-index-broker — Broker (realtime/index)
+# realtime-index-broker — Broker (sdk/src/realtime/index)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable type-level contract exported by realtime/index.ts.
+Reusable type-level contract declared in packages/sdk/src/realtime/index.ts.
 
 **Primary consumer:** Realtime application developer / platform engineer.
 
 ## Functional contract
-Use Broker through its public package entry point. The declaration in the technical specification is the current contract.
+Use Broker through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
@@ -25,7 +25,7 @@ Use Broker through its public package entry point. The declaration in the techni
 Typecheck valid and invalid uses of Broker; verify declaration resolution and assignability in an actual consuming package.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Exported type contract. This is a specification for the current and target behavior, not a production certification.

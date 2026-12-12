@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
+import { detail, fence, renderDossier } from './feature-dossier-render.mjs';
 const root = 'docs/features',
   version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
 const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -21,11 +22,18 @@ const tasks = table('scripts/spec-data/saas-tasks.txt'),
   qualityTasks = table('scripts/spec-data/quality-tasks.txt');
 const saas = read('docs/technical-specifications/saas-evaluation.json'),
   scans = read('docs/technical-specifications/scanner-evaluation.json'),
-  quality = read('docs/quality/suite-parity.json'),
-  packages = read('docs/technical-specifications/package-inventory.json');
+  quality = read('docs/quality/suite-parity.json');
+const packages = fs.readdirSync('packages').filter((name) => fs.existsSync(`packages/${name}/package.json`)).sort().map((name) => {
+  const source = `packages/${name}`;
+  const manifest = read(`${source}/package.json`);
+  return { package: manifest.name, version: manifest.version, dependencies: manifest.dependencies ?? {}, peerDependencies: manifest.peerDependencies ?? {}, source };
+});
+const priorManifestPath = `${root}/manifest.json`;
+const previous = new Map((fs.existsSync(priorManifestPath) ? read(priorManifestPath).features : []).map((record) => [record.directory, record]));
+const pendingWrites = new Map();
 const write = (p, s) => {
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, s.trimEnd() + '\n');
+  if (pendingWrites.has(p)) throw Error('Duplicate generated output ' + p);
+  pendingWrites.set(p, s.trimEnd() + '\n');
 };
 const slug = (s) =>
   s
@@ -143,38 +151,19 @@ function binding(id) {
       (line.length > match.index + 1150 ? ' …' : ''),
   };
 }
-const fence = (s, lang = 'typescript') =>
-  '```' + lang + '\n' + s.replaceAll('```', '` ` `') + '\n```';
 function dossier(d) {
   const dir = `${root}/${d.group}/${d.id}`;
   if (inventory.some((x) => x.directory === dir)) throw Error('Duplicate dossier ' + dir);
-  const head = `# ${d.id} — ${d.name}`;
-  const deps =
-    d.deps ??
-    'No additional provider inferred; verify the application wiring and installed dependencies.';
-  write(
-    `${dir}/PRODUCT_SPECIFICATION.md`,
-    `${head}\n\nRelease: ${version} · Product specification\n\n## Purpose and users\n${d.purpose}\n\n**Primary consumer:** ${d.actor}.\n\n## Functional contract\n${d.behavior}\n\n## Product requirements\n- Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.\n- ${d.requirement}\n- Preserve existing public API compatibility unless a documented migration is required.\n\n## User journey and outcomes\n1. Consumer configures the feature and prerequisites in the appropriate application/workspace.\n2. Consumer invokes the documented API, suite or control; implementation validates its input and scope.\n3. Success or explicit error is returned; durable or external effects are reconciled where applicable.\n4. Owner reviews evidence and uses the documented recovery path when a prerequisite or operation fails.\n\n## Acceptance\n${d.acceptance}\n\n## Scope and non-goals\n${d.limit}\n\n## Status\n${d.status}. This is a specification for the current and target behavior, not a production certification.\n\n[Technical specification](TECHNICAL_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)`,
-  );
-  write(
-    `${dir}/TECHNICAL_SPECIFICATION.md`,
-    `${head}\n\nRelease: ${version} · Technical specification\n\n## Implementation status\n${d.status}. ${d.limit}\n\n## Source of truth\n${d.sources.map((s) => '- `' + s + '`').join('\n')}\n\n## Public contract / current implementation\n${d.contract}\n\n## Configuration and dependencies\n${deps}\n\n## Execution, persistence and consistency\n${d.flow}\n\n## Security boundary\n${d.security}\n\n## Failure and recovery\nValidate before side effects; reject invalid or unauthorized input. ${d.recovery ?? 'Return typed or structured errors where supported; surface failures, use bounded retries only for safe operations, and reconcile ambiguous external results before repeating mutations.'}\n\n## Observability and capacity\n${d.metrics}\n\n## Verification design\n${d.acceptance}\n\n## Deployment and compatibility\nUse pnpm workspace builds and the matching ${version} package versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.\n\n[Product specification](PRODUCT_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)`,
-  );
-  write(
-    `${dir}/GAPS_AND_IMPROVEMENTS.md`,
-    `${head}\n\nRelease: ${version} · Engineering backlog · **OPEN until evidence proves closure**\n\n## Current limitations\n${d.limit}\n\n## P0 — correctness and security (implementation + verification)\n- [ ] ${d.requirement}\n- [ ] ${d.security}\n- [ ] Exercise the invalid-input, permission/scope and failure branches of the exact public contract; remove any unguarded side-effect path.\n\n## P1 — reliability, data and operational design\n- [ ] ${d.flow}\n- [ ] ${d.recovery ?? 'Implement explicit failure classification, bounded execution and documented safe recovery. For external effects retain the operation identity and reconcile before retrying.'}\n- [ ] ${d.metrics}\n\n## P1 — acceptance tests (do not close with inventory or mock evidence alone)\n- [ ] ${d.acceptance}\n- [ ] Add feature-specific unit and integration fixtures; where applicable include restart, concurrent requests, dependency outage and rollback scenarios. Record expected versus actual outputs and persistent state.\n- [ ] Run against a representative staging environment when browser, DB, broker, external provider or engine behavior is required; retain redacted evidence and reviewed source hash.\n\n## P2 — operability and release\n- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. ${deps}\n- [ ] Define and approve relevant SLO/limits and alert owner with a representative workload; verify resource ceilings, error rates and recovery before production.\n- [ ] Obtain code owner review and required independent security/operations approval. No feature is approved merely because its ID exists.\n\n**Suggested owner:** ${d.owner}.\n**Exit criteria:** every applicable task accepted, risk exceptions explicitly approved, source-bound evidence attached, and required release gates passed. Distinguish engineering completion from external validation.\n\n[Product specification](PRODUCT_SPECIFICATION.md) · [Technical specification](TECHNICAL_SPECIFICATION.md)`,
-  );
-  inventory.push({
-    group: d.group,
-    id: d.id,
-    name: d.name,
-    directory: dir,
-    status: d.status,
-    source: d.sources,
-    owner: d.owner,
-    priority: 'P0/P1',
-    acceptance: d.acceptance,
-  });
+  const previousAcceptance = previous.get(dir)?.acceptance;
+  if (previousAcceptance && previousAcceptance !== d.acceptance) {
+    d.acceptance = previousAcceptance.includes(d.acceptance) ? previousAcceptance : `${d.acceptance} Prior acceptance retained: ${previousAcceptance}`;
+  }
+  for (const source of d.sources) {
+    if (!fs.existsSync(source.replace(/:\d+$/, ''))) throw Error('Missing source ' + source);
+  }
+  const rendered = renderDossier(d, version);
+  for (const doc of rendered.docs) write(doc.path, doc.content);
+  inventory.push(rendered.record);
 }
 for (const f of saas) {
   const task = tasks[f.id.slice(-3)];
@@ -394,108 +383,18 @@ for (const [id, requirement] of Object.entries(controlTasks)) {
   });
 }
 // Public declaration dossiers for foundations and adapter packages. AST-based extraction gives actual source and type signatures.
-const groups = {
-  utils: 'utilities',
-  hooks: 'react-hooks',
-  validations: 'validation-native',
-  realtime: 'realtime',
-  middleware: 'middleware',
-  'quality-browser-runtime': 'instrumentation',
-  'quality-node-diagnostics': 'instrumentation',
-  adapters: 'providers',
-  harbor: 'harbor',
-  kingsman: 'kingsman',
-};
-const detail = {
-  utilities: {
-    actor: 'Frontend or backend TypeScript developer',
-    security:
-      'Preserve runtime separation: browser-safe root, Node-only server subpath. Reject unsafe keys and unbounded inputs; never use generic helpers as an authorization or crypto policy.',
-    flow: 'Pure helpers should not mutate inputs unless explicitly documented; stateful/async utilities must bound resources, cancel/clean up, and preserve documented errors.',
-    metrics:
-      'Boundary/property-test coverage, allocation/time complexity for large inputs, dependency and bundle-size regression.',
-    requirement:
-      'Define exact behavior at empty/invalid inputs, null/undefined, mutation, overflow, Unicode and large input boundaries as relevant; test TypeScript inference and JS runtime behavior.',
-  },
-  'react-hooks': {
-    actor: 'React frontend developer',
-    security:
-      'Do not persist credentials in local/session storage; avoid server rendering access to browser globals and clean up subscriptions.',
-    flow: 'Verify React Rules of Hooks, dependency freshness, StrictMode mount/unmount, SSR/hydration and cleanup of timers/listeners/requests.',
-    metrics:
-      'Render count, memory/listener cleanup, stale update/cancellation and React 18/19 compatibility.',
-    requirement:
-      'Exercise React 18 and 19 real renderer with state changes, unmount, dependency changes and server rendering; assert no stale update or resource leak.',
-  },
-  'validation-native': {
-    actor: 'TypeScript API developer',
-    security:
-      'Treat untrusted input as bounded; reject unsafe object keys and never confuse validation with authorization; redact sensitive error data.',
-    flow: 'Preserve input/output types, parse/safeParse/async semantics and nested issue path; complexity and issue limits; conformance to native contract, not claimed Zod parity.',
-    metrics:
-      'Validation throughput, error accuracy, type inference and recursion/complexity bounds.',
-    requirement:
-      'Cover valid, invalid, edge and nested input, error path and transformations; compare native behavior only to its documented contract.',
-  },
-  realtime: {
-    actor: 'Realtime application developer / platform engineer',
-    security:
-      'Authenticate and authorize channels with server-resolved tenant/user identity; validate replay cursor and enforce quotas; never trust client identity.',
-    flow: 'Bound connection state, payload, backlog, ACK window and leases; durable journal/replay, shared fan-out and session revocation; define reconnect and slow-consumer semantics.',
-    metrics:
-      'Connections, publish/receive lag, replay gaps, ACK backlog, dropped consumers and distributed admission failure.',
-    requirement:
-      'Test multi-replica delivery and reconnect with real Redis/Valkey and transport, shared quotas, session revocation, slow subscriber and failover.',
-  },
-  middleware: {
-    actor: 'Node/Express developer',
-    security:
-      'Require verified context for protected routes; enforce correct middleware ordering, bounded parsing and redacted errors; no public cache for authenticated requests.',
-    flow: 'Validate input before mutation, forward errors exactly once, handle timeout/cancellation and avoid duplicate responses; distributed idempotency needs durable store.',
-    metrics: 'Request latency, rejected input, deadline, error forwarding, memory and concurrency.',
-    requirement:
-      'Exercise actual Express request lifecycle with valid/invalid requests, malformed input, auth bypass, concurrent execution and cleanup; verify status/headers and next() behavior.',
-  },
-  instrumentation: {
-    actor: 'Observability / quality engineer',
-    security:
-      'Collect only approved redacted diagnostics; no personal data, tokens, or sensitive heap dumps in public artifacts.',
-    flow: 'Bound sampling and resource usage, stop collectors and clear timers; correlate with source and workload.',
-    metrics: 'Collector overhead, dropped samples, memory/CPU, trace completeness.',
-    requirement:
-      'Test real instrumented runtime on representative workload, verify start/stop and expected samples; compare overhead and redaction.',
-  },
-  providers: {
-    actor: 'Integration / platform engineer',
-    security:
-      'Use least-privilege scoped credentials, trusted tenant mapping and fixed approved endpoints; never log secrets or perform destructive action without approval.',
-    flow: 'Use bounded provider I/O, durable operation identity, reconcile ambiguous outcomes, atomic local state and explicit rollback where supported.',
-    metrics:
-      'Provider latency/error, pending reconciliation age, rate limits, timeout and external-vs-local mismatch.',
-    requirement:
-      'Execute against approved sandbox/read-only fixture, validate ownership, success/error/timeout, idempotency, response contract and recovery; keep mock evidence separate.',
-  },
-};
-detail.harbor = {
-  actor: 'Gateway / infrastructure engineer',
-  security:
-    'Trust only configured upstreams and verified principals, require TLS and distributed security policy in production; never forward untrusted identity headers.',
-  flow: 'Route matching then ordered plugin policy, bounded buffering, stable target choice, safe retries, health/circuit recovery and explicit shutdown.',
-  metrics:
-    'Route latency/status, upstream error and health, ACL/rate denials, per-tenant connection quota and bypass/false-positive review.',
-  requirement:
-    'Test declared gateway operation with full and YAML fixtures, prefix/method/host, invalid request/auth, upstream failure and production TLS behavior; run live ingress/Redis fixture.',
-};
-detail['kingsman'] = {
-  actor: 'Realm / identity security engineer',
-  security:
-    'Verify PKCE, issuer/audience/RS256, anti-replay and least-privileged client grants; never accept untrusted realm/tenant or persist plaintext credentials.',
-  flow: 'Realm-scoped atomic credential/session/action/token transactions, stable production RSA and Argon2id provider, rotating refresh and bounded crypto/HTTP execution.',
-  metrics:
-    'Login errors, MFA required, token/replay/refresh rejection, breached-password checks, session revocation lag and credential events.',
-  requirement:
-    'Test identity API using full RealmConfig, real Argon2id and stable RS256 signer, token/client/realm isolation, OTP, PKCE and refresh replay; run independent OIDC conformance.',
-};
+// Historical aliases remain stable dossier IDs, not standalone package names.
+const groups = [
+  { alias: 'utils', group: 'utilities', package: 'uikit', directory: 'packages/uikit/src/utils', exclude: ['image.ts', 'graphql.ts'] },
+  { alias: 'hooks', group: 'react-hooks', package: 'uikit', directory: 'packages/uikit/src/hooks' },
+  { alias: 'validations', group: 'validation-native', package: 'uikit', directory: 'packages/uikit/src/validation', files: ['native.ts'], legacyFile: 'index' },
+  { alias: 'utils', group: 'utilities', package: 'types', directory: 'packages/types/src', files: ['utility.ts'], legacyFile: 'types', reexport: 'packages/uikit/src/utils/types.ts' },
+  { alias: 'hooks', group: 'react-hooks', package: 'types', directory: 'packages/types/src', files: ['hooks.ts'], legacyFile: 'async', symbols: ['AsyncState', 'FetchOptions'], reexport: 'packages/uikit/src/hooks/async.ts' },
+  { alias: 'hooks', group: 'react-hooks', package: 'types', directory: 'packages/types/src', files: ['hooks.ts'], legacyFile: 'storage', symbols: ['StorageCodec'], reexport: 'packages/uikit/src/hooks/storage.ts' },
+  { alias: 'realtime', group: 'realtime', package: 'sdk', directory: 'packages/sdk/src/realtime' },
+  { alias: 'adapter-app', group: 'providers', package: 'uikit', directory: 'packages/uikit/src/utils', files: ['image.ts', 'graphql.ts'], legacyFile: 'index', symbols: ['SharpTransformer', 'graphqlExecutor'] },
+  ...Object.entries({ middleware: 'middleware', 'quality-browser-runtime': 'instrumentation', 'quality-node-diagnostics': 'instrumentation', adapters: 'providers', harbor: 'harbor', kingsman: 'kingsman' }).map(([pkg, group]) => ({ alias: pkg, group, package: pkg, directory: `packages/${pkg}/src` })),
+];
 function declaration(node, sf) {
   if (
     ts.isFunctionDeclaration(node) ||
@@ -536,16 +435,18 @@ function declaration(node, sf) {
       }));
   return [];
 }
-for (const [pkg, group] of Object.entries(groups)) {
-  const files = fs.readdirSync(`packages/${pkg}/src`).filter((f) => f.endsWith('.ts'));
+for (const spec of groups) {
+  const { alias: pkg, group, directory, package: ownerPackage } = spec;
+  const files = (spec.files ?? fs.readdirSync(directory)).filter((f) => f.endsWith('.ts') && !spec.exclude?.includes(f)).sort();
   for (const file of files) {
-    const source = `packages/${pkg}/src/${file}`;
+    const source = `${directory}/${file}`;
     const sf = ts.createSourceFile(source, text(source), ts.ScriptTarget.Latest, true);
     for (const node of sf.statements) {
       if (!(node.modifiers ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
       for (const d of declaration(node, sf)) {
         const name = d.name;
-        const id = slug(`${pkg}-${file.replace(/\.ts$/, '')}-${name}`);
+        if (spec.symbols && !spec.symbols.includes(name)) continue;
+        const id = slug(`${pkg}-${spec.legacyFile ?? file.replace(/\.ts$/, '')}-${name}`);
         if (inventory.some((x) => x.directory === `${root}/${group}/${id}`)) continue;
         const signature = sf.statements
           .filter((n) => (n.modifiers ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
@@ -562,9 +463,9 @@ for (const [pkg, group] of Object.entries(groups)) {
         dossier({
           group,
           id,
-          name: `${name} (${pkg}/${file.replace('.ts', '')})`,
+          name: `${name} (${source.replace(/^packages\//, '').replace(/\.ts$/, '')})`,
           actor: c.actor,
-          purpose: `Reusable ${type ? 'type-level contract' : 'public implementation'} exported by ${pkg}/${file}.`,
+          purpose: `Reusable ${type ? 'type-level contract' : 'public implementation'} declared in ${source}.`,
           behavior: `Use ${name} through its public package entry point. The declaration in the technical specification is the current contract.`,
           requirement: req,
           acceptance: type
@@ -574,9 +475,9 @@ for (const [pkg, group] of Object.entries(groups)) {
           status: type
             ? 'Exported type contract'
             : 'Source implementation exists; dedicated parity proof pending',
-          sources: [`${source}:${line}`, `packages/${pkg}/package.json`],
+          sources: [`${source}:${line}`, `packages/${ownerPackage}/package.json`, ...(spec.reexport ? [spec.reexport, 'packages/uikit/package.json'] : [])],
           contract: fence(signature),
-          deps: `Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. ${pkg === 'validations' ? 'Native export: @saplings/validations/native.' : ''}`,
+          deps: `Use the matching @saplings/${ownerPackage} export/subpath and required peer/optional runtime dependencies from package.json. ${pkg === 'validations' ? 'Native export: @saplings/uikit/validations/native.' : ''}`,
           flow: type
             ? 'Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.'
             : c.flow,
@@ -591,6 +492,7 @@ for (const [pkg, group] of Object.entries(groups)) {
 for (const p of packages) {
   const manifest = read(`${p.source}/package.json`),
     name = p.package;
+  const privateWorkspace = manifest.private === true;
   const dep = Object.keys(manifest.dependencies ?? {}).join(', ') || 'none';
   const peer = Object.keys(manifest.peerDependencies ?? {}).join(', ') || 'none';
   dossier({
@@ -598,20 +500,21 @@ for (const p of packages) {
     id: slug(name),
     name,
     actor: 'SDK/platform maintainer',
-    purpose: `Maintain ${name} as an independently consumable workspace package in the unified platform.`,
-    behavior: `Package entry points: ${Object.keys(manifest.exports ?? { '.': manifest.main }).join(', ')}.`,
+    purpose: `Maintain ${name} as ${privateWorkspace ? 'a private workspace' : 'an independently consumable workspace package'} in the unified platform.`,
+    behavior: `${privateWorkspace ? 'Private workspace entry points' : 'Package entry points'}: ${Object.keys(manifest.exports ?? { '.': manifest.main }).join(', ')}.${privateWorkspace ? ' This is not a published npm package.' : ''}`,
     requirement:
       'Validate package exports, type declarations, dependency and peer boundaries, runtime/dev separation, clean install and actual consumer example.',
-    acceptance: `Build and pack ${name} from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.`,
+    acceptance: privateWorkspace ? `Build and typecheck ${name} from a clean frozen pnpm install; verify its workspace entry points and consumer integration where applicable. Do not publish this private workspace.` : `Build and pack ${name} from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.`,
     limit:
       'Package-level compilation or registration is not per-feature functional completeness; see feature dossiers and release blockers.',
-    status: 'Workspace package retained; full installed-workspace release gate open',
+    status: privateWorkspace ? 'Private workspace; local build and integration acceptance open' : 'Workspace package retained; full installed-workspace release gate open',
     sources: [`${p.source}/package.json`, `${p.source}/src`],
     contract: fence(
       JSON.stringify(
         {
           name,
           version: manifest.version,
+          private: privateWorkspace || undefined,
           exports: manifest.exports,
           dependencies: manifest.dependencies,
           peerDependencies: manifest.peerDependencies,
@@ -668,7 +571,7 @@ const extras = [
     'validation-compat',
     'zod-compat',
     'Upstream Zod compatibility',
-    'packages/validations/package.json',
+    'packages/uikit/package.json',
     'Pinned upstream entry points (v3/v4/Mini/Core/locales); native parser preserved.',
     'Install pinned dependency and verify every exported entry point, runtime identity, TS inference and locale imports with conformance suite.',
   ],
@@ -676,7 +579,7 @@ const extras = [
     'realtime',
     'sse-transport',
     'SSE connection lifecycle',
-    'packages/realtime/src/index.ts',
+    'packages/sdk/src/realtime/index.ts',
     'Native server-sent events, reconnect cursor and bounded connection admission.',
     'Test proxy buffering, reconnect, authorization/revocation, expired cursor and multireplica durability.',
   ],
@@ -706,8 +609,12 @@ for (const [group, id, name, source, behavior, requirement] of extras) {
   });
 }
 const counts = inventory.reduce((a, r) => ((a[r.group] = (a[r.group] ?? 0) + 1), a), {});
-if (counts.saas !== 182 || counts.scanner !== 41 || counts.quality !== 32)
+if (counts.saas !== 182 || counts.scanner !== 41 || counts.quality !== 32 || counts.packages !== packages.length)
   throw Error('Required inventory mismatch');
+const currentDirectories = new Set(inventory.map((record) => record.directory));
+const missingPrior = [...previous.keys()].filter((directory) => !currentDirectories.has(directory));
+if (missingPrior.length) throw Error('Existing dossier IDs require explicit reconciliation before regeneration:\n' + missingPrior.join('\n'));
+write('docs/technical-specifications/package-inventory.json', JSON.stringify(packages, null, 2));
 write(
   `${root}/manifest.json`,
   JSON.stringify(
@@ -722,7 +629,7 @@ write(
     2,
   ),
 );
-let index = `# Feature specifications and engineering backlog — ${version}\n\nEach dossier has three files: product specification, technical specification and detailed gaps/improvements. Scope: all catalog IDs, all scanner categories, quality suites, defender signals/controls, package-level contracts and public foundation/adapter declarations. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.\n\n**${inventory.length} dossiers / ${inventory.length * 3} feature documents.**\n\n`;
+let index = `# Feature specifications and engineering backlog — ${version}\n\nEach dossier has three files: product specification, technical specification and detailed gaps/improvements. Scope: all catalog IDs, all scanner categories, quality suites, defender signals/controls, package-level contracts and public foundation/adapter declarations. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.\n\n**${inventory.length} dossiers / ${inventory.length * 3} feature documents.**\n\n[Retired standalone package dossiers](../evidence/retired-package-dossiers/README.md) preserve original package-level requirements and historical records.\n\n`;
 for (const [group, count] of Object.entries(counts)) {
   index += `## ${group} (${count})\n\n| ID / name | Product | Technical | Gaps |\n|---|---|---|---|\n`;
   for (const d of inventory.filter((x) => x.group === group)) {
@@ -732,6 +639,11 @@ for (const [group, count] of Object.entries(counts)) {
   index += '\n';
 }
 write(`${root}/README.md`, index);
+// Complete source and stable-ID preflight before changing any generated files.
+for (const [file, content] of pendingWrites) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
 console.log(
   JSON.stringify(
     { version, total: inventory.length, documents: inventory.length * 3, counts },

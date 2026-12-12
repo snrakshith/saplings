@@ -6,13 +6,20 @@ Release: 0.17.0 · Technical specification
 Reference code present; not production validated. Implemented integration path; live verification and remaining feature-specific engineering open.
 
 ## Source of truth
-- `packages/realtime/src/index.ts`
+- `packages/sdk/src/realtime/index.ts:549`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
-See packages/realtime/src/index.ts and package exports. Native server-sent events, reconnect cursor and bounded connection admission.
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/sdk/src/realtime/index.ts#L549).
+
+```typescript
+  async sse(req: IncomingMessage, res: ServerResponse, channel: string) {
+    if (this.config.ackWindow !== undefined) {
+      res.statusCode = 409;
+```
 
 ## Configuration and dependencies
-Configure provider credentials or relevant installed dependency/approved test environment.
+Use the matching @saplings/sdk/realtime export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Bound connection state, payload, backlog, ACK window and leases; durable journal/replay, shared fan-out and session revocation; define reconnect and slow-consumer semantics.

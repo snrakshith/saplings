@@ -1,4 +1,4 @@
-# validations-index-arrayschema — ArraySchema (validations/index)
+# validations-index-arrayschema — ArraySchema (uikit/src/validation/native)
 
 Release: 0.17.0 · Technical specification
 
@@ -6,22 +6,24 @@ Release: 0.17.0 · Technical specification
 Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. Independent native parser, not upstream Zod API parity.
 
 ## Source of truth
-- `packages/validations/src/index.ts:56`
-- `packages/validations/package.json`
+- `packages/uikit/src/validation/native.ts:335`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/validation/native.ts#L335).
+
 ```typescript
-export class ArraySchema<S extends AnySchema> extends Schema<output<S>[],input<S>[]>{
-constructor(readonly element:S,private readonly bounds:{min?:number;max?:number}={})
-min(n:number)
-max(n:number)
-length(n:number)
-nonempty()
-}
+export class ArraySchema<S extends AnySchema> extends Schema<output<S>[], input<S>[]> {
+  constructor(
+    readonly element: S,
+    private readonly bounds: { min?: number; max?: number } = {},
+  ) {
+    super((v, c) => {
+      if (!Array.isArray(v)) return issue(c, 'invalid_type', 'Expected array');
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. Native export: @saplings/validations/native.
+Use the matching @saplings/uikit/validations/native export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Preserve input/output types, parse/safeParse/async semantics and nested issue path; complexity and issue limits; conformance to native contract, not claimed Zod parity.
