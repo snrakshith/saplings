@@ -49,6 +49,10 @@ This is the root cross-repository documentation directory. Platform and package 
 
 Compatibility links, canonical task trackers, versioned evidence, generated inventories and unresolved acceptance requirements are intentionally retained. Age alone is not a deletion criterion.
 
+## Documentation cleanup audit
+
+See [the cleanup audit](DOCUMENTATION_CLEANUP_AUDIT.md) for the pinned inventory, compatibility-guide disposition, current Podium versus historical IDP ownership, generated-dossier drift, and pre-merge reference checks. Do not delete an acceptance requirement merely because its source path moved.
+
 ## Maintenance and review checklist
 
 When a package, API, scaffold or provider changes, update the owning package README, regenerate its site mirror and update affected canonical site guides in the same PR. Refresh derived inventories using the existing scripts and inspect the diff for stale paths and obsolete dossiers. Do not create parallel copies of canonical templates or API guides. Remove duplicate unindexed generated records only after checking active references; keep genuine historical records in Git history or their evidence directory.

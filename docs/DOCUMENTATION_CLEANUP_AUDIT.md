@@ -1,0 +1,69 @@
+# Documentation cleanup audit — 12 December 2026
+
+## Scope and baseline
+
+PR [#147](https://github.com/snrakshith/saplings/pull/147), main at [dd8d8c5](https://github.com/snrakshith/saplings/commit/dd8d8c5b023f69317d8ca30128869446d1acfb8e), first cleanup commit [cbf250a](https://github.com/snrakshith/saplings/commit/cbf250ad8c72e5bfce0f340987155a6f226c04b4). Main had 3,504 files under docs/, including 61 direct files. This audit is source-tree based, not a checkout build or content review of every file.
+
+## Confirmed retirement
+
+The first commit removed CI_WORKFLOW_POLICY.md (superseded triggers) and verification-results.txt (v0.4 transcript); both are linked at the immutable main baseline in [the index](README.md). No additional historical records are deleted in this iteration because inbound-reference search remains incomplete. The branch remains draft pending validation.
+
+## Compatibility guides
+
+All nine files are redirects with maintained destinations, not independent specifications. Before removing them, confirm that repository-relative links, absolute GitHub main links, generated mirrors, scripts and navigation consumers have migrated. GitHub code search is incomplete and a local checkout could not be retrieved (DNS resolution failed); absence of search hits is not proof of no references.
+
+| Compatibility file | Canonical replacement |
+| --- | --- |
+| GETTING_STARTED.md | sites/quickstart.mdx |
+| PRD.md | sites/architecture/prd.mdx |
+| HLD.md | sites/architecture/hld.mdx |
+| LLD.md | sites/architecture/lld.mdx |
+| SDK_API.md | sites/packages/sdk.mdx |
+| CONFIGURATION_REFERENCE.md | sites/sdk/configuration.mdx |
+| PROVIDER_MATRIX.md | sites/sdk/providers.mdx |
+| SECURITY_DESIGN.md | sites/sdk/security.mdx |
+| TEST_PLAN.md | sites/testing.mdx |
+
+## Podium and historical IDP ownership
+
+- [Canonical IDP task checklist](CONSOLE_IDP_ENGINEERING_CHECKLIST.md): original 668-task scope. HTML projection and generator remain in place (CI explicitly invokes the generator).
+- [Frozen batch assignments](CONSOLE_IDP_ENGINEERING_BATCHES.md): original allocation, not an independent current-status tracker. [Execution backlog](CONSOLE_IDP_BATCH_PENDING_BACKLOG.md): recorded reconciliation, not independently current runtime acceptance.
+- [Pending metrics](CONSOLE_IDP_PENDING_METRICS.md) and [PR98 audit](CONSOLE_IDP_PR98_AUDIT.md): historical checkpoint records; headers now distinguish them from current development.
+- [Podium batch archive](../platforms/podium/docs/BATCHES.md): historical acceptance and handoff. [Podium delivery roadmap](../platforms/podium/docs/FLOW-ALTAIR-ROADMAP.md): separate 180-task Flow/Altair scope; not a substitute for the original 668 tasks.
+- Retain [project self-service parked requirements](project-self-serve-parked.md) and active governance, deployment contracts, SOPs and independent release evidence. Do not merge denominators or remove open acceptance criteria.
+- [Console capability roadmap](CONSOLE_CAPABILITY_ROADMAP.md), [backend quality baseline](BACKEND_QUALITY.md), [backend quality design](BACKEND_QUALITY_HLD.md), [build verification](BUILD_VERIFICATION.md), [ADK plan](ADK_DELIVERY_PLAN.md) and [toolkit roadmap](SAAS_TOOLKIT_ROADMAP.md): historical or mixed records; retain until unique requirements and inbound references are reconciled. The legacy-v01 index now explicitly marks the 14-file folder as historical; technical-specifications index distinguishes the derived inventory from current source.
+
+## Generated feature specification audit
+
+Compared the parsed [manifest](features/manifest.json) to the complete recursive Git tree at the first cleanup commit. Source paths were tested after stripping trailing line numbers; existence is not proof of semantic equivalence.
+
+| Metric | Count |
+| --- | ---: |
+| Manifest dossier records | 890 |
+| Expected / existing indexed triplet files | 2,670 / 2,670 |
+| Missing triplet files | 0 |
+| Unindexed triplet files | 0 |
+| Dossiers with at least one missing source reference | 471 |
+| Missing source-reference occurrences | 940 |
+| Distinct missing source paths (without line numbers) | 79 |
+| Package dossiers | 57 |
+| Current packages/*/package.json manifests | 33 |
+| Package dossiers referring to absent manifests | 28 |
+| Present package manifests not listed by those dossiers | 4 |
+
+Affected records by group: utilities 345; react-hooks 31; validation-native 40; realtime 24; providers 2; packages 28; validation-compat 1. The 4 currently unlisted package manifests are infra, types, uikit and xlox-ui. The 28 absent manifest references include the former client, collaboration, documents, forms, hooks, i18n, offline, react, realtime, remote-config, state, utils, validations, tenancy, billing, metering, entitlements, workflows, webhooks, notifications, governance, authorization, storage, data-exchange, branding, growth, support and reporting packages.
+
+Do not delete 471 affected dossiers: the metadata is stale, not evidence the functionality or acceptance requirement disappeared. Resolve ownership by checking current exports, declarations and tests in SDK/UIkit and other owning packages, refresh the underlying inventory and generator inputs, preserve original acceptance text and IDs, then regenerate and review the output. The verifier checks package count and source existence, so the observed tree/manifest mismatch is a static blocker independently of the unavailable local build.
+
+## Merge qualification
+
+On an actual checkout of the PR head, run:
+
+```bash
+git grep -n -I -e 'CI_WORKFLOW_POLICY.md' -e 'verification-results.txt' -- .
+git grep -n -I -E 'GETTING_STARTED\.md|PRD\.md|HLD\.md|LLD\.md|SDK_API\.md|CONFIGURATION_REFERENCE\.md|PROVIDER_MATRIX\.md|SECURITY_DESIGN\.md|TEST_PLAN\.md' -- .
+pnpm run docs:verify
+pnpm run docs:site:check
+```
+
+Resolve root-path consumers rather than deleting similarly named nested PRDs/HLDs. Commit-pinned historical references are intentional. Review all generated changes before removal, run the documentation website build, and verify links. Automatic PR CI is paused; no successful checkout validation is claimed. No workflow configuration or application source was changed.
