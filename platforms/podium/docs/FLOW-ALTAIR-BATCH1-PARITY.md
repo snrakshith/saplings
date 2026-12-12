@@ -40,3 +40,6 @@ The existing manual CI input `podium_delivery` now additionally runs the tracked
 ## Evidence and closure
 
 At commit `463cd69`, complete recursive Git tree inspection returned 7,870 tracked blobs, no retired root paths, and 38 Flow / 39 Altair preserved fixture blobs. This does not certify all text references. Full Git checkout is currently blocked by DNS and pnpm is unavailable. Dependency/fixture retirement, full dashboard/API parity and build regression must stay open until evidence supports closure.
+
+
+The active contract layout is now organized by owning domain within `packages/types/src/delivery/`, re-exported by the stable `delivery.ts` entry point. This closes the contract organization task without falsely asserting that historical profile metadata or all legacy behaviors have migrated. Those gaps remain in the API and dashboard parity work.
