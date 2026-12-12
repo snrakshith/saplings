@@ -1,10 +1,11 @@
-import type {RuntimeScope,RuntimeDomain,RuntimeOperation,RuntimeStatus} from '../../shared/runtime-operations.js';
+import type {RuntimeScope,RuntimeDomain,RuntimeOperation,RuntimeStatus,DeliveryDashboard} from '../../shared/runtime-operations.js';
 type Maybe<T>=T|Promise<T>;
 /** Common control-plane contract. No caller may silently fall back to another database. */
 export interface RuntimeRepository {
  get(scope:RuntimeScope,domain:RuntimeDomain,id:string):Maybe<RuntimeOperation>;
  list(scope:RuntimeScope,domain:RuntimeDomain):Maybe<RuntimeOperation[]>;
  summary(scope:RuntimeScope,domain:RuntimeDomain):Maybe<Record<RuntimeStatus,number>>;
+ dashboard?(scope:RuntimeScope,domain:RuntimeDomain):Maybe<DeliveryDashboard>;
  history(scope:RuntimeScope,domain:RuntimeDomain,id:string):Maybe<Record<string,unknown>[]>;
  request(scope:RuntimeScope,domain:RuntimeDomain,actor:string,idem:unknown,raw:unknown):Maybe<RuntimeOperation>;
  transition(scope:RuntimeScope,domain:RuntimeDomain,id:string,expected:unknown,actor:string,action:'approve'|'cancel'):Maybe<RuntimeOperation>;

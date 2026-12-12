@@ -1,5 +1,5 @@
 import {runtimeDomain} from '@saplings/types/delivery';
-import type {DeliveryPlatform,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
+import type {DeliveryPlatform,DeliveryDashboard,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
 export type * from '@saplings/types/delivery';
 export type DeliveryTransport=<T>(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal)=>Promise<T>;
 const segment=(v:string)=>{if(typeof v!=='string'||!v||v.length>200||/[\/\\\x00-\x20]/.test(v)||v==='.'||v==='..')throw Error('Invalid delivery scope segment.');return encodeURIComponent(v);};
@@ -20,6 +20,7 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
   websiteHistory:(releaseId:string,signal?:AbortSignal)=>send<WebsiteHistory>(sites+'/'+id(releaseId)+'/history','GET',undefined,signal),
   requestDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains','POST',{domain}),
   verifyDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains/verify','POST',{domain}),
+  dashboard:(domain:RuntimeDomain,signal?:AbortSignal)=>send<DeliveryDashboard>(domainPath(domain)+'/dashboard','GET',undefined,signal),
   operation:(domain:RuntimeDomain,operationId:string,signal?:AbortSignal)=>send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId),'GET',undefined,signal),
   requestDomainOperation:(plan:DomainRequest,idempotencyKey:string)=>send<RuntimeOperation>(domainPath(runtimeDomain(plan.kind)),'POST',{plan,idempotencyKey}),
   operations:(domain:RuntimeDomain,signal?:AbortSignal)=>send<RuntimeInventory>(domainPath(domain),'GET',undefined,signal),

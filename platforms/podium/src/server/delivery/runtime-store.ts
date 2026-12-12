@@ -5,6 +5,7 @@ import { InputError } from '../input.js';
 import { admitRuntimePlan } from './runtime-admission.js';
 import {enforceRuntimeQuota} from './runtime-quota.js';
 import { runtimePlan } from './runtime-plans.js';
+import {runtimeDashboard} from './runtime-dashboard.js';
 import { runtimeDomain, type RuntimeScope, type RuntimePlan, type RuntimeOperation, type RuntimeDomain, type RuntimeStatus } from '../../shared/runtime-operations.js';
 
 export const runtimeSchema = deliveryOutboxSchema+`
@@ -66,6 +67,13 @@ export class RuntimeOperationStore {
   const counts:Record<RuntimeStatus,number>={proposed:0,approved:0,cancelled:0,running:0,succeeded:0,failed:0,unknown:0};
   for(const row of rows)if(Object.hasOwn(counts,String(row.status)))counts[row.status as RuntimeStatus]=Number(row.count);
   return counts;
+ }
+ dashboard(scope:RuntimeScope,domain:RuntimeDomain){
+  return this.tx(()=>{
+   const counts=this.db.prepare("SELECT json_extract(plan,'$.kind') AS kind,status,count(*) AS count FROM podium_runtime_operations WHERE "+where+" AND domain=? GROUP BY kind,status ORDER BY kind,status").all(...keys(scope),domain);
+   const activity=this.db.prepare("SELECT e.id,e.revision,e.status,e.actor,e.at,json_extract(o.plan,'$.kind') AS kind,json_extract(o.plan,'$.name') AS name FROM podium_runtime_events e JOIN podium_runtime_operations o ON o.project_id=e.project_id AND o.tenant_id=e.tenant_id AND o.environment=e.environment AND o.id=e.id WHERE e.project_id=? AND e.tenant_id=? AND e.environment=? AND o.domain=? ORDER BY e.at DESC,e.id DESC,e.revision DESC LIMIT 100").all(...keys(scope),domain);
+   return runtimeDashboard(domain,counts,activity);
+  });
  }
  history(scope:RuntimeScope,domain:RuntimeDomain,id:string){this.row(scope,id,domain);return this.db.prepare('SELECT revision,status,actor,at FROM podium_runtime_events WHERE '+where+' AND id=? ORDER BY revision').all(...keys(scope),id);}
  request(scope:RuntimeScope,domain:RuntimeDomain,actor:string,idem:unknown,raw:unknown){

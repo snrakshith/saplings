@@ -2,6 +2,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import {pgTransaction,type PgPool,type PgQuery} from './postgres-repository.js';
 import {InputError} from '../../input.js';
 import {runtimePlan} from '../../delivery/runtime-plans.js';
+import {runtimeDashboard} from '../../delivery/runtime-dashboard.js';
 import {admitRuntimePlan} from '../../delivery/runtime-admission.js';
 import {enforceRuntimeQuota} from '../../delivery/runtime-quota.js';
 import type {RuntimeRepository} from '../../delivery/runtime-repository.js';
@@ -27,6 +28,11 @@ export class PostgresRuntimeRepository implements RuntimeRepository {
   const counts:Record<RuntimeStatus,number>={proposed:0,approved:0,cancelled:0,running:0,succeeded:0,failed:0,unknown:0};
   for(const r of (await this.pool.query('SELECT status,count(*) AS count FROM '+t+' WHERE '+w+' AND domain=$4 GROUP BY status',[...k(s),d])).rows)if(Object.hasOwn(counts,String(r.status)))counts[r.status as RuntimeStatus]=Number(r.count);
   return counts;
+ }
+ async dashboard(s:RuntimeScope,d:RuntimeDomain){
+  const r=(await this.pool.query("WITH counts AS (SELECT plan->>'kind' AS kind,status,count(*) AS count FROM "+t+" WHERE "+w+" AND domain=$4 GROUP BY kind,status), activity AS (SELECT e.id,e.revision,e.status,e.actor,e.at,o.plan->>'kind' AS kind,o.plan->>'name' AS name FROM console_pg_runtime_events e JOIN "+t+" o ON o.project_id=e.project_id AND o.tenant_id=e.tenant_id AND o.environment=e.environment AND o.id=e.id WHERE e.project_id=$1 AND e.tenant_id=$2 AND e.environment=$3 AND o.domain=$4 ORDER BY e.at DESC,e.id DESC,e.revision DESC LIMIT 100) SELECT COALESCE((SELECT jsonb_agg(c ORDER BY c.kind,c.status) FROM counts c),'[]'::jsonb) AS counts,COALESCE((SELECT jsonb_agg(a ORDER BY a.at DESC,a.id DESC,a.revision DESC) FROM activity a),'[]'::jsonb) AS activity",[...k(s),d])).rows[0];
+  if(!r||!Array.isArray(r.counts)||!Array.isArray(r.activity))throw new InputError('Dashboard unavailable.',503);
+  return runtimeDashboard(d,r.counts,r.activity);
  }
  async history(s:RuntimeScope,d:RuntimeDomain,id:string){
   await row(this.pool,s,d,id);

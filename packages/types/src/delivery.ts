@@ -2,7 +2,7 @@
 export * from './delivery/scope.js';
 export * from './delivery/flow.js';
 export * from './delivery/altair.js';
-import type {RuntimeOperation,RuntimeStatus,RuntimePlan} from './delivery/scope.js';
+import type {RuntimeOperation,RuntimeStatus,RuntimePlan,RuntimeKind} from './delivery/scope.js';
 import type {FlowRequest} from './delivery/flow.js';
 import type {AltairRequest} from './delivery/altair.js';
 export type DomainRequest=FlowRequest|AltairRequest;
@@ -19,3 +19,6 @@ export type DeliveryPlatform = {
 export type RuntimeInventory = {operations:RuntimeOperation[];summary:Record<RuntimeStatus,number>;offerings:unknown[]};
 export type RuntimePreview = {plan:RuntimePlan;rendered:unknown;applied:false};
 
+
+/** Management inventory counts journal records, not current infrastructure or cost. */
+export type DeliveryDashboard={counts:{kind:RuntimeKind;status:RuntimeStatus;count:number}[];activity:{operationId:string;kind:RuntimeKind;name:string;revision:number;status:RuntimeStatus;actor:string;at:number}[];activityLimit:100;basis:'operation-journal'};

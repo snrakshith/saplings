@@ -115,6 +115,12 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     const selected=domain(req.params.domain);
     res.json({operations:(await runtimeRepository().list(req.params,selected)).map(publicRuntimeOperation),summary:await runtimeRepository().summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
   }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/dashboard',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);
+    const repository=runtimeRepository(),selected=domain(req.params.domain);
+    if(!repository.dashboard)throw new InputError('Dashboard unavailable.',503);
+    res.json(await repository.dashboard(req.params,selected));
+  }));
   // Scoped direct lookup is independent of the bounded recent inventory window.
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id',(req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);
