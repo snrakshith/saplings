@@ -108,7 +108,9 @@
     "build:uikit": "pnpm run build:types && pnpm --filter @saplings/uikit run build",
     "check:uikit-consumers": "node scripts/check-uikit-consumers.mjs",
     "audit:podium-layout": "node scripts/podium-layout-audit.mjs",
-    "qualify:podium-layout": "node scripts/qualify-podium-layout.mjs"
+    "qualify:podium-layout": "node scripts/qualify-podium-layout.mjs",
+    "audit:podium-delivery": "node scripts/podium-delivery-audit.mjs",
+    "sbom:podium-delivery": "node scripts/podium-delivery-sbom.mjs"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.0.0",

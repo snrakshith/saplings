@@ -28,7 +28,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-06 | Preserve documentation, examples and manifests | Implemented |
 | PFA-01-07 | Verify exact Git tree identity | Implemented |
 | PFA-01-08 | Update Podium architecture and ownership documentation | Implemented |
-| PFA-01-09 | Audit external references and old paths | Planned |
+| PFA-01-09 | Audit external references and old paths | Partial |
 | PFA-01-10 | Unify root dependency management | Planned |
 | PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Planned |
 | PFA-01-12 | Merge existing dashboard functionality into Podium | Planned |
@@ -245,7 +245,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-12-03 | Cross-tenant adversarial tests | Partial |
 | PFA-12-04 | Secrets redaction | Partial |
 | PFA-12-05 | Build sandbox penetration testing | Planned |
-| PFA-12-06 | Supply chain SBOM | Planned |
+| PFA-12-06 | Supply chain SBOM | Partial |
 | PFA-12-07 | Artifact attestations | Partial |
 | PFA-12-08 | Provider IAM least privilege | Partial |
 | PFA-12-09 | Operator compatibility matrix | Partial |
@@ -359,3 +359,7 @@ Added native AWS CLI execution with bounded command output and account verificat
 ### Planned-work implementation: native PostgreSQL health
 
 Added read-only scoped CloudNativePG readiness and primary observation, RW service validation and TLS/native SQL health/replication checks, with an existing pg client host example and secret resolver. PostgreSQL readiness code is implemented; failover/replication cross-engine coverage and native live tests remain partial. No failover is triggered; a native application role requires explicit monitoring grants. Tests cover missing/degraded/identity mismatch and wrong scope, authored but not yet executed in the workspace.
+
+### Planned-work implementation: repository audit and dependency SBOM
+
+Added a tracked-file content audit for retired Flow/Altair paths (historical delivery documents explicitly excluded), and a CycloneDX 1.6 production dependency graph generator tied to the Git commit with SHA-256 sidecar. Added fixture tests and manual CI SBOM collection. Full checkout audit and actual frozen workspace SBOM generation still require execution; container/OS package evidence and validation are not included. Both tasks remain partial pending actual evidence.

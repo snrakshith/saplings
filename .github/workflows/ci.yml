@@ -368,7 +368,15 @@ jobs:
       - run: pnpm run build
       - run: pnpm run build:console
       - run: pnpm --filter @saplings/console run test:delivery-qualification
+      - run: node --test tests/podium-delivery-audit.test.mjs tests/podium-delivery-sbom.test.mjs
+      - run: pnpm run sbom:podium-delivery
       - run: node scripts/qualify-podium-delivery-postgres.mjs
         env:
           SAPLINGS_DISPOSABLE_DELIVERY_POSTGRES: 'yes'
           SAPLINGS_DELIVERY_POSTGRES_URL: postgres://postgres:saplings_delivery_ci_only@127.0.0.1:5432/saplings_delivery_test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: podium-delivery-sbom
+          path: quality-results/podium-delivery-sbom.json*
+          if-no-files-found: warn
