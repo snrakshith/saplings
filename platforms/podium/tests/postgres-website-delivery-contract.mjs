@@ -1,6 +1,7 @@
 /** Host-supplied disposable PostgreSQL pools only. */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import {artifactManifest} from '../dist/server/flow/website-plan.js';
 import { migratePostgres } from '../dist/server/persistence/postgres/postgres-repository.js';
 import { PostgresWebsiteRepository } from '../dist/server/persistence/postgres/postgres-website-repository.js';
 export async function runWebsitePostgresContract(pool,peerPool=pool) {
@@ -31,12 +32,17 @@ export async function runWebsitePostgresContract(pool,peerPool=pool) {
  assert.deepEqual(history.events.map(e=>[e.status,e.attempt]),[['awaiting-approval',0],['queued',0],['running',1],['running',2],['ready',2]]);
  assert.equal(history.promotions[0].revision,1);
  await assert.rejects(b.history(other,first.id));
+ const preview='pr-19',p=await a.request(scope,'editor','fixture-preview-12345',{...plan,preview});await a.approve(scope,p.id,'operator');const pc=await b.claim(scope);
+ const files=[{path:'index.html',bytes:1,sha256:'b'.repeat(64)}];await b.finish(scope,p.id,pc.token,files,'flow/'+p.id+'/'+pc.token+'/'+artifactManifest(files).digest+'/');
+ assert.equal((await a.selectPreview(scope,p.id,0,'operator')).revision,1);
+ await assert.rejects(b.selectPreview(scope,p.id,0,'operator'));assert.equal((await b.selectedPreview(scope,preview)).id,p.id);assert.equal(await b.selectedPreview(other,preview),null);
+ assert.equal((await b.retirePreview(scope,preview)).revision,2);assert.equal((await a.retirePreview(scope,preview)).revision,2);assert.equal(await a.selectedPreview(scope,preview),null);await assert.rejects(a.request(scope,'editor','fixture-preview-99999',{...plan,preview}));
  const domain='fixture-'+randomUUID()+'.example.org';
  await a.requestDomain(scope,domain);await b.requestDomain(other,domain);
  await a.verifyDomain(scope,domain,async()=>true);
  await assert.rejects(b.verifyDomain(other,domain,async()=>true));
  } finally {
- for(const table of ['console_pg_website_promotions','console_pg_website_targets','console_pg_website_releases','console_pg_website_domains','console_pg_tenants'])
+ for(const table of ['console_pg_website_previews','console_pg_website_promotions','console_pg_website_targets','console_pg_website_releases','console_pg_website_domains','console_pg_tenants'])
   await pool.query('DELETE FROM '+table+' WHERE project_id=$1',[project]);
  await pool.query('DELETE FROM console_pg_projects WHERE id=$1',[project]);
  }

@@ -1,6 +1,6 @@
 import type {DeliveryPlatform} from './delivery-platform.js';
 import type {RuntimeDomain,RuntimeScope,RuntimeOperation,RuntimeEvent,RuntimeStatus} from './runtime-operations.js';
-import type {WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain} from './website-delivery.js';
+import type {WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from './website-delivery.js';
 export type DeliveryTransport=<T>(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal)=>Promise<T>;
 const segment=(v:string)=>{if(typeof v!=='string'||!v||v.length>200||/[\/\\\x00-\x20]/.test(v)||v==='.'||v==='..')throw Error('Invalid delivery scope segment.');return encodeURIComponent(v);};
 /** Shared typed scoped client, with caller-provided authenticated transport (browser CSRF or trusted CLI). */
@@ -14,7 +14,9 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
   websites:(signal?:AbortSignal)=>send<WebsiteInventory>(sites,'GET',undefined,signal),
   requestWebsite:(plan:unknown,idempotencyKey:string)=>send<WebsiteRelease>(sites,'POST',{plan,idempotencyKey}),
   approveWebsite:(releaseId:string)=>send<WebsiteRelease>(sites+'/'+id(releaseId)+'/approve','POST',{}),
-  selectWebsite:(releaseId:string,revision:number)=>send<WebsiteTarget>(sites+'/'+id(releaseId)+'/select','POST',{revision}),
+  selectWebsite:(releaseId:string,revision:number)=>send<WebsiteTarget|WebsitePreview>(sites+'/'+id(releaseId)+'/select','POST',{revision}),
+  previewState:(preview:string,signal?:AbortSignal)=>{if(!/^pr-[1-9][0-9]{0,9}$/.test(preview))throw Error('Invalid preview.');return send<WebsitePreview>(sites+'/previews/'+preview,'GET',undefined,signal);},
+  retirePreview:(preview:string)=>{if(!/^pr-[1-9][0-9]{0,9}$/.test(preview))throw Error('Invalid preview.');return send<WebsitePreview>(sites+'/previews/'+preview+'/retire','POST',{});},
   websiteHistory:(releaseId:string,signal?:AbortSignal)=>send<WebsiteHistory>(sites+'/'+id(releaseId)+'/history','GET',undefined,signal),
   requestDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains','POST',{domain}),
   verifyDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains/verify','POST',{domain}),

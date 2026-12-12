@@ -44,3 +44,12 @@ test('origin release selection is operator-only with scoped native permissions',
  assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',selection.replace('staging','production')),false);
  assert.deepEqual(resourcePermission('POST',selection),{project:'alpha',permission:'applications:write'});
 });
+
+test('preview retirement is operator-only, scoped and MFA-policy compatible',()=>{
+ const preview=path+'/websites/previews/pr-19';
+ assert.equal(operatorMayAccess(grant,'GET',preview),true);
+ assert.equal(operatorMayAccess(grant,'POST',preview+'/retire'),false);
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',preview+'/retire'),true);
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',preview.replace('staging','production')+'/retire'),false);
+ assert.deepEqual(resourcePermission('POST',preview+'/retire'),{project:'alpha',permission:'applications:write'});
+});

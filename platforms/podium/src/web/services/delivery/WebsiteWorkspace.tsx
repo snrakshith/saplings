@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { WebsiteHistory, WebsiteInventory, WebsiteRelease } from '../../../shared/website-delivery.js';
+import type { WebsiteHistory, WebsiteInventory, WebsiteRelease, WebsitePreview } from '../../../shared/website-delivery.js';
 import { type consoleApi, message } from '../../api.js';
 import { FormError } from '../../forms/FormError.js';
 
 export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof consoleApi>;path:string;environment:string}) {
   const [inventory,setInventory] = useState<WebsiteInventory>();
   const [history,setHistory] = useState<WebsiteHistory>();
+  const [previewState,setPreviewState]=useState<WebsitePreview>();
   const [role,setRole] = useState('');
   const [actor,setActor] = useState('');
   const [repo,setRepo] = useState('');
@@ -37,6 +38,19 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
   async function loadHistory(id:string) {
     setBusy(true);setError('');setHistory(undefined);
     try{setHistory(await api<WebsiteHistory>(path+'/'+id+'/history','GET',undefined,undefined,environment));}catch(cause){setError(message(cause));}finally{setBusy(false);}
+  }
+  async function loadPreview(value:string){
+    setBusy(true);setError('');setPreviewState(undefined);
+    try{setPreviewState(await api<WebsitePreview>(path+'/previews/'+encodeURIComponent(value),'GET',undefined,undefined,environment));}catch(cause){setError(message(cause));}finally{setBusy(false);}
+  }
+  async function selectPreview(id:string,value:WebsitePreview){
+    setBusy(true);setError('');
+    try{setPreviewState(await api<WebsitePreview>(path+'/'+id+'/select','POST',{revision:value.revision},undefined,environment));refresh(v=>v+1);}catch(cause){setError(message(cause));}finally{setBusy(false);}
+  }
+  async function retirePreview(value:WebsitePreview){
+    if(!window.confirm('Permanently retire '+value.preview+'? This disables its origin and cancels outstanding builds.'))return;
+    setBusy(true);setError('');
+    try{setPreviewState(await api<WebsitePreview>(path+'/previews/'+encodeURIComponent(value.preview)+'/retire','POST',{},undefined,environment));refresh(v=>v+1);}catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   async function select(id:string) {
     if(!inventory)return;
@@ -70,9 +84,13 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
     {inventory&&<p>Selected origin release: {inventory.target.releaseId??'None'} · revision {inventory.target.revision}. This selection changes the opt-in origin only; CDN and DNS are not activated by this action.</p>}
     {inventory ? <ul>{inventory.releases.map(r=><li key={r.id}><strong>{r.plan.repository}</strong> · {r.plan.commit.slice(0,12)} · {r.status}{r.plan.preview?' · '+r.plan.preview:''}
       <Button type="button" disabled={busy} onClick={()=>void loadHistory(r.id)}>Release timeline</Button>
+      {r.plan.preview&&<Button type="button" disabled={busy} onClick={()=>void loadPreview(r.plan.preview!)}>Preview deployment</Button>}
       {r.status==='ready'&&!r.plan.preview&&r.requestedBy!==actor&&inventory.target.releaseId!==r.id&&['admin','operator'].includes(role)&&<Button type="button" disabled={busy} onClick={()=>void select(r.id)}>Select origin release / rollback</Button>}
       {r.status==='awaiting-approval'&&r.requestedBy!==actor&&['admin','operator'].includes(role)&&<Button type="button" disabled={busy} onClick={()=>void approve(r.id)}>Approve release</Button>}</li>)}</ul>:<p role="status">Loading release history…</p>}
     {history&&<section aria-label="Release timeline"><h3>Release timeline</h3><p><code>{history.releaseId}</code></p><p>Last 100 recorded status transitions; older releases may not have historical events.</p><ol>{history.events.map(e=><li key={e.sequence}>{new Date(e.at).toLocaleString()} · {e.status} · attempt {e.attempt}</li>)}</ol>{history.promotions.length>0&&<><h4>Target selection history (metadata only)</h4><ul>{history.promotions.map(e=><li key={e.revision}>Revision {e.revision} · {new Date(e.at).toLocaleString()}</li>)}</ul></>}<Button type="button" onClick={()=>setHistory(undefined)}>Close timeline</Button></section>}
+    {previewState&&<section aria-label="Preview deployment"><h3>Preview {previewState.preview}</h3><p>{previewState.retired?'Permanently retired':previewState.releaseId?'Selected release '+previewState.releaseId:'No selected release'} · revision {previewState.revision}</p><p>Only the configured preview origin serves the selected release. DNS and TLS require separate provisioning.</p>
+    {!previewState.retired&&['admin','operator'].includes(role)&&<><ul>{inventory?.releases.filter(r=>r.plan.preview===previewState.preview&&r.status==='ready'&&r.requestedBy!==actor&&r.id!==previewState.releaseId).map(r=><li key={r.id}>{r.plan.commit.slice(0,12)} <Button type="button" disabled={busy} onClick={()=>void selectPreview(r.id,previewState)}>Select preview release</Button></li>)}</ul><Button type="button" disabled={busy} onClick={()=>void retirePreview(previewState)}>Retire preview</Button></>}
+    <Button type="button" onClick={()=>setPreviewState(undefined)}>Close preview details</Button></section>}
     <h3>Custom domain ownership</h3>
     <p>Verified DNS ownership does not configure routing or TLS.</p>
     {['admin','editor'].includes(role)&&<form onSubmit={e=>{e.preventDefault();void domainAction(domain,false);}}>

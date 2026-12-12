@@ -367,3 +367,7 @@ Added a tracked-file content audit for retired Flow/Altair paths (historical del
 ### Planned-work implementation: preview origin lifecycle
 
 Added revisioned scoped preview selection and terminal retirement in SQLite and PostgreSQL migration 13, operator-only routes, deterministic preview hostname binding in the isolated origin, and fenced cancellation of outstanding preview builds. Selection/retirement are implemented for the opt-in origin; automatic GitHub PR close/reopen ingestion, wildcard DNS/TLS and garbage collection remain unfinished. Origin preview and generated host binding tasks close at code level; PR lifecycle cleanup remains partial. Added HTTP regression code; not executed in workspace.
+
+### 70% development target — current checkpoint
+
+Target: 126 of 180 implemented. Current: 56 implemented, 89 partial, 35 planned. Remaining to target: 70. Since the preceding checkpoint, 12 planned tasks entered development (one implemented), and two prior partial tasks closed. Added preview management UI/client and two-pool preview contract assertions. Two isolated Node.js fixture tests (path audit and dependency SBOM) passed on Node 22.16.0; all four copied source/test Git blob hashes matched commit 8489ecb9e36d1f6c87a4ed28a8acea0aed8f27ff. This is not a full-checkout or workspace qualification. The full checkout still fails DNS resolution, and no cloud resources were changed. Do not label unimplemented development as external-only verification.
