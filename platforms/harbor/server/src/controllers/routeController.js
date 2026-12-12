@@ -1,5 +1,6 @@
 const Route = require('../models/Route');
 const logger = require('../utils/logger');
+const { ruleUpdate } = require('../utils/ruleUpdate');
 
 class RouteController {
   /**
@@ -116,11 +117,12 @@ class RouteController {
   async updateRoute(req, res) {
     try {
       const { id } = req.params;
-      const updateData = req.body;
+      const updateData = ruleUpdate(req.body, ['name', 'path', 'method', 'targets', 'loadBalancer', 'stripPath', 'preserveHost', 'timeout', 'active', 'requireAuth', 'rateLimit']);
+      if (!updateData) return res.status(400).json({ error: 'Invalid route update' });
 
       const route = await Route.findByIdAndUpdate(
         id,
-        updateData,
+        { $set: updateData },
         { new: true, runValidators: true }
       );
 

@@ -1,3 +1,4 @@
+const { Types } = require('mongoose');
 const TransformationRule = require('../models/TransformationRule');
 const transformationService = require('../services/transformationService');
 const logger = require('../utils/logger');
@@ -9,10 +10,12 @@ class TransformationController {
       const { routeId, type, active } = req.query;
       const query = {};
 
-      if (routeId !== undefined && typeof routeId !== 'string') return res.status(400).json({ error: 'Invalid route ID' });
-      if (routeId) query.routeId = routeId;
+      if (routeId !== undefined && (typeof routeId !== 'string' || !/^[a-f0-9]{24}$/i.test(routeId))) return res.status(400).json({ error: 'Invalid route ID' });
+      if (routeId) query.routeId = new Types.ObjectId(routeId);
       if (type !== undefined && typeof type !== 'string') return res.status(400).json({ error: 'Invalid rule type' });
-      if (type) query.type = type;
+      if (type === 'request') query.type = 'request';
+      else if (type === 'response') query.type = 'response';
+      else if (type) return res.status(400).json({ error: 'Invalid rule type' });
       if (active !== undefined) query.active = active === 'true';
 
       const rules = await TransformationRule.find(query)

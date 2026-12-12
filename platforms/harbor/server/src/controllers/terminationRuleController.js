@@ -1,3 +1,4 @@
+const { Types } = require('mongoose');
 const TerminationRule = require('../models/TerminationRule');
 const terminationService = require('../services/terminationService');
 const logger = require('../utils/logger');
@@ -9,8 +10,8 @@ class TerminationRuleController {
       const { routeId, active } = req.query;
       const query = {};
 
-      if (routeId !== undefined && typeof routeId !== 'string') return res.status(400).json({ error: 'Invalid route ID' });
-      if (routeId) query.routeId = routeId;
+      if (routeId !== undefined && (typeof routeId !== 'string' || !/^[a-f0-9]{24}$/i.test(routeId))) return res.status(400).json({ error: 'Invalid route ID' });
+      if (routeId) query.routeId = new Types.ObjectId(routeId);
       if (active !== undefined) query.active = active === 'true';
 
       const rules = await TerminationRule.find(query)

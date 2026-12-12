@@ -1,3 +1,4 @@
+const { Types } = require('mongoose');
 const ApiKey = require('../models/ApiKey');
 const Consumer = require('../models/Consumer');
 const { v4: uuidv4 } = require('uuid');
@@ -10,7 +11,7 @@ class ApiKeyController {
   async getAllApiKeys(req, res) {
     try {
       const { page = 1, limit = 10, active, consumerId } = req.query;
-      if (consumerId !== undefined && typeof consumerId !== 'string') return res.status(400).json({ error: 'Invalid consumer ID' });
+      if (consumerId !== undefined && (typeof consumerId !== 'string' || !/^[a-f0-9]{24}$/i.test(consumerId))) return res.status(400).json({ error: 'Invalid consumer ID' });
       const skip = (page - 1) * limit;
 
       const query = {};
@@ -18,7 +19,7 @@ class ApiKeyController {
         query.active = active === 'true';
       }
       if (consumerId) {
-        query['consumer.consumerId'] = consumerId;
+        query['consumer.consumerId'] = new Types.ObjectId(consumerId);
       }
 
       const apiKeys = await ApiKey.find(query)

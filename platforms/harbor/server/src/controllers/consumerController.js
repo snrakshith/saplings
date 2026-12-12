@@ -1,5 +1,6 @@
 const Consumer = require('../models/Consumer');
 const logger = require('../utils/logger');
+const { ruleUpdate } = require('../utils/ruleUpdate');
 
 class ConsumerController {
   /**
@@ -125,11 +126,12 @@ class ConsumerController {
   async updateConsumer(req, res) {
     try {
       const { id } = req.params;
-      const updateData = req.body;
+      const updateData = ruleUpdate(req.body, ['name', 'email', 'customId', 'tags', 'metadata']);
+      if (!updateData) return res.status(400).json({ error: 'Invalid consumer update' });
 
       const consumer = await Consumer.findByIdAndUpdate(
         id,
-        updateData,
+        { $set: updateData },
         { new: true, runValidators: true }
       );
 

@@ -148,12 +148,14 @@ class ProjectController {
 
       if (Object.prototype.hasOwnProperty.call(req.body, 'name')) {
         const providedName = req.body.name;
-        updateData.name = typeof providedName === 'string' ? providedName.trim() : providedName;
+        if (typeof providedName !== 'string' || !providedName.trim()) return res.status(400).json({ error: 'Invalid project name' });
+        updateData.name = providedName.trim();
       }
 
       if (Object.prototype.hasOwnProperty.call(req.body, 'description')) {
         const providedDescription = req.body.description;
-        updateData.description = typeof providedDescription === 'string' ? providedDescription.trim() : providedDescription;
+        if (typeof providedDescription !== 'string') return res.status(400).json({ error: 'Invalid project description' });
+        updateData.description = providedDescription.trim();
       }
 
       if (Object.prototype.hasOwnProperty.call(req.body, 'status')) {
@@ -168,7 +170,7 @@ class ProjectController {
         }
       });
 
-      const project = await Project.findByIdAndUpdate(id, updateData, {
+      const project = await Project.findByIdAndUpdate(id, { $set: updateData }, {
         new: true,
         runValidators: true,
       });
