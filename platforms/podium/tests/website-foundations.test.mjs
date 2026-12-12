@@ -70,6 +70,7 @@ test('GitHub framework checkout pins repository, commit and blob identity and re
  const path=new URL(url).pathname;let value;
  if(path.endsWith('/access_tokens'))value={token:'fixture',permissions:{contents:'read'}};
  else if(path==='/repos/owner/repo')value={id:123,full_name:'owner/repo'};
+ else if(path.endsWith('/git/ref/heads/main'))value={ref:'refs/heads/main',object:{type:'commit',sha:plan.commit}};
  else if(path.includes('/git/commits/'))value={sha:plan.commit,tree:{sha:'b'.repeat(40)}};
  else if(path.includes('/git/trees/'))value={sha:'b'.repeat(40),truncated:false,tree};
  else if(path.includes('/git/blobs/'))value=blobs.get(path.split('/').at(-1));
@@ -148,4 +149,26 @@ test('closed preview is reversible, fenced and resistant to stale observations',
  assert.throws(()=>store.selectPreview(scope,r.id,1,'operator'));store.selectPreview(scope,r.id,reopened.revision,'operator');assert.equal(store.selectedPreview(scope,preview).id,r.id);
  assert.throws(()=>store.observePreview(scope,preview,'owner/other','closed',4000));assert.equal(store.observePreview(scope,preview,p.repository,'closed',2000).suspended,false);
  }finally{db.close();}
+});
+
+test('GitHub source rejects commits outside the bound branch and closed/forked previews before blob reads',async()=>{
+ const {githubStaticSource}=await import('../dist/server/flow/github-static-source.js');
+ const {generateKeyPairSync}=await import('node:crypto');
+ const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const binding={scope,repository:'owner/repo',repositoryId:123,installationId:456,branch:'refs/heads/main',root:'.',output:'public'};
+ let prState='closed',headRepo=123,blobReads=0;
+ const runner=githubStaticSource({appId:'123',privateKey:privateKey.export({format:'pem',type:'pkcs8'}).toString(),bindings:[binding]},async(url,opts)=>{
+ const path=new URL(url).pathname;
+ if(path.endsWith('/access_tokens'))return new Response(JSON.stringify({token:'fixture',permissions:JSON.parse(opts.body).permissions}));
+ if(path==='/repos/owner/repo')return new Response(JSON.stringify({id:123,full_name:'owner/repo'}));
+ if(path.endsWith('/git/ref/heads/main'))return new Response(JSON.stringify({ref:'refs/heads/main',object:{type:'commit',sha:'b'.repeat(40)}}));
+ if(path.includes('/compare/'))return new Response(JSON.stringify({status:'diverged',base_commit:{sha:'a'.repeat(40)},merge_base_commit:{sha:'c'.repeat(40)}}));
+ if(path.endsWith('/pulls/7'))return new Response(JSON.stringify({number:7,state:prState,merged:false,head:{sha:'a'.repeat(40),repo:{id:headRepo}},base:{ref:'main',repo:{id:123}}}));
+ blobReads++;throw Error('Unexpected source access.');
+ });
+ const input={scope,release:{plan:websitePlan({repository:'owner/repo',commit:'a'.repeat(40),framework:'static',output:'public'})},signal:new AbortController().signal};
+ await assert.rejects(runner.build(input),/outside the bound branch/);
+ const preview={...input,release:{plan:{...input.release.plan,preview:'pr-7'}}};
+ await assert.rejects(runner.build(preview),/not the bound open pull request head/);
+ prState='open';headRepo=999;await assert.rejects(runner.build(preview),/not the bound open pull request head/);assert.equal(blobReads,0);
 });

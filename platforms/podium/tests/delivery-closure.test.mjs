@@ -61,6 +61,7 @@ test('GitHub App source runner verifies repository and blob identity',async()=>{
   let out;
   if(path==='/app/installations/456/access_tokens'){assert.deepEqual(JSON.parse(opts.body),{repository_ids:[123],permissions:{contents:'read'}});out={token:'fixture-token',permissions:{contents:'read'}};}
   else if(path==='/repos/owner/repo')out={id:123,full_name:'owner/repo'};
+  else if(path.endsWith('/git/ref/heads/main'))out={ref:'refs/heads/main',object:{type:'commit',sha:commit}};
   else if(path.endsWith('/git/commits/'+commit))out={sha:commit,tree:{sha:tree}};
   else if(path.endsWith('/git/trees/'+tree))out={sha:tree,truncated:false,tree:[{path:'public/index.html',type:'blob',mode:'100644',sha:blobSha,size:data.length}]};
   else if(path.endsWith('/git/blobs/'+blobSha))out={sha:blobSha,size:data.length,encoding:'base64',content:(tamper?Buffer.alloc(data.length):data).toString('base64')};

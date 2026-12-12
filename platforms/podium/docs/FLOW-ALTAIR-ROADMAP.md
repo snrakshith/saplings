@@ -80,7 +80,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-04-01 | GitHub App integration | Partial |
+| PFA-04-01 | GitHub App integration | Implemented |
 | PFA-04-02 | Signed webhook ingestion | Implemented |
 | PFA-04-03 | Commit SHA pinning | Implemented |
 | PFA-04-04 | Static framework detection | Implemented |
@@ -447,3 +447,7 @@ PostgreSQL migration 17 adds composite same-project/tenant/environment self-fore
 ### Preview close/reopen lifecycle
 
 Added scoped lifecycle observations in both persistence backends (migration 18), close-time lease fencing, stale-event rejection, reversible suspension and explicit independent reselection after reopen; signed webhook observation port and UI statuses. Merged PR retirement remains terminal. Artifact reclamation and real GitHub lifecycle qualification remain open. No task promoted solely on this unexecuted test.
+
+### GitHub source authorization
+
+GitHub App requests now restrict installation tokens to the exact repository and read permissions; non-preview commits must be the authorized branch head or an ancestor verified by GitHub compare; previews must match the exact open pull request head in the same repository and target the bound base branch. Fork previews fail closed. Existing signed webhook and S3 worker host use the same source adapter. PFA-04-01 closes for the scoped source implementation; real installation credentials and webhook qualification remain external. Mock acceptance fixtures updated; full tests unexecuted.

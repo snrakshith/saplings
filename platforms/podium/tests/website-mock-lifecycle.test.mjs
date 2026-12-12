@@ -38,8 +38,11 @@ test('mock website delivery: signed source, approval, publish, routing, rollback
  const runner=githubStaticSource({appId:'123',privateKey:privateKey.export({format:'pem',type:'pkcs8'}).toString(),bindings:[binding]},async(url,opts)=>{
   const path=new URL(url).pathname,last=path.split('/').at(-1);let value;
   assert.equal(new URL(url).origin,'https://api.github.com');
-  if(path.endsWith('/access_tokens')){assert.deepEqual(JSON.parse(opts.body),{repository_ids:[123],permissions:{contents:'read'}});value={token:'mock-token',permissions:{contents:'read'}};}
+  if(path.endsWith('/access_tokens')){const body=JSON.parse(opts.body);assert.deepEqual(body.repository_ids,[123]);assert.equal(body.permissions.contents,'read');assert.ok(Object.keys(body.permissions).every(k=>['contents','pull_requests'].includes(k)));value={token:'mock-token',permissions:body.permissions};}
   else if(path==='/repos/owner/repo')value={id:123,full_name:'owner/repo'};
+  else if(path.endsWith('/git/ref/heads/main'))value={ref:'refs/heads/main',object:{type:'commit',sha:'b'.repeat(40)}};
+  else if(path.includes('/compare/')){const [base]=last.split('...');value={status:'ahead',base_commit:{sha:base},merge_base_commit:{sha:base}};}
+  else if(path.endsWith('/pulls/19'))value={number:19,state:'open',merged:false,head:{sha:'c'.repeat(40),repo:{id:123}},base:{ref:'main',repo:{id:123}}};
   else if(path.includes('/git/commits/'))value=commits.get(last);
   else if(path.includes('/git/trees/'))value=trees.get(last);
   else if(path.includes('/git/blobs/')){value=blobs.get(last);if(corrupt)value={...value,content:Buffer.from('wrong').toString('base64')};}

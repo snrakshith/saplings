@@ -47,11 +47,27 @@ export function githubSource(config:{appId:string;privateKey?:string;signAppJwt?
  const blocked=/(?:^|\/)(?:node_modules|src|server|config|package(?:-lock)?\.json|tsconfig\.json|credentials\.json|secrets\.json)(?:\/|$)/i;
  async function source({scope,release,signal}:Parameters<StaticBuildRunner['build']>[0]){
    const b=binding(scope,release.plan),base='/repos/'+b.repository;
-   const issued=await request('/app/installations/'+b.installationId+'/access_tokens',await jwt(scope,signal),signal,{repository_ids:[b.repositoryId],permissions:{contents:'read'}});
-   if(typeof issued.token!=='string'||!issued.token||object(issued.permissions).contents!=='read')throw Error('GitHub read token unavailable.');
+   const preview=release.plan.preview,permissions=preview===null?{contents:'read'}:{contents:'read',pull_requests:'read'};
+   const issued=await request('/app/installations/'+b.installationId+'/access_tokens',await jwt(scope,signal),signal,{repository_ids:[b.repositoryId],permissions});
+   const granted=object(issued.permissions);
+   if(typeof issued.token!=='string'||!issued.token||granted.contents!=='read'||preview!==null&&granted.pull_requests!=='read'||Object.entries(granted).some(([k,v])=>!['contents','metadata',...(preview===null?[]:['pull_requests'])].includes(k)||v!=='read'))throw Error('GitHub read token unavailable.');
    const token=issued.token;
    const repo=await request(base,token,signal);
    if(repo.id!==b.repositoryId||String(repo.full_name).toLowerCase()!==b.repository)throw Error('GitHub repository binding changed.');
+   // Immutable SHA alone is not branch authorization: enforce reachability or the exact open PR head.
+   if(preview===null){
+    const branch=await request(base+'/git/ref/'+b.branch.slice(5).split('/').map(encodeURIComponent).join('/'),token,signal);
+    const head=object(branch.object);
+    if(branch.ref!==b.branch||head.type!=='commit'||typeof head.sha!=='string'||!sha.test(head.sha))throw Error('Bound branch receipt mismatch.');
+    if(head.sha!==release.plan.commit){
+     const comparison=await request(base+'/compare/'+release.plan.commit+'...'+head.sha+'?per_page=1',token,signal,undefined,8*1024*1024);
+     if(comparison.status!=='ahead'||object(comparison.base_commit).sha!==release.plan.commit||object(comparison.merge_base_commit).sha!==release.plan.commit)throw Error('Commit is outside the bound branch.');
+    }
+   }else{
+    if(scope.environment==='production'||!/^pr-[1-9][0-9]{0,9}$/.test(preview))throw Error('Invalid preview source.');
+    const pr=await request(base+'/pulls/'+preview.slice(3),token,signal),from=object(pr.head),to=object(pr.base);
+    if(pr.number!==Number(preview.slice(3))||pr.state!=='open'||pr.merged===true||from.sha!==release.plan.commit||object(from.repo).id!==b.repositoryId||object(to.repo).id!==b.repositoryId||'refs/heads/'+to.ref!==b.branch)throw Error('Commit is not the bound open pull request head.');
+   }
    const revision=await request(base+'/git/commits/'+release.plan.commit,token,signal);
    const treeSha=object(revision.tree).sha;
    if(revision.sha!==release.plan.commit||typeof treeSha!=='string'||!sha.test(treeSha))throw Error('GitHub commit receipt mismatch.');
