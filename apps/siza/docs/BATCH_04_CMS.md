@@ -28,3 +28,7 @@ See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md#iteration-2--foundation-su
 ## Targeted closure iteration 3
 
 See [closure tracker](CLOSURE_BATCHES_01_03_04_05.md#iteration-3--additional-functional-closure) for implementation increments and residual requirements. Work package acceptance remains open.
+
+## Targeted closure iteration 4
+
+See [closure tracker](CLOSURE_BATCHES_01_03_04_05.md#iteration-4--verification-and-residual-closure) for verified test evidence and outstanding development. Original acceptance criteria remain unchanged.

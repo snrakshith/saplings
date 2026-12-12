@@ -72,3 +72,15 @@ New schema setup and DB/browser integration still required. No statuses advanced
 - SIZA-04-05: unpublish/archive events persisted in the same transaction, signed webhook queue preserved; administrator bounded pruning of successful deliveries older than 30 days, never pending or dead letters.
 - SIZA-04-06: validated immutable content templates with UI and API; creating from a template revalidates references. SEO metadata and deeper template lifecycle remain.
 Database migration/schema push and runtime checks still required. No other batches or CI triggers changed.
+
+### Iteration 4 — verification and residual closure
+
+Node v22.16.0: exact Git blob hashes 2f3471eaca11a75d02e7e293a86670b1525fc07c and a871fbb5b682cb1fb6313930a5ab46f704c13fda matched isolated local files. Ran node --test on support-attachment.test.mjs: 2 passed, 0 failed. New TypeScript policy test has not run. Local git ls-remote returned Could not resolve host: github.com; pnpm not installed in this execution environment. Full dependency build, migrations, database integration, provider and browser tests remain unexecuted.
+
+| Batch | Residual functional work |
+| --- | --- |
+| 01 | Multi-organization membership, auxiliary domain authorization, subscription sync, typed contracts, other domain events, shared Harbor storage/search |
+| 03 | External email ingestion, Harbor/large attachment provider and malware scanning, merge integration, SLA pause/holiday/auto-escalation, verified customer invitations, historical analytics automation |
+| 04 | Component reference lifecycle, external identity revocation, collection translation matching, asset reservation expiry/variants/Harbor, receiver-side signature verification, SEO metadata |
+
+All 18 targeted packages remain Partial. Iteration 4 advanced nine distinct work packages (01-02, 01-05, 03-01, 03-02, 03-06, 04-02, 04-03, 04-05, 04-06); counts represent implementation increments, not acceptance. No Batch 05 feature changes or CI trigger changes.
