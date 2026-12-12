@@ -190,3 +190,26 @@ test('AWS website provider refuses unrelated DNS records and verifies exact HTTP
  await assert.rejects(provider.createAlias(input));assert.equal(writes,1);
  caller='000000000000';await assert.rejects(provider.verifyRouting(input));
 });
+
+test('CNPG health distinguishes missing, degraded, ready and mismatched identities',async()=>{
+ const {createPostgresHealthReader}=await import('../dist/server/altair/postgres-health.js');
+ const {scopedNamespace}=await import('../dist/server/delivery/runtime-plans.js');
+ const {createHash}=await import('node:crypto');
+ const op={id:'00000000-0000-0000-0000-000000000010',plan:{kind:'database',name:'db',spec:{engine:'postgres',plan:'standard',storageGiB:10}}};
+ const ns=scopedNamespace(s),uid='00000000-0000-0000-0000-000000000001',identity=createHash('sha256').update(JSON.stringify([JSON.stringify([s.projectId,s.tenantId,s.environment]),op.id])).digest('hex').slice(0,32);
+ let present=true,valid=true,tls=true,streaming=1;
+ const runner=async args=>{
+ if(args.includes('jsonpath={.metadata.uid}'))return {stdout:uid};
+ if(args.includes('service'))return {stdout:JSON.stringify({metadata:{name:'db-rw',namespace:ns},spec:{type:'ClusterIP',clusterIP:'10.0.0.1'}})};
+ if(!present)return {stdout:''};
+ return {stdout:JSON.stringify({kind:'Cluster',metadata:{name:'db',namespace:ns,labels:{'saplings.io/operation':valid?identity:'other','app.kubernetes.io/managed-by':'podium'}},spec:{instances:2},status:{readyInstances:2,currentPrimary:'db-1',conditions:[{type:'Ready',status:'True'}]}})};
+ };
+ const health=createPostgresHealthReader({bindings:[{scope:s,context:'fixture',namespaceUid:uid}],runner,authorize:async()=>true,nativeProbe:async input=>{assert.equal(input.hostname,'db-rw.'+ns+'.svc');return {database:'app',user:'app',tls,writable:true,replicas:1,streamingReplicas:streaming,maxReplayLagBytes:0};}});
+ const signal=new AbortController().signal;
+ assert.equal((await health(s,op,signal)).state,'ready');
+ streaming=0;assert.equal((await health(s,op,signal)).state,'degraded');
+ streaming=1;tls=false;assert.equal((await health(s,op,signal)).state,'degraded');
+ valid=false;assert.equal((await health(s,op,signal)).state,'unknown');
+ present=false;assert.equal((await health(s,op,signal)).state,'missing');
+ await assert.rejects(health(other,op,signal));
+});

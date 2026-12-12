@@ -164,7 +164,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-08-02 | Engine-specific configuration schemas | Implemented |
 | PFA-08-03 | Provisioner identity | Partial |
 | PFA-08-04 | PostgreSQL operator adapter | Partial |
-| PFA-08-05 | PostgreSQL readiness | Planned |
+| PFA-08-05 | PostgreSQL readiness | Implemented |
 | PFA-08-06 | MongoDB operator adapter | Partial |
 | PFA-08-07 | MongoDB readiness | Planned |
 | PFA-08-08 | Valkey operator selection and adapter | Planned |
@@ -174,7 +174,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-08-12 | Credential issuance | Planned |
 | PFA-08-13 | Application binding | Planned |
 | PFA-08-14 | Quotas and plan validation | Partial |
-| PFA-08-15 | Native-client connectivity tests | Planned |
+| PFA-08-15 | Native-client connectivity tests | Partial |
 
 ## Batch 9 — Altair lifecycle and recovery
 
@@ -188,8 +188,8 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-09-06 | Restore drills | Planned |
 | PFA-09-07 | Resize workflows | Partial |
 | PFA-09-08 | Credential rotation | Partial |
-| PFA-09-09 | Failover checks | Planned |
-| PFA-09-10 | Replication status | Planned |
+| PFA-09-09 | Failover checks | Partial |
+| PFA-09-10 | Replication status | Partial |
 | PFA-09-11 | Drift reconciliation | Planned |
 | PFA-09-12 | Deletion retention approval | Partial |
 | PFA-09-13 | Finalizer cleanup | Planned |
@@ -355,3 +355,7 @@ Added shared typed scoped delivery client, explicit provider dispatch router, an
 ### Planned-work implementation: AWS website provider
 
 Added native AWS CLI execution with bounded command output and account verification, bound CloudFront distribution/HTTPS checks, ACM DNS certificate requests and observation, create-only Route 53 alias changes, and idempotent CDN invalidations. The host must supply current authorization, fresh ownership verification and durable exclusive dispatch. Distribution creation/configuration, certificate DNS record automation, provider journal and public health qualification remain incomplete; these five tasks move to partial, not implemented. Mocked command regression code added; no AWS calls executed.
+
+### Planned-work implementation: native PostgreSQL health
+
+Added read-only scoped CloudNativePG readiness and primary observation, RW service validation and TLS/native SQL health/replication checks, with an existing pg client host example and secret resolver. PostgreSQL readiness code is implemented; failover/replication cross-engine coverage and native live tests remain partial. No failover is triggered; a native application role requires explicit monitoring grants. Tests cover missing/degraded/identity mismatch and wrong scope, authored but not yet executed in the workspace.
