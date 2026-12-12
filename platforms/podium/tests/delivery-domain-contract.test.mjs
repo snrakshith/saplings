@@ -79,3 +79,12 @@ test('legacy inventory aliases and typed request entry points use the same canon
  assert.throws(()=>client.requestDomainOperation({kind:'unknown'},'alias-key-123456789'),/Invalid runtime kind/);
  assert.equal(calls.length,6);
 });
+
+test('OTA rollout SDK validates revisions and percentages and retains canonical scope',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method,body,signal)=>{calls.push({path,method,body,signal});return {};});
+ const id='00000000-0000-0000-0000-000000000001',signal=new AbortController().signal;
+ await client.otaRollout(id,signal);await client.selectOtaRollout(id,0,25);
+ assert.deepEqual(calls,[{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/flow/'+id+'/rollout',method:'GET',body:undefined,signal},{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/flow/'+id+'/rollout',method:'POST',body:{revision:0,percent:25},signal:undefined}]);
+ for(const [revision,percent] of [[-1,0],[0,101],[1,2.5]])assert.throws(()=>client.selectOtaRollout(id,revision,percent));
+ assert.throws(()=>client.otaRollout('../foreign'));assert.equal(calls.length,2);
+});

@@ -36,6 +36,9 @@ test('durable fixture OTA publication and staged selection, restart, rollback an
   await fixture.port.select(scope,first,'operator',0,100,authorize);
   const original=await fixture.source.selected(binding,signal);
   const second=await build('b');
+  assert.equal((await fixture.source.selected(binding,signal)).operationId,first.id);
+  const pending=await fixture.publication.readPublished({scope,operation:second,signal});
+  assert.equal(await fixture.source.asset(binding,new URL(JSON.parse(pending.body).launchAsset.url).pathname,signal),null);
   await fixture.port.select(scope,second,'operator',1,25,authorize);
   assert.equal((await fixture.source.selected(binding,signal)).operationId,first.id);
   const k=JSON.stringify([JSON.stringify([scope.projectId,scope.tenantId,scope.environment]),binding.profileId,binding.repository,binding.platform,binding.channel,binding.runtimeVersion]);

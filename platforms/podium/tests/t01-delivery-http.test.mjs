@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import {once} from 'node:events';
+import {generateKeyPairSync} from 'node:crypto';
+import {createFixtureOtaRollout} from '../dist/server/flow/ota-fixture-rollout.js';
+import {createExpoOtaDriver} from '../dist/server/flow/ota-driver.js';
+import {createOtaOrigin} from '../dist/server/flow/ota-origin.js';
+import {request} from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -20,10 +25,13 @@ const scope={projectId:'alpha',tenantId:'one',environment:'test'};
 test('canonical SDK → HTTP routes → SQLite → worker → durable fixture → dashboard and recovery',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'t01-http-'));
  const db=new DatabaseSync(join(dir,'journal.sqlite'));
- let server,fixture;
+ let server,origin,fixture;
  try{
   db.exec("CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
   const store=new RuntimeOperationStore(db),websites=new WebsiteStore(db),storage=new InMemoryStorage();
+  const pair=generateKeyPairSync('rsa',{modulusLength:2048}),publicKey=pair.publicKey.export({format:'pem',type:'spki'}),privateKey=pair.privateKey.export({format:'pem',type:'pkcs8'});
+  const binding={host:'ota.example.org',scope,profileId:'mobile',repository:'owner/repo',platform:'android',channel:'test',runtimeVersion:'1.0',keyId:'root',publicKey};
+  const ota=createFixtureOtaRollout(db,storage,[binding]);
   fixture=createT01MockInfrastructure(join(dir,'provider.sqlite'),scope);
   const profiles=Object.fromEntries(['container:eks','mobile:ota','database:postgres','backup','restore','resize','rotate','delete','scheduled-job'].map(key=>[key,fixture.reconciliation]));
   const app=express();
@@ -36,7 +44,7 @@ test('canonical SDK → HTTP routes → SQLite → worker → durable fixture �
    res.locals.consoleOperator=grant;next();
   });
   const tenants={async tenant(project,tenant){if(!db.prepare('SELECT 1 FROM tenants WHERE project_id=? AND id=?').get(project,tenant))throw Object.assign(Error('Not found'),{status:404});return {id:tenant};}};
-  app.use(deliveryPlatformRoutes(tenants,websites,store,undefined,createReconciliationRouter(profiles),fixture.observations,fixture.diagnostics));
+  app.use(deliveryPlatformRoutes(tenants,websites,store,undefined,createReconciliationRouter(profiles),fixture.observations,fixture.diagnostics,ota.port));
   app.use((err,_req,res,_next)=>res.status(err.status||500).json({error:err.message}));
   server=app.listen(0,'127.0.0.1');await once(server,'listening');
   const client=(actor,s=scope)=>deliveryClient(s,async(path,method,body,signal)=>{
@@ -80,7 +88,22 @@ test('canonical SDK → HTTP routes → SQLite → worker → durable fixture �
   }
   const image='registry.example.org/app@sha256:'+'a'.repeat(64);
   const container=await deliver('flow',{kind:'container',name:'api',spec:{image,port:8080,target:'eks',runtime:'node'}},{uncertain:true});
-  const mobile=await deliver('flow',{kind:'mobile',name:'mobile',spec:{repository:'owner/repo',commit:'a'.repeat(40),platform:'android',framework:'expo',releaseKind:'ota',runtimeVersion:'1.0',channel:'test',signingRef:'secret:mobile/signing',rolloutPercent:25}});
+  await editor.createMobileProfile({id:'mobile',name:'Mobile',repository:'owner/repo',framework:'expo'});
+  const mobile=await editor.requestDomainOperation({kind:'mobile',name:'mobile',spec:{profileId:'mobile',repository:'owner/repo',commit:'a'.repeat(40),platform:'android',framework:'expo',releaseKind:'ota',runtimeVersion:'1.0',channel:'test',signingRef:'secret:mobile/signing',rolloutPercent:25}},'t01-signed-ota-0001');
+  await operator.transition('flow',mobile.id,'approve',1);
+  const driver=createExpoOtaDriver({...ota.publication,storage,secrets:{async use(_s,_p,_r,_sig,consume){return consume(Buffer.from(privateKey));}},async authorize(){return true;},async alive(x){return store.heartbeat(scope,'flow',mobile.id,x.fence);},async binding(){return {assetOrigin:'https://'+binding.host,keyId:'root',publicKey};},async exportBundle(){return {commit:'a'.repeat(40),platform:'android',runtimeVersion:'1.0',launchAsset:{key:'bundle',contentType:'application/javascript',data:Buffer.from('mock bundle')},assets:[]};}});
+  assert.equal((await runRuntimeOperation(store,scope,'flow','fixture-ota-worker',driver)).status,'succeeded');
+  assert.equal((await viewer.otaRollout(mobile.id)).published,true);
+  assert.equal((await viewer.otaRollout(mobile.id)).selection,null);
+  await assert.rejects(viewer.selectOtaRollout(mobile.id,0,100),/403/);
+  await assert.rejects(editor.selectOtaRollout(mobile.id,0,100),/403/);
+  await assert.rejects(foreign.otaRollout(mobile.id),/404/);
+  assert.equal((await operator.selectOtaRollout(mobile.id,0,100)).selection.percent,100);
+  await assert.rejects(operator.selectOtaRollout(mobile.id,0,25),/409/);
+  origin=createOtaOrigin(ota.source,storage,[binding]).listen(0,'127.0.0.1');await once(origin,'listening');
+  const read=path=>new Promise((resolve,reject)=>{const req=request({hostname:'127.0.0.1',port:origin.address().port,path,headers:{host:binding.host,'expo-platform':'android','expo-runtime-version':'1.0'}},res=>{const chunks=[];res.on('data',chunk=>chunks.push(chunk));res.on('end',()=>resolve({status:res.statusCode,body:Buffer.concat(chunks).toString()}));});req.on('error',reject);req.end();});
+  const manifest=await read('/manifest');assert.equal(manifest.status,200);
+  assert.equal((await read(new URL(JSON.parse(manifest.body).launchAsset.url).pathname)).body,'mock bundle');
   const service={id:'orders',name:'Orders',repository:'Owner/Orders'};
   await assert.rejects(viewer.createAltairService(service),/403/);
   const registered=await editor.createAltairService(service);
@@ -98,7 +121,7 @@ test('canonical SDK → HTTP routes → SQLite → worker → durable fixture �
   await deliver('altair',{kind:'rotate',name:'rotate',spec:{resourceId:database.id}});
   await deliver('altair',{kind:'delete',name:'delete',spec:{resourceId:database.id,retainDays:7}});
   await deliver('altair',{kind:'scheduled-job',name:'job',spec:{image,schedule:'0 2 * * *',serviceId:'orders'}});
-  assert.equal(fixture.count(),9);
+  assert.equal(fixture.count(),8);
   const dashboard=await viewer.dashboard('flow');
   assert.equal(dashboard.counts.reduce((n,row)=>n+row.count,0),2);
   assert.equal((await viewer.dashboard('altair')).counts.reduce((n,row)=>n+row.count,0),7);
@@ -108,6 +131,7 @@ test('canonical SDK → HTTP routes → SQLite → worker → durable fixture �
   assert.equal(JSON.stringify(await viewer.operation('flow',mobile.id)).includes('secret:mobile/signing'),false);
   assert.equal((await viewer.operationsPage('altair',{resourceId:database.id})).operations.length,5);
  }finally{
+  if(origin){origin.closeAllConnections();await new Promise(resolve=>origin.close(resolve));}
   if(server){server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
   fixture?.close();db.close();rmSync(dir,{recursive:true,force:true});
  }

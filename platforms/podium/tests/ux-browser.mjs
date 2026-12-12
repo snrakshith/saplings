@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { randomBytes,generateKeyPairSync } from 'node:crypto';
+import {InMemoryStorage} from '@saplings/sdk';
+import {createExpoOtaDriver} from '../dist/server/flow/ota-driver.js';
+import {runRuntimeOperation} from '../dist/server/delivery/runtime-worker.js';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -17,7 +20,11 @@ for (const project of ['alpha', 'beta']) {
 let fixtureOperation;
 const fixtureScope={projectId:'alpha',tenantId:'north',environment:'test'};
 const sameScope=s=>s.projectId===fixtureScope.projectId&&s.tenantId===fixtureScope.tenantId&&s.environment===fixtureScope.environment;
+const otaStorage=new InMemoryStorage(),otaKey=generateKeyPairSync('rsa',{modulusLength:2048}),otaPublicKey=otaKey.publicKey.export({format:'pem',type:'spki'}),otaPrivateKey=otaKey.privateKey.export({format:'pem',type:'pkcs8'});
+const otaBinding={host:'ota.example.org',scope:fixtureScope,profileId:'fixture-mobile',repository:'owner/repo',platform:'android',channel:'test',runtimeVersion:'1.0',keyId:'root',publicKey:otaPublicKey};
+const ota=store.createDevelopmentOtaRollout(otaStorage,[otaBinding]);
 const server = createConsoleApp({
+  deliveryOtaRollout:ota.port,
   store,
   token,
   async deliveryObservation(scope,domain){if(scope.environment!=='test')throw Error('Fixture unavailable');return {scope,domain,mode:'fixture',observedAt:Date.now(),resources:sameScope(scope)&&domain==='altair'&&fixtureOperation?[{operationId:fixtureOperation.id,kind:'database',state:'degraded',cpuPercent:25,memoryMiB:512,storageGiB:3}]:[]};},
@@ -207,7 +214,26 @@ try {
   const configuration=flow.getByRole('region',{name:'Mobile release configuration'});
   await configuration.getByText('25%',{exact:true}).waitFor();
   await configuration.getByText('Requested rollout is not evidence of active device distribution.',{exact:false}).waitFor();
+  await page.getByRole('region',{name:'OTA rollout controls'}).getByText('OTA rollout host is not configured.').waitFor();
+  await environment.selectOption('test');
+  await tools.getByRole('button',{name:'Open Flow in workspace'}).click();
+  store.runtimeOperations.createMobileProfile(fixtureScope,'fixture-editor',{id:'fixture-mobile',name:'Fixture mobile',repository:'owner/repo',framework:'expo'});
+  const staged=store.runtimeOperations.request(fixtureScope,'flow','fixture-editor','browser-signed-ota-0001',{kind:'mobile',name:'fixture-mobile',spec:{profileId:'fixture-mobile',repository:'owner/repo',commit:'b'.repeat(40),platform:'android',framework:'expo',channel:'test',releaseKind:'ota',runtimeVersion:'1.0',signingRef:'secret:mobile/signing',rolloutPercent:25}});
+  store.runtimeOperations.transition(fixtureScope,'flow',staged.id,1,'fixture-operator','approve');
+  const driver=createExpoOtaDriver({...ota.publication,storage:otaStorage,secrets:{async use(_s,_p,_r,_sig,consume){return consume(Buffer.from(otaPrivateKey));}},async authorize(){return true;},async alive(x){return store.runtimeOperations.heartbeat(fixtureScope,'flow',staged.id,x.fence);},async binding(){return {assetOrigin:'https://'+otaBinding.host,keyId:'root',publicKey:otaPublicKey};},async exportBundle(){return {commit:'b'.repeat(40),platform:'android',runtimeVersion:'1.0',launchAsset:{key:'bundle',contentType:'application/javascript',data:Buffer.from('browser fixture')},assets:[]};}});
+  assert.equal((await runRuntimeOperation(store.runtimeOperations,fixtureScope,'flow','fixture-ota-worker',driver)).status,'succeeded');
+  await flow.getByRole('button',{name:'Refresh operations',exact:true}).click();
+  await flow.getByLabel('Find operation by ID').fill(staged.id);
+  await flow.getByRole('button',{name:'Find operation',exact:true}).click();
+  const rollout=flow.getByRole('region',{name:'OTA rollout controls'});
+  await rollout.getByText('Signed publication recorded',{exact:true}).waitFor();
+  await rollout.getByLabel('Selection percentage').fill('25');
+  page.once('dialog',dialog=>dialog.accept());
+  await rollout.getByRole('button',{name:'Apply rollout selection'}).click();
+  await rollout.getByText('25%',{exact:true}).waitFor();
+  assert.equal((await ota.port.view(fixtureScope,store.runtimeOperations.get(fixtureScope,'flow',staged.id))).selection.percent,25);
   await overflow('Flow');
+  await environment.selectOption('staging');
   await page.getByLabel('Find project tools').clear();
   await button('Guardian').click();
   await page.getByRole('heading', { name: 'Security evidence and remediation' }).waitFor();
