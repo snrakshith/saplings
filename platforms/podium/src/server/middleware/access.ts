@@ -8,6 +8,7 @@ import {
   scopeForPath,
   type ConsoleGrant,
 } from './operator-policy.js';
+import {deliveryMutationRequiresMfa,deliveryReadAuthorization} from './delivery-access-policy.js';
 import { nativeDirectory, nativeResourceAllowed } from './native-resource-policy.js';
 
 export const localRequestsOnly: RequestHandler = (req, res, next) => {
@@ -59,16 +60,14 @@ export function authorizeConsole(
         return;
       }
       // Enterprise sensitive mutations require a verified, recent browser MFA assertion; raw SSO bearer tokens cannot bypass step-up.
-      const sensitive =
+      const sensitive = deliveryMutationRequiresMfa(req.method,req.path) || (
         req.method === 'POST' &&
         (/^\/project-provisioning\/operations(?:\/[^/]+\/(?:advance|cancel|retry|reconcile|background|background-revoke))?$/.test(
           req.path,
         ) ||
-          /\/delivery-platform\/runtime\/(?:flow|altair)(?:\/(?:preview|[a-f0-9-]{36}\/(?:approve|cancel)))?\/?$/.test(req.path) ||
-          /\/delivery-platform\/websites(?:\/(?:[a-f0-9-]{36}\/(?:approve|select)|previews\/pr-[1-9][0-9]{0,9}\/retire|domains(?:\/verify)?))?\/?$/.test(req.path) ||
           /\/(?:runtime-tenant\/offboarding|identity-provisioning|kingsman-admin|harbor-runtime\/approve|services\/operations\/machine-credentials|emergency-access|rotate-secret|configure-slo)$/.test(
             req.path,
-          ));
+          )));
       if (
         sensitive &&
         (grant.machinePrincipal ||
@@ -84,11 +83,12 @@ export function authorizeConsole(
         res.status(415).json({ error: 'Send JSON with Content-Type application/json.' });
         return;
       }
+      const nativeAuthorization=deliveryReadAuthorization(grant,req.method,req.path,header,identity?.authorization);
       if (
         !(await nativeResourceAllowed(
           enterprise,
           grant,
-          identity?.authorization,
+          nativeAuthorization,
           req.method,
           req.path,
         ))
@@ -99,7 +99,7 @@ export function authorizeConsole(
       res.locals.consoleOperator = scopeForPath(grant, req.path);
       res.locals.nativeDirectory = nativeDirectory(enterprise, grant, identity?.authorization);
       res.locals.nativeResourceAllowed = (method: string, path: string) =>
-        nativeResourceAllowed(enterprise, grant!, identity?.authorization, method, path);
+        nativeResourceAllowed(enterprise, grant!, deliveryReadAuthorization(grant!,method,path,header,identity?.authorization), method, path);
       if (!res.destroyed) next();
     });
 }

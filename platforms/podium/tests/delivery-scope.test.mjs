@@ -136,3 +136,17 @@ test('direct release details require scoped read permission and canonical UUID',
  assert.equal(operatorMayAccess(grant,'GET',detail.replace(/00000000-.+$/,'-'.repeat(36))),false);
  assert.deepEqual(resourcePermission('GET',detail),{project:'alpha',permission:'applications:read'});
 });
+
+test('all delivery mutations require step-up, including profiles and reconciliation',async()=>{
+ const {deliveryMutationRequiresMfa,deliveryReadAuthorization}=await import('../dist/server/middleware/delivery-access-policy.js');
+ for(const suffix of ['/runtime/flow/profiles','/runtime/altair/00000000-0000-0000-0000-000000000001/reconcile','/websites/domains','/websites/previews/pr-1/retire']){
+  assert.equal(deliveryMutationRequiresMfa('POST',path+suffix),true);
+  assert.equal(deliveryMutationRequiresMfa('GET',path+suffix),false);
+ }
+ const actor={...grant,id:'sso:fixture'};
+ assert.equal(deliveryReadAuthorization(actor,'GET',path,'Bearer fixture',undefined),'Bearer fixture');
+ assert.equal(deliveryReadAuthorization(actor,'POST',path,'Bearer fixture',undefined),undefined);
+ assert.equal(deliveryReadAuthorization({...actor,machinePrincipal:true},'GET',path,'Bearer fixture',undefined),undefined);
+ assert.equal(deliveryReadAuthorization(actor,'GET','/projects','Bearer fixture',undefined),undefined);
+ assert.equal(deliveryReadAuthorization(actor,'POST',path,undefined,'Bearer browser'),'Bearer browser');
+});
