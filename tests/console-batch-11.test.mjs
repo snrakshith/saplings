@@ -11,7 +11,7 @@ import {
   reviewSummary,
   targetKey,
 } from '../platforms/podium/src/server/applications/batch-11.ts';
-import { ApplicationLifecycle } from '../platforms/podium/src/server/application-lifecycle.ts';
+import { ApplicationLifecycle } from '../platforms/podium/src/server/applications/application-lifecycle.ts';
 const admin = { id: 'admin', role: 'admin', projects: [] };
 const alice = {
   id: 'alice',

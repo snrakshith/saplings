@@ -5,15 +5,15 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ApplicationLifecycle } from '../platforms/podium/src/server/application-lifecycle.ts';
+import { ApplicationLifecycle } from '../platforms/podium/src/server/applications/application-lifecycle.ts';
 import { SoftwareReleaseStore } from '../platforms/podium/src/server/software-releases.ts';
-import { createGoldenPathMockDriver } from '../platforms/podium/src/server/application-golden-path-mock.ts';
+import { createGoldenPathMockDriver } from '../platforms/podium/src/server/applications/application-golden-path-mock.ts';
 import {
   runtimeObservation,
   healthView,
   handoff,
   stageMetric,
-} from '../platforms/podium/src/server/application-journey.ts';
+} from '../platforms/podium/src/server/applications/application-journey.ts';
 import {
   journeyLink,
   readJourneyLink,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { AdapterGovernance } from '../platforms/podium/src/server/adapter-governance.ts';
+import { AdapterGovernance } from '../platforms/podium/src/server/adapters/adapter-governance.ts';
 import { IntegrationTools } from '../platforms/podium/src/server/integration-tools.ts';
 const scope = { project: 'alpha', tenant: 'acme', environment: 'development' },
   other = { ...scope, tenant: 'other' };

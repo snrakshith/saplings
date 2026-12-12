@@ -14,7 +14,7 @@ import {
   createCatalogRepositoryHost,
   validCatalogCommit,
   projectLicense,
-} from '../platforms/podium/src/server/catalog-repository-evidence.ts';
+} from '../platforms/podium/src/server/catalog/catalog-repository-evidence.ts';
 const plan = { files: [{ path: 'src/index.ts', content: 'export const x=1;\n' }] };
 const draft = {
   name: 'api',

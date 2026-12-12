@@ -78,7 +78,7 @@ test('CLI materializes a category template without overwriting an existing direc
       .map(({ id }) => id)
       .sort();
     const manifest = JSON.parse(
-      readFileSync(new URL('../templates/manifest.json', import.meta.url), 'utf8'),
+      readFileSync(new URL('../platforms/podium/templates/manifest.json', import.meta.url), 'utf8'),
     );
     assert.deepEqual(categories, manifest.categories.map(({ id }) => id).sort());
     for (const removed of [
