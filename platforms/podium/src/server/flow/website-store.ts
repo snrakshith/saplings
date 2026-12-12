@@ -1,6 +1,6 @@
 import { randomUUID, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { WebsiteHistory, WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget, WebsiteDomain } from '../../shared/website-delivery.js';
+import type { WebsitePreview, WebsiteHistory, WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget, WebsiteDomain } from '../../shared/website-delivery.js';
 import { InputError } from '../input.js';
 import { artifactManifest, sha256, websitePlan, domainChallenge, validDomain } from './website-plan.js';
 
@@ -51,6 +51,14 @@ BEGIN
  INSERT INTO podium_website_events(project_id,tenant_id,environment,release_id,status,attempt,at) VALUES(NEW.project_id,NEW.tenant_id,NEW.environment,NEW.id,NEW.status,NEW.attempts,CAST(unixepoch('subsec')*1000 AS INTEGER));
 END;
 
+CREATE TABLE IF NOT EXISTS podium_website_previews (
+ project_id TEXT NOT NULL,tenant_id TEXT NOT NULL,environment TEXT NOT NULL CHECK(environment IN ('development','staging','test')),
+ preview TEXT NOT NULL,revision INTEGER NOT NULL CHECK(revision>0),release_id TEXT,retired INTEGER NOT NULL CHECK(retired IN (0,1)),
+ PRIMARY KEY(project_id,tenant_id,environment,preview),
+ FOREIGN KEY(project_id,tenant_id) REFERENCES tenants(project_id,id),
+ FOREIGN KEY(project_id,tenant_id,environment,release_id) REFERENCES podium_website_releases(project_id,tenant_id,environment,id),
+ CHECK((retired=1 AND release_id IS NULL) OR (retired=0 AND release_id IS NOT NULL))
+) STRICT;
 `;
 const scopeWhere = 'project_id=? AND tenant_id=? AND environment=?';
 const keys = (scope: WebsiteScope) => [scope.projectId,scope.tenantId,scope.environment] as const;
@@ -62,6 +70,10 @@ const decode = (row: Record<string, unknown>): WebsiteRelease => ({
  manifest: row.manifest ? JSON.parse(String(row.manifest)) : null,
  artifactPrefix: row.artifact_prefix === null ? null : String(row.artifact_prefix),
 });
+function previewKey(scope:WebsiteScope,value:unknown):string {
+ if(!['development','staging','test'].includes(scope.environment)||typeof value!=='string'||!/^pr-[1-9][0-9]{0,9}$/.test(value))throw new InputError('Valid non-production preview required.');
+ return value;
+}
 export class WebsiteStore {
   constructor(private readonly db: DatabaseSync, private readonly now = Date.now) {
     db.exec(websiteSchema);
@@ -92,6 +104,29 @@ export class WebsiteStore {
   selectedRelease(scope:WebsiteScope):WebsiteRelease|null {
     return sqliteWebsiteOriginSource(this.db).selectedRelease(scope);
   }
+  preview(scope:WebsiteScope,value:unknown):WebsitePreview{
+    const preview=previewKey(scope,value),r=this.db.prepare('SELECT revision,release_id,retired FROM podium_website_previews WHERE '+scopeWhere+' AND preview=?').get(...keys(scope),preview);
+    return {preview,revision:r?Number(r.revision):0,releaseId:r?.release_id?String(r.release_id):null,retired:r?.retired===1};
+  }
+  selectPreview(scope:WebsiteScope,id:string,expected:number,actor:string):WebsitePreview{
+    return this.transaction(()=>{
+      const release=decode(this.row(scope,id)),preview=previewKey(scope,release.plan.preview),old=this.preview(scope,preview);
+      if(!Number.isSafeInteger(expected)||old.revision!==expected||old.retired||release.status!=='ready'||!release.manifest||!release.artifactPrefix||release.requestedBy===actor)throw new InputError('Ready preview, current revision and independent operator required.',409);
+      this.db.prepare('INSERT INTO podium_website_previews(project_id,tenant_id,environment,preview,revision,release_id,retired) VALUES(?,?,?,?,?,?,0) ON CONFLICT(project_id,tenant_id,environment,preview) DO UPDATE SET revision=excluded.revision,release_id=excluded.release_id').run(...keys(scope),preview,expected+1,id);
+      return this.preview(scope,preview);
+    });
+  }
+  /** Terminal preview retirement; artifacts retained for separate garbage collection. */
+  retirePreview(scope:WebsiteScope,value:unknown):WebsitePreview{
+    const preview=previewKey(scope,value);
+    return this.transaction(()=>{
+      const old=this.preview(scope,preview);if(old.retired)return old;
+      this.db.prepare('INSERT INTO podium_website_previews(project_id,tenant_id,environment,preview,revision,release_id,retired) VALUES(?,?,?,?,?,NULL,1) ON CONFLICT(project_id,tenant_id,environment,preview) DO UPDATE SET revision=excluded.revision,release_id=NULL,retired=1').run(...keys(scope),preview,old.revision+1);
+      this.db.prepare("UPDATE podium_website_releases SET status='dead',lease_token=NULL,lease_until=NULL WHERE "+scopeWhere+" AND json_extract(plan,'$.preview')=? AND status IN ('awaiting-approval','queued','running')").run(...keys(scope),preview);
+      return this.preview(scope,preview);
+    });
+  }
+  selectedPreview(scope:WebsiteScope,value:string):WebsiteRelease|null{return sqliteWebsiteOriginSource(this.db).selectedPreview(scope,value);}
   getRelease(scope:WebsiteScope,id:string):WebsiteRelease{return decode(this.row(scope,id));}
   private domainView(row: Record<string,unknown>): WebsiteDomain {
     const domain = String(row.domain);
@@ -140,6 +175,7 @@ export class WebsiteStore {
         if (old.request_hash !== hash) throw new InputError('Idempotency conflict.',409);
         return decode(old);
       }
+      if(plan.preview!==null&&this.preview(scope,plan.preview).retired)throw new InputError('Preview is retired.',409);
       const active=Number(this.db.prepare("SELECT count(*) AS n FROM podium_website_releases WHERE "+scopeWhere+" AND status IN ('awaiting-approval','queued','running')").get(...keys(scope))?.n);
       if(active>=50)throw new InputError('Active website release quota exceeded.',409);
       const id = randomUUID();
@@ -200,7 +236,10 @@ export class WebsiteStore {
 
 /** Read-only data-plane accessor. Unlike WebsiteStore construction, no schema writes are performed. */
 export function sqliteWebsiteOriginSource(db:DatabaseSync){
- return {selectedRelease(scope:WebsiteScope):WebsiteRelease|null{
+ return {selectedPreview(scope:WebsiteScope,value:string):WebsiteRelease|null{
+    const preview=previewKey(scope,value),row=db.prepare('SELECT r.* FROM podium_website_previews t JOIN podium_website_releases r ON r.project_id=t.project_id AND r.tenant_id=t.tenant_id AND r.environment=t.environment AND r.id=t.release_id WHERE t.project_id=? AND t.tenant_id=? AND t.environment=? AND t.preview=? AND t.retired=0').get(...keys(scope),preview);
+    return row?decode(row):null;
+  },selectedRelease(scope:WebsiteScope):WebsiteRelease|null{
   const row=db.prepare('SELECT r.* FROM podium_website_targets t JOIN podium_website_releases r ON r.project_id=t.project_id AND r.tenant_id=t.tenant_id AND r.environment=t.environment AND r.id=t.release_id WHERE t.project_id=? AND t.tenant_id=? AND t.environment=?').get(...keys(scope));
   return row?decode(row):null;
  }};

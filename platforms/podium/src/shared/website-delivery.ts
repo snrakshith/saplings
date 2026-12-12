@@ -29,3 +29,5 @@ export type WebsiteInventory = { releases: WebsiteRelease[]; target: WebsiteTarg
 
 export type WebsiteEvent = { sequence:number; status:WebsiteStatus; attempt:number; at:number };
 export type WebsiteHistory = { releaseId:string; events:WebsiteEvent[]; promotions:{revision:number;at:number}[] };
+
+export type WebsitePreview = {preview:string;revision:number;releaseId:string|null;retired:boolean};

@@ -57,7 +57,7 @@ export function auditRequests(store: AuditRepository): RequestHandler {
       if(parts[4]==='environments'&&parts[6]==='delivery-platform'&&parts[7]==='runtime')
         action='delivery.runtime.'+(['approve','cancel'].includes(parts[10]??'')?parts[10]:parts[9]==='preview'?'preview':'request');
       if (parts[4] === 'environments' && parts[6] === 'delivery-platform' && parts[7] === 'websites')
-        action = parts[8] === 'domains' ? (parts[9] === 'verify' ? 'flow.domain.verify' : 'flow.domain.request') : parts[9] === 'approve' ? 'flow.website.approve' : parts[9] === 'select' ? 'flow.website.select' : 'flow.website.request';
+        action = parts[8] === 'previews' ? 'flow.preview.retire' : parts[8] === 'domains' ? (parts[9] === 'verify' ? 'flow.domain.verify' : 'flow.domain.request') : parts[9] === 'approve' ? 'flow.website.approve' : parts[9] === 'select' ? 'flow.website.select' : 'flow.website.request';
       if (parts[4] === 'environments' && parts[6] === 'adapters')
         action =
           'adapter.' +

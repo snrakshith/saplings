@@ -168,3 +168,32 @@ test('separate origin serves selected verified artifacts and rolls back by revis
  objects.clear();assert.equal((await request()).status,503);
  }finally{if(server)await new Promise(resolve=>server.close(resolve));db.close();}
 });
+
+test('preview origin selection and retirement are scoped and fence pending builds',async()=>{
+ const {createWebsiteOrigin}=await import('../dist/server/flow/website-origin.js');
+ const {sha256,previewHostname}=await import('../dist/server/flow/website-plan.js');
+ const db=new DatabaseSync(':memory:');let server;
+ try{
+ db.exec("PRAGMA foreign_keys=ON; CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ const store=new WebsiteStore(db),preview='pr-17',p={...plan,preview};
+ const r=store.request(scope,'editor','preview-request-12345',p);
+ store.approve(scope,r.id,'operator');const claim=store.claim(scope);
+ const bytes=Buffer.from('preview'),files=[{path:'index.html',bytes:bytes.length,sha256:sha256(bytes)}],prefix='flow/'+r.id+'/'+claim.token+'/'+artifactManifest(files).digest+'/';
+ store.finish(scope,r.id,claim.token,files,prefix);
+ assert.equal(store.selectPreview(scope,r.id,0,'operator').revision,1);
+ assert.throws(()=>store.selectPreview(scope,r.id,0,'operator'));
+ assert.equal(store.selectedPreview({...scope,tenantId:'two'},preview),null);
+ const host=previewHostname(JSON.stringify([scope.projectId,scope.tenantId,scope.environment]),preview,'example.org');
+ server=createWebsiteOrigin(store,{async get(ns,k){return k===prefix+'index.html'?{data:bytes}:undefined;}},[{host,scope,preview,previewSuffix:'example.org'}]);
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const url='http://127.0.0.1:'+server.address().port;
+ assert.equal(await(await fetch(url,{headers:{host}})).text(),'preview');
+ const queued=store.request(scope,'editor','preview-request-54321',p);store.approve(scope,queued.id,'operator');const running=store.claim(scope);
+ assert.equal(store.retirePreview(scope,preview).revision,2);assert.equal(store.retirePreview(scope,preview).revision,2);
+ assert.equal((await fetch(url,{headers:{host}})).status,404);
+ assert.equal(store.getRelease(scope,queued.id).status,'dead');
+ assert.throws(()=>store.finish(scope,queued.id,running.token,files));
+ assert.throws(()=>store.request(scope,'editor','preview-request-99999',p));
+ assert.throws(()=>store.selectPreview(scope,r.id,2,'operator'));
+ }finally{if(server)await new Promise(resolve=>server.close(resolve));db.close();}
+});

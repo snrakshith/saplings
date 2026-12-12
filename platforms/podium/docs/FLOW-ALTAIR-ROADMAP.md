@@ -100,9 +100,9 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-05-01 | Preview deployments | Partial |
-| PFA-05-02 | PR lifecycle cleanup | Planned |
-| PFA-05-03 | Generated subdomains | Partial |
+| PFA-05-01 | Preview deployments | Implemented |
+| PFA-05-02 | PR lifecycle cleanup | Partial |
+| PFA-05-03 | Generated subdomains | Implemented |
 | PFA-05-04 | Custom domain ownership validation | Implemented |
 | PFA-05-05 | Route 53 integration | Partial |
 | PFA-05-06 | ACM certificate issuance | Partial |
@@ -363,3 +363,7 @@ Added read-only scoped CloudNativePG readiness and primary observation, RW servi
 ### Planned-work implementation: repository audit and dependency SBOM
 
 Added a tracked-file content audit for retired Flow/Altair paths (historical delivery documents explicitly excluded), and a CycloneDX 1.6 production dependency graph generator tied to the Git commit with SHA-256 sidecar. Added fixture tests and manual CI SBOM collection. Full checkout audit and actual frozen workspace SBOM generation still require execution; container/OS package evidence and validation are not included. Both tasks remain partial pending actual evidence.
+
+### Planned-work implementation: preview origin lifecycle
+
+Added revisioned scoped preview selection and terminal retirement in SQLite and PostgreSQL migration 13, operator-only routes, deterministic preview hostname binding in the isolated origin, and fenced cancellation of outstanding preview builds. Selection/retirement are implemented for the opt-in origin; automatic GitHub PR close/reopen ingestion, wildcard DNS/TLS and garbage collection remain unfinished. Origin preview and generated host binding tasks close at code level; PR lifecycle cleanup remains partial. Added HTTP regression code; not executed in workspace.

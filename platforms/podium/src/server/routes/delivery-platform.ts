@@ -74,13 +74,21 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     await authorize(req.params,res);
     res.json(await repository().history(req.params,req.params.releaseId));
   }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/previews/:preview',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);res.json(await repository().preview(req.params,req.params.preview));
+  }));
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/previews/:preview/retire',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res,['admin','operator']);
+    if(Object.keys(object(req.body)).length)throw new InputError('No retirement payload expected.');
+    res.json(await repository().retirePreview(req.params,req.params.preview));
+  }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/:releaseId/select', (req,res) => trackRequest(req, async () => {
     const actor=await authorize(req.params,res,['admin','operator']);
     const body=object(req.body);
     if(Object.keys(body).length!==1||typeof body.revision!=='number'||!Number.isSafeInteger(body.revision)||body.revision<0)throw new InputError('Provide current target revision.');
     const release=await repository().getRelease(req.params,req.params.releaseId);
     if(!release.artifactPrefix||!release.manifest)throw new InputError('Verified artifact receipt required.',409);
-    res.json(await repository().selectRelease(req.params,req.params.releaseId,body.revision,actor.id));
+    res.json(release.plan.preview===null?await repository().selectRelease(req.params,req.params.releaseId,body.revision,actor.id):await repository().selectPreview(req.params,req.params.releaseId,body.revision,actor.id));
   }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/:releaseId/approve', (req,res) => trackRequest(req, async () => {
     const actor = await authorize(req.params,res,['admin','operator']);
