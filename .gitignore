@@ -8,8 +8,6 @@ coverage/
 .DS_Store
 
 quality-results/
-
-quality-results/
 quality-baselines/
 .lighthouseci/
 .cache/

@@ -233,7 +233,7 @@ jobs:
         if: always()
         with:
           name: release-preflight
-          path: docs/evidence/checks/report.json
+          path: quality-results/evidence/checks/report.json
 
       - name: Build console evidence manifest
         if: always()

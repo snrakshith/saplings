@@ -1,1 +1,0 @@
-SDK public API contract typecheck passed (including @ts-expect-error assertions).
