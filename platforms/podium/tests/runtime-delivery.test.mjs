@@ -104,6 +104,8 @@ test('dashboard aggregates the full scoped journal, limits activity and never ex
  }
  const result=store.dashboard(scope,'flow');
  assert.deepEqual(result.counts,[{kind:'container',status:'cancelled',count:51},{kind:'mobile',status:'proposed',count:1}]);
+ assert.equal(result.dailyActivity.at(-1).requested,52);assert.equal(result.dailyActivity.at(-1).cancelled,51);
+ assert.equal(store.dashboard(other,'flow').dailyActivity.at(-1).requested,1);
  assert.equal(result.activity.length,100);assert.equal(result.basis,'operation-journal');
  assert.equal(JSON.stringify(result).includes('secret:mobile/signing'),false);
  assert.equal(store.dashboard(other,'flow').counts[0].count,1);

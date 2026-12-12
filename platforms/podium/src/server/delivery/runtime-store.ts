@@ -6,6 +6,7 @@ import { admitRuntimePlan } from './runtime-admission.js';
 import {enforceRuntimeQuota} from './runtime-quota.js';
 import { runtimePlan } from './runtime-plans.js';
 import {inventoryQuery,inventoryPage} from './runtime-inventory.js';
+import {activityWindow,dailyActivity} from './runtime-activity.js';
 import {runtimeDashboard} from './runtime-dashboard.js';
 import {sqliteMobileProfileSchema,mobileProfileInput,decodeMobileProfile,sameMobileProfile,requireMobileProfile} from '../flow/mobile-project-profile.js';
 import { runtimeDomain, type RuntimeInventoryQuery, type RuntimeScope, type RuntimePlan, type RuntimeOperation, type RuntimeDomain, type RuntimeStatus } from '../../shared/runtime-operations.js';
@@ -99,7 +100,9 @@ export class RuntimeOperationStore {
   return this.tx(()=>{
    const counts=this.db.prepare("SELECT json_extract(plan,'$.kind') AS kind,status,count(*) AS count FROM podium_runtime_operations WHERE "+where+" AND domain=? GROUP BY kind,status ORDER BY kind,status").all(...keys(scope),domain);
    const activity=this.db.prepare("SELECT e.id,e.revision,e.status,e.actor,e.at,json_extract(o.plan,'$.kind') AS kind,json_extract(o.plan,'$.name') AS name FROM podium_runtime_events e JOIN podium_runtime_operations o ON o.project_id=e.project_id AND o.tenant_id=e.tenant_id AND o.environment=e.environment AND o.id=e.id WHERE e.project_id=? AND e.tenant_id=? AND e.environment=? AND o.domain=? ORDER BY e.at DESC,e.id DESC,e.revision DESC LIMIT 100").all(...keys(scope),domain);
-   return runtimeDashboard(domain,counts,activity);
+   const window=activityWindow(this.now());
+   const trend=this.db.prepare("SELECT CAST(e.at / 86400000 AS INTEGER) AS day,e.status,count(*) AS count FROM podium_runtime_events e JOIN podium_runtime_operations o ON o.project_id=e.project_id AND o.tenant_id=e.tenant_id AND o.environment=e.environment AND o.id=e.id WHERE e.project_id=? AND e.tenant_id=? AND e.environment=? AND o.domain=? AND e.at>=? AND e.at<=? AND e.status IN ('proposed','succeeded','failed','unknown','cancelled') GROUP BY day,e.status ORDER BY day,e.status").all(...keys(scope),domain,window.start,window.end);
+   return {...runtimeDashboard(domain,counts,activity),dailyActivity:dailyActivity(window,trend)};
   });
  }
  history(scope:RuntimeScope,domain:RuntimeDomain,id:string){this.row(scope,id,domain);return this.db.prepare('SELECT revision,status,actor,at FROM podium_runtime_events WHERE '+where+' AND id=? ORDER BY revision').all(...keys(scope),id);}
