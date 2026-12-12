@@ -49,6 +49,10 @@ This is the root cross-repository documentation directory. Platform and package 
 
 Compatibility links, canonical task trackers, versioned evidence, generated inventories and unresolved acceptance requirements are intentionally retained. Age alone is not a deletion criterion.
 
+## Package migration history
+
+See [package migration history](architecture/PACKAGE_MIGRATION_HISTORY.md) for retired standalone package mappings, original acceptance requirements and pinned Git history. Duplicate historical dossiers are not maintained in the active tree.
+
 ## Documentation cleanup audit
 
 See [the cleanup audit](DOCUMENTATION_CLEANUP_AUDIT.md) for the pinned inventory, compatibility-guide disposition, current Podium versus historical IDP ownership, generated-dossier drift, and pre-merge reference checks. Do not delete an acceptance requirement merely because its source path moved.

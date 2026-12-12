@@ -4,7 +4,7 @@ Each dossier has three files: product specification, technical specification and
 
 **866 dossiers / 2598 feature documents.**
 
-[Retired standalone package dossiers](../evidence/retired-package-dossiers/README.md) preserve original package-level requirements and historical records. 443 migrated records have current-source declaration snapshots, not full AST signatures or runtime proof. The canonical generator can produce full AST-based contracts on a complete checkout.
+[Package migration history](../architecture/PACKAGE_MIGRATION_HISTORY.md) records original package-level acceptance and links to historical Git revisions. 443 migrated records have current-source declaration snapshots, not full AST signatures or runtime proof. The canonical generator can produce full AST-based contracts on a complete checkout.
 
 ## saas (182)
 

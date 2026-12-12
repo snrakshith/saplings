@@ -37,10 +37,9 @@ JS
   pnpm run docs:verify
 }
 qualify_archive() {
-  echo 'Gate 6: archived document integrity and tracked archive reference audit'
-  node scripts/verify-retired-dossier-integrity.mjs
+  echo 'Gate 6: retired package history and tracked reference audit'
   node scripts/check-retired-dossier-links.mjs
-  git diff --exit-code -- docs/evidence/retired-package-dossiers
+  test -f docs/architecture/PACKAGE_MIGRATION_HISTORY.md
 }
 case "${1:-}" in
   --dossiers-archive-only)

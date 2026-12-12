@@ -632,7 +632,7 @@ write(
     2,
   ),
 );
-let index = `# Feature specifications and engineering backlog — ${version}\n\nEach dossier has three files: product specification, technical specification and detailed gaps/improvements. Scope: all catalog IDs, all scanner categories, quality suites, defender signals/controls, package-level contracts and public foundation/adapter declarations. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.\n\n**${inventory.length} dossiers / ${inventory.length * 3} feature documents.**\n\n[Retired standalone package dossiers](../evidence/retired-package-dossiers/README.md) preserve original package-level requirements and historical records.\n\n`;
+let index = `# Feature specifications and engineering backlog — ${version}\n\nEach dossier has three files: product specification, technical specification and detailed gaps/improvements. Scope: all catalog IDs, all scanner categories, quality suites, defender signals/controls, package-level contracts and public foundation/adapter declarations. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.\n\n**${inventory.length} dossiers / ${inventory.length * 3} feature documents.**\n\n[Package migration history](../architecture/PACKAGE_MIGRATION_HISTORY.md) records original package-level acceptance and links to historical Git revisions.\n\n`;
 for (const [group, count] of Object.entries(counts)) {
   index += `## ${group} (${count})\n\n| ID / name | Product | Technical | Gaps |\n|---|---|---|---|\n`;
   for (const d of inventory.filter((x) => x.group === group)) {

@@ -70,7 +70,7 @@ Resolve root-path consumers rather than deleting similarly named nested PRDs/HLD
 
 ## Batches 1–4: package and source-path reconciliation
 
-The 33 actual package manifests were read at PR head 45308d233eacc28ba6238a4276d14bb417e1f417. Rebuilt package inventory and package-level triplets from their current names, versions, exports and dependency maps. The private xlox-ui workspace is inventoried but not a published npm guide. Archived all 28 retired standalone package triplets (84 files) by exact original Git blob SHA in [retired-package-dossiers](evidence/retired-package-dossiers/README.md); preserve their original acceptance requirements, not their obsolete standalone build targets. The original commit remains recoverable. Four missing active package triplets were created; the other 29 were refreshed.
+The 33 actual package manifests were read at PR head 45308d233eacc28ba6238a4276d14bb417e1f417. Rebuilt package inventory and package-level triplets from their current names, versions, exports and dependency maps. The private xlox-ui workspace is inventoried but not a published npm guide. Archived all 28 retired standalone package triplets (84 files) by exact original Git blob SHA in [historical archive at commit 903e5f1](https://github.com/snrakshith/saplings/tree/903e5f19048185c9dc653b0da2635882b7f3594a/docs/evidence/retired-package-dossiers); preserve their original acceptance requirements, not their obsolete standalone build targets. The original commit remains recoverable. Four missing active package triplets were created; the other 29 were refreshed.
 
 The active manifest now has 866 dossiers (2,598 triplet files), down from 890 because 28 historical package entries were replaced by four current entries. All 443 affected non-package records retain their ID and acceptance text. Their 884 obsolete source-reference occurrences are replaced with current paths verified against the Git tree; old declaration line offsets are deliberately not reused. The 56 other missing occurrences belonged to retired package records. The manifest flags all 443 source-reconciled records as pending declaration regeneration, not complete content verification.
 
@@ -124,3 +124,7 @@ Fresh verification at [1cd72a2](https://github.com/snrakshith/saplings/commit/1c
 node scripts/generate-feature-specs.mjs --plan
 bash scripts/qualify-documentation-cleanup.sh --dossiers-archive-only
 ```
+
+## Iteration 8 — duplicate historical dossier removal
+
+Supersedes physical archive retention and blob-verification steps in earlier iterations. Removed 86 files (28 triplets plus README and manifest) from the current tree after comparing all 84 archived blobs with the pinned originals. Consolidated ownership, 28 exact acceptance records and original links in [package migration history](architecture/PACKAGE_MIGRATION_HISTORY.md). All replacement export subpaths verified against SDK/UIkit manifests. No application code or active feature triplets changed. Retired standalone build targets are superseded; domain-specific acceptance remains open until current owner evidence establishes closure. The history record replaces the archive manifest as input to the retired-path checker. Full repository grep and checkout qualification remain pending; code search was incomplete. No Git history rewrite or merge performed.

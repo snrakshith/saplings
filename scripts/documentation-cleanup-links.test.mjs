@@ -35,3 +35,16 @@ test('archived dossier links distinguish former paths and pinned history', () =>
   assert.equal(pinned.length, 1);
   assert.equal(pinned[0].historical, true);
 });
+
+
+test('removed duplicate archive paths require a migration-history or pinned link', () => {
+  const retired = [{ id: 'saplings-utils' }];
+  const archive = ['evidence', 'retired-package-dossiers', 'README.md'].join('/');
+  const stale = findRetiredDossierReferences('docs/README.md', '[old](' + archive + ')', retired);
+  assert.equal(stale.length, 1);
+  assert.equal(stale[0].historical, false);
+  const pinned = findRetiredDossierReferences('README.md', '[history](https://github.com/snrakshith/saplings/blob/' + 'a'.repeat(40) + '/docs/' + archive + ')', retired);
+  assert.equal(pinned.length, 1);
+  assert.equal(pinned[0].historical, true);
+  assert.equal(findRetiredDossierReferences('docs/README.md', '[history](architecture/PACKAGE_MIGRATION_HISTORY.md)', retired).length, 0);
+});
