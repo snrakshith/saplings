@@ -53,6 +53,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-workflow-security.mjs
       - run: node scripts/check-starter-layout.mjs
+      - run: node scripts/check-retired-evidence.mjs
+      - run: node --test scripts/check-retired-evidence.test.mjs
       - run: pnpm run format:check
         id: format
       - name: Report formatter diff

@@ -39,7 +39,7 @@ This is the root cross-repository documentation directory. Platform and package 
 - `architecture/`: original feature ownership, platform migration and historical specifications.
 - `platforms/`: native Harbor and Kingsman product, technical and gap specifications; prefer current package source for exact signatures.
 - `quality/` and `ui-platforms/`: historical baselines and specialized reference guides, complemented by the current package READMEs.
-- `evidence/`, `readiness/` and `legacy-v01/`: retained historical evidence and design snapshots. Do not rewrite prior test outcomes, source hashes or readiness verdicts as if they were current.
+- [Evidence migration history](EVIDENCE_MIGRATION_HISTORY.md), `readiness/` and `legacy-v01/`: retained historical evidence and design snapshots. Do not rewrite prior test outcomes, source hashes or readiness verdicts as if they were current.
 - Root roadmaps: [toolkit roadmap](SAAS_TOOLKIT_ROADMAP.md) and [ADK plan](ADK_DELIVERY_PLAN.md) preserve earlier planning and acceptance criteria; use the readiness assessment and [Console capability guide](sites/console.mdx) for current implementation status.
 
 ## Retired root records

@@ -141,7 +141,7 @@ runbook](RELEASE_VALIDATION.md) for exact-candidate evidence and approval.
 
 # v0.12.0 — reviewed 182 SaaS dossiers, not gap-free production
 
-The [source audit](technical-specifications/SAAS_GAP_CLOSURE_012.md) and [182-row matrix](evidence/SAAS_182_GAP_AUDIT.md) distinguish 39 directly hardened feature paths from 143 reference-only paths with shared checks. All 182 receive explicit action schema/policy hooks and catalog contract tests. Remaining provider and application-dependent requirements are deliberately open, not checked off without evidence.
+The [source audit](technical-specifications/SAAS_GAP_CLOSURE_012.md) and [182-row matrix](technical-specifications/SAAS_182_GAP_AUDIT.md) distinguish 39 directly hardened feature paths from 143 reference-only paths with shared checks. All 182 receive explicit action schema/policy hooks and catalog contract tests. Remaining provider and application-dependent requirements are deliberately open, not checked off without evidence.
 
 > **v0.12.0 source audit:** Reviewed all 182 SaaS feature dossiers and tested shared action/permission/freeze contracts. See [feature gap audit](technical-specifications/SAAS_GAP_CLOSURE_012.md). Prior sections can describe older releases; do not infer production readiness.
 

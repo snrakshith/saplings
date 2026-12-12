@@ -129,7 +129,7 @@ const checks = features.map((f) => {
     target.map(([k, t]) => `- **${k}:** ${t.summary}`).join('\n') ||
     '- No new feature-specific implementation in this patch; original gap checklist remains authoritative.';
   const stamp = `\n## v${version} source-based engineering review\n\n**State:** ${record.engineeringState}. **Production-ready:** no; relevant live-provider, deployment and application-specific acceptance evidence remains outstanding.\n\n### Implemented and verified shared controls\n- Feature enable/disable, permission denial, unknown action and tenant offboarding freeze, tested against the complete 182-feature inventory. Optional per-action input/output schemas and resource authorization hooks are also tested; actual application policies are not generated automatically.\n${notes}\n\n**Source references:** ${record.sources.map((p) => '`' + p + '`').join(', ')}. **Tests:** \`tests/v012.test.mjs\` for shared controls and listed enhancements. Per-feature end-to-end verification is still required.\n\n**What remains:** The original P0/P1/P2 checklist above stays open until the feature's exact acceptance scenario and independent evidence are validated. Catalog registration, generated documentation and local mock tests are not closure.\n`;
-  const tech = `\n## v${version} implementation cross-check\n\n${notes}\n\nSee the [release audit](../../../evidence/saas-gap-audit.json) for source references, shared contract checks and remaining feature-specific verification. The original implementation path above remains in place; the new shared controls do not replace application-defined domain policies.\n`;
+  const tech = `\n## v${version} implementation cross-check\n\n${notes}\n\nSee the [release audit](../../../technical-specifications/saas-gap-audit.json) for source references, shared contract checks and remaining feature-specific verification. The original implementation path above remains in place; the new shared controls do not replace application-defined domain policies.\n`;
   const product = `\n## v${version} acceptance update\n\nNew common acceptance requirements: denied feature calls, unauthorized actors, unknown operations, and offboarded tenant operations must all fail without side effects. For configured domain policies, unauthorized fields and rows must not be disclosed. ${implemented ? 'The specified source path received cross-cutting or feature-specific hardening; original product requirements still apply.' : 'This feature retains its prior reference implementation and still requires its feature-specific functional acceptance.'}\n`;
   const replace = (file, marker, content) => {
     const original = read(file);
@@ -158,11 +158,11 @@ const summary = {
   productionReady: checks.filter((r) => r.productionReady).length,
   results: checks,
 };
-write('docs/evidence/saas-gap-audit.json', JSON.stringify(summary, null, 2));
+write('docs/technical-specifications/saas-gap-audit.json', JSON.stringify(summary, null, 2));
 let table = `# SaaS 182-feature source audit — ${version}\n\nAll **${summary.reviewed}/182** dossiers reviewed and updated with shared input/output validation and authorization extension points. **${summary.enhanced}** features reference new cross-cutting/domain hardening; **${summary.baseline}** retain the original reference path. **0** features are independently certified production-ready. Shared contract tests are not 182 full end-to-end implementations.\n\nThe top unchecked P0 gap is retained for every feature. Original feature documentation remains detailed and open until each acceptance criterion is independently demonstrated. External provider integrations require merchant/cloud credentials; deployments, legal retention, real production load and independent audit cannot be truthfully closed in a local build.\n\n| Feature | Current implementation | Shared/domain enhancements | Most important remaining P0 requirement |\n|---|---|---|---|\n`;
 for (const r of checks)
   table += `| [${r.id}](../features/saas/${r.id}/GAPS_AND_IMPROVEMENTS.md) ${r.name.replaceAll('|', '/')} | ${r.kind} | ${r.domains.join(', ') || 'shared only'} | ${r.blockingGap.replaceAll('|', '/')} |\n`;
-write('docs/evidence/SAAS_182_GAP_AUDIT.md', table);
+write('docs/technical-specifications/SAAS_182_GAP_AUDIT.md', table);
 console.log(
   JSON.stringify(
     {

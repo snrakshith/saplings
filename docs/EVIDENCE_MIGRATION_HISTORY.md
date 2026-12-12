@@ -22,10 +22,10 @@ Historical release snapshots (260 files) are removed from this branch. The compl
 
 ## Current qualification
 
-The default operator manifest is now `scripts/release/evidence/release-gates.json`. All required gates remain pending until source-bound evidence is independently reviewed as applicable. Preflight output is now written to the ignored `quality-results/evidence/checks/` directory and uploaded by CI. Existing audit reports and other root evidence remain temporarily for unresolved consumers. No historical PASS is carried forward as a new approval.
+The default operator manifest is now `scripts/release/evidence/release-gates.json`. All required gates remain pending until source-bound evidence is independently reviewed as applicable. Preflight output is now written to the ignored `quality-results/evidence/checks/` directory and uploaded by CI. The remaining 21 files have been retired from the former directory; the two substantive SaaS audit records are preserved in `docs/technical-specifications/`. Platform config JSON and preflight output are generated under ignored `quality-results/evidence/`. No historical PASS is carried forward as a new approval.
 
 ## Merge blockers
 
 - Run a complete tracked-file reference scan for historical snapshot paths and repair active references using pinned links.
-- Migrate remaining evidence generators, reports and documentation consumers; remove the remaining old directory only after verification.
+- Verify all repository consumers and repair any remaining active references before merge.
 - Run build, tests, documentation checks, release preflight, and release gate negative tests; confirm scripts do not recreate retired paths.

@@ -199,9 +199,9 @@ const result = {
   note: 'Descriptive coverage of config fields, not parity, security certification, or production-ready claim.',
 };
 fs.mkdirSync('docs/platforms', { recursive: true });
-fs.mkdirSync('docs/evidence', { recursive: true });
+fs.mkdirSync('quality-results/evidence', { recursive: true });
 fs.writeFileSync(
-  'docs/evidence/platform-config-audit.json',
+  'quality-results/evidence/platform-config-audit.json',
   JSON.stringify(result, null, 2) + '\n',
 );
 let md = `# Gateway and realm config coverage — ${version}\n\nConfig source: uploaded school-platform gateway JSON and full realm JSON, retained verbatim in platforms/podium/templates/starter/examples/platform/. YAML is a separate default/orders example referencing realm main, NOT the school-platform realm. The original RealmConfig.status Ready snapshot is informational only. **Partial** means functional source exists but field parity/production proof is incomplete; **config-only** means declared but not wired.\n`;

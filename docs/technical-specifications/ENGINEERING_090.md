@@ -33,4 +33,4 @@ For `RedisHierarchicalAdmission` configure the same namespace and limits across 
 
 ## Evidence
 
-See `../evidence/regression.txt`, `core-build.txt`, `quality-local-build.txt`, `technical-evaluation.json`, `gate-result.json` and `release-gates.json`. The new live PostgreSQL/Valkey tests are included, not executed. No external credentials or independent approval were available. Existing 23 gates remain authoritative; do not carry forward prior source-bound evidence.
+See the [historical evidence index](../EVIDENCE_MIGRATION_HISTORY.md) for prior execution snapshots. The new live PostgreSQL/Valkey tests are included, not executed. No external credentials or independent approval were available. Existing 23 gates remain authoritative; do not carry forward prior source-bound evidence.
