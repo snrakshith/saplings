@@ -189,7 +189,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-09-07 | Resize workflows | Partial |
 | PFA-09-08 | Credential rotation | Partial |
 | PFA-09-09 | Failover checks | Partial |
-| PFA-09-10 | Replication status | Partial |
+| PFA-09-10 | Replication status | Implemented |
 | PFA-09-11 | Drift reconciliation | Planned |
 | PFA-09-12 | Deletion retention approval | Partial |
 | PFA-09-13 | Finalizer cleanup | Planned |
@@ -232,7 +232,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-11-10 | Usage charts | Partial |
 | PFA-11-11 | OpenTelemetry tracing | Implemented |
 | PFA-11-12 | Metrics and alerts | Partial |
-| PFA-11-13 | Notification integration | Planned |
+| PFA-11-13 | Notification integration | Partial |
 | PFA-11-14 | Developer CLI/MCP integration | Planned |
 | PFA-11-15 | Accessible browser E2E | Partial |
 
@@ -491,3 +491,13 @@ Reconciled development totals: Batch 7: 3 implemented / 9 partial / 3 planned; B
 ### Isolated verification evidence
 
 Eight of eight isolated Node regressions passed against exact Git-blob-matched source and test copies (OTA manifest: 3; opt-in OTA driver: 2; runtime worker fencing/settlement: 3). TypeScript 5.8.3 transpilation succeeded; Node 22.16.0 executed the suite. Additional matching blobs: OTA driver `70e0a1069283e9f1ea617bb92bd556d70c8276da`, driver test `59ac9d0402a580c1643f74d9e08078000e0a2253`, runtime worker `ac716882bffafe0082aa65bc7c95bacf8eb0b044`, worker test `e9850c7f85f9297e78de5042e93d8602515b64f7`. Mock storage, signing secrets, publish journal and runtime repository were used; telemetry was stubbed and unused website-plan functions fail closed. These are isolated unit/contract results, not a full workspace typecheck, CI run, provider deployment or device test. No new external dependencies or automatic CI triggers changed.
+
+
+## Batches 8–12 — replication health and notification relay
+
+- PFA-09-10 Implemented for the integrated PostgreSQL profile: scoped read-only Altair health API, optional reviewed host module, SDK client, and UI displaying observed ready/total instances, replica count, streaming count, replay lag, TLS and writable primary. Missing/unknown/unconfigured states do not invent counts; responses project safe fields, recheck persisted revision and use a bounded observation timeout. The existing CNPG reader/native SQL probe remain the host implementation; actual PostgreSQL failover and live operator qualification are pending.
+- PFA-11-13 Partial: opt-in delivery outbox consumer uses the existing SDK transactional inbox writer and a stable scoped event/recipient idempotency key. Explicit unique scope-to-inbox bindings and host membership authorization; terminal-event message templates only. Operator host must bind the canonical store/recipient resolver and validate real delivery. No default notification sends or new persistence backend.
+- PFA-08-15, 09-09, 09-11, 10-14 and 11-08 remain open; this read-only observation does not implement failover, automatic drift repair or general multi-engine inventory.
+- Added three isolated health-view tests, two canonical SDK notification integration tests, and scoped route-policy regression to the qualification suite. Test execution and live provider evidence are separately recorded. No infrastructure changes or CI trigger changes.
+
+Focused batches 6–12: 20 implemented / 63 partial / 22 planned of 105 (85 open, 19.0%); overall 74 implemented / 77 partial / 29 planned of 180 (41.1% development). Batches 1–5 unchanged (54/75).

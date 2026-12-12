@@ -449,7 +449,19 @@ const liveWorker =
       )
     : undefined;
 const catalogDecisionStore = new SQLiteStore(database + '.catalog-decisions.sqlite');
+const postgresHealthModule=process.env.SAPLINGS_DELIVERY_POSTGRES_HEALTH_MODULE;
+let postgresDeliveryHealth: import('./altair/postgres-health-view.js').PostgresHealthReader|undefined;
+if(postgresHealthModule){
+  const {isAbsolute}=await import('node:path');
+  const {pathToFileURL}=await import('node:url');
+  if(!isAbsolute(postgresHealthModule))throw Error('Absolute trusted PostgreSQL health module required.');
+  const host=await import(pathToFileURL(postgresHealthModule).href);
+  if(typeof host.createPostgresDeliveryHealth!=='function')throw Error('PostgreSQL health host must export createPostgresDeliveryHealth.');
+  postgresDeliveryHealth=await host.createPostgresDeliveryHealth();
+  if(typeof postgresDeliveryHealth!=='function')throw Error('Invalid PostgreSQL health host.');
+}
 const server = createConsoleApp({
+  postgresDeliveryHealth,
   store,
   catalogDecisionStore,
   token,

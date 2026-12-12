@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { publicRuntimeOperation,publicRuntimePlan,publicWebsiteInventory,publicWebsiteRelease } from '../delivery/public-views.js';
 import type { RuntimeRepository } from '../delivery/runtime-repository.js';
+import {emptyPostgresHealth,readPostgresHealth,type PostgresHealthReader} from '../altair/postgres-health-view.js';
 import { runtimePlan, databaseOfferings, containerPreview, scheduledJobPreview, ecsPreview, databasePreview } from '../delivery/runtime-plans.js';
 import { runtimeDomain } from '../../shared/runtime-operations.js';
 import { verifyDomainOwnership } from '../flow/website-domain.js';
@@ -15,7 +16,7 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed, scopeForProject } from '../middleware/operator-policy.js';
 
-export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteRepository, operations?: RuntimeRepository) {
+export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteRepository, operations?: RuntimeRepository, postgresHealth?:PostgresHealthReader) {
   async function authorize(scope: WebsiteScope, res: Response, roles?: string[]) {
     const actor = scopeForProject(currentOperator(res), scope.projectId);
     if (!isEnvironment(scope.environment)) throw new InputError('Unknown environment.',404);
@@ -124,6 +125,17 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     if(runtimeDomain(plan.kind)!==domain(req.params.domain))throw new InputError('Wrong domain.');
     const rendered=plan.kind==='container'?(plan.spec.target==='ecs'?ecsPreview(req.params,plan):req.params.environment!=='test'?containerPreview(req.params,plan):null):plan.kind==='database'?databasePreview(req.params,plan):plan.kind==='scheduled-job'?scheduledJobPreview(req.params,plan):null;
     res.json({plan:publicRuntimePlan(plan),rendered,applied:false});
+  }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/altair/:id/health',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(req.params.id))throw new InputError('Operation not found.',404);
+    const repository=runtimeRepository(),operation=await repository.get(req.params,'altair',req.params.id);
+    if(operation.plan.kind!=='database'||operation.plan.spec.engine!=='postgres')throw new InputError('PostgreSQL operation not found.',404);
+    const view=await readPostgresHealth(postgresHealth,req.params,operation);
+    // Do not present stale evidence when a concurrent revision or authorization changes.
+    await authorize(req.params,res);
+    const current=await repository.get(req.params,'altair',operation.id);
+    res.json(current.revision===operation.revision&&current.status===operation.status?view:emptyPostgresHealth('unknown'));
   }));
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id/history',(req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);res.json(await runtimeRepository().history(req.params,domain(req.params.domain),req.params.id));

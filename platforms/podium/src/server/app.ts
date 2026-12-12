@@ -102,6 +102,7 @@ export function createConsoleApp({
   identityProvisioning,
   harborRuntime,
   runtimeInspection,
+  postgresDeliveryHealth,
   writer,
   ingressMaximum = 600,
   hosting,
@@ -148,6 +149,7 @@ export function createConsoleApp({
   identityProvisioning?: IdentityProvisioning;
   harborRuntime?: HarborRuntimeProvider;
   runtimeInspection?: ReturnType<typeof import('./runtime-inspection.js').runtimeInspectionHost>;
+  postgresDeliveryHealth?: import('./altair/postgres-health-view.js').PostgresHealthReader;
   applicationDriver?: ApplicationDriver;
   applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
 }) {
@@ -775,7 +777,7 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants, browser, emergencyApprovers),
     projectRoutes(drafts, discover),
-    deliveryPlatformRoutes(drafts, store.websites, store.runtimeOperations),
+    deliveryPlatformRoutes(drafts, store.websites, store.runtimeOperations,postgresDeliveryHealth),
     projectProvisioningRoutes(
       store.projectProvisioning,
       configuredOwners(projectProvisioningOwners),

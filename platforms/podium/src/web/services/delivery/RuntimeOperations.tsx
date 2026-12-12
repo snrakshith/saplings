@@ -4,6 +4,7 @@ import type { RuntimeDomain, RuntimeOperation, RuntimeStatus } from '../../../sh
 import type {DeliveryClient} from '@saplings/sdk/delivery';
 import { type consoleApi,message } from '../../api.js';
 import { FormError } from '../../forms/FormError.js';
+import {PostgresHealthPanel} from './PostgresHealthPanel.js';
 const image='registry.example.org/app@sha256:'+'a'.repeat(64);
 const examples:Record<RuntimeDomain,Record<string,unknown>[]> = {
  flow:[{kind:'container',name:'api',spec:{image,port:8080,target:'eks',runtime:'node'}},{kind:'mobile',name:'mobile',spec:{repository:'owner/repo',commit:'a'.repeat(40),platform:'android',framework:'expo',channel:'staging',signingRef:'secret:mobile/signing'}}],
@@ -30,7 +31,7 @@ export function RuntimeOperations({api,client,domain,environment}:{api:ReturnTyp
  <ul>{items.filter(item=>filter==='all'||item.status===filter).map(item=><li key={item.id}><strong>{item.plan.kind}: {item.plan.name}</strong> · {item.status} · revision {item.revision}<p><code>{item.id}</code></p><Button type="button" onClick={()=>setDetail(item)}>View details</Button><Button type="button" disabled={busy} onClick={()=>void loadHistory(item.id)}>View history</Button>
  {['admin','operator'].includes(role)&&item.status==='proposed'&&item.requestedBy!==actor&&<Button type="button" disabled={busy} onClick={()=>void transition(item,'approve')}>Approve</Button>}
  {['admin','operator'].includes(role)&&['proposed','approved'].includes(item.status)&&<Button type="button" disabled={busy} onClick={()=>void transition(item,'cancel')}>Cancel</Button>}</li>)}</ul>
- {detail&&<section aria-label="Operation details"><h4>{detail.plan.name} — {detail.status}</h4><p>Requested {new Date(detail.createdAt).toLocaleString()}</p><p>Last updated {new Date(detail.updatedAt).toLocaleString()}</p><p>Provider outcome: {detail.outcome??'not dispatched'}</p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify({kind:detail.plan.kind,name:detail.plan.name,spec:Object.fromEntries(Object.entries(detail.plan.spec).filter(([key])=>!/(secret|signing|encryption)/i.test(key)))},null,2)}</pre><Button type="button" onClick={()=>setDetail(undefined)}>Close details</Button></section>}
+ {detail&&<section aria-label="Operation details"><h4>{detail.plan.name} — {detail.status}</h4><p>Requested {new Date(detail.createdAt).toLocaleString()}</p><p>Last updated {new Date(detail.updatedAt).toLocaleString()}</p><p>Provider outcome: {detail.outcome??'not dispatched'}</p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify({kind:detail.plan.kind,name:detail.plan.name,spec:Object.fromEntries(Object.entries(detail.plan.spec).filter(([key])=>!/(secret|signing|encryption)/i.test(key)))},null,2)}</pre>{domain==='altair'&&detail.status==='succeeded'&&detail.plan.kind==='database'&&detail.plan.spec.engine==='postgres'&&<PostgresHealthPanel key={detail.id+':'+detail.revision} client={client} operationId={detail.id}/>}<Button type="button" onClick={()=>setDetail(undefined)}>Close details</Button></section>}
  {history&&<section aria-label="Operation history"><h4>Operation history</h4><p><code>{history.id}</code></p><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(history.events,null,2)}</pre></section>}
  </section>;
 }

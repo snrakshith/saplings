@@ -62,3 +62,16 @@ export type DeliveryPlatform = {
 
 export type RuntimeInventory = {operations:RuntimeOperation[];summary:Record<RuntimeStatus,number>;offerings:unknown[]};
 export type RuntimePreview = {plan:RuntimePlan;rendered:unknown;applied:false};
+
+/** Observed, read-only PostgreSQL health; unavailable/unknown never claim zero replication. */
+export type PostgresHealthView = {
+ state:'ready'|'degraded'|'missing'|'unknown'|'unavailable';
+ observedAt:number|null;
+ instances:number|null;
+ readyInstances:number|null;
+ replicas:number|null;
+ streamingReplicas:number|null;
+ maxReplayLagBytes:number|null;
+ tls:boolean|null;
+ writable:boolean|null;
+};

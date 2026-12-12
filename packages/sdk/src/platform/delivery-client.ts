@@ -1,4 +1,4 @@
-import type {DeliveryPlatform,RuntimeDomain,RuntimeScope,RuntimeOperation,RuntimeEvent,RuntimeInventory,RuntimePreview,WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
+import type {DeliveryPlatform,RuntimeDomain,RuntimeScope,RuntimeOperation,RuntimeEvent,RuntimeInventory,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
 export type * from '@saplings/types/delivery';
 export type DeliveryTransport=<T>(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal)=>Promise<T>;
 const segment=(v:string)=>{if(typeof v!=='string'||!v||v.length>200||/[\/\\\x00-\x20]/.test(v)||v==='.'||v==='..')throw Error('Invalid delivery scope segment.');return encodeURIComponent(v);};
@@ -26,6 +26,7 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
    if(action!=='approve'&&action!=='cancel')throw Error('Invalid transition.');
    return send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId)+'/'+action,'POST',{revision});
   },
+  postgresHealth:(operationId:string,signal?:AbortSignal)=>send<PostgresHealthView>(domainPath('altair')+'/'+id(operationId)+'/health','GET',undefined,signal),
   history:(domain:RuntimeDomain,operationId:string,signal?:AbortSignal)=>send<RuntimeEvent[]>(domainPath(domain)+'/'+id(operationId)+'/history','GET',undefined,signal),
  };
 }
