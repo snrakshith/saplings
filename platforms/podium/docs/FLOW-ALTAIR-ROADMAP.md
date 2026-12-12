@@ -29,7 +29,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-07 | Verify exact Git tree identity | Implemented |
 | PFA-01-08 | Update Podium architecture and ownership documentation | Implemented |
 | PFA-01-09 | Audit external references and old paths | Partial |
-| PFA-01-10 | Unify root dependency management | Partial |
+| PFA-01-10 | Unify root dependency management | Implemented |
 | PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Implemented |
 | PFA-01-12 | Merge existing dashboard functionality into Podium | Partial |
 | PFA-01-13 | Integrate existing API operations into Podium | Partial |
@@ -684,3 +684,10 @@ Added a scoped Flow/Altair overview and bounded recent activity API, shared type
 ### Batch 1 — canonical mobile project management
 
 Added create/list immutable mobile profiles scoped to canonical project, tenant and environment, with repository, framework and optional native application identifiers. Both persistence paths support the profile repository; PostgreSQL migration 20 adds its table. The UI and SDK use scoped Podium identity, and release admission checks an explicitly selected profile's exact identity under the same transaction. Ad hoc release proposals remain supported. Profile limit 100 per scope; identical create is idempotent, conflicting binding rejected. Original fixture source unchanged. Added pure validation/schema tests, SQLite transaction integration and PostgreSQL/role contract tests. Mobile build signing and store publication must still independently verify native identity; this is metadata management, not provider qualification. PFA-01-12/13 advanced, but remain Partial pending the remaining Altair service/rollout/asset/API and dashboard parity gaps. Batch 1 remains 10/15; no other rows changed.
+
+
+### Batch 1 — active root dependency ownership
+
+PFA-01-10 is implemented for the active application dependency graph: Podium and shared packages use the pinned root pnpm workspace and single root lock; the audit now checks every direct dependency/devDependency/optionalDependency specifier, resolution, workspace link target and stale importer entry. Connector inspection of the actual lock `9338782ba4df31f57b745559daa8edd4c93a3b1d` at `1d9fc26` found all 28 manifest entries matched and all 18 workspace links pointed to tracked package manifests, with no Flow/Altair fixture importers. The 77 historical fixture blobs (including manifests) remain explicitly excluded and separately reproducible for parity comparison; they are not active dependency graphs. Retirement of these historical fixture manifests remains contingent on PFA-01-12/13/15, not required to change the active root graph. This scope decision preserves historical functionality rather than deleting unverified inputs. Frozen installation and full build remain PFA-01-15 verification obligations.
+
+PFA-01-10 development closure moves Batch 1 to 11/15 (73.3%), 4 partial, 0 planned. Remaining PFA-01-09, 01-12, 01-13 and 01-15. Overall 91/180 implemented (50.6%), 69 partial, 20 planned. Other batch rows unchanged. Three new isolated mobile-profile/schema/dashboard tests and two prior audit tests passed on exact Git blobs at `1d9fc26`; strict TypeScript checking of the four shared contract modules passed. This does not validate the full repository, PostgreSQL migration execution, browser/UI, route integration or provider qualification.

@@ -23,6 +23,39 @@ export function auditDeliveryPaths(files,read){
  }
  return {trackedFiles:files.length,relocatedFiles:counts,oldPaths,references,unreadable,ok:!oldPaths.length&&!references.length&&!unreadable.length&&Object.values(counts).every(n=>n>0)};
 }
+/** Strict parser for the canonical pnpm v9 lock importer block. The frozen install
+ * remains the final lockfile validator; this checks active Podium ownership without
+ * installing or importing the archived fixture dependencies. */
+export function auditPodiumLock(lock,podium,files){
+ const lines=lock.split('\n'),start=lines.indexOf('  platforms/podium:'),errors=[],entries=new Map();
+ if(start<0)return {entries:0,workspaceLinks:0,errors:['Podium lock importer missing'],ok:false};
+ let group='',name='';
+ for(let i=start+1;i<lines.length;i++){
+  const line=lines[i];if(/^  \S.*:$/.test(line)||/^\S/.test(line))break;
+  if(!line.trim())continue;
+  const g=/^    (dependencies|devDependencies|optionalDependencies):$/.exec(line);
+  if(g){group=g[1];name='';continue;}
+  const n=/^      (.+):$/.exec(line);
+  if(n&&group){name=n[1].replace(/^['"]|['"]$/g,'');const key=group+'/'+name;if(entries.has(key))errors.push('Duplicate lock dependency: '+key);entries.set(key,{});continue;}
+  const field=/^        (specifier|version): (.+)$/.exec(line);
+  if(field&&name){const entry=entries.get(group+'/'+name);if(entry[field[1]]!==undefined)errors.push('Duplicate lock field: '+name);entry[field[1]]=field[2].replace(/^['"]|['"]$/g,'');continue;}
+  errors.push('Unrecognized Podium importer entry at line '+(i+1));
+ }
+ const expected=new Set();let workspaceLinks=0;
+ for(const group of ['dependencies','devDependencies','optionalDependencies']){
+  for(const [name,specifier] of Object.entries(podium[group]??{})){
+   const key=group+'/'+name,entry=entries.get(key);expected.add(key);
+   if(!entry||entry.specifier!==specifier||!entry.version){errors.push('Lock dependency mismatch: '+key);continue;}
+   if(specifier==='workspace:*'){
+    const packageName=/^@saplings\/([a-z0-9-]+)$/.exec(name)?.[1];
+    if(!packageName||entry.version!=='link:../../packages/'+packageName||!files.includes('packages/'+packageName+'/package.json'))errors.push('Invalid workspace link: '+name);
+    else workspaceLinks++;
+   }else if(entry.version.startsWith('link:')||entry.version.startsWith('file:'))errors.push('Unexpected local dependency: '+name);
+  }
+ }
+ for(const key of entries.keys())if(!expected.has(key))errors.push('Stale lock dependency: '+key);
+ return {entries:entries.size,workspaceLinks,errors,ok:errors.length===0};
+}
 /** Check root package ownership and prevent active code from reimporting standalone
  * development clients. No third-party YAML parser is needed for the root's flat
  * package glob list. A missing or changed layout fails closed. */
@@ -35,13 +68,15 @@ export function auditWorkspaceBoundary(files,read){
  if(!/^  platforms\/podium:\s*$/m.test(lock))errors.push('Podium lock importer missing');
  if(!/^pnpm@10\./.test(root.packageManager??''))errors.push('Root package manager mismatch');
  for(const dep of ['@saplings/types','@saplings/sdk','@saplings/infra'])if(podium.dependencies?.[dep]!=='workspace:*')errors.push('Missing canonical workspace dependency: '+dep);
+ const lockAudit=auditPodiumLock(lock,podium,files);
+ errors.push(...lockAudit.errors);
  const active=files.filter(p=>/^(?:platforms\/podium\/src\/|packages\/(?:sdk|types)\/src\/)/.test(p)&&/\.[cm]?[jt]sx?$/.test(p));
  for(const file of active){
   let content;try{content=read(file);}catch{errors.push('Unreadable active source: '+file);continue;}
   if(typeof content!=='string'){errors.push('Unreadable active source: '+file);continue;}
   if(/['"]@(?:mobile|dbaas)\//.test(content)||/['"][^'"]*runtime\/(?:flow|altair)\//.test(content))errors.push('Legacy fixture import: '+file);
  }
- return {activeSources:active.length,errors,ok:errors.length===0};
+ return {activeSources:active.length,lockEntries:lockAudit.entries,workspaceLinks:lockAudit.workspaceLinks,errors,ok:errors.length===0};
 }
 export function runDeliveryAudit(){
  const cwd=execFileSync('git',['rev-parse','--show-toplevel'],{encoding:'utf8'}).trim();
