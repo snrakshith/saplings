@@ -5,18 +5,18 @@ import { AppWrapper } from './common/layout/index';
 const Config = lazy(() => import('./config/App').then(m => ({ default: m.ConfigApp })));
 const DCS = lazy(() => import('./dcs/App').then(m => ({ default: m.DCSApp })));
 const Editor = lazy(() => import('./editor/App').then(m => ({ default: m.CMSApp })));
-const Forma = lazy(() => import('../domains/forma/src/SizaModule'));
-const LMS = lazy(() => import('../domains/lms/src/SizaModule.jsx'));
-const TaskMaster = lazy(() => import('../domains/task-master/src/SizaModule'));
-const Vaulta = lazy(() => import('../domains/vaulta/src/App'));
-const ContentStudio = lazy(() => import('../domains/content-studio/src/App'));
-const WebBuilder = lazy(() => import('../domains/web-builder/src/SizaModule.jsx'));
+const Forma = lazy(() => import('./forma/SizaModule'));
+const LMS = lazy(() => import('./lms/SizaModule.jsx'));
+const TaskMaster = lazy(() => import('./task-master/SizaModule'));
+const Vaulta = lazy(() => import('./vaulta/App'));
+const ContentStudio = lazy(() => import('./content-studio/App'));
+const WebBuilder = lazy(() => import('./web-builder/SizaModule.jsx'));
 
 const WorkspaceIntegrations=lazy(()=>import('./common/WorkspaceIntegrations'));
 const WorkspaceRecovery=lazy(()=>import('./common/WorkspaceRecovery'));
 const WorkspaceMembers = lazy(() => import('./common/WorkspaceMembers'));
-const SupportPortal=lazy(()=>import('../domains/business-suite/src/SupportWorkspace'));
-const BusinessSuite = lazy(() => import('../domains/business-suite/src/App'));
+const SupportPortal=lazy(()=>import('./business-suite/SupportWorkspace'));
+const BusinessSuite = lazy(() => import('./business-suite/App'));
 
 function Platform() {
   return <BrowserRouter><Routes>

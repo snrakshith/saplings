@@ -1,0 +1,1002 @@
+{
+  "baseline": "26130f618e42a3202611167bc61b9f0935862739",
+  "moves": [
+    {
+      "from": "ui/domains/business-suite/governance/index.html",
+      "to": "docs/ui-standalone-reference/business-suite/governance/index.html.txt",
+      "sha": "72eadbef7fcf33d2be46c1e377fac6638f4e1c12",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/business-suite/governance/package.json",
+      "to": "docs/ui-standalone-reference/business-suite/governance/package.json.txt",
+      "sha": "2c691cac1660e825f74487c764e08990fc5a756e",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/business-suite/governance/src/App.tsx",
+      "to": "ui/src/business-suite/governance/App.tsx",
+      "sha": "8a6ed4180740cb990983ecf76e1367eb7e595c9a",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/business-suite/governance/src/main.tsx",
+      "to": "docs/ui-standalone-reference/business-suite/governance/src/main.tsx.txt",
+      "sha": "099045e308fad52c85b32d15d08c9b43f84b6d94",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/business-suite/governance/src/style.css",
+      "to": "ui/src/business-suite/governance/style.css",
+      "sha": "48305a035c5432e6b50d6a67683080ee311462ea",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/business-suite/governance/tsconfig.json",
+      "to": "docs/ui-standalone-reference/business-suite/governance/tsconfig.json.txt",
+      "sha": "1ff7427ee56e534f488a1fa8c0ef308edcb564d0",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/business-suite/index.html",
+      "to": "docs/ui-standalone-reference/business-suite/index.html.txt",
+      "sha": "8939717d0329bd846e8a538e8b551000999715ee",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/business-suite/package.json",
+      "to": "docs/ui-standalone-reference/business-suite/package.json.txt",
+      "sha": "976e6f2b24910961ecd3c1e5596f88f6c89948ed",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/business-suite/src/App.tsx",
+      "to": "ui/src/business-suite/App.tsx",
+      "sha": "26d65f8d6652400196afb830d25f4a65e5b86946",
+      "kind": "source",
+      "adapted": true
+    },
+    {
+      "from": "ui/domains/business-suite/src/DomainActions.tsx",
+      "to": "ui/src/business-suite/DomainActions.tsx",
+      "sha": "0ac71c525f491d9cdfafd5ef60f0624e32a1b873",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/business-suite/src/SupportWorkspace.tsx",
+      "to": "ui/src/business-suite/SupportWorkspace.tsx",
+      "sha": "61485b649d581c03a05d34d9a6a52ce08b4d2166",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/business-suite/src/main.tsx",
+      "to": "docs/ui-standalone-reference/business-suite/src/main.tsx.txt",
+      "sha": "099045e308fad52c85b32d15d08c9b43f84b6d94",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/business-suite/src/style.css",
+      "to": "ui/src/business-suite/style.css",
+      "sha": "01e56d9a6820dff312c47df80f0ff70efe8c6957",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/business-suite/src/workspace-config.json",
+      "to": "ui/src/business-suite/workspace-config.json",
+      "sha": "fee416fc443d50a10c059abc0d860f1bcb98fe9b",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/business-suite/tsconfig.json",
+      "to": "docs/ui-standalone-reference/business-suite/tsconfig.json.txt",
+      "sha": "8697f2004d284bf1efaa6ff80b181d591cddfac9",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/content-studio/index.html",
+      "to": "docs/ui-standalone-reference/content-studio/index.html.txt",
+      "sha": "ad5cbac5a8fa348ba69d152256c15eb8c72b0f9c",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/content-studio/package.json",
+      "to": "docs/ui-standalone-reference/content-studio/package.json.txt",
+      "sha": "faa2471e76649077b542bbcc329e3d3d1b964a45",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/content-studio/src/App.tsx",
+      "to": "ui/src/content-studio/App.tsx",
+      "sha": "4fb803731ed445e1d5fb16160528578f39fdf035",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/content-studio/src/ContentOperations.tsx",
+      "to": "ui/src/content-studio/ContentOperations.tsx",
+      "sha": "7ddcc15264a350bb0368e1dee253839de83edf93",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/content-studio/src/EditorialPanel.tsx",
+      "to": "ui/src/content-studio/EditorialPanel.tsx",
+      "sha": "35df997b299cc9a5e70787af5c7d7f0e62832b9b",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/content-studio/src/WebhookDeliveryPanel.tsx",
+      "to": "ui/src/content-studio/WebhookDeliveryPanel.tsx",
+      "sha": "d6dd98d8f37e4337b734f05265e2d029e53425ca",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/content-studio/src/main.tsx",
+      "to": "docs/ui-standalone-reference/content-studio/src/main.tsx.txt",
+      "sha": "099045e308fad52c85b32d15d08c9b43f84b6d94",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/content-studio/src/style.css",
+      "to": "ui/src/content-studio/style.css",
+      "sha": "6f114673cac0fb609602aec110fdf5dec9559382",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/content-studio/tsconfig.json",
+      "to": "docs/ui-standalone-reference/content-studio/tsconfig.json.txt",
+      "sha": "7eaf0f1cbb4cd4a6298e8f5667903c2a0dfd3309",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/forma/index.html",
+      "to": "docs/ui-standalone-reference/forma/index.html.txt",
+      "sha": "947acc365dcd351848ad9bba115ad72c845e040c",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/forma/package-lock.json",
+      "to": "docs/ui-standalone-reference/forma/package-lock.json.txt",
+      "sha": "4ca3281672cea616c0e239312e3bcf32b73b7c66",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/forma/package.json",
+      "to": "docs/ui-standalone-reference/forma/package.json.txt",
+      "sha": "e57d2842963abdb1336b45d9ae05327c38c0fec4",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/forma/src/App.tsx",
+      "to": "ui/src/forma/App.tsx",
+      "sha": "c828d41b82e09cabe03c73326198fecc9aa66ef3",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/SizaModule.tsx",
+      "to": "ui/src/forma/SizaModule.tsx",
+      "sha": "aee9b54240c69318e3b782561a8bd32caeadd2c0",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/CreateFormButton.tsx",
+      "to": "ui/src/forma/components/CreateFormButton.tsx",
+      "sha": "6ad28a85332c26347159f3ae468e759e3480bc50",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/FormCard.tsx",
+      "to": "ui/src/forma/components/FormCard.tsx",
+      "sha": "cfb0fcc9078b5f2d9019015b7ddcf6b6314d1e85",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/FormHeader.tsx",
+      "to": "ui/src/forma/components/FormHeader.tsx",
+      "sha": "ec4e45d461d7a28362c994eed90ddda43a6f0276",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/FormRenderer.tsx",
+      "to": "ui/src/forma/components/FormRenderer.tsx",
+      "sha": "d0cf156ef227e1676dcbd588780d777e3e3726dc",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/QuestionEditor.tsx",
+      "to": "ui/src/forma/components/QuestionEditor.tsx",
+      "sha": "3e806298c68a0bb17602c2b1e7cc9d85b6c0e22b",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/QuestionItem.tsx",
+      "to": "ui/src/forma/components/QuestionItem.tsx",
+      "sha": "6af98b53b11974eed4206ac96c20b8ebb81ee102",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/QuestionList.tsx",
+      "to": "ui/src/forma/components/QuestionList.tsx",
+      "sha": "45016df775f985b5bc8b00c42d3a832404e4ece1",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/QuestionPalette.tsx",
+      "to": "ui/src/forma/components/QuestionPalette.tsx",
+      "sha": "cc9eedeafbf3fbdaebd713a63640527c236e3f9f",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/QuestionRenderer.tsx",
+      "to": "ui/src/forma/components/QuestionRenderer.tsx",
+      "sha": "9dfd565d6bc055b87fd701247e260758b2800768",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/ResponseList.tsx",
+      "to": "ui/src/forma/components/ResponseList.tsx",
+      "sha": "aecc70fa6f853fcb004346a163831ff3dbf3d89b",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/components/ResponseStatsComponent.tsx",
+      "to": "ui/src/forma/components/ResponseStatsComponent.tsx",
+      "sha": "b5fcb239b3986e63495d895ffd10f6928eda1be6",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/index.css",
+      "to": "ui/src/forma/index.css",
+      "sha": "c21b9002a21d5b2103bee764f5248f4cb623faed",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/main.tsx",
+      "to": "docs/ui-standalone-reference/forma/src/main.tsx.txt",
+      "sha": "aa5122372905cba3cc49b83bc12af7d18052abb2",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/forma/src/pages/Dashboard.tsx",
+      "to": "ui/src/forma/pages/Dashboard.tsx",
+      "sha": "e133b0afab989a4c001ddced579bfb22ea2b9579",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/pages/FormBuilder.tsx",
+      "to": "ui/src/forma/pages/FormBuilder.tsx",
+      "sha": "7c6973868e04a492aea05427f1766a25cfd5e6c2",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/pages/FormView.tsx",
+      "to": "ui/src/forma/pages/FormView.tsx",
+      "sha": "6eb2312c3c67d8336df7d112dd083b159a7a6742",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/pages/Responses.tsx",
+      "to": "ui/src/forma/pages/Responses.tsx",
+      "sha": "79063439b7b31333fbb17690d90e6168f04dc337",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/services/api.ts",
+      "to": "ui/src/forma/services/api.ts",
+      "sha": "d1d66c3b297de6fefefc321f2b691c6eb56998fa",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/src/types/index.ts",
+      "to": "ui/src/forma/types/index.ts",
+      "sha": "1894e4a94bcd88c64fb8896c03ce7f5bdeba1f64",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/forma/tsconfig.json",
+      "to": "docs/ui-standalone-reference/forma/tsconfig.json.txt",
+      "sha": "a7fc6fbf23de2a53e36754bc4a2c306d0291d7b2",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/forma/tsconfig.node.json",
+      "to": "docs/ui-standalone-reference/forma/tsconfig.node.json.txt",
+      "sha": "42872c59f5b01c9155864572bc2fbd5833a7406c",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/forma/vite.config.ts",
+      "to": "docs/ui-standalone-reference/forma/vite.config.ts.txt",
+      "sha": "36340694d7720b47061ec6041c4b239e2883a057",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/lms/index.html",
+      "to": "docs/ui-standalone-reference/lms/index.html.txt",
+      "sha": "1987ee0ea7f6a25950905635333dd4a5fa7f6d93",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/lms/package-lock.json",
+      "to": "docs/ui-standalone-reference/lms/package-lock.json.txt",
+      "sha": "2fa2845275560824e31d7fd9d260aa356bcc071f",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/lms/package.json",
+      "to": "docs/ui-standalone-reference/lms/package.json.txt",
+      "sha": "d32c0a0e73f8227da3335ba84290fd7c726b59b8",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/lms/postcss.config.js",
+      "to": "docs/ui-standalone-reference/lms/postcss.config.js.txt",
+      "sha": "2e7af2b7f1a6f391da1631d93968a9d487ba977d",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/lms/src/App.jsx",
+      "to": "ui/src/lms/App.jsx",
+      "sha": "d9e333b718fd734b42f518b506cf3337fb1488e6",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/SizaModule.jsx",
+      "to": "ui/src/lms/SizaModule.jsx",
+      "sha": "5282c6b6f1b30b09380394165713ddeeaa331aa3",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/auth/AuthLayout.jsx",
+      "to": "ui/src/lms/components/auth/AuthLayout.jsx",
+      "sha": "d997c707387854f927b1d2ed9220c8d2d12ae71c",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/common/FormField.jsx",
+      "to": "ui/src/lms/components/common/FormField.jsx",
+      "sha": "bd5168d649fe27dc35310ce925eb5a8d8d6ac6a4",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/common/Modal.jsx",
+      "to": "ui/src/lms/components/common/Modal.jsx",
+      "sha": "7d4f92fcfdd120dbb545c9f421dce49a75b90900",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/common/StatusBadge.jsx",
+      "to": "ui/src/lms/components/common/StatusBadge.jsx",
+      "sha": "40ac2dcaa753c6b536f720cad3479612cc84a735",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/common/ToastContainer.jsx",
+      "to": "ui/src/lms/components/common/ToastContainer.jsx",
+      "sha": "0f2f60b5b19cfbbc66adcc9eb90ac05c6c975f68",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/courses/CourseCard.jsx",
+      "to": "ui/src/lms/components/courses/CourseCard.jsx",
+      "sha": "f809324398c05e9601ad7de6efa6be8c2fc1aeba",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/courses/MediaPreview.jsx",
+      "to": "ui/src/lms/components/courses/MediaPreview.jsx",
+      "sha": "7d03db60e32414f336454e2ec5541eefb5a2269d",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/forms/ChapterForm.jsx",
+      "to": "ui/src/lms/components/forms/ChapterForm.jsx",
+      "sha": "62d9f198944074b21f4747e58273e9e1047b27ce",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/forms/CourseBasicForm.jsx",
+      "to": "ui/src/lms/components/forms/CourseBasicForm.jsx",
+      "sha": "4daee2083f2a0c8bbe7c8715ba79bd389802a74d",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/forms/SectionForm.jsx",
+      "to": "ui/src/lms/components/forms/SectionForm.jsx",
+      "sha": "2b3276653aa7d7ef1e20dc06241a6b160c468e7c",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/layout/AppLayout.jsx",
+      "to": "ui/src/lms/components/layout/AppLayout.jsx",
+      "sha": "1bd8b0c57ebe280a316e7b2380f76a61ce35394b",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/learning/InstructorPanel.jsx",
+      "to": "ui/src/lms/components/learning/InstructorPanel.jsx",
+      "sha": "a1ee0a1fe148fa09e4ce18ad99a21d54dfdc9605",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/learning/LearningPanel.jsx",
+      "to": "ui/src/lms/components/learning/LearningPanel.jsx",
+      "sha": "2e82e9b328a929c09e1fede8f4542e8b09cf0b01",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/components/navigation/Breadcrumbs.jsx",
+      "to": "ui/src/lms/components/navigation/Breadcrumbs.jsx",
+      "sha": "abadf0ecf4e71a9952689dafd040ee2a8f58bd8b",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/context/AuthContext.jsx",
+      "to": "ui/src/lms/context/AuthContext.jsx",
+      "sha": "6527c794ffb13434a1d1baa718cf371d799d7058",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/context/LmsContext.jsx",
+      "to": "ui/src/lms/context/LmsContext.jsx",
+      "sha": "ab830729311ef1ec519b28c9fdc2fc6a373aafc0",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/context/ToastContext.jsx",
+      "to": "ui/src/lms/context/ToastContext.jsx",
+      "sha": "713ac03de94c3669775e2bc6dce582a11b5b4be9",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/hooks/useCourse.js",
+      "to": "ui/src/lms/hooks/useCourse.js",
+      "sha": "88150ecca03876abbd823cadcf5e9df24d2349f0",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/index.css",
+      "to": "ui/src/lms/index.css",
+      "sha": "ab6b6f655757d73f694c57452c10880f1b180a91",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/lib/api.js",
+      "to": "ui/src/lms/lib/api.js",
+      "sha": "d77834a4e58f98f4d01166bd10c55ba75349ab37",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/main.jsx",
+      "to": "docs/ui-standalone-reference/lms/src/main.jsx.txt",
+      "sha": "f797e38d7171082f960235a16fcbd1cc505a6b71",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/lms/src/pages/CourseCreatePage.jsx",
+      "to": "ui/src/lms/pages/CourseCreatePage.jsx",
+      "sha": "9386d00449f6c66a2f29091fc8aeaef1364d001d",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/pages/CourseDetailsPage.jsx",
+      "to": "ui/src/lms/pages/CourseDetailsPage.jsx",
+      "sha": "6e3415871a353a61f5a78860202a7df319f07598",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/pages/CourseEditPage.jsx",
+      "to": "ui/src/lms/pages/CourseEditPage.jsx",
+      "sha": "cbcfe2ed7aaaac2440db956600dc798587cf0f72",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/pages/CoursesPage.jsx",
+      "to": "ui/src/lms/pages/CoursesPage.jsx",
+      "sha": "3e55df7a4db023ac15d8be99f73a9936163f31f2",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/src/pages/DashboardPage.jsx",
+      "to": "ui/src/lms/pages/DashboardPage.jsx",
+      "sha": "f6e8fb5416d65b05ff7984b13aa687985780de9f",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/lms/tailwind.config.js",
+      "to": "docs/ui-standalone-reference/lms/tailwind.config.js.txt",
+      "sha": "4d2a87109318a7b6fef093986071a060b57eea9f",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/lms/vite.config.js",
+      "to": "docs/ui-standalone-reference/lms/vite.config.js.txt",
+      "sha": "60793d999a858720b4ef8aa4160e26d210c1c157",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/task-master/.gitignore",
+      "to": "docs/ui-standalone-reference/task-master/.gitignore.txt",
+      "sha": "a547bf36d8d11a4f89c59c144f24795749086dd1",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/task-master/index.html",
+      "to": "docs/ui-standalone-reference/task-master/index.html.txt",
+      "sha": "b75a8f37c16e336fea9a178b6deefee9e4e933e8",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/task-master/package-lock.json",
+      "to": "docs/ui-standalone-reference/task-master/package-lock.json.txt",
+      "sha": "31ad9413ef655702a6a177fc1da6658e8d759ed2",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/task-master/package.json",
+      "to": "docs/ui-standalone-reference/task-master/package.json.txt",
+      "sha": "2f8d2397705ce00b93cc84b275947827e678c27e",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/task-master/public/vite.svg",
+      "to": "docs/ui-standalone-reference/task-master/public/vite.svg.txt",
+      "sha": "e7b8dfb1b2a60bd50538bec9f876511b9cac21e3",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/task-master/src/App.tsx",
+      "to": "ui/src/task-master/App.tsx",
+      "sha": "321bf97b8c927d0a86477c1423648ad98b895d61",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/SizaModule.tsx",
+      "to": "ui/src/task-master/SizaModule.tsx",
+      "sha": "fcb1c362af3f684abfb98c7cb2b031f1a81b34ac",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/api/client.ts",
+      "to": "ui/src/task-master/api/client.ts",
+      "sha": "8e3b98092ddd8a026316adf056f58a8a559d206a",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/api/tasks.ts",
+      "to": "ui/src/task-master/api/tasks.ts",
+      "sha": "687c24eaca26bba0c6e55c7f9f8dd5a371fec47f",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/components/Layout.tsx",
+      "to": "ui/src/task-master/components/Layout.tsx",
+      "sha": "def6040f460085129789ff81d0afc80caae479f6",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/components/TaskFilters.tsx",
+      "to": "ui/src/task-master/components/TaskFilters.tsx",
+      "sha": "a13d30e1a7b39e7b2e6fe86bf82da4f676dbf55f",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/components/TaskList.tsx",
+      "to": "ui/src/task-master/components/TaskList.tsx",
+      "sha": "d3b037fd1b8b0af71160968a3a69e27c05bf17ee",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/components/TaskSummary.tsx",
+      "to": "ui/src/task-master/components/TaskSummary.tsx",
+      "sha": "18ebd76cb649cd41ca03a4c7d6b39b0e572d68dd",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/counter.ts",
+      "to": "ui/src/task-master/counter.ts",
+      "sha": "09e5afd2d8ad2b43f4c8073eef5ad57688caef7b",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/hooks/useTasks.ts",
+      "to": "ui/src/task-master/hooks/useTasks.ts",
+      "sha": "ce85dc7d7bd2db2a4b89e970eaa6e49c829fa279",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/main.tsx",
+      "to": "docs/ui-standalone-reference/task-master/src/main.tsx.txt",
+      "sha": "617c088fe36bd577474b784ae739ca80608cc43e",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/task-master/src/pages/CalendarPage.tsx",
+      "to": "ui/src/task-master/pages/CalendarPage.tsx",
+      "sha": "974fec1510e9c00d1323aaa9c7cbceaef4b98468",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/pages/DashboardPage.tsx",
+      "to": "ui/src/task-master/pages/DashboardPage.tsx",
+      "sha": "1e909f42b7749146e14e4698965f0db71cc9639c",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/pages/TasksPage.tsx",
+      "to": "ui/src/task-master/pages/TasksPage.tsx",
+      "sha": "93ae403bca5918750c35072bd28de7bc26ae2620",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/style.css",
+      "to": "ui/src/task-master/style.css",
+      "sha": "53b64f55d0c3ceeab0cbdb72b9d0a5aa29ff65bd",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/types/task.ts",
+      "to": "ui/src/task-master/types/task.ts",
+      "sha": "398f9bd4d353252933443b773626911ac9d85c6c",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/src/typescript.svg",
+      "to": "ui/src/task-master/typescript.svg",
+      "sha": "d91c910cc30bf4af39bb51adecdc71dd03d3832e",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/task-master/tsconfig.json",
+      "to": "docs/ui-standalone-reference/task-master/tsconfig.json.txt",
+      "sha": "90bf207403c1794a6b8c1cbe9286c7580b4c6593",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/.gitignore",
+      "to": "docs/ui-standalone-reference/vaulta/.gitignore.txt",
+      "sha": "a547bf36d8d11a4f89c59c144f24795749086dd1",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/eslint.config.js",
+      "to": "docs/ui-standalone-reference/vaulta/eslint.config.js.txt",
+      "sha": "b19330b103a5dff2c35a37637addb0cc87e9ac9f",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/index.html",
+      "to": "docs/ui-standalone-reference/vaulta/index.html.txt",
+      "sha": "592716ba62b9ce2bd2d590dd96c9f78587a3e057",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/package-lock.json",
+      "to": "docs/ui-standalone-reference/vaulta/package-lock.json.txt",
+      "sha": "cff507f74ec3592c3dd1eda3318b2cf6ba3c68e4",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/package.json",
+      "to": "docs/ui-standalone-reference/vaulta/package.json.txt",
+      "sha": "9acc819cd72aa3f828679b576332db2e76d569be",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/public/vite.svg",
+      "to": "docs/ui-standalone-reference/vaulta/public/vite.svg.txt",
+      "sha": "e7b8dfb1b2a60bd50538bec9f876511b9cac21e3",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/src/App.css",
+      "to": "ui/src/vaulta/App.css",
+      "sha": "b9d355df2a5956b526c004531b7b0ffe412461e0",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/App.tsx",
+      "to": "ui/src/vaulta/App.tsx",
+      "sha": "281a4343760d67eb6eddd53b4a0826e4bc0be985",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/assets/react.svg",
+      "to": "ui/src/vaulta/assets/react.svg",
+      "sha": "6c87de9bb3358469122cc991d5cf578927246184",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/components/Common/Button.tsx",
+      "to": "ui/src/vaulta/components/Common/Button.tsx",
+      "sha": "6ff47e80b7ef338ae8b139ed9ed5441ad6d0d945",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/components/Common/Input.tsx",
+      "to": "ui/src/vaulta/components/Common/Input.tsx",
+      "sha": "5a9ba1297ec55a184e5376bb1bc14beedeae9917",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/components/Common/LoadingSpinner.tsx",
+      "to": "ui/src/vaulta/components/Common/LoadingSpinner.tsx",
+      "sha": "412a677f8a8c9dcdb8cb8eb0167b4591fe33c4b3",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/components/Layout/Header.tsx",
+      "to": "ui/src/vaulta/components/Layout/Header.tsx",
+      "sha": "2d01a1aade867d5b95dcc596a2adffd5167dafe0",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/components/Layout/Layout.styles.ts",
+      "to": "ui/src/vaulta/components/Layout/Layout.styles.ts",
+      "sha": "1de7607102001440c25074ed24acd56056b57300",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/components/Layout/Layout.tsx",
+      "to": "ui/src/vaulta/components/Layout/Layout.tsx",
+      "sha": "3fef117bc4f9f28fc6b76a3980376739b20394bb",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/components/Layout/Sidebar.tsx",
+      "to": "ui/src/vaulta/components/Layout/Sidebar.tsx",
+      "sha": "b038444404c358813bf1a10b483d21734de92e0a",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/components/Upload/FileUpload.tsx",
+      "to": "ui/src/vaulta/components/Upload/FileUpload.tsx",
+      "sha": "aa30c6629e4e0afa9d8926fc71d7516d8f706e40",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/contexts/AuthContext.tsx",
+      "to": "ui/src/vaulta/contexts/AuthContext.tsx",
+      "sha": "aa357d481f6989978c13401cb1e8e4175bb4ef52",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/main.tsx",
+      "to": "docs/ui-standalone-reference/vaulta/src/main.tsx.txt",
+      "sha": "4aff0256e0074e536c5ced43e60dce7e81e1df19",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/src/pages/BinPage.tsx",
+      "to": "ui/src/vaulta/pages/BinPage.tsx",
+      "sha": "b884dc3f4d0cb301560816edff9b7c00da9e9ad2",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/pages/DashboardPage.tsx",
+      "to": "ui/src/vaulta/pages/DashboardPage.tsx",
+      "sha": "58ea6e1585da1e6b33aea285bf890b9f6ac91462",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/pages/FilesPage.tsx",
+      "to": "ui/src/vaulta/pages/FilesPage.tsx",
+      "sha": "f3ca2baa8cd53d9585d1182248331ee4394ec34c",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/pages/FoldersPage.tsx",
+      "to": "ui/src/vaulta/pages/FoldersPage.tsx",
+      "sha": "0b5092907c6a4d7c30e7a71ff1cc4140fe02a16a",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/pages/LoginPage.tsx",
+      "to": "ui/src/vaulta/pages/LoginPage.tsx",
+      "sha": "ce2d095fedb71a02e602ef9149461ae534e7821e",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/pages/ProfilePage.tsx",
+      "to": "ui/src/vaulta/pages/ProfilePage.tsx",
+      "sha": "732355e197d3f84ae38e3a3b95c48d7f052fd523",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/pages/RegisterPage.tsx",
+      "to": "ui/src/vaulta/pages/RegisterPage.tsx",
+      "sha": "43cd0b899c131a66071eb45fdd26aa0850567bcb",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/pages/SearchPage.tsx",
+      "to": "ui/src/vaulta/pages/SearchPage.tsx",
+      "sha": "87528214f7e79c8de883bb551571bd2702273008",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/pages/SharedPage.tsx",
+      "to": "ui/src/vaulta/pages/SharedPage.tsx",
+      "sha": "63d3bf5239c7307456096c5b128b39e502bb79d1",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/pages/StarredPage.tsx",
+      "to": "ui/src/vaulta/pages/StarredPage.tsx",
+      "sha": "c1efff46751c21458ee9d2ad6b410bbc92cb916d",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/services/api.ts",
+      "to": "ui/src/vaulta/services/api.ts",
+      "sha": "db8a1357eb6161abda3a41f2aa87288df1183ecb",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/styles/GlobalStyles.ts",
+      "to": "ui/src/vaulta/styles/GlobalStyles.ts",
+      "sha": "640b67d0e53fed8e38c2f958e087f7840d47f23a",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/styles/theme.ts",
+      "to": "ui/src/vaulta/styles/theme.ts",
+      "sha": "bf72519f9f0ee0c084f0665ff26c7ef6d7ab0735",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/types/index.ts",
+      "to": "ui/src/vaulta/types/index.ts",
+      "sha": "35f7e966836674469897b2806ce9bff9cd224785",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/src/types/styled.d.ts",
+      "to": "ui/src/vaulta/types/styled.d.ts",
+      "sha": "c417350da35a683f08b8243a55a2de8995b907ec",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/vaulta/tsconfig.app.json",
+      "to": "docs/ui-standalone-reference/vaulta/tsconfig.app.json.txt",
+      "sha": "a9b5a59ca647ca0102d2501b56cedd83ad7b6818",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/tsconfig.json",
+      "to": "docs/ui-standalone-reference/vaulta/tsconfig.json.txt",
+      "sha": "1ffef600d959ec9e396d5a260bd3f5b927b2cef8",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/tsconfig.node.json",
+      "to": "docs/ui-standalone-reference/vaulta/tsconfig.node.json.txt",
+      "sha": "8a67f62f4ceebff3424e6e8cd4b3c25b17347546",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/vaulta/vite.config.ts",
+      "to": "docs/ui-standalone-reference/vaulta/vite.config.ts.txt",
+      "sha": "8b0f57b91aeb45c54467e29f983a0893dc83c4d9",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/web-builder/index.html",
+      "to": "docs/ui-standalone-reference/web-builder/index.html.txt",
+      "sha": "a0d525a69a93d11fbdccb956c2faaf27d3170bb3",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/web-builder/package-lock.json",
+      "to": "docs/ui-standalone-reference/web-builder/package-lock.json.txt",
+      "sha": "d8eeeb9fcdcd7a2b182ab8bffef15b1dcd8f1e5a",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/web-builder/package.json",
+      "to": "docs/ui-standalone-reference/web-builder/package.json.txt",
+      "sha": "b2d9b00d8f142ccf7e36b4f4a1390aa708173f63",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/web-builder/postcss.config.js",
+      "to": "docs/ui-standalone-reference/web-builder/postcss.config.js.txt",
+      "sha": "51a6e4e62be6d68903fc0f44a0bd8b4ea4eae7e5",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/web-builder/src/App-old.jsx",
+      "to": "ui/src/web-builder/App-old.jsx",
+      "sha": "2a62621bc3aebf837bb93877c8dff7fae1b1f3d5",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/App.jsx",
+      "to": "ui/src/web-builder/App.jsx",
+      "sha": "ae0eaef732740f9da2de22e7a401734d36e5723e",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/SizaModule.jsx",
+      "to": "ui/src/web-builder/SizaModule.jsx",
+      "sha": "a07692a487bdada4e2731ebe01a1c13557b387c0",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/builder/BuilderContext.jsx",
+      "to": "ui/src/web-builder/builder/BuilderContext.jsx",
+      "sha": "bc9569f8976a2eeb87aa482d8aa49aa5c63f3013",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/builder/ComponentRenderer.jsx",
+      "to": "ui/src/web-builder/builder/ComponentRenderer.jsx",
+      "sha": "913f734610b2055d71ef681365325d733c320ac2",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/components/Button.jsx",
+      "to": "ui/src/web-builder/components/Button.jsx",
+      "sha": "f82009ad5ccaa09c96b5ce337c5cf9c0538dc2a1",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/components/Container.jsx",
+      "to": "ui/src/web-builder/components/Container.jsx",
+      "sha": "9dbdf4e81d14098b3b6d6c73a21ece7ac519f40e",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/components/Grid.jsx",
+      "to": "ui/src/web-builder/components/Grid.jsx",
+      "sha": "96894f4e11f3044b01e37e1309ce11a2dd60e402",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/components/Image.jsx",
+      "to": "ui/src/web-builder/components/Image.jsx",
+      "sha": "54e3bb84e8f79de57d534100f74b8b6fe1e4cc87",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/components/Input.jsx",
+      "to": "ui/src/web-builder/components/Input.jsx",
+      "sha": "d66964f734a799bddb0ef85066f250642584aba2",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/components/Text.jsx",
+      "to": "ui/src/web-builder/components/Text.jsx",
+      "sha": "5415eeb407db080a11b111242c6455e38762180e",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/components/index.js",
+      "to": "ui/src/web-builder/components/index.js",
+      "sha": "42d24559791d7d651529b2144991e8d27ec4a939",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/index.css",
+      "to": "ui/src/web-builder/index.css",
+      "sha": "b5c61c956711f981a41e95f7fcf0038436cfbb22",
+      "kind": "source"
+    },
+    {
+      "from": "ui/domains/web-builder/src/main.jsx",
+      "to": "docs/ui-standalone-reference/web-builder/src/main.jsx.txt",
+      "sha": "54b39dd1d900e866bb91ee441d372a8924b9d87a",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/web-builder/tailwind.config.js",
+      "to": "docs/ui-standalone-reference/web-builder/tailwind.config.js.txt",
+      "sha": "1595ec9dc2ba1fc8eb7bebec6838a9623147eee0",
+      "kind": "historical"
+    },
+    {
+      "from": "ui/domains/web-builder/vite.config.js",
+      "to": "docs/ui-standalone-reference/web-builder/vite.config.js.txt",
+      "sha": "5a33944a9b41b59a9cf06ee4bb5586c77510f06b",
+      "kind": "historical"
+    }
+  ]
+}

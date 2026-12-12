@@ -4,7 +4,7 @@ import SupportWorkspace from './SupportWorkspace';
 import {useDebounce} from '@saplings/uikit/hooks';
 import React,{useEffect,useMemo,useState} from 'react';
 
-import Governance, { groups as governanceGroups, type GovernanceGroup } from '../governance/src/App';
+import Governance, { groups as governanceGroups, type GovernanceGroup } from './governance/App';
 import config from './workspace-config.json';import './style.css';
 type Row={id:string;name:string;status:string;data:Record<string,unknown>;createdAt?:string};
 const api=import.meta.env.VITE_API_URL||(window.location.pathname.startsWith('/business-suite')?'/business-suite':'http://localhost:4000');

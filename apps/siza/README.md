@@ -23,8 +23,9 @@ The existing CRM and other Business Suite capabilities remain part of Siza. Busi
 
 ## Structure
 
-- `ui/src`: existing platform UI and common shell.
-- `ui/domains`: relocated original UI source trees, including original manifests/configs for reference. The unified build uses `ui/package.json`; do not install each UI separately.
+- `ui/src`: the single React application's common shell and feature modules (config, dcs, editor, content-studio, forma, lms, task-master, vaulta, web-builder, business-suite, including Governance).
+- `ui/package.json`, `ui/index.html` and `ui/vite.config.ts`: the only active UI package, HTML entry and build configuration.
+- `docs/ui-standalone-reference`: byte-preserved standalone manifests, lockfiles, entry points and configuration files, retained as inert `.txt` references; not runnable projects. See [UI source consolidation](docs/UI_SOURCE_CONSOLIDATION.md).
 - `server/src`: public gateway, route registry and original platform backend.
 - `server/domains`: relocated domain APIs with their existing dependencies, middleware, databases and assets; the CMS SDK and Docker Compose remain with CMS.
 - [`docs/`](docs/README.md): centralized documentation, domain READMEs, PRDs, API collections and historical setup guides.
