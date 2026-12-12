@@ -68,4 +68,4 @@ Trace context is shared; SDK owns internal spans and Harbor edge spans
 
 - No new feature-specific implementation in this patch; original gap checklist remains authoritative.
 
-See the [release audit](../../../evidence/saas-gap-audit.json) for source references, shared contract checks and remaining feature-specific verification. The original implementation path above remains in place; the new shared controls do not replace application-defined domain policies.
+See the [release audit](../../../technical-specifications/saas-gap-audit.json) for source references, shared contract checks and remaining feature-specific verification. The original implementation path above remains in place; the new shared controls do not replace application-defined domain policies.
