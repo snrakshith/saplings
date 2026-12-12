@@ -14,3 +14,7 @@ Base: `8a1644c51b62fd9be978c3eaf95dec9686ba9949` (merged PR #131). Scope: batche
 | PFA-03-15 | PostgreSQL contract now tests concurrent migration, invalid direct SQL, stale lease after repository recreation, same-scope idempotency and cross-environment denial. Full crash/restart and dual-store verification outstanding. |
 
 Run from a clean checkout: `pnpm install --frozen-lockfile`, `pnpm run verify:podium-delivery-parity`, and the existing manual disposable PostgreSQL qualification. No live resource access or CI trigger changes. Tests authored, execution not established at commit time. Do not mark any of the eight tasks Implemented solely from this increment. Baseline: T01 22/30, overall 99/180 (55%), 81 Partial, zero Planned.
+
+## SQLite recovery regression
+
+Added a file-backed SQLite test that closes and reopens the journal after an in-flight claim, advances the test clock beyond the lease, checks the unknown outcome, rejects stale settlement and confirms idempotency and cross-environment isolation. Direct SQL invalid lease, self-approval, wrong-domain and malformed-event writes are rejected. This test is authored, not executed. Local environment check: Node v22.16.0, pnpm unavailable, GitHub DNS resolution failed. Full workspace and disposable PostgreSQL qualification remain outstanding.
