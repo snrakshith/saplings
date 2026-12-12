@@ -36,6 +36,7 @@ export class RuntimeOperationStore {
  private event(scope:RuntimeScope,id:string,revision:number,status:RuntimeStatus,actor:string){
   this.db.prepare('INSERT INTO podium_runtime_events VALUES(?,?,?,?,?,?,?,?)').run(...keys(scope),id,revision,status,actor,this.now());
  }
+ get(scope:RuntimeScope,domain:RuntimeDomain,id:string){return decode(this.row(scope,id,domain));}
  list(scope:RuntimeScope,domain:RuntimeDomain){return this.db.prepare('SELECT * FROM podium_runtime_operations WHERE '+where+' AND domain=? ORDER BY created_at DESC,id DESC LIMIT 100').all(...keys(scope),domain).map(decode);}
  summary(scope:RuntimeScope,domain:RuntimeDomain){
   const rows=this.db.prepare('SELECT status,count(*) AS count FROM podium_runtime_operations WHERE '+where+' AND domain=? GROUP BY status').all(...keys(scope),domain);

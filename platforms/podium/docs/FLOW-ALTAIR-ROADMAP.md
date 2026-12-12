@@ -33,7 +33,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Planned |
 | PFA-01-12 | Merge existing dashboard functionality into Podium | Planned |
 | PFA-01-13 | Integrate existing API operations into Podium | Planned |
-| PFA-01-14 | Keep workers independently executable | Partial |
+| PFA-01-14 | Keep workers independently executable | Implemented |
 | PFA-01-15 | Run build and functional parity regression | Planned |
 
 ## Batch 2 — Shared identity, tenancy and project scope
@@ -335,3 +335,7 @@ SQLite and PostgreSQL now cap active website releases at 50 per project/tenant/e
 ### Closure: isolated static origin and release selection
 
 Added a standalone read-only HTTP origin using the existing storage contract and a scoped, atomic selected-release lookup in both repositories. Exact host bindings, no-store responses, immutable file hashes and bounded file size isolate the data plane. An operator-only, MFA-protected selection route and UI can promote or roll back a prepared release by revision. Selection switches the opt-in origin immediately; CloudFront, DNS, certificate setup, public ingress and host startup remain separate pending integrations. Added HTTP and PostgreSQL contract regression code. No cloud execution or full test run.
+
+### Closure: independent executable delivery hosts
+
+Added start:delivery-worker and start:website-origin process entry points. They load only an explicit operator-controlled absolute host module; neither starts automatically nor silently changes persistence. Worker shutdown propagates abort through runtime and website execution; uncertain operations remain fenced. Reconciliation uses exact scoped lookup instead of the bounded inventory list. Telemetry failures no longer re-settle completed operations. Provider bindings, credentials, network isolation and process supervision must still be configured and qualified.

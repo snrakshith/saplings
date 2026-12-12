@@ -20,6 +20,7 @@ async function event(c:PgQuery,s:RuntimeScope,op:RuntimeOperation,actor:string){
 }
 export class PostgresRuntimeRepository implements RuntimeRepository {
  constructor(private readonly pool:PgPool){}
+ async get(s:RuntimeScope,d:RuntimeDomain,id:string){return decode(await row(this.pool,s,d,id));}
  async list(s:RuntimeScope,d:RuntimeDomain){return (await this.pool.query('SELECT * FROM '+t+' WHERE '+w+' AND domain=$4 ORDER BY created_at DESC,id DESC LIMIT 100',[...k(s),d])).rows.map(decode);}
  async summary(s:RuntimeScope,d:RuntimeDomain){
   const counts:Record<RuntimeStatus,number>={proposed:0,approved:0,cancelled:0,running:0,succeeded:0,failed:0,unknown:0};

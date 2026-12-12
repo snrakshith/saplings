@@ -8,7 +8,7 @@ export async function reconcileRuntimeOperation(store:RuntimeRepository,scope:Ru
 }){
  if(operation.status!=='unknown'||operation.requestedBy===actor||!await host.authorize(scope,operation,actor))throw Error('Reconciliation denied.');
  // Reload current persisted operation; only a trusted observer may settle an unknown write.
- const current=(await store.list(scope,domain)).find(x=>x.id===operation.id);
+ const current=await store.get(scope,domain,operation.id);
  if(!current||current.status!=='unknown'||current.revision!==operation.revision)return null;
  const result=await host.observe(scope,current);
  if(result==='unknown'||!await host.authorize(scope,current,actor))return null;

@@ -91,3 +91,17 @@ test('CloudNativePG driver requires native connection verification after readine
  connected=true;assert.equal(await driver.observe(input),'verified');
  assert.equal(await driver.authorize(other,operation),false);
 });
+
+test('independent worker exits cooperatively and reconciliation finds older records',async()=>{
+ const {runDeliveryWorker}=await import('../dist/server/delivery/worker-host.js');
+ const db=dbFixture();
+ try{
+ const store=new RuntimeOperationStore(db),controller=new AbortController();
+ const op=store.request(s,'altair','editor','worker-stop-123456',{kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}});
+ store.transition(s,'altair',op.id,1,'operator','approve');
+ const driver={async authorize(){return true;},async execute({signal}){controller.abort();assert.equal(signal.aborted,true);return 'unknown';},async observe(){throw Error('Must not observe aborted job');}};
+ await runDeliveryWorker({runtime:store,workerId:'fixture',bindings:[{scope:s,domain:'altair',driver}],close(){}},controller.signal,250);
+ assert.equal(store.get(s,'altair',op.id).status,'unknown');
+ assert.throws(()=>store.get(other,'altair',op.id));
+ }finally{db.close();}
+});

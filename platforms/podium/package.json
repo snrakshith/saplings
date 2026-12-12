@@ -19,7 +19,9 @@
     "backup:recover": "node tools/backup/backup.mjs recover",
     "test:website-delivery": "node --test tests/delivery-scope.test.mjs tests/website-delivery.test.mjs",
     "test:runtime-delivery": "node --test tests/runtime-delivery.test.mjs",
-    "test:delivery-qualification": "node --test tests/delivery-scope.test.mjs tests/website-delivery.test.mjs tests/runtime-delivery.test.mjs tests/delivery-native.test.mjs tests/delivery-closure.test.mjs"
+    "test:delivery-qualification": "node --test tests/delivery-scope.test.mjs tests/website-delivery.test.mjs tests/runtime-delivery.test.mjs tests/delivery-native.test.mjs tests/delivery-closure.test.mjs",
+    "start:delivery-worker": "node dist/server/delivery/worker-main.js",
+    "start:website-origin": "node dist/server/flow/website-origin-main.js"
   },
   "dependencies": {
     "@opentelemetry/sdk-node": "0.301.2",

@@ -52,11 +52,14 @@ export async function publishStaticArtifacts(
 
 /** Bounded single-job worker primitive. No implicit worker startup; caller must supply an isolated runner and trusted storage.
  * In-flight runner cancellation is cooperative and cannot substitute for sandbox fencing. */
-export async function runWebsiteJob(store: WebsiteWorkerRepository, scope: WebsiteScope, runner: StaticBuildRunner, storage: ArtifactStorage) {
+export async function runWebsiteJob(store: WebsiteWorkerRepository, scope: WebsiteScope, runner: StaticBuildRunner, storage: ArtifactStorage,stop?:AbortSignal) {
+  if(stop?.aborted)return null;
   const claim = await store.claim(scope);
   if (!claim) return null;
   const {release,token} = claim;
   const controller = new AbortController();
+  const abort=()=>controller.abort();
+  stop?.addEventListener('abort',abort,{once:true});if(stop?.aborted)abort();
   let fenced = false;
   const alive = () => !controller.signal.aborted && !fenced;
   const tick = setInterval(async () => {
@@ -77,5 +80,5 @@ export async function runWebsiteJob(store: WebsiteWorkerRepository, scope: Websi
     // Never persist raw runner output, provider errors or credentials. Stale workers cannot settle a newer lease.
     if (!fenced) { try { await store.fail(scope,release.id,token); } catch { /* expired/fenced */ } }
     throw Error('Website job failed or was fenced.');
-  } finally { clearInterval(tick); clearTimeout(timeout); controller.abort(); }
+  } finally { clearInterval(tick); clearTimeout(timeout); stop?.removeEventListener('abort',abort); controller.abort(); }
 }

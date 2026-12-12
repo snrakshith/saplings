@@ -17,7 +17,7 @@ export function runtimeScheduler(store:RuntimeRepository,bindings:readonly Bindi
   try{
    for(let i=0;i<Math.min(max,entries.length)&&!signal?.aborted;i++){
     const b=entries[cursor++%entries.length]!;
-    try{if(await runRuntimeOperation(store,b.scope,b.domain,worker,b.driver))processed++;}catch{errors++;}
+    try{if(await runRuntimeOperation(store,b.scope,b.domain,worker,b.driver,signal))processed++;}catch{errors++;}
    }
    return {processed,errors};
   }finally{busy=false;}
