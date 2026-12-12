@@ -88,3 +88,25 @@ test('resource quota is checked transactionally across domains and retains uncer
   assert.doesNotThrow(()=>store.request(scope,'flow','editor','quota-key-87654321',{...plan,name:'api-two'}));
  }finally{db.close();}
 });
+
+test('dashboard aggregates the full scoped journal, limits activity and never exposes configuration',()=>{
+ const db=fixture();try{
+ const store=new RuntimeOperationStore(db,()=>100);
+ const mobile={kind:'mobile',name:'app',spec:{repository:'owner/repo',commit:'a'.repeat(40),platform:'android',framework:'expo',channel:'staging',signingRef:'secret:mobile/signing',androidApplicationId:'com.example.app',iosBundleId:'com.example.app-ios'}};
+ const first=store.request(scope,'flow','editor','dashboard-mobile-key-001',mobile);
+ assert.equal(first.plan.spec.androidApplicationId,'com.example.app');
+ assert.throws(()=>runtimePlan({...mobile,spec:{...mobile.spec,androidApplicationId:'invalid/id'}},scope));
+ store.request(other,'flow','editor','dashboard-mobile-key-001',mobile);
+ store.request(scope,'altair','editor','dashboard-db-key-000001',database);
+ for(let i=0;i<51;i++){
+  const req=store.request(scope,'flow','editor','dashboard-test-key-'+i,{...container,name:'service-'+i});
+  store.transition(scope,'flow',req.id,1,'operator','cancel');
+ }
+ const result=store.dashboard(scope,'flow');
+ assert.deepEqual(result.counts,[{kind:'container',status:'cancelled',count:51},{kind:'mobile',status:'proposed',count:1}]);
+ assert.equal(result.activity.length,100);assert.equal(result.basis,'operation-journal');
+ assert.equal(JSON.stringify(result).includes('secret:mobile/signing'),false);
+ assert.equal(store.dashboard(other,'flow').counts[0].count,1);
+ assert.deepEqual(store.dashboard(scope,'altair').counts,[{kind:'database',status:'proposed',count:1}]);
+ }finally{db.close();}
+});

@@ -64,12 +64,14 @@ export function runtimePlan(raw:unknown,scope:RuntimeScope):RuntimePlan {
   break;
  }
  case 'mobile': {
-  only(s,['repository','commit','platform','framework','channel','runtimeVersion','signingRef','rolloutPercent','releaseKind']);
+  only(s,['repository','commit','platform','framework','channel','runtimeVersion','signingRef','rolloutPercent','releaseKind','androidApplicationId','iosBundleId']);
   const platform=choice(s.platform,mobilePlatforms,'mobile platform'),releaseKind=choice(s.releaseKind??'native',['native','ota'] as const,'release kind');
   const repo=string(s.repository,/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}$/,'repository').toLowerCase();
   spec={repository:repo,commit:string(s.commit,commit,'commit SHA'),platform,runner:platform==='ios'?'macos':'linux',
    framework:choice(s.framework,mobileFrameworks,'framework'),channel:string(s.channel,dns,'channel'),releaseKind,
    signingRef:secretRef(s.signingRef,'signing secret reference'),rolloutPercent:number(s.rolloutPercent??0,0,100,'rollout')};
+  if(s.androidApplicationId!==undefined)spec.androidApplicationId=string(s.androidApplicationId,/^(?=.{3,150}$)[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/,'Android application ID');
+  if(s.iosBundleId!==undefined)spec.iosBundleId=string(s.iosBundleId,/^(?=.{3,150}$)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/,'iOS bundle ID');
   if(releaseKind==='ota')spec.runtimeVersion=string(s.runtimeVersion,/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/,'runtime version');
   else if(s.runtimeVersion!==undefined)throw new InputError('Runtime version is only used for OTA.');
   break;

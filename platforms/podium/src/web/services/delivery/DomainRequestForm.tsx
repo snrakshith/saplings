@@ -10,7 +10,7 @@ export function DomainRequestForm({domain,disabled,onPlan}:{domain:RuntimeDomain
  function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();const data=new FormData(event.currentTarget),str=(k:string)=>String(data.get(k)??'').trim(),num=(k:string)=>Number(str(k)),name=str('name');
   if(kind==='mobile'){
-   const base={repository:str('repository'),commit:str('commit'),platform:str('platform') as MobilePlatform,framework:str('framework') as MobileFramework,channel:str('channel'),signingRef:str('signingRef'),rolloutPercent:num('rolloutPercent')};
+   const base={repository:str('repository'),commit:str('commit'),platform:str('platform') as MobilePlatform,framework:str('framework') as MobileFramework,channel:str('channel'),signingRef:str('signingRef'),rolloutPercent:num('rolloutPercent'),...(str('androidApplicationId')?{androidApplicationId:str('androidApplicationId')}:{ }),...(str('iosBundleId')?{iosBundleId:str('iosBundleId')}:{ })};
    onPlan({kind,name,spec:releaseKind==='ota'?{...base,releaseKind,runtimeVersion:str('runtimeVersion')}:{...base,releaseKind}});
   }else if(kind==='database'){
    const plan=str('plan') as DatabaseTier;
@@ -30,6 +30,8 @@ export function DomainRequestForm({domain,disabled,onPlan}:{domain:RuntimeDomain
  <label>Platform<select name="platform">{mobilePlatforms.map(x=><option key={x}>{x}</option>)}</select></label>
  <label>Framework<select name="framework">{mobileFrameworks.map(x=><option key={x}>{x}</option>)}</select></label>
  <label>Release type<select value={releaseKind} onChange={e=>setReleaseKind(e.target.value==='ota'?'ota':'native')}><option value="native">Native</option><option value="ota">OTA</option></select></label>
+ <label>Android application ID (optional)<input name="androidApplicationId" maxLength={150}/></label>
+ <label>iOS bundle ID (optional)<input name="iosBundleId" maxLength={150}/></label>
  <label>Channel<input name="channel" required defaultValue="staging"/></label>
  {releaseKind==='ota'&&<label>Runtime version<input name="runtimeVersion" required maxLength={64}/></label>}
  <label>Signing reference (not a credential)<input name="signingRef" required placeholder="secret:mobile/signing"/></label>

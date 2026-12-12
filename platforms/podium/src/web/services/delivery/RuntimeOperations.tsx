@@ -6,6 +6,7 @@ import { type consoleApi,message } from '../../api.js';
 import { FormError } from '../../forms/FormError.js';
 import {PostgresHealthPanel} from './PostgresHealthPanel.js';
 import {DomainRequestForm} from './DomainRequestForm.js';
+import {DeliveryDashboardPanel} from './DeliveryDashboardPanel.js';
 const image='registry.example.org/app@sha256:'+'a'.repeat(64);
 const examples:Record<RuntimeDomain,Record<string,unknown>[]> = {
  flow:[{kind:'container',name:'api',spec:{image,port:8080,target:'eks',runtime:'node'}},{kind:'mobile',name:'mobile',spec:{repository:'owner/repo',commit:'a'.repeat(40),platform:'android',framework:'expo',channel:'staging',signingRef:'secret:mobile/signing'}}],
@@ -29,6 +30,7 @@ export function RuntimeOperations({api,client,domain,environment}:{api:ReturnTyp
  <Button type="button" disabled={busy} onClick={()=>void request(false)}>Request operation</Button></>}
  {preview&&<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{preview}</pre>}
  <Button type="button" disabled={busy} onClick={()=>refresh(v=>v+1)}>Refresh operations</Button>
+ <DeliveryDashboardPanel client={client} domain={domain} version={version} onDetail={id=>{if(!busy)void loadDetail(id);}}/>
  {summary&&<section aria-label="Operation status totals"><h4>Operation status totals</h4><dl>{Object.entries(summary).map(([status,count])=><div key={status}><dt>{status}</dt><dd>{count}</dd></div>)}</dl></section>}
  <label>Filter by status<select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>{['all','proposed','approved','running','succeeded','failed','unknown','cancelled'].map(status=><option key={status} value={status}>{status}</option>)}</select></label>
  <label>Find operation by ID<input value={lookup} onChange={e=>setLookup(e.target.value)} placeholder="Operation UUID"/></label><Button type="button" disabled={busy||!lookup.trim()} onClick={()=>void loadDetail(lookup)}>Find operation</Button>

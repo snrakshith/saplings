@@ -25,6 +25,7 @@ export async function runRuntimePostgresContract(pool,peerPool=pool){
   assert.equal((await b.summary(s,'altair')).unknown,1);
   await assert.rejects(a.request(s,'altair','editor','other-request-key-12345',plan));
   assert.equal((await b.history(s,'altair',x.id)).length,4);
+  const dashboard=await b.dashboard(s,'altair');assert.deepEqual(dashboard.counts,[{kind:'database',status:'unknown',count:1}]);assert.equal(dashboard.activity.length,4);assert.equal(dashboard.activity[0].operationId,x.id);assert.deepEqual((await b.dashboard(other,'altair')).counts,[]);assert.deepEqual((await b.dashboard(s,'flow')).activity,[]);
   const container={kind:'container',name:'first',spec:{target:'ecs',runtime:'node',image:'registry.example.org/app@sha256:'+'a'.repeat(64),port:8080,cpu:4096,memoryMiB:16384,replicas:20,maxReplicas:20}};
   const quota=await Promise.allSettled([a.request(s,'flow','editor','quota-race-key-00001',container),b.request(s,'flow','editor','quota-race-key-00002',{...container,name:'second'})]);
   assert.equal(quota.filter(r=>r.status==='fulfilled').length,1);

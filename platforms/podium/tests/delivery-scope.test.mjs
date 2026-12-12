@@ -104,3 +104,13 @@ test('direct operation detail is read only, scope-bound and requires a canonical
  assert.equal(operatorMayAccess(grant,'GET',detail.replace(/00000000-.+$/,'-'.repeat(36))),false);
  assert.deepEqual(resourcePermission('GET',detail),{project:'alpha',permission:'applications:read'});
 });
+
+test('dashboard is read-only, scoped and denied to machine principals',()=>{
+ const dashboard=path+'/runtime/altair/dashboard';
+ assert.equal(operatorMayAccess(grant,'GET',dashboard),true);
+ assert.equal(operatorMayAccess(grant,'GET',dashboard.replace('alpha','beta')),false);
+ assert.equal(operatorMayAccess(grant,'GET',dashboard.replace('staging','production')),false);
+ assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',dashboard),false);
+ assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',dashboard),false);
+ assert.deepEqual(resourcePermission('GET',dashboard),{project:'alpha',permission:'applications:read'});
+});
