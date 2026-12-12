@@ -111,3 +111,8 @@ Eight of eight isolated Node regressions passed against exact Git-blob-matched s
 - Added three isolated health-view tests, two canonical SDK notification integration tests, and scoped route-policy regression to the qualification suite. Test execution and live provider evidence are separately recorded. No infrastructure changes or CI trigger changes.
 
 Focused batches 6–12: 20 implemented / 63 partial / 22 planned of 105 (85 open, 19.0%); overall 74 implemented / 77 partial / 29 planned of 180 (41.1% development). Batches 1–5 unchanged (54/75).
+
+
+### Replication health verification
+
+Three isolated Node regression tests passed against exact Git-blob-matched source and test files from `ea8057c` (health projection `5ece4f3e98789cdec5f7173931329f72d2480767`, test `ba4aa8b68decd675e9419adcdb04e1bfa55b5c25`). TypeScript transpilation succeeded; this is not a full typecheck. Native health now distinguishes unobserved replication/TLS from measured zero or false; the native reader rechecks authorization before/after observation. The tested projection covers redaction, readiness evidence, degraded/unobserved counts, cancellation and error handling. Route policy, SDK/client/UI build, SDK inbox integration tests and live CNPG/PostgreSQL qualification remain unexecuted. GitHub DNS lookup prevents full checkout; no external writes or CI trigger changes.
