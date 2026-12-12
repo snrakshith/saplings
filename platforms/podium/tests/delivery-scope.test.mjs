@@ -65,7 +65,7 @@ test('native membership decision uses requested delivery environment rather than
  assert.equal(await nativeResourceAllowed(enterprise,actor,'Bearer fixture','GET',path),true);
  assert.deepEqual(calls[0].projects,['alpha']);assert.equal(calls[0].operation.permission,'applications:read');
  assert.equal(await nativeResourceAllowed(enterprise,actor,'Bearer fixture','GET',path.replace('staging','production')),false);
- assert.equal(await nativeResourceAllowed(enterprise,{...actor,role:'admin',machinePrincipal:true},'GET',path),false);
+ assert.equal(await nativeResourceAllowed(enterprise,{...actor,role:'admin',machinePrincipal:true},'Bearer fixture','GET',path),false);
  assert.equal(await nativeResourceAllowed({...enterprise,async organizationOperation(){return {status:200,data:{allowed:false}};}},actor,'Bearer fixture','GET',path),false);
 });
 

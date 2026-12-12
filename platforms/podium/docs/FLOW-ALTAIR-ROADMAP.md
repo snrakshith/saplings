@@ -54,7 +54,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-02-12 | Replace Flow bootstrap token in integrated runtime | Implemented |
 | PFA-02-13 | Replace Altair development token in integrated runtime | Implemented |
 | PFA-02-14 | Enforce tenant scope in all delivery/provisioning queries | Partial |
-| PFA-02-15 | Execute OIDC, membership and browser security regression | Planned |
+| PFA-02-15 | Execute OIDC, membership and browser security regression | Partial |
 
 ## Batch 3 — Persistence, orchestration and package reuse
 
@@ -220,7 +220,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-11-01 | Unified sidebar refinement | Partial |
+| PFA-11-01 | Unified sidebar refinement | Implemented |
 | PFA-11-02 | Project/environment scope UX | Implemented |
 | PFA-11-03 | Application inventory | Partial |
 | PFA-11-04 | Build and release detail UI | Implemented |
@@ -233,7 +233,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-11-11 | OpenTelemetry tracing | Implemented |
 | PFA-11-12 | Metrics and alerts | Partial |
 | PFA-11-13 | Notification integration | Partial |
-| PFA-11-14 | Developer CLI/MCP integration | Planned |
+| PFA-11-14 | Developer CLI/MCP integration | Implemented |
 | PFA-11-15 | Accessible browser E2E | Partial |
 
 ## Batch 12 — Security and production qualification
@@ -735,3 +735,15 @@ Verification: dashboard UI change committed at 96519ec; full build/browser tests
 - PFA-02-14 progressed: bounded cursor input, no caller-supplied scope override, exact domain filtering and parameterized SQL; SQLite and PostgreSQL scope tests added. PFA-02-15 and PFA-01-15 remain open until integrated security/build/browser/database qualification runs. PFA-01-09 legacy removal and full repository reference audit remain outstanding; no compatibility layer added.
 - Three isolated Node 22.16 tests passed on exact Git blob copies of runtime-inventory.ts (1d655bff7966d01236570ce31cdf7e3e0b4e1a49) and domain-dispatch-inventory.ts (f49d7e1fc303edffffbac13241b90a7d6c84939b), with local InputError and runtime-enum fixtures. These cover cursor/filter validation, pagination boundaries and domain projection/redaction; they are not workspace compilation or actual repository integration. New SQLite/PostgreSQL/SDK regression code remains unexecuted. Local DNS lookup of github.com failed; pnpm is not installed. No live provider action, CI trigger change or legacy deletion. Corrected a PostgreSQL source-generation defect before this checkpoint (dd4ba3f).
 - Batch 1: 11 implemented / 4 partial / 0 planned; Batch 2: 13 / 1 / 1; Batch 11: 4 / 10 / 1. Focus 28/45 (62.2%), 17 open. Overall 93 implemented / 68 partial / 19 planned of 180 (51.7%). Only PFA-11-07 moves to Implemented; no other task status changes. Development classification is not production qualification. PR is still draft and GitHub previously reported it nonmergeable.
+
+
+## Batches 1, 2 and 11 — package reuse and greenfield retirement checkpoint
+
+- PFA-11-01 development implemented: canonical grouped tenant sidebar now uses the shared destination catalog, with search by tool/group, active destination retained, keyboard-native controls and no duplicated destination definitions. Existing responsive shell reused. Browser qualification remains PFA-11-15.
+- PFA-11-14 development implemented for the explicitly read-only developer profile: `@saplings/cli` delivery dashboard/inventory commands and opt-in stdio MCP tools use the existing `@saplings/sdk/delivery` client and existing MCP registration/budget. The host fixes URL, credential, project, tenant, environment and domain; MCP takes no scope arguments. No mutation tools, redirects, or auth bypass. Existing Podium approvals remain browser-only. Full CLI/MCP integration verification remains pending.
+- PFA-01-09 progressed: removed 77 historical standalone Flow/Altair tracked files from their runtime directories, including manifests, UI, API, workers and SDKs. Preserved 13 Markdown documents byte-for-byte under `docs/reference`; original source/examples remain in commit 7a7af8a. Updated root workspace, README, structure, parity supersession and audit/test fixtures. Complete recursive tree at f6f80df confirms zero old root or standalone runtime paths. Full repository text-reference audit and build not executed; do not mark PFA-01-09 or PFA-01-15 complete.
+- PFA-01-12 and PFA-11-10/12 progressed: use existing `@saplings/charts` BarChart with journal-wide status aggregates and visible failed/unknown attention counts. Provider utilization, cost, historical metric series and external alert deliveries remain open; no fabricated observations.
+- PFA-11-13 progressed: existing transactional SDK inbox + durable delivery outbox now have a host composition that validates original scoped source event/revision/timestamp, resolves the immutable requester through an explicit identity mapping, and rechecks membership. Event idempotency no longer changes with recipient mapping; conflicting replay is rejected. Real store/recipient mapping qualification remains pending; not enabled by default.
+- PFA-02-14 progressed and PFA-02-15 enters Partial: all canonical delivery mutations inherit the existing enterprise MFA step-up policy including mobile profile creation and reconciliation. Previously verified SSO bearer may be used only for read-only delivery native membership checks; machine/emergency denial and browser mutation requirements remain. Added regression coverage; actual OIDC/browser execution remains unverified.
+- Verification: five isolated Node 22.16 tests passed using exact source blob matches: workspace-navigation.ts 39efb8692019ceccda38c18199d64fd5258bb418; operation-volume.ts 9646262f09cb30639ba5c2e0e57335833eacd81e; delivery-read.ts b685a992ba7deb3d9e2afd79dd52e5549ca2bba1 (mocked SDK/HTTP); delivery-access-policy.ts d7b3c1c7b2e0dfeab2bde8d295a9a65c0a5fc826. Added repository regression tests for UX, CLI/MCP, notification composition, scope policy, and updated retirement audit; only the isolated tests ran. Local git remote lookup fails DNS and pnpm unavailable. No full build/typecheck, browser, database, repository-wide content audit or live integration run. No live provider actions or automatic CI trigger changes. PR remains draft/nonmergeable.
+- Current scoped status: Batch 1 11 implemented / 4 partial / 0 planned; Batch 2 13 / 2 / 0; Batch 11 6 / 9 / 0. Focus 30/45 implemented (66.7%), 15 partial, 0 planned. Overall 95 implemented / 68 partial / 17 planned of 180 (52.8%). Only PFA-11-01 and 11-14 move to Implemented; 02-15 moves to Partial. All other task rows unchanged. Development classification is not production qualification.
