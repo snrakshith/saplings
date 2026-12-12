@@ -123,3 +123,39 @@ test('raw webhook HTTP server checks signature, scoped binding and replay',async
  assert.equal(store.inventory(other).releases.length,0);
  }finally{if(server)await new Promise(resolve=>server.close(resolve));db.close();}
 });
+
+test('typed client builds scoped paths and rejects unsafe identifiers',async()=>{
+ const {deliveryClient}=await import('../dist/shared/delivery-client.js');
+ const calls=[],client=deliveryClient(s,async(...args)=>{calls.push(args);return {};});
+ await client.operations('altair');await client.selectWebsite('00000000-0000-0000-0000-000000000000',3);
+ assert.equal(calls[0][0],'/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/altair');
+ assert.deepEqual(calls[1].slice(1,3),['POST',{revision:3}]);
+ assert.throws(()=>deliveryClient({...s,tenantId:'../other'},async()=>{}));
+ assert.throws(()=>client.websiteHistory('../other'));
+});
+test('CNPG resize uses UID/resourceVersion tests and verifies actual storage expansion',async()=>{
+ const {createPostgresResizeDriver}=await import('../dist/server/altair/postgres-resize.js');
+ const {scopedNamespace}=await import('../dist/server/delivery/runtime-plans.js');
+ const {createHash}=await import('node:crypto');
+ const db=dbFixture();try{
+ const store=new RuntimeOperationStore(db),resource=store.request(s,'altair','editor','resize-db-request-12345',{kind:'database',name:'db',spec:{engine:'postgres',plan:'dev',storageGiB:10}});
+ store.transition(s,'altair',resource.id,1,'operator','approve');
+ const claim=store.claim(s,'altair','worker');store.settle(s,'altair',resource.id,claim.token,'worker','succeeded');
+ const operation=store.request(s,'altair','editor','resize-request-12345',{kind:'resize',name:'db-resize',spec:{resourceId:resource.id,storageGiB:20}});
+ const uid='00000000-0000-0000-0000-000000000001',identity=createHash('sha256').update(JSON.stringify([JSON.stringify([s.projectId,s.tenantId,s.environment]),resource.id])).digest('hex').slice(0,32);
+ let size='10Gi',expanded=false,writes=0;
+ const runner=async args=>{
+ if(args.includes('namespace')&&args.includes('jsonpath={.metadata.uid}'))return {stdout:uid};
+ if(args.includes('patch')){
+  const patch=JSON.parse(args[args.indexOf('-p')+1]);assert.equal(patch[0].path,'/metadata/uid');assert.equal(patch[1].path,'/metadata/resourceVersion');
+  if(!args.includes('--dry-run=server')){writes++;size=patch[3].value;}return {stdout:''};
+ }
+ return {stdout:JSON.stringify({kind:'Cluster',metadata:{name:'db',namespace:scopedNamespace(s),uid,resourceVersion:'1',labels:{'saplings.io/operation':identity,'app.kubernetes.io/managed-by':'podium'}},spec:{instances:1,storage:{size}},status:{readyInstances:1,conditions:[{type:'Ready',status:'True'}]}})};
+ };
+ const driver=createPostgresResizeDriver({repository:store,runner,bindings:[{scope:s,context:'fixture',namespaceUid:uid}],authorize:async()=>true,dispatch:async(_input,write)=>{await write();return 'submitted';},verifyExpandedStorage:async()=>expanded});
+ const input={scope:s,operation,signal:new AbortController().signal,fence:'fixture'};
+ assert.equal(await driver.execute(input),'submitted');assert.equal(writes,1);assert.equal(await driver.observe(input),'unknown');
+ expanded=true;assert.equal(await driver.observe(input),'verified');
+ size='30Gi';assert.equal(await driver.execute(input),'rejected-before-write');assert.equal(writes,1);
+ }finally{db.close();}
+});

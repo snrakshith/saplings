@@ -66,7 +66,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-03-04 | Commit reviewed migrations | Partial |
 | PFA-03-05 | Define canonical project/tenant foreign keys | Partial |
 | PFA-03-06 | Consolidate domain contracts | Partial |
-| PFA-03-07 | Consolidate SDK clients | Planned |
+| PFA-03-07 | Consolidate SDK clients | Partial |
 | PFA-03-08 | Select durable queue backend | Implemented |
 | PFA-03-09 | Transactional outbox | Partial |
 | PFA-03-10 | Operation idempotency | Implemented |
@@ -343,3 +343,7 @@ Added start:delivery-worker and start:website-origin process entry points. They 
 ### Closure: raw webhook and offline framework build execution
 
 Dedicated executable GitHub webhook listener now handles signed raw push payloads over bounded HTTP, exact host binding and replay-safe approval creation. Rootless Podman offline framework runner executes npm ci and Vite/Astro build inside a digest-pinned image with no network, read-only root/source, resource bounds, and dedicated output. Requires host-provided immutable checkout, prewarmed offline npm cache and reviewed isolation; no public ingress, actual runner/image qualification or package cache service is configured. npm lifecycle install scripts are disabled; projects requiring them need a separately approved runner profile.
+
+### Closure increment: typed clients and native resize
+
+Added shared typed scoped delivery client, explicit provider dispatch router, and concrete CloudNativePG resize command adapter. Resize uses managed cluster identity, namespace UID, server dry-run and JSON Patch UID/resourceVersion/storage preconditions, denies shrink, and requires actual expanded PVC/client verification before success. PostgreSQL-only resize is not generic engine lifecycle closure. Shared client is not yet the replacement for all legacy SDK consumers. Regression code covers scope paths and mocked resize; live qualification pending.
