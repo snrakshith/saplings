@@ -58,5 +58,17 @@ test('durable fixture OTA publication and staged selection, restart, rollback an
   assert.equal((await fixture.source.asset(binding,new URL(JSON.parse(original.body).launchAsset.url).pathname,signal)).operationId,first.id);
   await assert.rejects(fixture.port.select(scope,second,'operator',3,50,async()=>{throw Error('denied');}),/denied/);
   assert.equal((await fixture.port.view(scope,second)).selection.revision,3);
+  // A lost settlement is independently observable but never publicly selectable.
+  const lost=store.request(scope,'flow','editor','ota-fixture-unknown-0001',{kind:'mobile',name:'app',spec:{profileId:'app',repository:'owner/repo',platform:'android',framework:'expo',channel:'test',runtimeVersion:'1.0',releaseKind:'ota',commit:'c'.repeat(40),signingRef:'secret:mobile/sign'}});
+  store.transition(scope,'flow',lost.id,1,'operator','approve');const lostClaim=store.claim(scope,'flow','worker');
+  const lostHost={...fixture.publication,storage,secrets:{async use(_s,_p,_r,_sig,consume){return consume(Buffer.from(privateKey));}},async authorize(){return true;},async alive(x){return store.heartbeat(scope,'flow',lost.id,x.fence);},async binding(){return {assetOrigin:'https://'+binding.host,keyId:'root',publicKey};},async exportBundle(){return {commit:'c'.repeat(40),platform:'android',runtimeVersion:'1.0',launchAsset:{key:'bundle',contentType:'application/javascript',data:Buffer.from('c')},assets:[]};}};
+  const lostDriver=createExpoOtaDriver(lostHost);
+  assert.equal(await lostDriver.execute({scope,operation:lostClaim.operation,fence:lostClaim.token,signal}),'submitted');
+  const unknown=store.settle(scope,'flow',lost.id,lostClaim.token,'worker','unknown');
+  assert.equal(await lostDriver.observe({scope,operation:unknown,signal}),'verified');
+  await assert.rejects(fixture.port.select(scope,unknown,'operator',3,100,authorize),/Independent/);
+  const recovered=store.reconcile(scope,'flow',lost.id,unknown.revision,'operator','succeeded');
+  assert.equal(recovered.status,'succeeded');
+  assert.equal((await fixture.source.selected(binding,signal)).operationId,first.id);
  }finally{db?.close();rmSync(dir,{recursive:true,force:true});}
 });

@@ -173,7 +173,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     if(Object.keys(req.query).length)throw new InputError('No rollout query expected.');
     const operation=await runtimeRepository().get(req.params,'flow',req.params.id);
     if(operation.plan.kind!=='mobile'||operation.plan.spec.releaseKind!=='ota')throw new InputError('OTA release not found.',404);
-    const view=otaRollout?await otaRollout.view(req.params,operation):unavailableOtaRollout();
+    const view=otaRollout&&['development','test'].includes(req.params.environment)?await otaRollout.view(req.params,operation):unavailableOtaRollout();
     await authorize(req.params,res);res.json(view);
   }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/flow/:id/rollout',(req,res)=>trackRequest(req,async()=>{
@@ -181,7 +181,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     if(Object.keys(body).length!==2||typeof body.revision!=='number'||!Number.isSafeInteger(body.revision)||body.revision<0||typeof body.percent!=='number'||!Number.isSafeInteger(body.percent)||body.percent<0||body.percent>100)throw new InputError('Provide selection revision and rollout percentage.');
     const operation=await runtimeRepository().get(req.params,'flow',req.params.id);
     if(operation.plan.kind!=='mobile'||operation.plan.spec.releaseKind!=='ota')throw new InputError('OTA release not found.',404);
-    if(!otaRollout)throw new InputError('OTA rollout host unavailable.',503);
+    if(!otaRollout||!['development','test'].includes(req.params.environment))throw new InputError('OTA rollout host unavailable.',503);
     if(operation.status!=='succeeded'||operation.requestedBy===actor.id)throw new InputError('Independent operator and successful release required.',409);
     res.json(await otaRollout.select(req.params,operation,actor.id,body.revision,body.percent,async()=>{const current=await authorize(req.params,res,['admin','operator']);if(current.id!==actor.id)throw new InputError('Actor changed.',403);}));
   }));

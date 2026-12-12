@@ -39,7 +39,7 @@ test('canonical SDK → HTTP routes → SQLite → worker → durable fixture �
   // Local test identity seam only. No production auth replacement.
   app.use((req,res,next)=>{
    const id=req.get('x-fixture-actor'),role=id==='editor'?'editor':id==='operator'?'operator':'viewer';
-   const grant={id:id||'viewer',role,projects:['alpha'],projectEnvironments:{alpha:['test']}};
+   const grant={id:id||'viewer',role,projects:['alpha'],environments:['test']};
    if(!operatorMayAccess(grant,req.method,req.path))return res.status(403).json({error:'Forbidden'});
    res.locals.consoleOperator=grant;next();
   });

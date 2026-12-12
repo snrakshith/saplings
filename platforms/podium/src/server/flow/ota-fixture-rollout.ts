@@ -63,9 +63,9 @@ export function createFixtureOtaRollout(db:DatabaseSync,storage:Pick<StorageAdap
   return row?JSON.parse(String(row.publication)) as Publication:null;
  }
  function latest(b:OtaOriginBinding){const row=db.prepare('SELECT * FROM podium_fixture_ota_selection WHERE binding_key=? ORDER BY revision DESC LIMIT 1').get(identity(b));return row?selection(row):null;}
- function record(b:OtaOriginBinding,id:string,allowRunning=false):OtaOriginRecord|null{
+ function record(b:OtaOriginBinding,id:string,allowUnsettled=false):OtaOriginRecord|null{
   const row=current(b.scope,id),p=receipt(b,id);if(!row||!p)return null;
-  const operation=decode(row);if(operation.status!=='succeeded'&&!(allowRunning&&operation.status==='running'))return null;
+  const operation=decode(row);if(operation.status!=='succeeded'&&!(allowUnsettled&&['running','unknown'].includes(operation.status)))return null;
   if(bindingFor(b.scope,operation)!==b)return null;
   const result={...p,operation:{...operation,status:'succeeded' as const}};
   verifiedOtaAssets(b,result);
@@ -73,12 +73,12 @@ export function createFixtureOtaRollout(db:DatabaseSync,storage:Pick<StorageAdap
  }
  const view=(b:OtaOriginBinding,id:string):OtaRolloutView=>({state:'available',mode:'fixture',published:!!receipt(b,id),selection:latest(b)});
  const port:OtaRolloutPort={
-  async view(scope,operation){const b=bindingFor(scope,operation);return b?view(b,operation.id):unavailableOtaRollout();},
+  async view(scope,operation){const b=bindingFor(scope,operation);return b&&current(scope,operation.id)?view(b,operation.id):unavailableOtaRollout();},
   async select(scope,operation,actor,revision,percent,authorize){
    const b=bindingFor(scope,operation);
    if(!b)throw new InputError('Fixture OTA binding unavailable.',503);
    if(!actor||actor===operation.requestedBy||!Number.isSafeInteger(revision)||revision<0||!Number.isSafeInteger(percent)||percent<0||percent>100||operation.status!=='succeeded')throw new InputError('Independent operator and successful release required.',409);
-   const candidate=record(b,operation.id);if(!candidate)throw new InputError('Verified publication required.',409);
+   let candidate:OtaOriginRecord|null;try{candidate=record(b,operation.id);}catch{throw new InputError('Verified publication required.',409);}if(!candidate)throw new InputError('Verified publication required.',409);
    for(const asset of verifiedOtaAssets(b,candidate).values()){
     const value=await storage.get(artifactNamespace(scope),asset.path);
     if(!value||value.data.byteLength>10*1024*1024||sha(value.data)!==asset.digest)throw new InputError('OTA asset evidence unavailable.',409);
@@ -122,7 +122,7 @@ export function createFixtureOtaRollout(db:DatabaseSync,storage:Pick<StorageAdap
     const row=current(input.scope,input.operation.id);
     if(!row||row.status!=='running'||row.lease_token!==input.fence||Number(row.lease_until)<=now()||Number(row.revision)!==input.operation.revision)return 'rejected-before-write';
     const op=decode(row);if(bindingFor(input.scope,op)!==b)return 'rejected-before-write';
-    verifiedOtaAssets(b,{...p,operation:{...op,status:'succeeded'}});
+    try{verifiedOtaAssets(b,{...p,operation:{...op,status:'succeeded'}});}catch{return 'rejected-before-write';}
     const prior=receipt(b,op.id);
     if(prior)return JSON.stringify(prior)===JSON.stringify(p)?'submitted':'unknown';
     if(Number(db.prepare('SELECT count(*) AS n FROM podium_fixture_ota_publications WHERE binding_key=?').get(identity(b))?.n)>=100)return 'rejected-before-write';
@@ -130,6 +130,8 @@ export function createFixtureOtaRollout(db:DatabaseSync,storage:Pick<StorageAdap
     return 'submitted';
    });
   },
+  // Unknown settlement can be reconciled from an immutable receipt. Public source
+  // still requires succeeded; no redispatch or activation follows observation.
   async readPublished({scope,operation,signal}){
    const b=bindingFor(scope,operation);if(!b||signal.aborted||!record(b,operation.id,true))return null;
    return receipt(b,operation.id);
