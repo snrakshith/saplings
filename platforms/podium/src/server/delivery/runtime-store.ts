@@ -28,12 +28,28 @@ BEGIN
  INSERT INTO podium_delivery_outbox(project_id,tenant_id,environment,event_key,kind,resource_id,status,revision,at)
  VALUES(NEW.project_id,NEW.tenant_id,NEW.environment,'runtime:'||NEW.id||':'||NEW.revision,'runtime',NEW.id,NEW.status,NEW.revision,NEW.at);
 END;
+CREATE INDEX IF NOT EXISTS podium_runtime_name_scope ON podium_runtime_operations(project_id,tenant_id,environment,domain,json_extract(plan,'$.kind'),json_extract(plan,'$.name'),status);
+CREATE INDEX IF NOT EXISTS podium_runtime_resource_scope ON podium_runtime_operations(project_id,tenant_id,environment,domain,json_extract(plan,'$.spec.resourceId'),status);
+CREATE INDEX IF NOT EXISTS podium_runtime_restore_scope ON podium_runtime_operations(project_id,tenant_id,environment,domain,json_extract(plan,'$.spec.targetName'),status);
+CREATE TRIGGER IF NOT EXISTS podium_runtime_lifecycle_scope BEFORE INSERT ON podium_runtime_operations
+WHEN json_extract(NEW.plan,'$.kind') IN ('backup','restore','resize','rotate','delete')
+BEGIN
+ SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM podium_runtime_operations r WHERE r.project_id=NEW.project_id AND r.tenant_id=NEW.tenant_id AND r.environment=NEW.environment AND r.domain='altair' AND r.id=json_extract(NEW.plan,'$.spec.resourceId') AND json_extract(r.plan,'$.kind')='database' AND r.status='succeeded') THEN RAISE(ABORT,'Scoped verified database required') END;
+ SELECT CASE WHEN json_extract(NEW.plan,'$.kind')='restore' AND NOT EXISTS(SELECT 1 FROM podium_runtime_operations b WHERE b.project_id=NEW.project_id AND b.tenant_id=NEW.tenant_id AND b.environment=NEW.environment AND b.domain='altair' AND b.id=json_extract(NEW.plan,'$.spec.backupId') AND json_extract(b.plan,'$.kind')='backup' AND b.status='succeeded' AND json_extract(b.plan,'$.spec.resourceId')=json_extract(NEW.plan,'$.spec.resourceId')) THEN RAISE(ABORT,'Scoped verified backup required') END;
+END;
+CREATE TRIGGER IF NOT EXISTS podium_runtime_immutable_plan BEFORE UPDATE OF project_id,tenant_id,environment,id,domain,plan,digest ON podium_runtime_operations
+WHEN OLD.project_id<>NEW.project_id OR OLD.tenant_id<>NEW.tenant_id OR OLD.environment<>NEW.environment OR OLD.id<>NEW.id OR OLD.domain<>NEW.domain OR OLD.plan<>NEW.plan OR OLD.digest<>NEW.digest
+BEGIN SELECT RAISE(ABORT,'Runtime operation identity and plan are immutable'); END;
+CREATE TRIGGER IF NOT EXISTS podium_runtime_lifecycle_reference_delete BEFORE DELETE ON podium_runtime_operations
+WHEN EXISTS(SELECT 1 FROM podium_runtime_operations r WHERE r.project_id=OLD.project_id AND r.tenant_id=OLD.tenant_id AND r.environment=OLD.environment AND (json_extract(r.plan,'$.spec.resourceId')=OLD.id OR json_extract(r.plan,'$.spec.backupId')=OLD.id))
+BEGIN SELECT RAISE(ABORT,'Runtime operation is referenced'); END;
+
 `;
 const where='project_id=? AND tenant_id=? AND environment=?';
 const keys=(s:RuntimeScope)=>[s.projectId,s.tenantId,s.environment] as const;
 const decode=(r:Record<string,unknown>):RuntimeOperation=>({id:String(r.id),plan:JSON.parse(String(r.plan)) as RuntimePlan,status:r.status as RuntimeStatus,revision:Number(r.revision),requestedBy:String(r.requested_by),approvedBy:r.approved_by===null?null:String(r.approved_by),createdAt:Number(r.created_at),updatedAt:Number(r.updated_at),outcome:r.outcome===null?null:String(r.outcome)});
 export class RuntimeOperationStore {
- constructor(private readonly db:DatabaseSync,private readonly now=Date.now){db.exec(runtimeSchema);}
+ constructor(private readonly db:DatabaseSync,private readonly now=Date.now){db.exec('PRAGMA foreign_keys=ON');db.exec(runtimeSchema);}
  private tx<T>(fn:()=>T):T{this.db.exec('BEGIN IMMEDIATE');try{const result=fn();this.db.exec('COMMIT');return result;}catch(e){this.db.exec('ROLLBACK');throw e;}}
  private row(scope:RuntimeScope,id:string,domain:RuntimeDomain){
   const r=this.db.prepare('SELECT * FROM podium_runtime_operations WHERE '+where+' AND id=? AND domain=?').get(...keys(scope),id,domain);
@@ -61,7 +77,11 @@ export class RuntimeOperationStore {
    if(old){if(old.digest!==digest||old.domain!==domain)throw new InputError('Idempotency conflict.',409);return decode(old);}
    const active=Number(this.db.prepare("SELECT count(*) AS n FROM podium_runtime_operations WHERE "+where+" AND status IN ('proposed','approved','running','unknown')").get(...keys(scope))?.n);
    if(active>=50)throw new InputError('Active operation quota exceeded.',409);
-   const existing=this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status IN ('proposed','approved','running','unknown','succeeded')").all(...keys(scope),domain).map(decode);
+   const lifecycle=['backup','restore','resize','rotate','delete'].includes(plan.kind);
+   const relevant=lifecycle
+    ?this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status IN ('proposed','approved','running','unknown','succeeded') AND (id=? OR json_extract(plan,'$.spec.resourceId')=? OR id=? OR (json_extract(plan,'$.kind')='database' AND json_extract(plan,'$.name')=?) OR (json_extract(plan,'$.kind')='restore' AND json_extract(plan,'$.spec.targetName')=?))").all(...keys(scope),domain,String(plan.spec.resourceId),String(plan.spec.resourceId),String(plan.spec.backupId??''),String(plan.spec.targetName??''),String(plan.spec.targetName??''))
+    :this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status IN ('proposed','approved','running','unknown','succeeded') AND ((json_extract(plan,'$.kind')=? AND json_extract(plan,'$.name')=?) OR (?='database' AND json_extract(plan,'$.kind')='restore' AND json_extract(plan,'$.spec.targetName')=?))").all(...keys(scope),domain,plan.kind,plan.name,plan.kind,plan.name);
+   const existing=relevant.map(decode);
    admitRuntimePlan(plan,existing,active);
    const id=randomUUID(),now=this.now();
    this.db.prepare('INSERT INTO podium_runtime_operations(project_id,tenant_id,environment,id,domain,idem,digest,plan,status,revision,requested_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...keys(scope),id,domain,idem,digest,JSON.stringify(plan),'proposed',1,actor,now,now);

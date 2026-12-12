@@ -64,7 +64,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-03-02 | Map Altair metadata schema | Implemented |
 | PFA-03-03 | Design PostgreSQL domain schemas | Partial |
 | PFA-03-04 | Commit reviewed migrations | Partial |
-| PFA-03-05 | Define canonical project/tenant foreign keys | Partial |
+| PFA-03-05 | Define canonical project/tenant foreign keys | Implemented |
 | PFA-03-06 | Consolidate domain contracts | Implemented |
 | PFA-03-07 | Consolidate SDK clients | Partial |
 | PFA-03-08 | Select durable queue backend | Implemented |
@@ -439,3 +439,7 @@ Added a dedicated mock qualification suite using signed real HTTP webhook, real 
 ### Scoped host secret references
 
 Added a reusable scope/purpose/logical-reference resolver wrapping existing read-only Secrets Manager/Vault adapters or a host file reader. It performs authorization before and after reading, returns bounded temporary bytes only to a trusted callback, clears its buffer and redacts errors. GitHub App JWT signing is wired to this port in the S3 worker example; runtime signing and encryption plans validate canonical references. Provider-specific mobile/backup credential consumption remains later-batch work. Static site secrets remain forbidden rather than simulated as public variables. Live secret-provider qualification pending.
+
+### Canonical lifecycle scope constraints
+
+PostgreSQL migration 17 adds composite same-project/tenant/environment self-foreign keys for runtime resource and backup references plus database-level lifecycle validation/immutable identity. SQLite equivalent triggers enforce verified target/backup and reject changing or deleting referenced identity. Both repositories query only relevant operation histories at admission rather than all completed operations for a scope; expression indexes support the query. Existing tenant and release foreign keys remain in place. Canonical integrated FK design closes; PostgreSQL execution/recovery qualification remains pending.

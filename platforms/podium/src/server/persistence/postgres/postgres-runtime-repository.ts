@@ -40,7 +40,11 @@ export class PostgresRuntimeRepository implements RuntimeRepository {
    const old=(await c.query('SELECT * FROM '+t+' WHERE '+w+' AND requested_by=$4 AND idem=$5',[...k(s),actor,idem])).rows[0];
    if(old){if(old.digest!==digest||old.domain!==d)throw new InputError('Idempotency conflict.',409);return decode(old);}
    const active=Number((await c.query("SELECT count(*) AS n FROM "+t+" WHERE "+w+" AND status IN ('proposed','approved','running','unknown')",k(s))).rows[0]?.n);
-   const existing=(await c.query("SELECT * FROM "+t+" WHERE "+w+" AND domain=$4 AND status IN ('proposed','approved','running','unknown','succeeded')",[...k(s),d])).rows.map(decode);
+   const lifecycle=['backup','restore','resize','rotate','delete'].includes(plan.kind);
+   const relevant=lifecycle
+    ?await c.query("SELECT * FROM "+t+" WHERE "+w+" AND domain=$4 AND status IN ('proposed','approved','running','unknown','succeeded') AND (id=$5 OR plan->'spec'->>'resourceId'=$5 OR id=$6 OR (plan->>'kind'='database' AND plan->>'name'=$7) OR (plan->>'kind'='restore' AND plan->'spec'->>'targetName'=$7))",[...k(s),d,plan.spec.resourceId,plan.spec.backupId??'',plan.spec.targetName??''])
+    :await c.query("SELECT * FROM "+t+" WHERE "+w+" AND domain=$4 AND status IN ('proposed','approved','running','unknown','succeeded') AND ((plan->>'kind'=$5 AND plan->>'name'=$6) OR ($5='database' AND plan->>'kind'='restore' AND plan->'spec'->>'targetName'=$6))",[...k(s),d,plan.kind,plan.name]);
+   const existing=relevant.rows.map(decode);
    admitRuntimePlan(plan,existing,active);
    const result=(await c.query("INSERT INTO "+t+"(project_id,tenant_id,environment,id,domain,idem,digest,plan,status,revision,requested_by,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,'proposed',1,$9,"+clock+","+clock+") RETURNING *",[...k(s),randomUUID(),d,idem,digest,JSON.stringify(plan),actor])).rows[0];
    if(!result)throw Error('Insert failed.');const op=decode(result);await event(c,s,op,actor);return op;
