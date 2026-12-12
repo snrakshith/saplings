@@ -120,10 +120,10 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 
 | ID | Task | Development status |
 | --- | --- | --- |
-| PFA-06-01 | Container build contract | Partial |
-| PFA-06-02 | Container image build isolation | Planned |
-| PFA-06-03 | Registry push | Planned |
-| PFA-06-04 | Image signing | Planned |
+| PFA-06-01 | Container build contract | Implemented |
+| PFA-06-02 | Container image build isolation | Implemented |
+| PFA-06-03 | Registry push | Implemented |
+| PFA-06-04 | Image signing | Implemented |
 | PFA-06-05 | ECS Fargate adapter | Partial |
 | PFA-06-06 | EKS adapter | Partial |
 | PFA-06-07 | SSR runtime adapter | Partial |
@@ -601,3 +601,10 @@ This supersedes earlier milestone snapshots without changing the original task i
 ### Verification evidence
 
 Ten isolated Node tests passed on exact Git-blob-matched copies of the four new test suites. The eight earlier quota/MongoDB/reconciliation tests passed again; the two PostgreSQL storage evidence tests from `270431d` also passed (source `1200d7b9d27c2d0d7dc7890d05e791601f72f60b`, test `0fba992b0c9ceb949a499214cf20f6169ea3efa2`). Transpilation of the isolated modules succeeded. Full workspace typecheck/build, SQLite/PG transaction fixtures, HTTP/browser integration and real operator/provider tests remain unexecuted: git ls-remote still fails to resolve github.com in the runtime, and pnpm is unavailable. No production deployment, credential access, CI trigger changes or live resource operations occurred. The new resource ceilings are conservative engineering defaults, not actual infrastructure capacity; reclamation remains pending. The MongoDB and CNPG implementations are opt-in profiles requiring trusted TLS/credential and operator qualification.
+
+
+### Batch 6 — immutable container image delivery profile
+
+PFA-06-01/02/03/04: implemented opt-in source/build contract, offline rootless Podman single-stage build profile, Skopeo OCI archive publication with digest preservation and registry read-back, and Ed25519 scope/source/destination/digest-signed receipts using the existing artifact evidence canonicalization. A deployment wrapper checks a trusted signed receipt and exact registry digest before authorizing/dispatching/observing ECS/EKS operations. Build runs on a reviewed disposable credential-free builder; registry and signing are trusted separate publication capabilities. Operator host supplies immutable checkout, durable dispatch and receipt persistence, reviewed signing key and immutable repository tag policy. No live build or push is configured by default. The supported Dockerfile subset requires pinned preloaded base, explicit numeric non-root user, no ADD, remote stages or mounts. Full Podman/Skopeo runner isolation, registry TLS/immutability and host qualification remain separate acceptance evidence; no production qualification asserted. Four isolated regression cases added, not yet executed.
+
+Batch 6: 5/15 implemented (33.3%); four milestone closures remain (06-05/06/09/10). Overall 85/180 implemented, 70 partial, 25 planned. Other batch task rows unchanged.

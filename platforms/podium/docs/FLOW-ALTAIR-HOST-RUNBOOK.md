@@ -97,3 +97,8 @@ Set `SAPLINGS_DELIVERY_RECONCILIATION_MODULE` only to an operator-reviewed absol
 
 
 CNPG expansion now requires bound PG_DATA PVCs owned by the exact cluster UID, with capacity at least the requested size and no active filesystem expansion condition. The host native connectivity gate remains required. Grant read-only scoped PVC list access; do not grant arbitrary PVC mutation. Separate WAL/tablespace profiles are not supported by this resize driver.
+
+
+### Container build and registry host
+
+Use `pnpm --filter @saplings/console run:container-build` with `SAPLINGS_CONTAINER_BUILD_MODULE` pointing to a reviewed absolute local module exporting `createContainerBuildConfiguration()`. It returns {host,requests,close}; each request binds scope, UUID build ID, repository, commit and Containerfile path. Use `createOfflineContainerBuilder` on a dedicated disposable rootless worker with approved preloaded bases, no credentials, isolated storage/egress and a verified checkout. Use `createSkopeoRegistry` only on the separate trusted publication host, after immutable archive transfer, with a protected auth file and dedicated immutable-tag registry repository. Implement the durable dispatch and immutable receipt store in the host; unknown publication must not be replayed automatically. Wrap the ECS/EKS driver with `withSignedContainerImages` and resolve receipts from that trusted store. Review the supported restrictive Containerfile profile, test the real sandbox and qualify registry permissions before enabling. Do not pass host paths, signing keys or registry authentication through browser input.
