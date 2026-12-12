@@ -41,7 +41,7 @@ app.get('/api/me',(_req,res)=>{res.set('Cache-Control','no-store').json(res.loca
 app.get('/api/workspace/member-check/:id',async(req,res)=>{
  const actor=res.locals.actor as Actor,id=z.string().uuid().safeParse(req.params.id);
  if(!can(actor,'lms','write')||!id.success)return res.status(403).json({error:'forbidden'});
- try{const {rows}=await pool.query("SELECT u.id FROM users u WHERE u.organization_id=$1 AND u.id=$2 AND NOT u.disabled AND (u.role='admin' OR EXISTS(SELECT 1 FROM siza_domain_grants g WHERE g.organization_id=u.organization_id AND g.user_id=u.id AND g.domain='lms' AND g.access IN ('read','write')))",[actor.org,id.data]);if(!rows.length)return res.status(404).json({error:'member_not_found'});res.json({id:id.data,organizationId:actor.org});}catch{return res.status(503).json({error:'membership_unavailable'});}
+ try{const {rows}=await pool.query("SELECT u.id FROM users u WHERE u.organization_id=$1 AND u.id=$2 AND NOT u.disabled AND (u.role='admin' OR EXISTS(SELECT 1 FROM siza_domain_grants g WHERE g.organization_id=u.organization_id AND g.user_id=u.id AND g.domain='lms' AND g.access IN ('read','write')) OR EXISTS(SELECT 1 FROM siza_workspace_team_members m JOIN siza_workspace_teams t ON t.organization_id=m.organization_id AND t.id=m.team_id WHERE m.organization_id=u.organization_id AND m.user_id=u.id AND t.grants->>'lms' IN ('read','write')))",[actor.org,id.data]);if(!rows.length)return res.status(404).json({error:'member_not_found'});res.json({id:id.data,organizationId:actor.org});}catch{return res.status(503).json({error:'membership_unavailable'});}
 });
 app.get('/api/workspace/outbox',async(_req,res)=>{
  const actor=res.locals.actor as Actor;if(actor.role!=='admin')return res.status(403).json({error:'forbidden'});

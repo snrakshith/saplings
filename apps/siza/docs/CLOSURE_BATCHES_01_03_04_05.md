@@ -28,3 +28,9 @@ Verification: Node v22.16.0 executed the existing identity regression test and t
 - SIZA-04-02/05: authenticated saved-draft preview and durable signed CMS webhook jobs for create/update/publish, transactionally enqueued with content, stable delivery IDs, bounded retries, dead-letter list/replay and UI. At-least-once delivery; receivers must deduplicate by delivery ID and verify signature. External receiver verification, retention, scheduler reauthorization, reusable components, taxonomy, storage quota/variants and SEO remain pending.
 
 Fresh schemas now include team/member, ticket tag/feedback and webhook delivery tables; apply only to dedicated development databases and run full integration tests before release. New helper tests cover grant merge, tag normalization and retry bounds. No full build, database integration, live provider or browser acceptance is claimed. Batch 05 and other batches were not modified by this iteration. All work package statuses remain Partial; no inflated closure metrics.
+
+### Follow-up — business-hour SLA
+
+SIZA-03-04 now includes administrator-configured IANA timezone, at least five working days and a minimum four-hour daily window, with DST-aware deadline calculations for new tickets and escalations. Existing tickets are not silently rescheduled. The SDK elapsed-time deadline remains the fallback. Calendar pause/resume, holidays, per-policy calendars and automatic escalation jobs remain outstanding. Team grants are included in the existing LMS member reference query to avoid inconsistent access checks; no LMS feature development was performed.
+
+The first three helper tests were run on Node 22.16.0 against the hash-verified committed blobs 94d97694 and f25d43e1 (3 passed). The expanded calendar test requires a new run; full builds and databases remain unverified.
