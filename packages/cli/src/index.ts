@@ -19,16 +19,30 @@ function arg(name: string) {
 const command = process.argv[2] ?? 'help';
 async function main() {
   if (command === 'delivery') {
-    const {deliveryReader}=await import('./delivery-read.js');
-    const [domain,view,...extra]=process.argv.slice(3);
-    if(extra.length||!['flow','altair'].includes(domain??'')||!['dashboard','inventory'].includes(view??''))throw Error('Usage: sapling delivery flow|altair dashboard|inventory');
-    const read=deliveryReader(process.env,domain!);
-    console.log(JSON.stringify(await read(view!),null,2));return;
+    const { deliveryReader } = await import('./delivery-read.js');
+    const [domain, view, ...extra] = process.argv.slice(3);
+    if (
+      extra.length ||
+      !['flow', 'altair'].includes(domain ?? '') ||
+      !['dashboard', 'inventory'].includes(view ?? '')
+    )
+      throw Error('Usage: sapling delivery flow|altair dashboard|inventory');
+    const read = deliveryReader(process.env, domain!);
+    console.log(JSON.stringify(await read(view!), null, 2));
+    return;
   }
   if (command === 'mcp') {
     const { runMcp, applyPlanFile } = await import('@saplings/mcp');
     const args = process.argv.slice(3);
-    if(args[0]==='--delivery-read'&&args.length===2){const {deliveryReader}=await import('./delivery-read.js');const read=deliveryReader(process.env,args[1]!);await runMcp([],{readDeliveryDashboard:signal=>read('dashboard',signal),readDeliveryInventory:signal=>read('inventory',signal)});return;}
+    if (args[0] === '--delivery-read' && args.length === 2) {
+      const { deliveryReader } = await import('./delivery-read.js');
+      const read = deliveryReader(process.env, args[1]!);
+      await runMcp([], {
+        readDeliveryDashboard: (signal) => read('dashboard', signal),
+        readDeliveryInventory: (signal) => read('inventory', signal),
+      });
+      return;
+    }
     if (args[0] === 'apply' && args.length === 4 && args[3] === '--confirm') {
       const result = await applyPlanFile(args[1], args[2]);
       console.log(JSON.stringify(result, null, 2));
