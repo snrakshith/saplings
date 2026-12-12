@@ -108,7 +108,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-05-06 | ACM certificate issuance | Implemented |
 | PFA-05-07 | HTTPS enforcement | Partial |
 | PFA-05-08 | Environment variables | Implemented |
-| PFA-05-09 | Secret injection | Planned |
+| PFA-05-09 | Secret injection | Partial |
 | PFA-05-10 | Immutable release promotion | Implemented |
 | PFA-05-11 | Atomic rollback | Implemented |
 | PFA-05-12 | CDN invalidation | Implemented |
@@ -132,7 +132,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-06-10 | Health/readiness gates | Implemented |
 | PFA-06-11 | Resource sizing | Implemented |
 | PFA-06-12 | Autoscaling policies | Partial |
-| PFA-06-13 | Traffic promotion | Planned |
+| PFA-06-13 | Traffic promotion | Partial |
 | PFA-06-14 | Runtime logs | Partial |
 | PFA-06-15 | Container deployment E2E | Partial |
 
@@ -143,15 +143,15 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-07-01 | Android runner | Partial |
 | PFA-07-02 | Android signing | Partial |
 | PFA-07-03 | Android artifact discovery | Implemented |
-| PFA-07-04 | Play publishing | Planned |
+| PFA-07-04 | Play publishing | Partial |
 | PFA-07-05 | macOS runner | Partial |
 | PFA-07-06 | iOS signing | Partial |
 | PFA-07-07 | iOS artifact discovery | Implemented |
-| PFA-07-08 | App Store Connect publishing | Planned |
+| PFA-07-08 | App Store Connect publishing | Partial |
 | PFA-07-09 | Expo manifest protocol | Partial |
 | PFA-07-10 | OTA asset publication | Partial |
 | PFA-07-11 | OTA signing and hashes | Implemented |
-| PFA-07-12 | OTA rollback | Planned |
+| PFA-07-12 | OTA rollback | Partial |
 | PFA-07-13 | Store status reconciliation | Partial |
 | PFA-07-14 | Release approval and staged rollout | Partial |
 | PFA-07-15 | Device/store sandbox tests | Partial |
@@ -167,12 +167,12 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-08-05 | PostgreSQL readiness | Implemented |
 | PFA-08-06 | MongoDB operator adapter | Implemented |
 | PFA-08-07 | MongoDB readiness | Implemented |
-| PFA-08-08 | Valkey operator selection and adapter | Planned |
+| PFA-08-08 | Valkey operator selection and adapter | Partial |
 | PFA-08-09 | Kafka topic and principal provisioning | Partial |
 | PFA-08-10 | Network isolation | Partial |
 | PFA-08-11 | TLS and endpoint resolution | Partial |
-| PFA-08-12 | Credential issuance | Planned |
-| PFA-08-13 | Application binding | Planned |
+| PFA-08-12 | Credential issuance | Partial |
+| PFA-08-13 | Application binding | Partial |
 | PFA-08-14 | Quotas and plan validation | Partial |
 | PFA-08-15 | Native-client connectivity tests | Partial |
 
@@ -185,14 +185,14 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-09-03 | Encrypted backup storage | Partial |
 | PFA-09-04 | Restore workflow | Partial |
 | PFA-09-05 | PITR support | Partial |
-| PFA-09-06 | Restore drills | Planned |
+| PFA-09-06 | Restore drills | Partial |
 | PFA-09-07 | Resize workflows | Implemented |
 | PFA-09-08 | Credential rotation | Partial |
 | PFA-09-09 | Failover checks | Partial |
 | PFA-09-10 | Replication status | Implemented |
-| PFA-09-11 | Drift reconciliation | Planned |
+| PFA-09-11 | Drift reconciliation | Partial |
 | PFA-09-12 | Deletion retention approval | Partial |
-| PFA-09-13 | Finalizer cleanup | Planned |
+| PFA-09-13 | Finalizer cleanup | Partial |
 | PFA-09-14 | Database lifecycle UI | Implemented |
 | PFA-09-15 | Recovery and lifecycle tests | Partial |
 
@@ -212,7 +212,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-10-10 | Job history and logs | Partial |
 | PFA-10-11 | Manual trigger and cancellation | Partial |
 | PFA-10-12 | Quota enforcement | Implemented |
-| PFA-10-13 | Cost attribution | Planned |
+| PFA-10-13 | Cost attribution | Partial |
 | PFA-10-14 | Provider reconciliation | Implemented |
 | PFA-10-15 | Chaos and load tests | Partial |
 
@@ -241,17 +241,17 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | ID | Task | Development status |
 | --- | --- | --- |
 | PFA-12-01 | Threat model | Implemented |
-| PFA-12-02 | OIDC production qualification | Planned |
+| PFA-12-02 | OIDC production qualification | Partial |
 | PFA-12-03 | Cross-tenant adversarial tests | Partial |
 | PFA-12-04 | Secrets redaction | Partial |
-| PFA-12-05 | Build sandbox penetration testing | Planned |
+| PFA-12-05 | Build sandbox penetration testing | Partial |
 | PFA-12-06 | Supply chain SBOM | Partial |
 | PFA-12-07 | Artifact attestations | Partial |
 | PFA-12-08 | Provider IAM least privilege | Partial |
 | PFA-12-09 | Operator compatibility matrix | Partial |
 | PFA-12-10 | CI regression gates | Partial |
-| PFA-12-11 | Backup/restore qualification | Planned |
-| PFA-12-12 | Performance and capacity testing | Planned |
+| PFA-12-11 | Backup/restore qualification | Partial |
+| PFA-12-12 | Performance and capacity testing | Partial |
 | PFA-12-13 | SLO and alert runbooks | Implemented |
 | PFA-12-14 | Production rollout checklist | Implemented |
 | PFA-12-15 | Release evidence and signoff | Partial |
@@ -789,3 +789,8 @@ Provider observation/diagnostic host contracts are optional, fail closed, enforc
 Verification: two isolated Node 22.16 tests passed using exact Git blob copies of outbox-summary.ts (569d818b3a7ccf5a98dead44554b6b2e86829555) and outbox-summary.test.mjs (6e66feb87812dd8a34c712d39acecbb6c4f275e2). Provider/diagnostic contract tests and browser fixture scenarios are authored but not executed. Local git remote lookup still fails DNS; pnpm absent. No full build/typecheck, PostgreSQL, browser or live provider qualification. PR is draft; latest check at c4e58c9 reported nonmergeable. No CI trigger or provider execution changes.
 
 Development classification: PFA-05-14, PFA-09-14 and PFA-11-06 move to Implemented for UI/control-plane scope only. PFA-06-14 moves Planned to Partial. Other rows remain unchanged. Overall 99/180 implemented (55.0%), 65 partial, 16 planned. Batches 1/2/11: 32/45 implemented (71.1%), 13 partial. PFA-01-12 and PFA-01-13 remain Partial rather than claiming unsupported complete closure.
+
+
+## Parallel engineering and Planned-task initiation checkpoint
+
+See [parallel engineering execution plan](FLOW-ALTAIR-PARALLEL-ENGINEERING.md) for exclusive ownership of all 180 tasks, fixture-first isolation, shared-file ownership, integration SOP and exact acceptance gates for the 16 previously Planned tasks. All sixteen now have starter code (three independent commits: 3326851, b6e0da7, f735000); 11 regression cases authored across three test files. All sixteen move Planned → Partial, none moves to Implemented. Qualification tasks have executable evidence gate starters, not actual production qualification; provider adapters, persistent CAS/host wiring and native test execution remain open. No new dependencies or live provider action. Workspace tests not executed: git remote DNS failure and no pnpm in local environment. Overall 99 Implemented / 81 Partial / 0 Planned of 180; development closure 55.0%, started 100%. Next target 115 Implemented / 65 Partial / 0 Planned after real closure of these sixteen. Current architecture is greenfield; the original legacy relocation language above is historical and superseded by the retirement checkpoint. No new PR or merge to main.
