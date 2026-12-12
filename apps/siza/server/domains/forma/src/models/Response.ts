@@ -29,6 +29,8 @@ const ResponseSchema = new Schema<IResponse>({
   userEmail: { type: String }
 });
 
+ResponseSchema.index({organizationId:1,formId:1,submittedAt:-1,_id:-1});
+ResponseSchema.index({organizationId:1,formId:1,version:1,submittedAt:-1,_id:-1});
 ResponseSchema.index({organizationId:1,formId:1,requestId:1},{unique:true});
 ResponseSchema.index({organizationId:1,formId:1,respondentKey:1},{unique:true,partialFilterExpression:{respondentKey:{$type:'string'}}});
 export default mongoose.model<IResponse>('Response', ResponseSchema);

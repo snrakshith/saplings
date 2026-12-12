@@ -113,31 +113,32 @@ const Responses: React.FC = () => {
   const [stats, setStats] = useState<ResponseStats | null>(null);
   const [exportError,setExportError]=useState('');
   const [loading, setLoading] = useState(true);
+  const [versions,setVersions]=useState<{version:number}[]>([]),[version,setVersion]=useState(''),[page,setPage]=useState(0),[listError,setListError]=useState(''),[listBusy,setListBusy]=useState(false);const pageSize=25;
 
   useEffect(() => {
-    if (id) {
-      fetchData();
-    }
+    if (id) {setVersion('');setPage(0);fetchData();}
   }, [id]);
 
   const fetchData = async () => {
     try {
-      const [formData, responsesData, statsData] = await Promise.all([
+      setLoading(true);setListError('');
+      const [formData, responsesData, statsData,publicationData] = await Promise.all([
         formAPI.getById(id!),
-        responseAPI.getByFormId(id!),
-        responseAPI.getStats(id!),
+        responseAPI.getByFormId(id!,{limit:pageSize,offset:0}),
+        responseAPI.getStats(id!),formAPI.getPublications(id!),
       ]);
       
       setForm(formData);
       setResponses(responsesData);
-      setStats(statsData);
+      setStats(statsData);setVersions(publicationData);
     } catch (error) {
-      console.error('Failed to fetch data:', error);
+      setListError('Failed to load responses.');
     } finally {
       setLoading(false);
     }
   };
 
+  const loadPage=async(nextPage:number,nextVersion=version)=>{if(!id)return;setListBusy(true);setListError('');try{const rows=await responseAPI.getByFormId(id,{limit:pageSize,offset:nextPage*pageSize,...(nextVersion?{version:Number(nextVersion)}:{})});setResponses(rows);setPage(nextPage);setVersion(nextVersion);}catch{setListError('Response filters or page unavailable.');}finally{setListBusy(false);}};
   const handleExport = async () => {
     if (!form) return;
     try {const csv=await responseAPI.exportCsv(form._id);const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='responses-'+form._id+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -155,7 +156,7 @@ const Responses: React.FC = () => {
   if (!form) {
     return (
       <ResponsesContainer>
-        <div>Form not found</div>
+        <div role="alert">{listError||'Form not found'}</div>
       </ResponsesContainer>
     );
   }
@@ -190,10 +191,8 @@ const Responses: React.FC = () => {
         </Sidebar>
 
         <MainContent>
-          <ResponseList
-            form={form}
-            responses={responses}
-          />
+          <section style={{padding:'1rem'}}><label>Publication version <select disabled={listBusy} value={version} onChange={e=>void loadPage(0,e.target.value)}><option value="">All versions</option>{versions.map(v=><option key={v.version} value={v.version}>Version {v.version}</option>)}</select></label><p>Summary and CSV export cover all versions; the list uses the selected version.</p>{listError&&<p role="alert">{listError}</p>}<nav aria-label="Response pages"><button disabled={listBusy||page===0} onClick={()=>void loadPage(page-1)}>Previous</button> Page {page+1} <button disabled={listBusy||responses.length<pageSize||page>=400} onClick={()=>void loadPage(page+1)}>Next</button></nav></section>
+          <ResponseList form={form} responses={responses} />
         </MainContent>
       </Content>
     </ResponsesContainer>

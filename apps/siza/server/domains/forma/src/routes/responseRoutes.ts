@@ -66,8 +66,14 @@ router.get('/form/:formId', requireForms('read'), async (req, res) => {
   try {
     if(!await ownsForm(req.params.formId,res.locals.organizationId))return res.status(404).json({error:'Form not found'});
     const q=z.object({version:z.coerce.number().int().positive().optional(),limit:z.coerce.number().int().min(1).max(100).default(100),offset:z.coerce.number().int().min(0).max(10000).default(0)}).strict().safeParse(req.query);if(!q.success)return res.status(400).json({error:'invalid_filters'});
-    const responses = await Response.find({ formId: req.params.formId,organizationId:res.locals.organizationId,...(q.data.version?{version:q.data.version}:{}) }).sort({ submittedAt: -1,_id:-1 }).skip(q.data.offset).limit(q.data.limit);
-    res.json(responses);
+    const responses = await Response.find({ formId: req.params.formId,organizationId:res.locals.organizationId,...(q.data.version?{version:q.data.version}:{}) }).sort({ submittedAt: -1,_id:-1 }).skip(q.data.offset).limit(q.data.limit).lean();
+    const form=await Form.findOne({_id:req.params.formId,organizationId:res.locals.organizationId,archived:{$ne:true}}).select('+publicationHistory');
+    if(!form)return res.status(404).json({error:'not_found'});
+    const snapshots=[...(form.publicationHistory??[]),...(form.publication?[form.publication]:[])];
+    const versions=new Set(responses.map(row=>row.version));
+    const labels=new Map<number,Record<string,string>>();
+    for(const snapshot of snapshots){if(!versions.has(snapshot.version))continue;const parsed=draftSchema.safeParse(snapshot.draft);if(parsed.success)labels.set(snapshot.version,Object.fromEntries(parsed.data.questions.map(q=>[q.id,q.title])));}
+    res.set('Cache-Control','no-store').json(responses.map(row=>({...row,questionLabels:labels.get(row.version)??{}})));
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch responses' });
   }

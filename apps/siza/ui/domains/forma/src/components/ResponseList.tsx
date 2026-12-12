@@ -142,7 +142,7 @@ interface ResponseListProps {
   responses: Response[];
 }
 
-const ResponseList: React.FC<ResponseListProps> = ({ form, responses }) => {
+const ResponseList: React.FC<ResponseListProps> = ({ responses }) => {
   const [expandedResponses, setExpandedResponses] = useState<Set<string>>(new Set());
 
   const toggleExpanded = (responseId: string) => {
@@ -203,7 +203,7 @@ const ResponseList: React.FC<ResponseListProps> = ({ form, responses }) => {
           <ResponseItem key={response._id}>
             <ResponseHeader onClick={() => toggleExpanded(response._id)}>
               <ResponseInfo>
-                <ResponseNumber>Response #{index + 1}</ResponseNumber>
+                <ResponseNumber>Response #{index + 1}{response.version? ' · v'+response.version:''}</ResponseNumber>
                 <ResponseMeta>
                   <MetaItem>
                     <FiCalendar />
@@ -224,12 +224,10 @@ const ResponseList: React.FC<ResponseListProps> = ({ form, responses }) => {
 
             <ResponseContent expanded={isExpanded}>
               <AnswerList>
-                {form.questions.map(question => (
-                  <AnswerItem key={question.id}>
-                    <AnswerQuestion>{question.title}</AnswerQuestion>
-                    <AnswerValue>
-                      {getAnswerValue(response, question.id)}
-                    </AnswerValue>
+                {response.answers.map(answer => (
+                  <AnswerItem key={answer.questionId}>
+                    <AnswerQuestion>{response.questionLabels&&Object.hasOwn(response.questionLabels,answer.questionId)?response.questionLabels[answer.questionId]:'Question '+answer.questionId+' (snapshot unavailable)'}</AnswerQuestion>
+                    <AnswerValue>{getAnswerValue(response, answer.questionId)}</AnswerValue>
                   </AnswerItem>
                 ))}
               </AnswerList>

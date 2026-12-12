@@ -9,11 +9,11 @@ Scope: 24 existing roadmap work packages only. Base `13d3cbbd8b991d6eedc891bdfe3
 | SIZA-04-02 | Version-fenced review rejection with transactional audit feedback and history screen | Preview links, approver revalidation, integration acceptance |
 | SIZA-04-06 | Side-by-side historical/current content snapshots in editorial UI | SEO, templates, reports, field-level comparison, browser tests |
 | SIZA-05-02 | Preserve prior publication snapshots in atomic revision-fenced publish; bounded history fails explicitly rather than evicting snapshots; authorized version listing; integration resolves exact recorded version | Scoped embeds, invitations, durable unbounded registry/retention policy, historical versions lost before this change cannot be recovered |
-| SIZA-05-06 | Response list version filter and bounded pagination API | Analytics/funnels, filter UI, consent retention and acceptance |
+| SIZA-05-06 | Response list version filter and bounded pagination API/UI; historical question labels resolved from exact publication snapshot; indexes for scoped queries | Analytics/funnels, consent retention and acceptance |
 
 The other work packages in these four batches remain unchanged. Existing support and CMS SDK integration retained. No changes to unrelated batches or automatic workflows.
 
-Verification: new dependency-free membership tests committed; fresh checkout unavailable (GitHub DNS resolution failed in local environment). Run `node --test server/test/workspace-membership-closure.test.mjs` from apps/siza and existing release/integration scripts in an isolated environment. PostgreSQL and MongoDB concurrency, provider configuration, builds, UI and release verification not performed. No item is marked Closed.
+Verification: Node v22.16.0 executed the existing identity regression test and two new membership tests against three hash-verified committed blobs (ed3fdced, fc8db585, f2aabc03): 3 passed, 0 failed. Fresh checkout unavailable (GitHub DNS resolution failed in local environment). Run `node --test server/test/workspace-membership-closure.test.mjs` from apps/siza and existing release/integration scripts in an isolated environment. PostgreSQL and MongoDB concurrency, provider configuration, builds, UI and release verification not performed. No item is marked Closed.
 
 ## Acceptance scenarios
 - Malformed identity responses and disabled domains deny access; valid membership allows only authorized actions. Verify existing admin/editor/viewer payloads, including grant values, against real Business Suite /api/me.
