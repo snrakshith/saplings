@@ -124,12 +124,12 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-06-02 | Container image build isolation | Implemented |
 | PFA-06-03 | Registry push | Implemented |
 | PFA-06-04 | Image signing | Implemented |
-| PFA-06-05 | ECS Fargate adapter | Partial |
-| PFA-06-06 | EKS adapter | Partial |
+| PFA-06-05 | ECS Fargate adapter | Implemented |
+| PFA-06-06 | EKS adapter | Implemented |
 | PFA-06-07 | SSR runtime adapter | Partial |
 | PFA-06-08 | Node service deployment | Partial |
-| PFA-06-09 | Service discovery | Partial |
-| PFA-06-10 | Health/readiness gates | Partial |
+| PFA-06-09 | Service discovery | Implemented |
+| PFA-06-10 | Health/readiness gates | Implemented |
 | PFA-06-11 | Resource sizing | Implemented |
 | PFA-06-12 | Autoscaling policies | Partial |
 | PFA-06-13 | Traffic promotion | Planned |
@@ -608,3 +608,10 @@ Ten isolated Node tests passed on exact Git-blob-matched copies of the four new 
 PFA-06-01/02/03/04: implemented opt-in source/build contract, offline rootless Podman single-stage build profile, Skopeo OCI archive publication with digest preservation and registry read-back, and Ed25519 scope/source/destination/digest-signed receipts using the existing artifact evidence canonicalization. A deployment wrapper checks a trusted signed receipt and exact registry digest before authorizing/dispatching/observing ECS/EKS operations. Build runs on a reviewed disposable credential-free builder; registry and signing are trusted separate publication capabilities. Operator host supplies immutable checkout, durable dispatch and receipt persistence, reviewed signing key and immutable repository tag policy. No live build or push is configured by default. The supported Dockerfile subset requires pinned preloaded base, explicit numeric non-root user, no ADD, remote stages or mounts. Full Podman/Skopeo runner isolation, registry TLS/immutability and host qualification remain separate acceptance evidence; no production qualification asserted. Four isolated regression cases added, not yet executed.
 
 Batch 6: 5/15 implemented (33.3%); four milestone closures remain (06-05/06/09/10). Overall 85/180 implemented, 70 partial, 25 planned. Other batch task rows unchanged.
+
+
+### Batch 6 — qualified container provider profiles
+
+PFA-06-05/06/09/10: added opt-in fixed-replica private Fargate service deployment (pre-provisioned cluster/service/Service Connect namespace), create-only scoped EKS deployment using the shared infra renderer, exact Service Connect/EndpointSlice ownership checks, task digest and rollout evidence, and native scoped HTTP readiness gates. The combined container host composition routes only explicitly configured profiles and requires signed image receipts. ECS binds exact account/region, service, network and execution role, registers a tagged task definition, updates only the bound service, and verifies actual running healthy tasks plus native service reachability. EKS checks namespace UID, server dry-run, managed labels and exact rendered objects, never overwrites foreign or uncertain resources. Autoscaling, traffic promotion, logs, separate SSR/Node profiles and full end-to-end qualification remain open. Real AWS/EKS, registry and sandbox qualification are unexecuted; host must supply durable fence, reviewed network/identity policy and native probe. Three new mock regressions added.
+
+Batch 6 milestone development count: 9/15 (60%). Overall 89/180 implemented (49.4%), 66 partial, 25 planned; 28 more milestone closures across other batches. No other batch task rows changed.

@@ -1,0 +1,96 @@
+import {createWorkloadPlan,type KubernetesRunner} from '@saplings/infra';
+import type {RuntimeDriver} from '../delivery/runtime-worker.js';
+import type {RuntimeScope,RuntimeOperation} from '../../shared/runtime-operations.js';
+import {provisionerBindings,verifyProvisionerNamespace,type ProvisionerBinding} from '../altair/provisioner-identity.js';
+import {object} from '../input.js';
+import {fixedContainerTarget,containerContains,type ContainerTarget} from './container-target.js';
+type Input=Parameters<RuntimeDriver['execute']>[0];
+type Read=Parameters<RuntimeDriver['observe']>[0];
+type Resource={apiVersion:string;kind:string;metadata:{name:string;namespace:string;labels:Record<string,string>};spec:Record<string,unknown>};
+type Host={
+ bindings:readonly ProvisionerBinding[];runner:KubernetesRunner;
+ authorize(scope:RuntimeScope,op:RuntimeOperation):Promise<boolean>;
+ /** Review namespace policy, image admission, Kubernetes identity and requested resource budget. */
+ qualify(scope:RuntimeScope,op:RuntimeOperation,signal:AbortSignal):Promise<boolean>;
+ dispatch(input:Input,write:()=>Promise<void>):Promise<'submitted'|'rejected-before-write'|'unknown'>;
+ /** Execute a bounded, no-redirect HTTP health check from the dedicated network. */
+ probe(input:Read & {hostname:string;port:number;path:string}):Promise<boolean>;
+};
+const arr=(v:unknown):Record<string,unknown>[]=>{if(!Array.isArray(v)||v.length>500)throw Error('Invalid Kubernetes observation.');return v.map(object);};
+/** Exact endpoint evidence, distinct from Kubernetes accepting a Service manifest. */
+export function verifyEksServiceEndpoints(raw:unknown,t:Pick<ContainerTarget,'namespace'|'name'|'replicas'|'port'>,serviceUid:string){
+ try{
+  const list=arr(object(raw).items),pods=new Set<string>(),addresses=new Set<string>();
+  if(!serviceUid||!list.length)return false;
+  for(const slice of list){
+   const m=object(slice.metadata),labels=object(m.labels);
+   if(slice.kind!=='EndpointSlice'||m.namespace!==t.namespace||labels['kubernetes.io/service-name']!==t.name||
+    !arr(m.ownerReferences).some(r=>r.kind==='Service'&&r.name===t.name&&r.uid===serviceUid)||
+    !arr(slice.ports).some(p=>p.name==='http'&&p.port===t.port&&p.protocol==='TCP'))return false;
+   for(const ep of arr(slice.endpoints)){
+    const conditions=object(ep.conditions),ref=object(ep.targetRef);
+    if(conditions.ready!==true||conditions.terminating===true||ref.kind!=='Pod'||ref.namespace!==t.namespace||typeof ref.uid!=='string'||!ref.uid||pods.has(ref.uid)||!Array.isArray(ep.addresses)||ep.addresses.length!==1||typeof ep.addresses[0]!=='string'||!ep.addresses[0]||addresses.has(ep.addresses[0]))return false;
+    pods.add(ref.uid);addresses.add(ep.addresses[0]);
+   }
+  }
+  return pods.size===t.replicas;
+ }catch{return false;}
+}
+/** Create-only owned workload profile. Reuse the shared infrastructure renderer.
+ * Any foreign/existing revision or partial create is held for independent reconciliation,
+ * never overwritten. Subsequent traffic promotion/update is a separate capability. */
+export function createQualifiedEksRuntimeDriver(host:Host):RuntimeDriver{
+ const bindings=provisionerBindings(host.bindings);
+ function target(input:Read){
+  const t=fixedContainerTarget(input.scope,input.operation,'eks'),b=t&&bindings.get(input.scope);
+  if(!t||!b)return null;
+  const plan=createWorkloadPlan({name:t.name,namespace:t.namespace,environment:input.scope.environment,image:t.image,port:t.port,healthPath:t.healthPath,replicas:t.replicas,restrictIngress:true,resources:{cpuMillis:t.cpu*1000/1024,memoryMiB:t.memoryMiB}});
+  const resources=(JSON.parse(plan.files[0]!.content).items as Resource[]).map(r=>{
+   r.metadata.labels={...r.metadata.labels,'app.kubernetes.io/managed-by':'podium','saplings.io/flow-resource':t.resourceIdentity,'saplings.io/flow-operation':t.operationIdentity};
+   return r;
+  });
+  return {t,b,resources,args:['--context',b.context,'--namespace',t.namespace]};
+ }
+ type Target=NonNullable<ReturnType<typeof target>>;
+ const identity=(d:Target)=>verifyProvisionerNamespace(host.runner,d.b,d.t.namespace);
+ const allowed=async(i:Read)=>!i.signal.aborted&&await host.authorize(i.scope,i.operation)&&await host.qualify(i.scope,i.operation,i.signal)&&!i.signal.aborted;
+ async function inspect(d:Target){
+  const out=[];
+  for(const r of d.resources){
+   const response=await host.runner([...d.args,'get',r.kind.toLowerCase(),r.metadata.name,'--ignore-not-found','-o','json']);
+   out.push(response.stdout.trim()?object(JSON.parse(response.stdout)):null);
+  }
+  return out;
+ }
+ const matches=(d:Target,observed:(Record<string,unknown>|null)[])=>d.resources.every((r,i)=>!!observed[i]&&containerContains(observed[i],r));
+ return {
+  async authorize(scope,operation){return !!fixedContainerTarget(scope,operation,'eks')&&!!bindings.get(scope)&&await host.authorize(scope,operation);},
+  async execute(input){
+   const d=target(input);if(!d||!await allowed(input)||!await identity(d))return 'rejected-before-write';
+   const before=await inspect(d);
+   if(before.some(Boolean))return matches(d,before)?'submitted':'unknown';
+   const manifest=JSON.stringify({apiVersion:'v1',kind:'List',items:d.resources});
+   await host.runner([...d.args,'create','--dry-run=server','-f','-'],manifest);
+   if(!await allowed(input)||!await identity(d)||input.signal.aborted)return 'rejected-before-write';
+   return host.dispatch(input,async()=>{
+    if(!await allowed(input)||!await identity(d)||(await inspect(d)).some(Boolean)||input.signal.aborted)throw Error('EKS target changed.');
+    await host.runner([...d.args,'create','-f','-'],manifest);
+   });
+  },
+  async observe(input){
+   try{
+    const d=target(input);if(!d||!await allowed(input)||!await identity(d))return 'unknown';
+    const observed=await inspect(d);if(!matches(d,observed))return 'unknown';
+    const deployment=observed[d.resources.findIndex(r=>r.kind==='Deployment')]!,service=observed[d.resources.findIndex(r=>r.kind==='Service')]!;
+    const meta=object(deployment.metadata),status=object(deployment.status),sm=object(service.metadata),ss=object(service.spec);
+    if(typeof meta.generation!=='number'||meta.generation<1||status.observedGeneration!==meta.generation||status.readyReplicas!==d.t.replicas||status.updatedReplicas!==d.t.replicas||status.availableReplicas!==d.t.replicas||
+     !arr(status.conditions??[]).some(c=>c.type==='Available'&&c.status==='True')||arr(status.conditions??[]).some(c=>c.type==='ReplicaFailure'&&c.status==='True'||c.type==='Progressing'&&c.reason==='ProgressDeadlineExceeded')||
+     typeof sm.uid!=='string'||!sm.uid||ss.type!=='ClusterIP'||typeof ss.clusterIP!=='string'||!ss.clusterIP||ss.clusterIP==='None')return 'unknown';
+    const slices=await host.runner([...d.args,'get','endpointslices.discovery.k8s.io','-l','kubernetes.io/service-name='+d.t.name,'-o','json']);
+    if(!verifyEksServiceEndpoints(JSON.parse(slices.stdout),d.t,sm.uid)||!await host.probe({...input,hostname:d.t.name+'.'+d.t.namespace+'.svc.cluster.local',port:d.t.port,path:d.t.healthPath})||!await allowed(input)||!await identity(d))return 'unknown';
+    const after=await inspect(d);
+    return matches(d,after)&&after.every((r,i)=>object(r!.metadata).uid===object(observed[i]!.metadata).uid&&object(r!.metadata).resourceVersion===object(observed[i]!.metadata).resourceVersion)&&!input.signal.aborted?'verified':'unknown';
+   }catch{return 'unknown';}
+  }
+ };
+}
