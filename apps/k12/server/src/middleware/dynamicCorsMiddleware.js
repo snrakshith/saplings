@@ -91,8 +91,7 @@ export const dynamicCors = (req, res, next) => {
     next();
   } catch (error) {
     console.error("❌ CORS middleware error:", error);
-    // Continue without CORS if there's an error
-    next();
+    return res.status(500).json({ success: false, message: 'CORS configuration error' });
   }
 };
 
@@ -126,8 +125,11 @@ const isOriginAllowed = (origin, allowedOrigins, allowCredentials = false) => {
  */
 const setCorsHeaders = (res, corsConfig, origin) => {
   res.vary('Origin');
-  if (origin && corsConfig.allowedOrigins.includes(origin)) {
-    res.set('Access-Control-Allow-Origin', origin);
+  const exactOrigin = corsConfig.allowedOrigins.find(allowed =>
+    typeof allowed === 'string' && allowed !== '*' && !allowed.includes('*') && allowed === origin
+  );
+  if (exactOrigin) {
+    res.set('Access-Control-Allow-Origin', exactOrigin);
     if (corsConfig.allowCredentials) res.set('Access-Control-Allow-Credentials', 'true');
   } else if (!corsConfig.allowCredentials && origin &&
       isOriginAllowed(origin, corsConfig.allowedOrigins, false)) {
@@ -212,7 +214,7 @@ export const routeSpecificCors = (allowedOrigins) => {
       next();
     } catch (error) {
       console.error("❌ Route CORS middleware error:", error);
-      next();
+      return res.status(500).json({ success: false, message: 'CORS configuration error' });
     }
   };
 };

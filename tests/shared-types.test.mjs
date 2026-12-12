@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-test('shared contracts keep the root type-only and expose only the explicit console validator', async () => {
+test('shared contracts keep the root type-only and keep explicit runtime contracts on subpaths', async () => {
   const manifest = JSON.parse(readFileSync('packages/types/package.json', 'utf8'));
   for (const key of ['dependencies', 'peerDependencies', 'optionalDependencies'])
     assert.deepEqual(manifest[key] ?? {}, {});
@@ -15,6 +15,10 @@ test('shared contracts keep the root type-only and expose only the explicit cons
         'onboardingFields',
         'validateOnboardingValues',
       ]);
+    } else if (file === 'delivery.ts') {
+      const delivery = await import('@saplings/types/delivery');
+      assert.ok(delivery.deliveryDiagnosticCodes.includes('source-verified'));
+      assert.ok(delivery.deliveryDiagnosticCodes.includes('provider-unknown'));
     } else assert.doesNotMatch(source, /^export (?:const|let|class|function|enum) /m);
   }
 });
