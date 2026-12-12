@@ -166,12 +166,19 @@ export function createAwsWebsiteProvider(config:{
   async createAlias(input:Input){
    const b=await binding(input,true),d=await distribution(b,input.signal);
    if(!d.deployed||!(await certificateStatus(b,d.certificate,input.signal)).issued)throw Error('HTTPS distribution not ready.');
+   if(b.originDomain)await dedicatedConfig(b,input.signal);
    await assertZone(b,input.signal);
    const r=await record(b,input.signal);
    if(r){if(!sameRecord(r,b))throw Error('Existing DNS record differs; manual review required.');return {existing:true};}
    const result=await config.dispatch(input,'dns',async()=>{
-    await binding(input,true);await assertZone(b,input.signal);
-    if(await record(b,input.signal))throw Error('DNS record changed before dispatch.');
+    const fresh=await binding(input,true);
+    if(fingerprint(fresh,'dns')!==fingerprint(b,'dns'))throw Error('DNS binding changed before dispatch.');
+    const current=await distribution(fresh,input.signal);
+    if(!current.deployed||current.certificate!==d.certificate||!(await certificateStatus(fresh,current.certificate,input.signal)).issued)throw Error('HTTPS distribution changed before DNS dispatch.');
+    if(fresh.originDomain)await dedicatedConfig(fresh,input.signal);
+    await assertZone(fresh,input.signal);
+    if(await record(fresh,input.signal))throw Error('DNS record changed before dispatch.');
+    if(input.signal.aborted)throw Error('Cancelled.');
     return config.run(['route53','change-resource-record-sets','--hosted-zone-id',b.zoneId,'--change-batch',JSON.stringify({Changes:[{Action:'CREATE',ResourceRecordSet:expectedRecord(b)}]}),'--region',b.region],input.signal);
    },fingerprint(b,'dns'));
    const change=object(object(result).ChangeInfo);
