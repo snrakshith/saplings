@@ -615,3 +615,29 @@ Batch 6: 5/15 implemented (33.3%); four milestone closures remain (06-05/06/09/1
 PFA-06-05/06/09/10: added opt-in fixed-replica private Fargate service deployment (pre-provisioned cluster/service/Service Connect namespace), create-only scoped EKS deployment using the shared infra renderer, exact Service Connect/EndpointSlice ownership checks, task digest and rollout evidence, and native scoped HTTP readiness gates. The combined container host composition routes only explicitly configured profiles and requires signed image receipts. ECS binds exact account/region, service, network and execution role, registers a tagged task definition, updates only the bound service, and verifies actual running healthy tasks plus native service reachability. EKS checks namespace UID, server dry-run, managed labels and exact rendered objects, never overwrites foreign or uncertain resources. Autoscaling, traffic promotion, logs, separate SSR/Node profiles and full end-to-end qualification remain open. Real AWS/EKS, registry and sandbox qualification are unexecuted; host must supply durable fence, reviewed network/identity policy and native probe. Three new mock regressions added.
 
 Batch 6 milestone development count: 9/15 (60%). Overall 89/180 implemented (49.4%), 66 partial, 25 planned; 28 more milestone closures across other batches. No other batch task rows changed.
+
+
+## Current 60% milestone reconciliation — Batch 6 development target met
+
+This supersedes earlier milestone snapshots without changing any task outside Batch 6. Exactly eight selected rows moved to Implemented: PFA-06-01, PFA-06-02, PFA-06-03, PFA-06-04, PFA-06-05, PFA-06-06, PFA-06-09, PFA-06-10. The supported implementations are opt-in host profiles, not production-qualified infrastructure. No task was removed or substituted.
+
+| Batch | Implemented | Partial | Planned | 60% milestone deficit |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 9 | 1 | 5 | 0 |
+| 2 | 13 | 1 | 1 | 0 |
+| 3 | 11 | 4 | 0 | 0 |
+| 4 | 11 | 4 | 0 | 0 |
+| 5 | 10 | 4 | 1 | 0 |
+| 6 | 9 | 4 | 2 | 0 |
+| 7 | 3 | 9 | 3 | 6 |
+| 8 | 6 | 6 | 3 | 3 |
+| 9 | 3 | 9 | 3 | 6 |
+| 10 | 9 | 5 | 1 | 0 |
+| 11 | 2 | 11 | 2 | 7 |
+| 12 | 3 | 8 | 4 | 6 |
+
+**Current development floor:** 7/12 batches at or above 60%; Batch 6 is 9/15 (60%); 89/180 overall (49.4%); 28 remaining milestone closures. The six other Batch 6 tasks remain open: PFA-06-07, PFA-06-08, PFA-06-12, PFA-06-13, PFA-06-14, PFA-06-15. They are outside the selected eight-task milestone.
+
+### Verified isolated regression evidence
+
+Seven Node tests passed in an isolated TypeScript-transpiled fixture on exact Git-blob-matched sources/test copies from `1341b69`. The fixture uses the actual shared infrastructure workload renderer (mapped to the package entry point locally), not a replacement renderer. The build and registry host, AWS API, Kubernetes runner, dispatch and private HTTP probe are mocked. Sources: `container-image.ts` 51ff95953a9a0faeaa3bd1597bd1c6963116e352; `container-build-runner.ts` 936978cc8b99cd21748c086de73d5cd0696ca51e; `artifact-evidence.ts` fb564d823cc708d52b0e1dcea3a32e5dd4a1952c; `container-target.ts` 18e1ebdd59d59cdd0426057a5a27facbbac2c012; `ecs-container-driver.ts` 63ff1dc1f33dc068a71c2ec2dc52b1daa61c3e00; `eks-container-profile.ts` 615f1c211b681a123ea243120d4fbea7ddc257c9; `provisioner-identity.ts` 7f468d1efbb61e2db8ec40a86abb560f426ce91c; `input.ts` 2ad20b7f71d3ae59e21659f9660bee73348fc22e; shared `workload.ts` 4786eddd1384939fce741a38f6a45c1837d6609b. Test blobs `container-image.test.mjs` 7765ef47814aa0a5cfaa17742e2b1d644295ffc0 and `container-provider-profile.test.mjs` a504239e6e269f8112c36338ac7269e12d144742. Four image/profile tests and three provider/endpoint tests passed. This validates contract behavior, scoped identity, rejection cases and mocked readiness, not actual Podman/Skopeo commands, AWS/EKS compatibility, production sandbox security, durable host dispatch/receipt integration, or the full workspace typecheck. Checkout DNS remains unavailable and pnpm, Podman, Skopeo, kubectl and AWS CLI are absent in this runtime. No live resources, credentials, deployment, or CI trigger changes occurred. Host configuration must supply the reviewed immutable checkout, dedicated builder/registry, signing and receipt persistence, durable fencing, private network probe and IAM qualification. The Fargate profile requires an existing private service and the EKS profile is create-only; these are deliberate bounded implementation choices, not general provider support.
