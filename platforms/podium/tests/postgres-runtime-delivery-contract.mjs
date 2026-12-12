@@ -10,6 +10,10 @@ export async function runRuntimePostgresContract(pool,peerPool=pool){
  try{
   await pool.query('INSERT INTO console_pg_projects(id,name) VALUES($1,$1)',[project]);
   for(const tenant of ['one','two'])await pool.query("INSERT INTO console_pg_tenants(project_id,id,name,config) VALUES($1,$2,$2,'{}'::jsonb)",[project,tenant]);
+  const mobileProfile={id:'app',name:'App',repository:'Owner/Repo',framework:'expo',androidApplicationId:'com.example.app'};
+  const profiles=await Promise.all([a.createMobileProfile(s,'editor',mobileProfile),b.createMobileProfile(s,'editor',mobileProfile)]);
+  assert.deepEqual(profiles[0],profiles[1]);assert.deepEqual(await a.mobileProfiles(other),[]);
+  await assert.rejects(b.createMobileProfile(s,'editor',{...mobileProfile,repository:'foreign/repo'}));
   const plan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}};
   const [x,y]=await Promise.all([a.request(s,'altair','editor','idempotency-key-12345',plan),b.request(s,'altair','editor','idempotency-key-12345',plan)]);
   assert.equal(x.id,y.id);

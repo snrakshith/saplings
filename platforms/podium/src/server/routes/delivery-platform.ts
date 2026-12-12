@@ -121,6 +121,16 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     if(!repository.dashboard)throw new InputError('Dashboard unavailable.',503);
     res.json(await repository.dashboard(req.params,selected));
   }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/flow/profiles',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);const repository=runtimeRepository();
+    if(!repository.mobileProfiles)throw new InputError('Mobile profiles unavailable.',503);
+    res.json(await repository.mobileProfiles(req.params));
+  }));
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/flow/profiles',(req,res)=>trackRequest(req,async()=>{
+    const actor=await authorize(req.params,res,['admin','editor']),repository=runtimeRepository();
+    if(!repository.createMobileProfile)throw new InputError('Mobile profiles unavailable.',503);
+    res.status(201).json(await repository.createMobileProfile(req.params,actor.id,req.body));
+  }));
   // Scoped direct lookup is independent of the bounded recent inventory window.
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id',(req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);

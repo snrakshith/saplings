@@ -1,12 +1,13 @@
 import { useEffect,useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { RuntimeDomain, RuntimeOperation, RuntimeStatus } from '../../../shared/runtime-operations.js';
-import type {DeliveryClient} from '@saplings/sdk/delivery';
+import type {DeliveryClient,MobileProjectProfile} from '@saplings/sdk/delivery';
 import { type consoleApi,message } from '../../api.js';
 import { FormError } from '../../forms/FormError.js';
 import {PostgresHealthPanel} from './PostgresHealthPanel.js';
 import {DomainRequestForm} from './DomainRequestForm.js';
 import {DeliveryDashboardPanel} from './DeliveryDashboardPanel.js';
+import {MobileProjectProfiles} from './MobileProjectProfiles.js';
 const image='registry.example.org/app@sha256:'+'a'.repeat(64);
 const examples:Record<RuntimeDomain,Record<string,unknown>[]> = {
  flow:[{kind:'container',name:'api',spec:{image,port:8080,target:'eks',runtime:'node'}},{kind:'mobile',name:'mobile',spec:{repository:'owner/repo',commit:'a'.repeat(40),platform:'android',framework:'expo',channel:'staging',signingRef:'secret:mobile/signing'}}],
@@ -15,6 +16,7 @@ const examples:Record<RuntimeDomain,Record<string,unknown>[]> = {
 export function RuntimeOperations({api,client,domain,environment}:{api:ReturnType<typeof consoleApi>;client:DeliveryClient;domain:RuntimeDomain;environment:string}){
  const [items,setItems]=useState<RuntimeOperation[]>([]),[role,setRole]=useState(''),[actor,setActor]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[version,refresh]=useState(0);
  const [summary,setSummary]=useState<Record<RuntimeStatus,number>>(),[filter,setFilter]=useState<'all'|RuntimeStatus>('all'),[detail,setDetail]=useState<RuntimeOperation>(),[lookup,setLookup]=useState(''),[kindFilter,setKindFilter]=useState('all');
+ const [profile,setProfile]=useState<MobileProjectProfile>();
  const [plan,setPlan]=useState(()=>JSON.stringify(examples[domain][0],null,2)),[preview,setPreview]=useState(''),[history,setHistory]=useState<{id:string;events:unknown[]}>(),[idem,setIdem]=useState(()=>crypto.randomUUID());
  useEffect(()=>{const controller=new AbortController();Promise.all([client.operations(domain,controller.signal),api<{id:string;role:string}>('/session','GET',undefined,undefined,undefined,controller.signal)]).then(([data,session])=>{if(!controller.signal.aborted){setItems(data.operations);setSummary(data.summary);setDetail(old=>old?data.operations.find(item=>item.id===old.id)??old:undefined);setRole(session.role);setActor(session.id);}}).catch((cause:unknown)=>{if(!controller.signal.aborted)setError(message(cause));});return()=>controller.abort();},[api,client,domain,version]);
  async function request(previewOnly:boolean){setBusy(true);setError('');setPreview('');try{const parsed:unknown=JSON.parse(plan);if(previewOnly)setPreview(JSON.stringify(await client.preview(domain,parsed),null,2));else{await client.request(domain,parsed,idem);setIdem(crypto.randomUUID());refresh(v=>v+1);}}catch(cause){setError(message(cause));}finally{setBusy(false);}}
@@ -24,7 +26,8 @@ export function RuntimeOperations({api,client,domain,environment}:{api:ReturnTyp
  async function loadHistory(id:string){setBusy(true);setError('');try{setHistory({id,events:await client.history(domain,id)});}catch(cause){setError(message(cause));}finally{setBusy(false);}}
  return <section className="panel"><h3>{domain==='flow'?'Backend and mobile delivery':'Data and scheduled workload operations'}</h3>
  <p>Environment: <strong>{environment}</strong>. Durable proposals; execution depends on configured worker profiles. Approval does not mean execution.</p><FormError error={error}/>
- {['admin','editor'].includes(role)&&<><DomainRequestForm key={domain} domain={domain} disabled={busy} onPlan={prepared=>{setPlan(JSON.stringify(prepared,null,2));setPreview('');}}/><label>Example plan<select onChange={e=>{setPlan(JSON.stringify(examples[domain][Number(e.target.value)],null,2));setPreview('');}} defaultValue="0">{examples[domain].map((example,i)=><option key={i} value={i}>{String(example.kind)}</option>)}</select></label>
+ {domain==='flow'&&role&&<MobileProjectProfiles client={client} canCreate={['admin','editor'].includes(role)} selected={profile} onSelect={setProfile}/>}
+ {['admin','editor'].includes(role)&&<><DomainRequestForm key={domain+':'+(profile?.id??'adhoc')} domain={domain} profile={profile} disabled={busy} onPlan={prepared=>{setPlan(JSON.stringify(prepared,null,2));setPreview('');}}/><label>Example plan<select onChange={e=>{setPlan(JSON.stringify(examples[domain][Number(e.target.value)],null,2));setPreview('');}} defaultValue="0">{examples[domain].map((example,i)=><option key={i} value={i}>{String(example.kind)}</option>)}</select></label>
  <label>Operation plan<textarea rows={12} value={plan} onChange={e=>{setPlan(e.target.value);setPreview('');}}/></label>
  <Button type="button" disabled={busy} onClick={()=>void request(true)}>Validate and preview</Button>
  <Button type="button" disabled={busy} onClick={()=>void request(false)}>Request operation</Button></>}

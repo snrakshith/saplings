@@ -110,3 +110,19 @@ test('dashboard aggregates the full scoped journal, limits activity and never ex
  assert.deepEqual(store.dashboard(scope,'altair').counts,[{kind:'database',status:'proposed',count:1}]);
  }finally{db.close();}
 });
+
+test('mobile profiles are scoped, immutable and checked atomically against release plans',()=>{
+ const db=fixture();try{
+ const store=new RuntimeOperationStore(db,()=>100);
+ const profile={id:'app',name:'App',repository:'Owner/Repo',framework:'expo',androidApplicationId:'com.example.app'};
+ const saved=store.createMobileProfile(scope,'editor',profile);
+ assert.equal(saved.repository,'owner/repo');assert.deepEqual(store.createMobileProfile(scope,'editor',profile),saved);
+ assert.throws(()=>store.createMobileProfile(scope,'editor',{...profile,repository:'other/repo'}),/already exists/);
+ assert.deepEqual(store.mobileProfiles(other),[]);
+ const mobile={kind:'mobile',name:'app',spec:{profileId:'app',repository:'owner/repo',commit:'a'.repeat(40),platform:'android',framework:'expo',channel:'staging',signingRef:'secret:mobile/signing',androidApplicationId:'com.example.app'}};
+ assert.throws(()=>store.request(other,'flow','editor','profile-release-key-0001',mobile),/scoped mobile project/);
+ assert.throws(()=>store.request(scope,'flow','editor','profile-release-key-0001',{...mobile,spec:{...mobile.spec,repository:'foreign/repo'}}),/scoped mobile project/);
+ assert.equal(store.request(scope,'flow','editor','profile-release-key-0001',mobile).plan.spec.profileId,'app');
+ assert.throws(()=>db.prepare("UPDATE podium_mobile_profiles SET created_by='other'").run(),/immutable/);
+ }finally{db.close();}
+});

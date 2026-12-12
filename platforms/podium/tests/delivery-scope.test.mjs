@@ -114,3 +114,14 @@ test('dashboard is read-only, scoped and denied to machine principals',()=>{
  assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',dashboard),false);
  assert.deepEqual(resourcePermission('GET',dashboard),{project:'alpha',permission:'applications:read'});
 });
+
+test('mobile project profiles are Flow-only scoped read and editor creation',()=>{
+ const profiles=path+'/runtime/flow/profiles';
+ assert.equal(operatorMayAccess(grant,'GET',profiles),true);
+ assert.equal(operatorMayAccess(grant,'POST',profiles),false);
+ assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',profiles),true);
+ assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',profiles.replace('/flow/','/altair/')),false);
+ assert.equal(operatorMayAccess(grant,'GET',profiles.replace('staging','production')),false);
+ assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',profiles),false);
+ assert.deepEqual(resourcePermission('POST',profiles),{project:'alpha',permission:'applications:write'});
+});

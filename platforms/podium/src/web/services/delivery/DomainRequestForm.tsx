@@ -1,17 +1,18 @@
 import {useState} from 'react';
 import type {FormEvent} from 'react';
 import {Button} from '@saplings/murphi-ui';
-import {databaseEngines,databaseTiers,mobileFrameworks,mobilePlatforms,type DomainRequest,type RuntimeDomain,type DatabaseEngine,type DatabaseTier,type MobileFramework,type MobilePlatform} from '@saplings/types/delivery';
+import {databaseEngines,databaseTiers,mobileFrameworks,mobilePlatforms,type DomainRequest,type RuntimeDomain,type MobileProjectProfile,type DatabaseEngine,type DatabaseTier,type MobileFramework,type MobilePlatform} from '@saplings/types/delivery';
 /** Structured requests use the same canonical validator as the advanced JSON editor.
  * No local tokens, provider credentials, arbitrary API URL or legacy project ID. */
-export function DomainRequestForm({domain,disabled,onPlan}:{domain:RuntimeDomain;disabled:boolean;onPlan(plan:DomainRequest):void}){
+export function DomainRequestForm({domain,profile,disabled,onPlan}:{domain:RuntimeDomain;profile?:MobileProjectProfile|undefined;disabled:boolean;onPlan(plan:DomainRequest):void}){
  const [kind,setKind]=useState<'mobile'|'database'|'scheduled-job'>(domain==='flow'?'mobile':'database');
  const [engine,setEngine]=useState<DatabaseEngine>('postgres'),[releaseKind,setReleaseKind]=useState<'native'|'ota'>('native');
  function submit(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();const data=new FormData(event.currentTarget),str=(k:string)=>String(data.get(k)??'').trim(),num=(k:string)=>Number(str(k)),name=str('name');
+  event.preventDefault();const data=new FormData(event.currentTarget),str=(k:string)=>String(data.get(k)??'').trim(),num=(k:string)=>Number(str(k)),name=kind==='mobile'&&profile?profile.id:str('name');
   if(kind==='mobile'){
    const base={repository:str('repository'),commit:str('commit'),platform:str('platform') as MobilePlatform,framework:str('framework') as MobileFramework,channel:str('channel'),signingRef:str('signingRef'),rolloutPercent:num('rolloutPercent'),...(str('androidApplicationId')?{androidApplicationId:str('androidApplicationId')}:{ }),...(str('iosBundleId')?{iosBundleId:str('iosBundleId')}:{ })};
-   onPlan({kind,name,spec:releaseKind==='ota'?{...base,releaseKind,runtimeVersion:str('runtimeVersion')}:{...base,releaseKind}});
+   const binding=profile?{repository:profile.repository,framework:profile.framework,profileId:profile.id,...(profile.androidApplicationId?{androidApplicationId:profile.androidApplicationId}:{}),...(profile.iosBundleId?{iosBundleId:profile.iosBundleId}:{})}:{};
+   onPlan({kind,name,spec:releaseKind==='ota'?{...base,...binding,releaseKind,runtimeVersion:str('runtimeVersion')}:{...base,...binding,releaseKind}});
   }else if(kind==='database'){
    const plan=str('plan') as DatabaseTier;
    onPlan({kind,name,spec:engine==='kafka'?{engine,plan,partitions:num('partitions'),replicas:num('replicas'),retentionHours:num('retentionHours')}:{engine,plan,storageGiB:num('storageGiB')}});
@@ -23,15 +24,15 @@ export function DomainRequestForm({domain,disabled,onPlan}:{domain:RuntimeDomain
  <p>Prepare a proposal in the selected Podium project, tenant and environment. Review and validate before requesting.</p>
  <form onSubmit={submit}><fieldset disabled={disabled}>
  {domain==='altair'&&<label>Request type<select value={kind} onChange={e=>setKind(e.target.value==='scheduled-job'?'scheduled-job':'database')}><option value="database">Database</option><option value="scheduled-job">Scheduled job</option></select></label>}
- <label>Resource name<input name="name" required pattern="[a-z][a-z0-9\\-]{0,39}" maxLength={40}/></label>
+ <label>Resource name<input name="name" defaultValue={profile?.id??''} readOnly={!!profile} required pattern="[a-z][a-z0-9\\-]{0,39}" maxLength={40}/></label>
  {kind==='mobile'&&<>
- <label>Repository (owner/repo)<input name="repository" required placeholder="owner/repo"/></label>
+ <label>Repository (owner/repo)<input name="repository" defaultValue={profile?.repository??''} readOnly={!!profile} required placeholder="owner/repo"/></label>
  <label>Commit SHA<input name="commit" required pattern="[a-f0-9]{40}" minLength={40} maxLength={40}/></label>
  <label>Platform<select name="platform">{mobilePlatforms.map(x=><option key={x}>{x}</option>)}</select></label>
- <label>Framework<select name="framework">{mobileFrameworks.map(x=><option key={x}>{x}</option>)}</select></label>
+ <label>Framework<select name="framework" defaultValue={profile?.framework??'expo'} disabled={!!profile}>{mobileFrameworks.map(x=><option key={x}>{x}</option>)}</select></label>
  <label>Release type<select value={releaseKind} onChange={e=>setReleaseKind(e.target.value==='ota'?'ota':'native')}><option value="native">Native</option><option value="ota">OTA</option></select></label>
- <label>Android application ID (optional)<input name="androidApplicationId" maxLength={150}/></label>
- <label>iOS bundle ID (optional)<input name="iosBundleId" maxLength={150}/></label>
+ <label>Android application ID (optional)<input name="androidApplicationId" defaultValue={profile?.androidApplicationId??''} readOnly={!!profile} maxLength={150}/></label>
+ <label>iOS bundle ID (optional)<input name="iosBundleId" defaultValue={profile?.iosBundleId??''} readOnly={!!profile} maxLength={150}/></label>
  <label>Channel<input name="channel" required defaultValue="staging"/></label>
  {releaseKind==='ota'&&<label>Runtime version<input name="runtimeVersion" required maxLength={64}/></label>}
  <label>Signing reference (not a credential)<input name="signingRef" required placeholder="secret:mobile/signing"/></label>
