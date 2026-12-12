@@ -17,7 +17,7 @@ export async function readDeliveryObservation(reader:DeliveryObservationReader|u
  const controller=new AbortController();let timer:ReturnType<typeof setTimeout>|undefined;
  try{
   const work=async():Promise<DeliveryObservation>=>{
-   const raw=obj(await reader({...scope},domain,controller.signal)),bound=obj(raw.scope);
+   const raw=obj(await reader({projectId:scope.projectId,tenantId:scope.tenantId,environment:scope.environment},domain,controller.signal)),bound=obj(raw.scope);
    if(bound.projectId!==scope.projectId||bound.tenantId!==scope.tenantId||bound.environment!==scope.environment||raw.domain!==domain)throw Error('Observation scope mismatch.');
    const mode=raw.mode,at=raw.observedAt,now=Date.now();
    if((mode!=='live'&&mode!=='fixture')||(mode==='fixture'&&!['development','test'].includes(scope.environment))||typeof at!=='number'||!Number.isSafeInteger(at)||at>now||at<now-60000||!Array.isArray(raw.resources)||raw.resources.length>100)throw Error('Invalid observation envelope.');
@@ -31,7 +31,7 @@ export async function readDeliveryObservation(reader:DeliveryObservationReader|u
     seen.add(id);resources.push({operationId:id,name:operation.plan.name,kind:operation.plan.kind,state:state as DeliveryObservedResource['state'],cpuPercent:metric(row.cpuPercent,100),memoryMiB:metric(row.memoryMiB,1000000000),storageGiB:metric(row.storageGiB,1000000000)});
    }
    const alerts:DeliveryObservation['alerts']=resources.flatMap(r=>r.state==='degraded'||r.state==='missing'||r.state==='unknown'?[{operationId:r.operationId,code:r.state}]:[]);
-   if(controller.signal.aborted)throw Error('Observation cancelled.');
+   if(controller.signal.aborted||Date.now()-at>60000)throw Error('Observation expired.');
    return {basis:'provider-observation',state:'available',mode,observedAt:at,resources,alerts};
   };
   return await Promise.race([work(),new Promise<never>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Observation timeout.'));},timeoutMs);})]);

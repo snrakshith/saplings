@@ -24,7 +24,8 @@ export type RuntimePreview = {plan:RuntimePlan;rendered:unknown;applied:false};
 
 /** Management inventory counts journal records, not current infrastructure or cost. */
 export type DeliveryDailyActivity={date:string;requested:number;succeeded:number;failed:number;unknown:number;cancelled:number};
-export type DeliveryDashboard={dailyActivity?:DeliveryDailyActivity[];counts:{kind:RuntimeKind;status:RuntimeStatus;count:number}[];activity:{operationId:string;kind:RuntimeKind;name:string;revision:number;status:RuntimeStatus;actor:string;at:number}[];activityLimit:100;basis:'operation-journal'};
+export type DeliveryOutboxSummary={pending:number;running:number;delivered:number;dead:number};
+export type DeliveryDashboard={outbox?:DeliveryOutboxSummary;dailyActivity?:DeliveryDailyActivity[];counts:{kind:RuntimeKind;status:RuntimeStatus;count:number}[];activity:{operationId:string;kind:RuntimeKind;name:string;revision:number;status:RuntimeStatus;actor:string;at:number}[];activityLimit:100;basis:'operation-journal'};
 
 /** Bounded provider observation, independent of operation journal totals. */
 export type DeliveryObservedResource={name:string;kind:RuntimeKind;state:'ready'|'degraded'|'pending'|'missing'|'unknown';operationId:string;cpuPercent:number|null;memoryMiB:number|null;storageGiB:number|null};

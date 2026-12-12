@@ -8,7 +8,7 @@ export async function readDeliveryDiagnostics(reader:DeliveryDiagnosticsReader|u
  if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>5000)throw Error('Invalid diagnostic timeout.');
  const controller=new AbortController();let timer:ReturnType<typeof setTimeout>|undefined;
  try{
-  const result=await Promise.race([Promise.resolve().then(()=>reader({...scope},operation,controller.signal)),new Promise<never>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Diagnostics timeout.'));},timeoutMs);})]);
+  const result=await Promise.race([Promise.resolve().then(()=>reader({projectId:scope.projectId,tenantId:scope.tenantId,environment:scope.environment},operation,controller.signal)),new Promise<never>((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Diagnostics timeout.'));},timeoutMs);})]);
   const raw=obj(result),bound=obj(raw.scope),at=raw.observedAt,mode=raw.mode,now=Date.now();
   if(controller.signal.aborted||bound.projectId!==scope.projectId||bound.tenantId!==scope.tenantId||bound.environment!==scope.environment||raw.operationId!==operation.id||raw.revision!==operation.revision||
   (mode!=='live'&&mode!=='fixture')||(mode==='fixture'&&!['development','test'].includes(scope.environment))||typeof at!=='number'||!Number.isSafeInteger(at)||at>now||at<now-60000||
