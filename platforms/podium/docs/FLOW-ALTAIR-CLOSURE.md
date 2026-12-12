@@ -53,3 +53,15 @@ AWS website provider native commands, PostgreSQL readiness/native replication pr
 - GitHub framework checkout verifies exact commit, blobs and bounded paths, composes with existing offline runner and preserves bound framework in signed push requests. Dotfile metadata is omitted; unsupported files fail closed. Real Podman/cache and GitHub qualification still pending.
 
 Focused tracker: 40 implemented / 27 partial / 8 planned out of 75. Overall 58 implemented / 88 partial / 34 planned out of 180. No changes to task statuses outside Batches 1–5. Full workspace checkout blocked by DNS; no new regression or provider execution claim.
+
+## Batches 1–5: foundation and AWS workflow checkpoint
+
+- Canonical delivery contracts and transport client now live in `@saplings/types/delivery` and `@saplings/sdk/delivery`; integrated Podium views consume the shared client. Historical standalone SDK/API/dashboard parity remains open.
+- Transactional delivery outbox, migration 15, fenced acknowledgements, retry/dead-letter logic and explicit worker relay. Historical events are not backfilled; notification consumers remain a separate concern.
+- Legacy Flow/Altair API entry points are local development/test fixtures only. Integrated authorization rejects machine/emergency access and evaluates the requested environment. Full browser/OIDC regression remains unexecuted.
+- Scoped HTTPS health probe validates public IPv4 DNS, TLS hostname, manifest bytes and unchanged release selection. AWS domain workflow uses prebound resources, ACM DNS validation, ETag-fenced CloudFront configuration, Route 53 alias, and observed invalidation. Migration 16 journals uncertain dispatches without automatic replay. Initial infrastructure creation and full live TLS qualification remain open.
+- Eight development items closed: PFA-02-12, PFA-02-13, PFA-03-06, PFA-03-09, PFA-04-13, PFA-05-05, PFA-05-06, PFA-05-12. The AWS entries cover the explicitly configured dedicated IPv4 profile, not arbitrary infrastructure provisioning.
+
+Focused tracker: 48 implemented / 20 partial / 7 planned out of 75 (64%; 27 open). Overall: 66 implemented / 81 partial / 33 planned out of 180 (36.7%). Batches 6–12 unchanged.
+
+Verification: six isolated regressions passed against exact Git-blob-matched source copies (outbox lease/retry/dead-letter logic, SDK client paths, legacy gate, AWS journal and stub-provider workflow). They do not verify the entire workspace, integration triggers, PostgreSQL migration execution or live providers. Two-pool AWS journal contract added, not executed. Repository checkout failed GitHub DNS resolution; full build and manual CI qualification remain pending. No live cloud mutation was performed.

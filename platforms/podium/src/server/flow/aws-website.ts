@@ -63,6 +63,7 @@ export function createAwsWebsiteProvider(config:{
   const viewer=object(c.ViewerCertificate);
   const certificate=String(viewer.ACMCertificateArn??'');
   if(!certificate.startsWith('arn:aws:acm:us-east-1:'+b.account+':certificate/')||viewer.SSLSupportMethod!=='sni-only')throw Error('Bound ACM certificate required.');
+  if(b.originDomain&&(viewer.MinimumProtocolVersion!=='TLSv1.2_2021'||defaultBehavior.ViewerProtocolPolicy!=='redirect-to-https'))throw Error('Dedicated viewer TLS policy mismatch.');
   return {deployed:d.Status==='Deployed',certificate};
  }
  async function certificateStatus(b:Binding,arn:string,signal:AbortSignal){
@@ -91,6 +92,8 @@ export function createAwsWebsiteProvider(config:{
   if(d.Id!==b.distributionId||d.DomainName!==b.distributionDomain||d.ARN!=='arn:aws:cloudfront::'+b.account+':distribution/'+b.distributionId||typeof response.ETag!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(response.ETag))throw Error('Distribution identity mismatch.');
   const c=object(d.DistributionConfig),origins=arr(object(c.Origins).Items),behavior=object(c.DefaultCacheBehavior),aliases=object(c.Aliases).Items??[];
   if(origins.length!==1||origins[0]?.Id!==b.originId||origins[0]?.DomainName!==b.originDomain||object(origins[0]?.CustomOriginConfig).OriginProtocolPolicy!=='https-only'||behavior.TargetOriginId!==b.originId||!Array.isArray(aliases)||aliases.some(v=>v!==b.domain)||aliases.length>1||Number(object(c.CacheBehaviors??{}).Quantity??0)!==0||Number(object(c.OriginGroups??{}).Quantity??0)!==0||Number(object(c.CustomErrorResponses??{}).Quantity??0)!==0||Number(object(behavior.FunctionAssociations??{}).Quantity??0)!==0||Number(object(behavior.LambdaFunctionAssociations??{}).Quantity??0)!==0||behavior.CachePolicyId!==b.cachePolicyId||behavior.OriginRequestPolicyId!==b.originRequestPolicyId||behavior.Compress===true||c.IsIPV6Enabled===true||c.Enabled!==true)throw Error('Distribution is not the dedicated reviewed IPv4 website origin.');
+  const custom=object(origins[0]?.CustomOriginConfig),protocols=object(custom.OriginSslProtocols),tls=protocols.Items;
+  if(custom.HTTPSPort!==443||!Array.isArray(tls)||tls.length!==1||tls[0]!=='TLSv1.2'||(origins[0]?.OriginPath??'')!=='')throw Error('Dedicated origin TLS policy mismatch.');
   const methods=object(behavior.AllowedMethods);
   if(!Array.isArray(methods.Items)||methods.Items.length!==2||!methods.Items.includes('GET')||!methods.Items.includes('HEAD'))throw Error('Origin must be read-only.');
   const cache=object(object(object(await config.run(['cloudfront','get-cache-policy','--id',b.cachePolicyId,'--region',b.region],signal)).CachePolicy).CachePolicyConfig);

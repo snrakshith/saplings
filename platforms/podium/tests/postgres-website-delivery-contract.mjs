@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import {artifactManifest} from '../dist/server/flow/website-plan.js';
 import { migratePostgres } from '../dist/server/persistence/postgres/postgres-repository.js';
 import { PostgresWebsiteRepository } from '../dist/server/persistence/postgres/postgres-website-repository.js';
+import { PostgresWebsiteAwsJournal } from '../dist/server/persistence/postgres/postgres-website-aws-journal.js';
 export async function runWebsitePostgresContract(pool,peerPool=pool) {
  await migratePostgres(pool);
  const project='flow-'+randomUUID(), scope={projectId:project,tenantId:'one',environment:'staging'}, other={...scope,tenantId:'two'};
@@ -43,6 +44,14 @@ export async function runWebsitePostgresContract(pool,peerPool=pool) {
  await a.requestDomain(scope,domain);await b.requestDomain(other,domain);
  await a.verifyDomain(scope,domain,async()=>true);
  await assert.rejects(b.verifyDomain(other,domain,async()=>true));
+ const ja=new PostgresWebsiteAwsJournal(pool),jb=new PostgresWebsiteAwsJournal(peerPool),input={scope,domain,operationId:'fixture-dispatch-12345',signal:new AbortController().signal},fingerprint='a'.repeat(64);
+ assert.equal(await jb.claim({...input,scope:other},'dns',fingerprint),false);
+ const dispatchClaims=await Promise.all([ja.claim(input,'dns',fingerprint),jb.claim(input,'dns',fingerprint)]);
+ assert.equal(dispatchClaims.filter(Boolean).length,1);
+ assert.equal(await ja.settle(input,'dns','b'.repeat(64),null),false);
+ assert.equal(await jb.settle(input,'dns',fingerprint,null),true);
+ assert.equal((await ja.get(input,'dns')).state,'unknown');
+ assert.equal(await jb.claim(input,'dns',fingerprint),false);
  } finally {
  for(const table of ['console_pg_website_aws_dispatch','console_pg_delivery_outbox','console_pg_website_previews','console_pg_website_promotions','console_pg_website_targets','console_pg_website_releases','console_pg_website_domains','console_pg_tenants'])
   await pool.query('DELETE FROM '+table+' WHERE project_id=$1',[project]);
