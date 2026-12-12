@@ -50,3 +50,7 @@ See [closure tracker](CLOSURE_BATCHES_01_03_04_05.md#iteration-3--additional-fun
 ## Targeted closure iteration 4
 
 See [closure tracker](CLOSURE_BATCHES_01_03_04_05.md#iteration-4--verification-and-residual-closure) for verified test evidence and outstanding development. Original acceptance criteria remain unchanged.
+
+## Targeted closure iteration 5
+
+See [closure gates and acceptance evidence](CLOSURE_BATCHES_01_03_04_05.md#iteration-5--remaining-closure-gates). The tracker distinguishes implementation from verified closure; original criteria are unchanged.

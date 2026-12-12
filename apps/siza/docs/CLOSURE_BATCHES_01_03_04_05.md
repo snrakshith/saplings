@@ -103,3 +103,30 @@ Durable billing event receipts now preserve event identities across later revisi
 ### Iteration 5 — reference lifecycle integrity
 
 CMS create, draft updates, template creation, publish, archive and unpublish now serialize on a tenant reference-graph transaction lock. Publication validates relation targets are currently published; unpublish rejects incoming published relations; archive also rejects incoming active draft/template references. Checks inspect declared direct and component-nested relation fields against draft and published snapshots, not unrelated text, and exclude other tenants. Historical revision restoration revalidates current targets. Existing cyclic/unpublished references require editorial remediation before publication; no destructive cleanup performed. Added opt-in PostgreSQL integration test and CMS test command. These database-dependent changes remain unverified in this environment.
+
+### Iteration 5 — remaining closure gates
+
+The release verification script now invokes the CMS package test command, including the reference lifecycle database test. Template deletion is tenant/model scoped, serialized and audited so an obsolete template dependency can be removed by an authorized editor. No pipeline triggers modified.
+
+| Package | Current functional state | Remaining development / evidence |
+| --- | --- | --- |
+| SIZA-01-01 | Existing verified single-organization membership | Multi-organization membership and safe switching across every domain; live identity revocation |
+| SIZA-01-02 | Domain and team access controls | Fine-grained and auxiliary domain authorization; negative DB/browser tests |
+| SIZA-01-03 | SDK-backed, signed, versioned billing bridge ingestion and entitlement status | Actual verified provider bridge, configuration, DB/HTTP/browser acceptance |
+| SIZA-01-04 | Canonical references and existing typed contracts | Remaining typed business contracts and integration evidence |
+| SIZA-01-05 | Outbox, receipts, CMS lifecycle events | Remaining source domain event coverage and runtime evidence |
+| SIZA-01-06 | Inbox, read state, bounded scoped search/export | Shared governed Harbor storage and search integration |
+| SIZA-03-01 | Authenticated intake and routing | Verified external email ingestion |
+| SIZA-03-02 | Ticket messages, tags, assignment, limited attachments | Harbor-backed uploads and malware scanning |
+| SIZA-03-03 | Transactional merge and lifecycle fences | DB concurrency and browser acceptance |
+| SIZA-03-04 | SLA policy snapshot, holidays, pause/resume and automatic escalation | Full DB/HTTP/browser acceptance and calendar performance tests |
+| SIZA-03-05 | Portal, published knowledge, categories and CSAT | Verified invitations |
+| SIZA-03-06 | Workload and creation cohorts | Historical snapshots and automation |
+| SIZA-04-01 | Typed fields, immutable components, reference lifecycle checks | DB/HTTP/browser acceptance, cyclic/legacy content remediation |
+| SIZA-04-02 | Editorial revision fences, preview links, local approver rechecks | External identity revalidation and runtime acceptance |
+| SIZA-04-03 | Tags, folders, bulk actions, translation groups and fallback | DB/HTTP/browser acceptance and legacy translation mapping |
+| SIZA-04-04 | Asset reservation quota and scoped signed S3 operations | Reservation expiry, Harbor, variants and provider verification |
+| SIZA-04-05 | Durable signed delivery, retries, replay and pruning | Receiver-side signature/replay verification and runtime evidence |
+| SIZA-04-06 | Templates, versioned SEO metadata and reports | DB/HTTP/browser acceptance |
+
+All 18 packages remain Partial per original criteria. Development for SLA lifecycle, CMS reference integrity, collection translation matching and SEO is substantially advanced, but cannot be certified as complete without integrated verification. Actual remaining functionality still exists in other packages. No fake provider completion, status promotion or unverified release claim. Apply schemas only to disposable development/test databases using documented db:push; review a migration plan before production rollout. As of commit 392a46e, GitHub Actions returned zero runs. Full checkout blocked by DNS, no dependency installation or test DB available. 
