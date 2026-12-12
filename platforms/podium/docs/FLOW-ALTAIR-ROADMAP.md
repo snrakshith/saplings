@@ -223,8 +223,8 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-11-01 | Unified sidebar refinement | Partial |
 | PFA-11-02 | Project/environment scope UX | Implemented |
 | PFA-11-03 | Application inventory | Partial |
-| PFA-11-04 | Build and release detail UI | Partial |
-| PFA-11-05 | Live build logs | Planned |
+| PFA-11-04 | Build and release detail UI | Implemented |
+| PFA-11-05 | Live build logs | Partial |
 | PFA-11-06 | Deployment details | Partial |
 | PFA-11-07 | Domain management UI | Partial |
 | PFA-11-08 | Database inventory | Partial |
@@ -717,3 +717,12 @@ The product owner confirms no downstream consumers require historical standalone
 - Batch 11: prioritize unified navigation, scoped inventory, release/deployment details, domains, database and backup views, and native inbox integration. Distinguish journal intent from observed resources. PFA-11-10 advanced with accessible operation-volume meters using authoritative journal counts; provider usage charts remain partial. No status promotions in this increment.
 
 Verification: dashboard UI change committed at 96519ec; full build/browser tests not executed in this increment. Historical fixture removal and repository-wide audit remain pending. Baseline remains 91 implemented / 69 partial / 20 planned of 180; Batch 1 11/15, Batch 11 2/15. No CI trigger or live infrastructure changes.
+
+
+## Batches 1, 2 and 11 — canonical release visibility checkpoint
+
+- PFA-11-04 development closure: canonical release detail is directly retrievable by UUID independently of the bounded inventory, through the authorized Podium API and typed SDK; UI displays repository, pinned commit, framework, status, attempts, time and verified artifact file count plus existing timeline. Existing mobile/container operation details and typed revision history cover journaled runtime releases. This is release metadata and journal visibility, not provider deployment inventory or native build qualification.
+- PFA-11-05 advances to Partial: automatically refresh structured stage/diagnostic history every five seconds while selected release is nonterminal, abort on selection/unmount, stop at terminal or error, explicit manual refresh. Raw compiler logs and mobile/container build logs remain outstanding. No credentials or arbitrary build output added.
+- PFA-01-12/13 and PFA-11-01/06 advanced: grouped canonical tenant navigation, direct release UI/API and structured operation history. PFA-02-14 advanced: read-only permission mapping for the new UUID route; canonical authorization and triple-scope repository lookup reused. Added SDK, route-policy, SQLite and PostgreSQL foreign-scope regression cases.
+- Full build, browser, database and security regressions not executed: current local GitHub DNS lookup failed; pnpm is not installed. No CI trigger or provider changes. No legacy executable deletion or repository-wide audit performed; PFA-01-09/15 and PFA-02-14/15 remain open. Actual resource inventories, alerts, inbox composition, CLI/MCP and other Batch 11 work remain open.
+- Batch 1: 11 implemented / 4 partial / 0 planned; Batch 2: 13 / 1 / 1; Batch 11: 3 / 11 / 1. Focus 27/45 implemented (60%), 18 open. Overall 92 implemented / 69 partial / 19 planned of 180 (51.1%). Only PFA-11-04 and PFA-11-05 status rows changed; other batch rows unchanged. These are development classifications, not production verification. Reference implementation checkpoint 573cc7a.
