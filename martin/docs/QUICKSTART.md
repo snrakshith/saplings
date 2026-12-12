@@ -1,6 +1,6 @@
 # Quick Start
 
-Requires Node.js 22+, npm 10+, Docker.
+Requires Node.js 22+, npm 10+, Docker. Run these commands from `martin/` (repository root: `cd martin`). For an existing checkout see [directory relocation](CONSOLIDATION.md#directory-relocation) before starting services.
 
 ```bash
 cp .env.example .env
@@ -10,7 +10,7 @@ npm install
 npm run db:push
 npm run dev
 # another terminal:
-npm run dev:console
+npm run dev:ui
 ```
 
 Open http://localhost:5173 and enter the same ADMIN_TOKEN from `.env`. Set VITE_API_URL if the API is remote. The console currently stores the token in sessionStorage and uses default tenant/project values; this is a **local development-only bootstrap**.

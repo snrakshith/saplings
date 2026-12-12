@@ -1,7 +1,7 @@
 # Low-level design
 
 ## Data model
-`tenants` 1:N `users`; `users` 1:N `sessions`; `documents` 1:N `document_versions`; `audit_events` tenant-partitioned logically by tenant_id; `api_keys` hashed with SHA-256; `gateway_routes` scoped by tenant. UUID primary keys. Drizzle schema in `apps/api/src/schema.ts`.
+`tenants` 1:N `users`; `users` 1:N `sessions`; `documents` 1:N `document_versions`; `audit_events` tenant-partitioned logically by tenant_id; `api_keys` hashed with SHA-256; `gateway_routes` scoped by tenant. UUID primary keys. Drizzle schema in `api/src/schema.ts`.
 
 ## IdentityOS endpoints
 `POST /v1/identity/bootstrap` (single initial tenant), `POST /v1/identity/login`, `GET /v1/identity/me`, `POST /v1/identity/logout`, `GET|POST /v1/identity/users`. Passwords bcrypt cost 12; JWT HS256 1h; session DB lookup on every request; logout revokes session. Role model `admin|member` only.

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createApp} from '../apps/api/dist/app.js';
-import {pool} from '../apps/api/dist/db.js';
+import {createApp} from '../api/dist/app.js';
+import {pool} from '../api/dist/db.js';
 import {once} from 'node:events';
 
 test('one listener retains infrastructure and platform service route contracts',async()=>{
