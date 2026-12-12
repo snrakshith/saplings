@@ -41,7 +41,7 @@ The ranges are inclusive; each ID belongs to exactly one track. Counts derive fr
 
 | Track | Domain | Roadmap ownership | Tasks | Implemented | Open |
 |---|---|---|---:|---:|---:|
-| T01 | Foundation and persistence | PFA-01-01…15, PFA-03-01…15 | 30 | 25 | 5 |
+| T01 | Foundation and persistence | PFA-01-01…15, PFA-03-01…15 | 30 | 26 | 4 |
 | T02 | Identity and isolation | PFA-02-01…15 | 15 | 13 | 2 |
 | T03 | Static websites and domains | PFA-04-01…15, PFA-05-01…15 | 30 | 22 | 8 |
 | T04 | Container deployment | PFA-06-01…15 | 15 | 9 | 6 |
@@ -51,7 +51,7 @@ The ranges are inclusive; each ID belongs to exactly one track. Counts derive fr
 | T08 | Scheduled workloads and costs | PFA-10-01…15 | 15 | 9 | 6 |
 | T09 | Experience and observability | PFA-11-01…15 | 15 | 8 | 7 |
 | T10 | Qualification and release evidence | PFA-12-01…15 | 15 | 3 | 12 |
-| Total | | | 180 | 102 | 78 |
+| Total | | | 180 | 103 | 77 |
 
 ### T01 — Foundation and persistence
 
