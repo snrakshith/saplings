@@ -86,7 +86,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-04-04 | Static framework detection | Implemented |
 | PFA-04-05 | Build configuration validation | Implemented |
 | PFA-04-06 | Isolated Linux build runner | Partial |
-| PFA-04-07 | Dependency installation | Partial |
+| PFA-04-07 | Dependency installation | Implemented |
 | PFA-04-08 | Artifact manifest and checksums | Implemented |
 | PFA-04-09 | Artifact upload | Implemented |
 | PFA-04-10 | S3 hosting adapter | Partial |
@@ -427,3 +427,7 @@ Verification: six isolated regressions passed against exact Git-blob-matched sou
 ### Scoped artifact storage implementation
 
 Worker publication, integrity probe and origin now share a validated scope namespace and immutable attempt-key guard, using the existing SDK StorageAdapter. Read-only origin has no write/list/delete capability. Added operator-controlled S3 worker host example using the existing S3 adapter, canonical SQLite journal and GitHub runner. Artifact bindings implemented; live S3 qualification and production host deployment remain pending. No infrastructure changed.
+
+### Offline dependency and output boundary
+
+The npm profile now validates bounded registry-only npm v2/v3 lockfiles with SHA-512 integrity; rejects links, external registries and Git/file dependencies; uses npm ci offline with lifecycle scripts disabled. Output stays in bounded container tmpfs, is returned as a capped USTAR archive and parsed without writing host output paths. Rejects links, oversized entries, invalid checksums and unsupported public files. Trusted command injection is test-only. Dependency installation closes for this narrow profile; real Podman/cache execution and sandbox qualification remain partial.
