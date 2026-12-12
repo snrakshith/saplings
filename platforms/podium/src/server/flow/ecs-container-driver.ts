@@ -80,13 +80,16 @@ export function createEcsRuntimeDriver(host:EcsContainerHost):ContainerDiagnosti
  /** The host pre-provisions the tagged scalable target. Never register or resize a
   * foreign target or overwrite an existing conflicting policy. */
  async function scalingPolicy(b:EcsContainerBinding,t:ContainerTarget,signal:AbortSignal,write=false,canWrite?:()=>Promise<boolean>){
-  if(t.maxReplicas===t.replicas)return true;
-  if(!scaling||signal.aborted)return false;
+  if(!scaling)return t.maxReplicas===t.replicas;
+  if(signal.aborted)return false;
   const resourceId='service/'+b.cluster+'/'+b.service;
   const args=['--service-namespace','ecs','--resource-id',resourceId,'--scalable-dimension','ecs:service:DesiredCount'];
   const response=object(await call(b,signal,['application-autoscaling','describe-scalable-targets','--service-namespace','ecs','--resource-ids',resourceId,'--scalable-dimension','ecs:service:DesiredCount']));
   const targets=list(response.ScalableTargets??[]);
-  if(response.NextToken||targets.length!==1)return false;
+  if(response.NextToken)return false;
+  // Do not silently convert an actively autoscaled service to fixed replicas.
+  if(t.maxReplicas===t.replicas)return targets.length===0;
+  if(targets.length!==1)return false;
   const v=targets[0]!,arn=v.ScalableTargetARN;
   if(v.ResourceId!==resourceId||v.ServiceNamespace!=='ecs'||v.ScalableDimension!=='ecs:service:DesiredCount'||v.MinCapacity!==t.replicas||v.MaxCapacity!==t.maxReplicas||
    typeof arn!=='string'||!arn.startsWith('arn:aws:application-autoscaling:'+b.region+':'+b.account+':scalable-target/'))return false;
@@ -141,6 +144,7 @@ export function createEcsRuntimeDriver(host:EcsContainerHost):ContainerDiagnosti
     if(!await allowed(input))throw Error('ECS authorization changed.');
     const before=await service(b,t,input.signal);
     const dynamic=t.maxReplicas>t.replicas;
+    if(!dynamic&&!await scalingPolicy(b,t,input.signal))throw Error('Existing ECS scaling target requires explicit retirement.');
     if(dynamic){
      const count=before.desiredCount;
      if(typeof count!=='number'||!Number.isSafeInteger(count)||count<t.replicas||count>t.maxReplicas||!await allowed(input)||!await scalingPolicy(b,t,input.signal,true,()=>allowed(input)))throw Error('ECS scaling target unavailable.');

@@ -1,3 +1,6 @@
+import './container-traffic-journal.test.mjs';
+import './container-traffic-reconcile.test.mjs';
+import './container-runtime-profile-isolated.test.mjs';
 import test from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
 import {generateKeyPairSync,sign} from 'node:crypto';
@@ -154,4 +157,18 @@ test('signed publication through the canonical operation journal, worker and nat
   assert.equal((await runRuntimeOperation(store,scope,'flow','worker',driver)).status,'failed');
   assert.equal(f.writes,2);
  }finally{db.close();}
+});
+
+test('Node and SSR profiles are composed into both native workload paths',async()=>{
+ for(const runtime of ['node','ssr']){
+  const f=ecsFixture(),i=input('ecs');i.operation.plan.spec.runtime=runtime;
+  const driver=createEcsRuntimeDriver(f.host);
+  assert.equal(await driver.execute(i),'submitted');assert.equal(await driver.observe(i),'verified');
+  const e=eksFixture(),j=input('eks');j.operation.plan.spec.runtime=runtime;
+  const k=createQualifiedEksRuntimeDriver(e.host);
+  assert.equal(await k.execute(j),'submitted');assert.equal(await k.observe(j),'verified');
+  const spec=e.stored.find(r=>r.kind==='Deployment').spec.template.spec.containers[0];
+  assert.equal(spec.env.find(v=>v.name==='PORT').value,'8080');
+  assert.equal(spec.startupProbe.failureThreshold,runtime==='ssr'?12:6);
+ }
 });
