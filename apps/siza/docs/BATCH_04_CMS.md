@@ -16,3 +16,7 @@ Content Studio uses SDK previewImport, reportingWindow and WebhookService, and U
 API prefix: /content-studio/api. Editorial endpoints include review, approve, schedule, publish and unpublish. GET /operations/calendar lists scheduled entries. POST /assets/:id/complete confirms uploaded object metadata.
 
 Verification: copied the committed dependency-free CMS rules and test into a local Node 22 environment. One test passed. Fresh schema, concurrency, authorization, storage and browser checks remain pending. All automatic workflows remain paused.
+
+## Targeted closure iteration
+
+See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md) for SIZA-04-02 reviewer rejection/history and SIZA-04-06 snapshot comparison. These are incremental changes; full acceptance remains pending and status counts are unchanged.

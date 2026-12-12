@@ -7,6 +7,7 @@ import {can,type Actor} from './foundation-policy.js';
 import {mayTransition,customerMessage,portalTicket} from './support-rules.mjs';
 const uuid=z.string().uuid(),priority=z.enum(['low','normal','high','urgent']);
 const intake=z.object({requestId:uuid,subject:z.string().trim().min(1).max(256),body:z.string().trim().min(1).max(12000),priority:priority.default('normal'),customerId:uuid.optional(),queueId:uuid.optional()}).strict();
+const ticketPage=z.object({q:z.string().max(120).default(''),status:z.enum(['open','pending','resolved','closed']).optional(),priority:priority.optional(),limit:z.coerce.number().int().min(1).max(100).default(100),offset:z.coerce.number().int().min(0).max(10000).default(0)}).strict();
 const message=z.object({body:z.string().trim().min(1).max(12000),internal:z.boolean().default(false)}).strict();
 const scope=(actor:Actor,action:'read'|'write')=>can(actor,'support-all',action)||actor.role==='admin';
 const err=(status:number,message:string)=>Object.assign(Error(message),{status});
@@ -49,10 +50,10 @@ export function createSupportRouter(pool:Pool){
   res.status(201).json(portal?portalTicket(row):row);
  }
  router.get('/tickets',wrap('read',async(req,res,a)=>{
-  const q=z.string().max(120).parse(req.query.q??'');const {rows}=await pool.query("SELECT t.* FROM tickets t WHERE t.organization_id=$1 AND ($2::boolean OR t.record_owner_id=$3 OR EXISTS(SELECT 1 FROM siza_support_queue_members m WHERE m.organization_id=t.organization_id AND m.queue_id=t.queue_id AND m.user_id=$3)) AND coalesce(t.subject,'') ILIKE $4 ORDER BY t.updated_at DESC,t.id DESC LIMIT 100",[a.org,scope(a,'read'),a.sub,'%'+q+'%']);res.json(rows);
+  const q=ticketPage.parse(req.query);const {rows}=await pool.query("SELECT t.* FROM tickets t WHERE t.organization_id=$1 AND ($2::boolean OR t.record_owner_id=$3 OR EXISTS(SELECT 1 FROM siza_support_queue_members m WHERE m.organization_id=t.organization_id AND m.queue_id=t.queue_id AND m.user_id=$3)) AND coalesce(t.subject,'') ILIKE $4 AND ($5::text IS NULL OR t.status=$5) AND ($6::text IS NULL OR t.priority=$6) ORDER BY t.updated_at DESC,t.id DESC LIMIT $7 OFFSET $8",[a.org,scope(a,'read'),a.sub,'%'+q.q+'%',q.status??null,q.priority??null,q.limit,q.offset]);res.json(rows);
  }));
  router.post('/tickets',wrap('write',(req,res,a)=>create(req,res,a,false)));
- router.get('/portal/tickets',wrap('read',async(_req,res,a)=>{const customer=await linkedCustomer(pool,a);if(!customer)throw err(403,'customer_link_required');const {rows}=await pool.query('SELECT * FROM tickets WHERE organization_id=$1 AND customer_id=$2 ORDER BY updated_at DESC,id DESC LIMIT 100',[a.org,customer]);res.json(rows.map(portalTicket));},true));
+ router.get('/portal/tickets',wrap('read',async(req,res,a)=>{const customer=await linkedCustomer(pool,a);if(!customer)throw err(403,'customer_link_required');const q=ticketPage.parse(req.query);const {rows}=await pool.query("SELECT * FROM tickets WHERE organization_id=$1 AND customer_id=$2 AND coalesce(subject,'') ILIKE $3 AND ($4::text IS NULL OR status=$4) AND ($5::text IS NULL OR priority=$5) ORDER BY updated_at DESC,id DESC LIMIT $6 OFFSET $7",[a.org,customer,'%'+q.q+'%',q.status??null,q.priority??null,q.limit,q.offset]);res.json(rows.map(portalTicket));},true));
  router.post('/portal/tickets',wrap('write',(req,res,a)=>create(req,res,a,true),true));
  for(const portal of [false,true]){
   const prefix=portal?'/portal/tickets':'/tickets';

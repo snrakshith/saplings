@@ -6,6 +6,7 @@ export interface IForm extends Document {
   archived?:boolean;
   revision:number;
   publication?:{version:number;draft:unknown};
+  publicationHistory?:{version:number;draft:unknown}[];
   workspaceEvents?:unknown[];
   title: string;
   description?: string;
@@ -54,6 +55,7 @@ const FormSchema = new Schema<IForm>({
   organizationId:{type:String,required:true,index:true},
   ownerId:{type:String,required:true,immutable:true},
   revision:{type:Number,default:1},publication:{type:Schema.Types.Mixed},
+  publicationHistory:{type:[Schema.Types.Mixed],default:[],select:false},
   archived:{type:Boolean,default:false,index:true},
   workspaceEvents:{type:[Schema.Types.Mixed],default:[],select:false},
   title: { type: String, required: true },

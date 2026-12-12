@@ -183,3 +183,7 @@ External dependencies: ad provider credentials and platform approvals, mail/webh
 ## Consolidated development coverage
 
 72 of 72 planned work packages now have implementation or verification tooling started (100% development coverage). This is not 100% completed functionality, 100% test coverage, or a release approval. All 72 remain partial until their individual acceptance criteria and residual development priorities are satisfied. Batches 11–12 add six integration work packages and six release-readiness work packages. The locally verified dependency-free suite passed 36/36 tests at commit `65f442efaa959126e8c1372db9e02e8293721a88`. Full build, database and browser results are not available. See the individual trackers for evidence and remaining work.
+
+## Targeted closure iteration
+
+See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md) for Batches 01, 03, 04 and 05 targeted implementation. These are incremental changes; full acceptance remains pending and status counts are unchanged.

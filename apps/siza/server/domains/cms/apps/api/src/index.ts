@@ -124,6 +124,19 @@ app.post('/api/content/:model/:id/approve',auth,allow('admin'),wrap(async(req,re
  const [row]=await db.update(s.entries).set({status:'approved',approvedVersion:sql`${s.entries.version}`,approvedBy:req.actor!.id,updatedAt:new Date()}).where(and(entryScope(org(req),req.params.model,req.params.id),eq(s.entries.status,'review'))).returning();
  if(!row)return res.status(409).json({error:'review_required'});await record(req,'entry.approved',row.id);res.json(row);
 }));
+app.post('/api/content/:model/:id/reject',auth,allow('admin'),wrap(async(req,res)=>{
+ const input=z.object({version:z.number().int().positive(),comment:z.string().trim().min(1).max(2000)}).strict().parse(req.body);
+ const row=await db.transaction(async tx=>{
+  const [updated]=await tx.update(s.entries).set({status:'draft',approvedVersion:null,approvedBy:null,publishAt:null,updatedAt:new Date()}).where(and(entryScope(org(req),req.params.model,req.params.id),eq(s.entries.status,'review'),eq(s.entries.version,input.version))).returning();
+  if(!updated)throw fault(409,'review_revision_changed');
+  await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.review_rejected',entity:updated.id,payload:{version:input.version,comment:input.comment}});return updated;
+ });res.json(row);
+}));
+app.get('/api/content/:model/:id/review-history',auth,wrap(async(req,res)=>{
+ const [entry]=await db.select({id:s.entries.id}).from(s.entries).where(entryScope(org(req),req.params.model,req.params.id)).limit(1);
+ if(!entry)throw fault(404,'not_found');
+ res.json(await db.select({action:s.audit.action,payload:s.audit.payload,createdAt:s.audit.createdAt}).from(s.audit).where(and(eq(s.audit.organizationId,org(req)),eq(s.audit.entity,entry.id),eq(s.audit.action,'entry.review_rejected'))).orderBy(desc(s.audit.createdAt),desc(s.audit.id)).limit(100));
+}));
 app.post('/api/content/:model/:id/schedule',auth,allow('admin'),wrap(async(req,res)=>{
  const {publishAt}=z.object({publishAt:z.string().datetime({offset:true})}).strict().parse(req.body);const at=new Date(publishAt);
  if(+at<=Date.now()||+at>Date.now()+366*86400000)throw fault(400,'invalid_schedule');

@@ -30,14 +30,14 @@ router.post('/',async(req,res)=>{
  }catch{return res.status(400).json({error:'invalid_response'});}
 });
 // Explicit administrator-mediated intake. Only selected fields are projected;
- // the current publication must match the actual submitted version.
+ // the immutable publication must match the actual submitted version.
 router.get('/integration/:id',requireForms('read'),async(req,res)=>{
  try{
  const a=res.locals.workspaceActor;if(a.role!=='admin')return res.status(403).json({error:'admin_required'});
  const input=z.object({kind:z.enum(['lead','ticket']),nameQuestion:z.string().max(100),bodyQuestion:z.string().max(100).optional()}).strict().parse(req.query);
  const response=await Response.findOne({_id:req.params.id,organizationId:a.org}).lean();if(!response)return res.status(404).json({error:'not_found'});
- const form=await Form.findOne({_id:response.formId,organizationId:a.org,archived:{$ne:true}});if(!form?.publication||form.publication.version!==response.version)return res.status(409).json({error:'publication_history_unavailable'});
- const draft=draftSchema.parse(form.publication.draft),answers=new Map(response.answers.map(x=>[x.questionId,x.value]));
+ const form=await Form.findOne({_id:response.formId,organizationId:a.org,archived:{$ne:true}}).select('+publicationHistory');const snapshot=form?.publication?.version===response.version?form.publication:form?.publicationHistory?.find(s=>s.version===response.version);if(!snapshot)return res.status(409).json({error:'publication_history_unavailable'});
+ const draft=draftSchema.parse(snapshot.draft),answers=new Map(response.answers.map(x=>[x.questionId,x.value]));
  const name=z.string().trim().min(1).max(256).parse(answers.get(input.nameQuestion));
  if(input.kind==='lead'){
   if(!draft.settings.consentQuestionId||answers.get(draft.settings.consentQuestionId)!=='Yes'||!draft.settings.collectEmail||!response.userEmail)return res.status(409).json({error:'explicit_consent_required'});
@@ -65,7 +65,8 @@ router.get('/export/:formId',requireForms('read'),async(req,res)=>{
 router.get('/form/:formId', requireForms('read'), async (req, res) => {
   try {
     if(!await ownsForm(req.params.formId,res.locals.organizationId))return res.status(404).json({error:'Form not found'});
-    const responses = await Response.find({ formId: req.params.formId,organizationId:res.locals.organizationId }).sort({ submittedAt: -1 }).limit(100);
+    const q=z.object({version:z.coerce.number().int().positive().optional(),limit:z.coerce.number().int().min(1).max(100).default(100),offset:z.coerce.number().int().min(0).max(10000).default(0)}).strict().safeParse(req.query);if(!q.success)return res.status(400).json({error:'invalid_filters'});
+    const responses = await Response.find({ formId: req.params.formId,organizationId:res.locals.organizationId,...(q.data.version?{version:q.data.version}:{}) }).sort({ submittedAt: -1,_id:-1 }).skip(q.data.offset).limit(q.data.limit);
     res.json(responses);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch responses' });
