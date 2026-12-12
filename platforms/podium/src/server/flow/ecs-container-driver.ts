@@ -10,6 +10,8 @@ export type EcsContainerBinding={scope:RuntimeScope;name:string;account:string;r
 type Run=(args:string[],signal:AbortSignal)=>Promise<unknown>;
 export type EcsContainerHost={
  bindings:readonly EcsContainerBinding[];run:Run;
+ /** Opt-in for an existing, tagged scalable target with reviewed max-replica quota. */
+ autoscaling?:{cpuTargetPercent:number};
  authorize(scope:RuntimeScope,op:RuntimeOperation):Promise<boolean>;
  /** Independently confirm private subnet/SG, namespace and IAM ownership and approved runtime image. */
  qualify(scope:RuntimeScope,op:RuntimeOperation,signal:AbortSignal):Promise<boolean>;
@@ -27,9 +29,11 @@ const serviceArn=(b:EcsContainerBinding)=>ecsPrefix(b)+'service/'+b.cluster+'/'+
 const clusterArn=(b:EcsContainerBinding)=>ecsPrefix(b)+'cluster/'+b.cluster;
 const key=(scope:RuntimeScope,n:string)=>imageScopeKey(scope)+'|'+n;
 /** Existing dedicated private Fargate service profile, no account/bootstrap, public
- * IP, autoscaling, arbitrary role, or traffic-shifting mutation. */
+ * IP, arbitrary role, or traffic-shifting mutation. Optional autoscaling uses a pre-bound target. */
 export function createEcsRuntimeDriver(host:EcsContainerHost):RuntimeDriver{
  const bindings=new Map<string,EcsContainerBinding>(),physical=new Set<string>();
+ const scaling=host.autoscaling?{...host.autoscaling}:null;
+ if(scaling&&(!Number.isSafeInteger(scaling.cpuTargetPercent)||scaling.cpuTargetPercent<30||scaling.cpuTargetPercent>90))throw Error('Invalid ECS autoscaling configuration.');
  for(const b of host.bindings){
   const k=key(b.scope,b.name),p=serviceArn(b);
   if(!dns.test(b.name)||!/^\d{12}$/.test(b.account)||!/^[a-z]{2}(?:-[a-z]+)+-\d+$/.test(b.region)||!name.test(b.cluster)||!name.test(b.service)||
@@ -40,7 +44,7 @@ export function createEcsRuntimeDriver(host:EcsContainerHost):RuntimeDriver{
   bindings.set(k,structuredClone(b));physical.add(p);
  }
  if(!bindings.size||bindings.size>100)throw Error('Invalid ECS binding count.');
- function target(input:Read){const t=fixedContainerTarget(input.scope,input.operation,'ecs'),b=t&&bindings.get(key(input.scope,t.name));return t&&b?{t,b}:null;}
+ function target(input:Read){const t=fixedContainerTarget(input.scope,input.operation,'ecs',!!scaling),b=t&&bindings.get(key(input.scope,t.name));return t&&b?{t,b}:null;}
  const allowed=async(i:Read)=>!i.signal.aborted&&await host.authorize(i.scope,i.operation)&&await host.qualify(i.scope,i.operation,i.signal)&&!i.signal.aborted;
  const call=(b:EcsContainerBinding,signal:AbortSignal,args:string[])=>host.run([...args,'--region',b.region],signal);
  function tags(t:ContainerTarget){return [{key:'saplings:resource',value:t.resourceIdentity},{key:'saplings:operation',value:t.operationIdentity}];}
@@ -71,6 +75,39 @@ export function createEcsRuntimeDriver(host:EcsContainerHost):RuntimeDriver{
   const td=object(r.taskDefinition),observed=list(r.tags??[]);
   return td.taskDefinitionArn===arn&&td.status==='ACTIVE'&&containerContains(td,task(b,t))&&tags(t).every(tag=>observed.some(v=>containerContains(v,tag)));
  }
+ /** The host pre-provisions the tagged scalable target. Never register or resize a
+  * foreign target or overwrite an existing conflicting policy. */
+ async function scalingPolicy(b:EcsContainerBinding,t:ContainerTarget,signal:AbortSignal,write=false,canWrite?:()=>Promise<boolean>){
+  if(t.maxReplicas===t.replicas)return true;
+  if(!scaling||signal.aborted)return false;
+  const resourceId='service/'+b.cluster+'/'+b.service;
+  const args=['--service-namespace','ecs','--resource-id',resourceId,'--scalable-dimension','ecs:service:DesiredCount'];
+  const response=object(await call(b,signal,['application-autoscaling','describe-scalable-targets','--service-namespace','ecs','--resource-ids',resourceId,'--scalable-dimension','ecs:service:DesiredCount']));
+  const targets=list(response.ScalableTargets??[]);
+  if(response.NextToken||targets.length!==1)return false;
+  const v=targets[0]!,arn=v.ScalableTargetARN;
+  if(v.ResourceId!==resourceId||v.ServiceNamespace!=='ecs'||v.ScalableDimension!=='ecs:service:DesiredCount'||v.MinCapacity!==t.replicas||v.MaxCapacity!==t.maxReplicas||
+   typeof arn!=='string'||!arn.startsWith('arn:aws:application-autoscaling:'+b.region+':'+b.account+':scalable-target/'))return false;
+  const suspended=object(v.SuspendedState);
+  if(suspended.DynamicScalingInSuspended!==false||suspended.DynamicScalingOutSuspended!==false||suspended.ScheduledScalingSuspended!==false)return false;
+  const tagged=object(await call(b,signal,['application-autoscaling','list-tags-for-resource','--resource-arn',arn]));
+  if(object(tagged.Tags)['saplings:resource']!==t.resourceIdentity)return false;
+  const name='podium-'+t.resourceIdentity;
+  const desired={TargetValue:scaling.cpuTargetPercent,PredefinedMetricSpecification:{PredefinedMetricType:'ECSServiceAverageCPUUtilization'},ScaleInCooldown:300,ScaleOutCooldown:60,DisableScaleIn:false};
+  async function policy(){
+   const found=object(await call(b,signal,['application-autoscaling','describe-scaling-policies',...args]));
+   const entries=list(found.ScalingPolicies??[]);
+   if(found.NextToken||entries.length>1)throw Error('Conflicting ECS scaling policies.');
+   if(!entries.length)return null;
+   const p=entries[0]!;
+   if(p.PolicyName!==name||p.ResourceId!==resourceId||p.ServiceNamespace!=='ecs'||p.ScalableDimension!=='ecs:service:DesiredCount'||p.PolicyType!=='TargetTrackingScaling'||!containerContains(p.TargetTrackingScalingPolicyConfiguration,desired))throw Error('ECS scaling policy mismatch.');
+   return p;
+  }
+  if(await policy())return !signal.aborted;
+  if(!write||signal.aborted||!canWrite||!await canWrite()||signal.aborted)return false;
+  await call(b,signal,['application-autoscaling','put-scaling-policy',...args,'--policy-name',name,'--policy-type','TargetTrackingScaling','--target-tracking-scaling-policy-configuration',JSON.stringify(desired)]);
+  return !!await policy()&&!signal.aborted;
+ }
  return {
   async authorize(scope,op){return !!target({scope,operation:op,signal:new AbortController().signal})&&await host.authorize(scope,op);},
   async execute(input){
@@ -81,32 +118,38 @@ export function createEcsRuntimeDriver(host:EcsContainerHost):RuntimeDriver{
    return host.dispatch(input,async()=>{
     if(!await allowed(input))throw Error('ECS authorization changed.');
     const before=await service(b,t,input.signal);
-    if(await taskDefinition(b,t,String(before.taskDefinition),input.signal)&&before.desiredCount===t.replicas)return;
+    const dynamic=t.maxReplicas>t.replicas;
+    if(dynamic){
+     const count=before.desiredCount;
+     if(typeof count!=='number'||!Number.isSafeInteger(count)||count<t.replicas||count>t.maxReplicas||!await allowed(input)||!await scalingPolicy(b,t,input.signal,true,()=>allowed(input)))throw Error('ECS scaling target unavailable.');
+    }
+    if(await taskDefinition(b,t,String(before.taskDefinition),input.signal)&&(dynamic||before.desiredCount===t.replicas))return;
     const registered=object(await call(b,input.signal,['ecs','register-task-definition','--cli-input-json',JSON.stringify({...task(b,t),tags:tags(t)})]));
     const arn=String(object(registered.taskDefinition).taskDefinitionArn);
     if(!await taskDefinition(b,t,arn,input.signal)||!await allowed(input))throw Error('ECS task receipt unavailable.');
     const current=await service(b,t,input.signal);
     if(current.taskDefinition!==before.taskDefinition||current.desiredCount!==before.desiredCount||!await allowed(input))throw Error('ECS service changed.');
-    await call(b,input.signal,['ecs','update-service','--cluster',clusterArn(b),'--service',serviceArn(b),'--task-definition',arn,'--desired-count',String(t.replicas)]);
+    await call(b,input.signal,['ecs','update-service','--cluster',clusterArn(b),'--service',serviceArn(b),'--task-definition',arn,...(dynamic?[]:['--desired-count',String(t.replicas)])]);
    });
   },
   async observe(input){
    try{
     const d=target(input);if(!d||!await allowed(input))return 'unknown';const {b,t}=d;
     const s=await service(b,t,input.signal),arn=String(s.taskDefinition),deployments=list(s.deployments);
-    if(s.desiredCount!==t.replicas||s.runningCount!==t.replicas||s.pendingCount!==0||deployments.length!==1||
-     !containerContains(deployments[0],{status:'PRIMARY',taskDefinition:arn,rolloutState:'COMPLETED',desiredCount:t.replicas,runningCount:t.replicas,pendingCount:0})||!await taskDefinition(b,t,arn,input.signal))return 'unknown';
+    const replicas=s.desiredCount;
+    if(typeof replicas!=='number'||!Number.isSafeInteger(replicas)||replicas<t.replicas||replicas>t.maxReplicas||!await scalingPolicy(b,t,input.signal)||s.runningCount!==replicas||s.pendingCount!==0||deployments.length!==1||
+     !containerContains(deployments[0],{status:'PRIMARY',taskDefinition:arn,rolloutState:'COMPLETED',desiredCount:replicas,runningCount:replicas,pendingCount:0})||!await taskDefinition(b,t,arn,input.signal))return 'unknown';
     const ids=object(await call(b,input.signal,['ecs','list-tasks','--cluster',clusterArn(b),'--service-name',b.service,'--desired-status','RUNNING']));
-    if(ids.nextToken||!Array.isArray(ids.taskArns)||ids.taskArns.length!==t.replicas||new Set(ids.taskArns).size!==t.replicas||!ids.taskArns.every(id=>typeof id==='string'&&id.startsWith(ecsPrefix(b)+'task/'+b.cluster+'/')))return 'unknown';
+    if(ids.nextToken||!Array.isArray(ids.taskArns)||ids.taskArns.length!==replicas||new Set(ids.taskArns).size!==replicas||!ids.taskArns.every(id=>typeof id==='string'&&id.startsWith(ecsPrefix(b)+'task/'+b.cluster+'/')))return 'unknown';
     const response=object(await call(b,input.signal,['ecs','describe-tasks','--cluster',clusterArn(b),'--tasks',...ids.taskArns as string[]]));
     const tasks=list(response.tasks);
-    if(list(response.failures??[]).length||tasks.length!==t.replicas||!sameSet(tasks.map(v=>v.taskArn),ids.taskArns as string[])||tasks.some(v=>{
+    if(list(response.failures??[]).length||tasks.length!==replicas||!sameSet(tasks.map(v=>v.taskArn),ids.taskArns as string[])||tasks.some(v=>{
      const containers=list(v.containers);
      return v.clusterArn!==clusterArn(b)||v.taskDefinitionArn!==arn||v.lastStatus!=='RUNNING'||v.healthStatus!=='HEALTHY'||containers.filter(c=>c.name===t.name&&c.imageDigest==='sha256:'+t.digest&&c.lastStatus==='RUNNING'&&c.healthStatus==='HEALTHY').length!==1;
     }))return 'unknown';
     if(!await host.probe({...input,hostname:b.discoveryName,port:t.port,path:t.healthPath})||!await allowed(input))return 'unknown';
     const after=await service(b,t,input.signal);
-    return after.taskDefinition===arn&&after.runningCount===t.replicas&&after.desiredCount===t.replicas&&!input.signal.aborted?'verified':'unknown';
+    return after.taskDefinition===arn&&after.runningCount===replicas&&after.desiredCount===replicas&&!input.signal.aborted?'verified':'unknown';
    }catch{return 'unknown';}
   }
  };
