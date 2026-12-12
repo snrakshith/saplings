@@ -5,9 +5,10 @@ import { InputError } from '../input.js';
 import { admitRuntimePlan } from './runtime-admission.js';
 import {enforceRuntimeQuota} from './runtime-quota.js';
 import { runtimePlan } from './runtime-plans.js';
+import {inventoryQuery,inventoryPage} from './runtime-inventory.js';
 import {runtimeDashboard} from './runtime-dashboard.js';
 import {sqliteMobileProfileSchema,mobileProfileInput,decodeMobileProfile,sameMobileProfile,requireMobileProfile} from '../flow/mobile-project-profile.js';
-import { runtimeDomain, type RuntimeScope, type RuntimePlan, type RuntimeOperation, type RuntimeDomain, type RuntimeStatus } from '../../shared/runtime-operations.js';
+import { runtimeDomain, type RuntimeInventoryQuery, type RuntimeScope, type RuntimePlan, type RuntimeOperation, type RuntimeDomain, type RuntimeStatus } from '../../shared/runtime-operations.js';
 
 export const runtimeSchema = deliveryOutboxSchema+sqliteMobileProfileSchema+`
 CREATE TABLE IF NOT EXISTS podium_runtime_operations (
@@ -63,6 +64,14 @@ export class RuntimeOperationStore {
  }
  get(scope:RuntimeScope,domain:RuntimeDomain,id:string){return decode(this.row(scope,id,domain));}
  list(scope:RuntimeScope,domain:RuntimeDomain){return this.db.prepare('SELECT * FROM podium_runtime_operations WHERE '+where+' AND domain=? ORDER BY created_at DESC,id DESC LIMIT 100').all(...keys(scope),domain).map(decode);}
+ page(scope:RuntimeScope,domain:RuntimeDomain,query:RuntimeInventoryQuery){
+  const q=inventoryQuery(domain,query),args:(string|number)[]=[...keys(scope),domain];
+  let sql='SELECT * FROM podium_runtime_operations WHERE '+where+' AND domain=?';
+  if(q.kind){sql+=" AND json_extract(plan,'$.kind')=?";args.push(q.kind);}
+  if(q.status){sql+=' AND status=?';args.push(q.status);}
+  if(q.before){sql+=' AND (created_at < ? OR (created_at = ? AND id < ?))';args.push(q.before.at,q.before.at,q.before.id);}
+  return inventoryPage(this.db.prepare(sql+' ORDER BY created_at DESC,id DESC LIMIT 101').all(...args).map(decode));
+ }
  summary(scope:RuntimeScope,domain:RuntimeDomain){
   const rows=this.db.prepare('SELECT status,count(*) AS count FROM podium_runtime_operations WHERE '+where+' AND domain=? GROUP BY status').all(...keys(scope),domain);
   const counts:Record<RuntimeStatus,number>={proposed:0,approved:0,cancelled:0,running:0,succeeded:0,failed:0,unknown:0};

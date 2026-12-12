@@ -1,9 +1,10 @@
-import type {RuntimeScope,RuntimeDomain,RuntimeOperation,RuntimeStatus,DeliveryDashboard,MobileProjectProfile} from '../../shared/runtime-operations.js';
+import type {RuntimeScope,RuntimeDomain,RuntimeOperation,RuntimeStatus,DeliveryDashboard,RuntimeInventoryQuery,RuntimeInventoryPage,MobileProjectProfile} from '../../shared/runtime-operations.js';
 type Maybe<T>=T|Promise<T>;
 /** Common control-plane contract. No caller may silently fall back to another database. */
 export interface RuntimeRepository {
  get(scope:RuntimeScope,domain:RuntimeDomain,id:string):Maybe<RuntimeOperation>;
  list(scope:RuntimeScope,domain:RuntimeDomain):Maybe<RuntimeOperation[]>;
+ page?(scope:RuntimeScope,domain:RuntimeDomain,query:RuntimeInventoryQuery):Maybe<RuntimeInventoryPage>;
  summary(scope:RuntimeScope,domain:RuntimeDomain):Maybe<Record<RuntimeStatus,number>>;
  dashboard?(scope:RuntimeScope,domain:RuntimeDomain):Maybe<DeliveryDashboard>;
  mobileProfiles?(scope:RuntimeScope):Maybe<MobileProjectProfile[]>;

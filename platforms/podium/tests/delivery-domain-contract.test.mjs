@@ -34,3 +34,9 @@ test('direct release lookup uses scoped SDK path and abort signal',async()=>{
  assert.deepEqual(calls,[{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/websites/'+id,method:'GET',body:undefined,signal}]);
  assert.throws(()=>client.websiteRelease('../foreign'));assert.equal(calls.length,1);
 });
+
+test('inventory SDK keeps filters inside the existing scoped read path',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method)=>{calls.push({path,method});return {};});
+ await client.operationsPage('altair',{kind:'backup',status:'succeeded'});
+ assert.deepEqual(calls,[{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/altair?kind=backup&status=succeeded',method:'GET'}]);
+});

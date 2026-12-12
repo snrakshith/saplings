@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import { publicRuntimeOperation,publicRuntimePlan,publicWebsiteInventory,publicWebsiteRelease } from '../delivery/public-views.js';
+import {inventoryQuery} from '../delivery/runtime-inventory.js';
 import type { RuntimeRepository } from '../delivery/runtime-repository.js';
 import {reconcileRuntimeOperation} from '../delivery/runtime-reconcile.js';
 import type {ReconciliationRouter,ReconciliationProfile} from '../delivery/reconciliation-router.js';
@@ -118,7 +119,16 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain', (req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);
     const selected=domain(req.params.domain);
-    res.json({operations:(await runtimeRepository().list(req.params,selected)).map(publicRuntimeOperation),summary:await runtimeRepository().summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
+    const repository=runtimeRepository();
+    const query=inventoryQuery(selected,req.query);
+    if(Object.keys(req.query).length){
+      if(!repository.page)throw new InputError('Paged inventory unavailable.',503);
+      const page=await repository.page(req.params,selected,query.input);
+      res.json({...page,operations:page.operations.map(publicRuntimeOperation),summary:await repository.summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
+    }else if(repository.page){
+      const page=await repository.page(req.params,selected,{});
+      res.json({...page,operations:page.operations.map(publicRuntimeOperation),summary:await repository.summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
+    }else res.json({operations:(await repository.list(req.params,selected)).map(publicRuntimeOperation),summary:await repository.summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
   }));
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/dashboard',(req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);

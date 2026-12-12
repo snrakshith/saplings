@@ -1,5 +1,5 @@
 import {runtimeDomain} from '@saplings/types/delivery';
-import type {DeliveryPlatform,DeliveryDashboard,MobileProjectProfile,MobileProjectProfileInput,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
+import type {DeliveryPlatform,DeliveryDashboard,MobileProjectProfile,MobileProjectProfileInput,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimeInventoryQuery,RuntimeInventoryPage,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
 export type * from '@saplings/types/delivery';
 export type DeliveryTransport=<T>(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal)=>Promise<T>;
 const segment=(v:string)=>{if(typeof v!=='string'||!v||v.length>200||/[\/\\\x00-\x20]/.test(v)||v==='.'||v==='..')throw Error('Invalid delivery scope segment.');return encodeURIComponent(v);};
@@ -26,6 +26,13 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
   dashboard:(domain:RuntimeDomain,signal?:AbortSignal)=>send<DeliveryDashboard>(domainPath(domain)+'/dashboard','GET',undefined,signal),
   operation:(domain:RuntimeDomain,operationId:string,signal?:AbortSignal)=>send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId),'GET',undefined,signal),
   requestDomainOperation:(plan:DomainRequest,idempotencyKey:string)=>send<RuntimeOperation>(domainPath(runtimeDomain(plan.kind)),'POST',{plan,idempotencyKey}),
+  operationsPage:(domain:RuntimeDomain,query:RuntimeInventoryQuery={},signal?:AbortSignal)=>{
+   const params=new URLSearchParams();
+   if(query.kind!==undefined)params.set('kind',query.kind);
+   if(query.status!==undefined)params.set('status',query.status);
+   if(query.cursor!==undefined)params.set('cursor',query.cursor);
+   return send<RuntimeInventory&RuntimeInventoryPage>(domainPath(domain)+(params.size?'?'+params.toString():''),'GET',undefined,signal);
+  },
   operations:(domain:RuntimeDomain,signal?:AbortSignal)=>send<RuntimeInventory>(domainPath(domain),'GET',undefined,signal),
   preview:(domain:RuntimeDomain,plan:unknown)=>send<RuntimePreview>(domainPath(domain)+'/preview','POST',plan),
   request:(domain:RuntimeDomain,plan:unknown,idempotencyKey:string)=>send<RuntimeOperation>(domainPath(domain),'POST',{plan,idempotencyKey}),

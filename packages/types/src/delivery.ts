@@ -16,6 +16,8 @@ export type DeliveryPlatform = {
   altair: DeliveryCapability[];
 };
 
+export type RuntimeInventoryQuery={cursor?:string;kind?:RuntimeKind;status?:RuntimeStatus};
+export type RuntimeInventoryPage={operations:RuntimeOperation[];nextCursor:string|null};
 export type RuntimeInventory = {operations:RuntimeOperation[];summary:Record<RuntimeStatus,number>;offerings:unknown[]};
 export type RuntimePreview = {plan:RuntimePlan;rendered:unknown;applied:false};
 

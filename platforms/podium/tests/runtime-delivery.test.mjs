@@ -126,3 +126,19 @@ test('mobile profiles are scoped, immutable and checked atomically against relea
  assert.throws(()=>db.prepare("UPDATE podium_mobile_profiles SET created_by='other'").run(),/immutable/);
  }finally{db.close();}
 });
+
+test('runtime inventory pages filter the complete journal and never cross scope',()=>{
+ const db=fixture();try{
+ const store=new RuntimeOperationStore(db,()=>100);
+ for(let i=0;i<105;i++){const op=store.request(scope,'flow','editor','inventory-key-'+i,{...container,name:'svc-'+i});store.transition(scope,'flow',op.id,1,'operator','cancel');}
+ store.request(other,'flow','editor','foreign-inventory-key',container);
+ store.request(scope,'altair','editor','inventory-db-key',database);
+ const a=store.page(scope,'flow',{kind:'container',status:'cancelled'});
+ assert.equal(a.operations.length,100);assert.ok(a.nextCursor);
+ const b=store.page(scope,'flow',{kind:'container',status:'cancelled',cursor:a.nextCursor});
+ assert.equal(b.operations.length,5);assert.equal(b.nextCursor,null);
+ assert.equal(new Set([...a.operations,...b.operations].map(op=>op.id)).size,105);
+ assert.equal(store.page(other,'flow',{status:'cancelled',cursor:a.nextCursor}).operations.length,0);
+ assert.throws(()=>store.page(scope,'flow',{kind:'database'}));assert.throws(()=>store.page(scope,'flow',{cursor:'invalid'}));
+ }finally{db.close();}
+});

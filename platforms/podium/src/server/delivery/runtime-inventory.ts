@@ -1,0 +1,18 @@
+import {InputError} from '../input.js';
+import {runtimeKinds,runtimeDomain,type RuntimeKind,type RuntimeStatus,type RuntimeDomain,type RuntimeOperation,type RuntimeInventoryQuery,type RuntimeInventoryPage} from '../../shared/runtime-operations.js';
+const statuses=new Set(['proposed','approved','cancelled','running','succeeded','failed','unknown']);
+const cursorPattern=/^(0|[1-9][0-9]{0,15}):([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
+export function inventoryQuery(domain:RuntimeDomain,raw:unknown){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new InputError('Invalid inventory query.');
+ const q=raw as Record<string,unknown>,input:RuntimeInventoryQuery={};
+ if(Object.keys(q).some(k=>!['cursor','kind','status'].includes(k)))throw new InputError('Unknown inventory filter.');
+ if(q.kind!==undefined){if(typeof q.kind!=='string'||!runtimeKinds.includes(q.kind as RuntimeKind)||runtimeDomain(q.kind as RuntimeKind)!==domain)throw new InputError('Invalid inventory kind.');input.kind=q.kind as RuntimeKind;}
+ if(q.status!==undefined){if(typeof q.status!=='string'||!statuses.has(q.status))throw new InputError('Invalid inventory status.');input.status=q.status as RuntimeStatus;}
+ let before:{at:number;id:string}|undefined;
+ if(q.cursor!==undefined){const match=typeof q.cursor==='string'?cursorPattern.exec(q.cursor):null;if(!match||!Number.isSafeInteger(Number(match[1])))throw new InputError('Invalid inventory cursor.');before={at:Number(match[1]),id:match[2]!};input.cursor=q.cursor as string;}
+ return {input,kind:input.kind,status:input.status,before};
+}
+export function inventoryPage(rows:RuntimeOperation[]):RuntimeInventoryPage{
+ const operations=rows.slice(0,100),last=operations[operations.length-1];
+ return {operations,nextCursor:rows.length>100&&last?last.createdAt+':'+last.id:null};
+}
