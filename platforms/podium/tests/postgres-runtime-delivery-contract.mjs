@@ -17,6 +17,16 @@ export async function runRuntimePostgresContract(pool,peerPool=pool){
   const plan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}};
   const [x,y]=await Promise.all([a.request(s,'altair','editor','idempotency-key-12345',plan),b.request(s,'altair','editor','idempotency-key-12345',plan)]);
   assert.equal(x.id,y.id);
+  for(const foreign of [other,{...s,environment:'production'},{...s,projectId:'foreign-'+randomUUID()}]){
+   await assert.rejects(b.get(foreign,'altair',x.id));
+   await assert.rejects(b.history(foreign,'altair',x.id));
+   await assert.rejects(b.transition(foreign,'altair',x.id,1,'operator','approve'));
+   assert.deepEqual(await b.list(foreign,'altair'),[]);
+   assert.deepEqual((await b.page(foreign,'altair',{})).operations,[]);
+   assert.deepEqual((await b.dashboard(foreign,'altair')).activity,[]);
+   assert.equal((await b.summary(foreign,'altair')).proposed,0);
+  }
+  assert.equal((await b.get(s,'altair',x.id)).status,'proposed');
   const outboxA=new PostgresDeliveryOutbox(pool),outboxB=new PostgresDeliveryOutbox(peerPool);
   const events=await Promise.all([outboxA.claim(s),outboxB.claim(s)]);assert.equal(events.filter(Boolean).length,1);const event=events.find(Boolean);assert.equal(event.event.status,'proposed');assert.equal(await outboxA.settle(other,event.event.key,event.token,true),false);assert.equal(await outboxB.settle(s,event.event.key,event.token,true),true);assert.equal((await a.list(other,'altair')).length,0);
   await assert.rejects(b.transition(other,'altair',x.id,1,'operator','approve'));
