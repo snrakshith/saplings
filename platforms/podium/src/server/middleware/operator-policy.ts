@@ -364,7 +364,7 @@ export function operatorMayAccess(
     if (parts.length === 8) return read || (method === 'POST' && grant.role === 'editor');
     if (parts[8] === 'domains') return method === 'POST' && ((parts.length === 9 && grant.role === 'editor') || (parts.length === 10 && parts[9] === 'verify' && grant.role === 'operator'));
     return parts.length === 10 && /^[a-f0-9-]{36}$/.test(parts[8] ?? '') &&
-      ((read && parts[9] === 'history') || (method === 'POST' && grant.role === 'operator' && parts[9] === 'approve'));
+      ((read && parts[9] === 'history') || (method === 'POST' && grant.role === 'operator' && ['approve','select'].includes(parts[9]??'')));
   }
   if (parts[4] === 'environments' && parts[6] === 'kingsman-admin')
     return (

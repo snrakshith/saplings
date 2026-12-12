@@ -109,8 +109,8 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-05-07 | HTTPS enforcement | Planned |
 | PFA-05-08 | Environment variables | Partial |
 | PFA-05-09 | Secret injection | Planned |
-| PFA-05-10 | Immutable release promotion | Partial |
-| PFA-05-11 | Atomic rollback | Partial |
+| PFA-05-10 | Immutable release promotion | Implemented |
+| PFA-05-11 | Atomic rollback | Implemented |
 | PFA-05-12 | CDN invalidation | Planned |
 | PFA-05-13 | Deployment approval | Implemented |
 | PFA-05-14 | Domain and rollback UI | Partial |
@@ -331,3 +331,7 @@ Host-side artifact integrity probe validates the stored manifest and verifies ev
 ### Pending-task closure: website admission guard
 
 SQLite and PostgreSQL now cap active website releases at 50 per project/tenant/environment; replays return existing requests before quota enforcement. PostgreSQL serializes admission through the canonical tenant lock. Static website secrets are rejected during plan validation rather than after worker allocation; private configuration must use an isolated backend. Full resource/provider quota and backend secret injection remain partial/planned.
+
+### Closure: isolated static origin and release selection
+
+Added a standalone read-only HTTP origin using the existing storage contract and a scoped, atomic selected-release lookup in both repositories. Exact host bindings, no-store responses, immutable file hashes and bounded file size isolate the data plane. An operator-only, MFA-protected selection route and UI can promote or roll back a prepared release by revision. Selection switches the opt-in origin immediately; CloudFront, DNS, certificate setup, public ingress and host startup remain separate pending integrations. Added HTTP and PostgreSQL contract regression code. No cloud execution or full test run.

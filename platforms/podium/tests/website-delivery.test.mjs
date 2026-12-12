@@ -138,3 +138,32 @@ test('active website quota is isolated by tenant and preserves idempotent retrie
  assert.throws(()=>websitePlan({...plan,secrets:{KEY:'secret:fixture/key'}}));
  }finally{db.close();}
 });
+
+test('separate origin serves selected verified artifacts and rolls back by revision',async()=>{
+ const {createWebsiteOrigin}=await import('../dist/server/flow/website-origin.js');
+ const {sha256}=await import('../dist/server/flow/website-plan.js');
+ const db=new DatabaseSync(':memory:');let server;
+ try{
+ db.exec("CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ const store=new WebsiteStore(db),objects=new Map();
+ function prepare(key,content){
+  const r=store.request(scope,'editor',key,plan);store.approve(scope,r.id,'operator');const c=store.claim(scope);
+  const data=Buffer.from(content),files=[{path:'index.html',bytes:data.length,sha256:sha256(data)}];
+  const prefix='flow/'+r.id+'/'+c.token+'/'+artifactManifest(files).digest+'/';
+  objects.set(JSON.stringify([scope.projectId,scope.tenantId,scope.environment])+prefix+'index.html',data);
+  return store.finish(scope,r.id,c.token,files,prefix);
+ }
+ const a=prepare('origin-request-12345','first'),b=prepare('origin-request-54321','second');
+ store.selectRelease(scope,a.id,0,'operator');
+ server=createWebsiteOrigin(store,{async get(s,k){const data=objects.get(s+k);return data?{data}:undefined;}},[{host:'example.org',scope},{host:'other.example.org',scope:{...scope,tenantId:'two'}}]);
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const url='http://127.0.0.1:'+server.address().port;
+ const request=(host='example.org',path='/')=>fetch(url+path,{headers:{host}});
+ assert.equal(await (await request()).text(),'first');
+ assert.equal((await request('other.example.org')).status,404);
+ store.selectRelease(scope,b.id,1,'operator');assert.equal(await (await request()).text(),'second');
+ store.selectRelease(scope,a.id,2,'operator');assert.equal(await (await request()).text(),'first');
+ assert.equal((await request('example.org','/%2e%2e%2findex.html')).status,400);
+ objects.clear();assert.equal((await request()).status,503);
+ }finally{if(server)await new Promise(resolve=>server.close(resolve));db.close();}
+});

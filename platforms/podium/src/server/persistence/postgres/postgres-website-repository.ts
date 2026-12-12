@@ -41,6 +41,11 @@ export class PostgresWebsiteRepository {
     const domains=(await this.pool.query('SELECT domain,token,status FROM console_pg_website_domains WHERE '+where+' ORDER BY domain LIMIT 100',keys(scope))).rows.map(domainView);
     return {releases,domains,target:await target(this.pool,scope)};
   }
+  async selectedRelease(scope:WebsiteScope):Promise<WebsiteRelease|null>{
+    const row=(await this.pool.query('SELECT r.* FROM console_pg_website_targets t JOIN console_pg_website_releases r ON r.project_id=t.project_id AND r.tenant_id=t.tenant_id AND r.environment=t.environment AND r.id=t.release_id WHERE t.project_id=$1 AND t.tenant_id=$2 AND t.environment=$3',keys(scope))).rows[0];
+    return row?decode(row):null;
+  }
+  async getRelease(scope:WebsiteScope,id:string):Promise<WebsiteRelease>{return decode(await release(this.pool,scope,id));}
   async history(scope:WebsiteScope,id:string):Promise<WebsiteHistory>{
     await release(this.pool,scope,id);
     const events=(await this.pool.query('SELECT sequence,status,attempt,at FROM console_pg_website_events WHERE '+where+' AND release_id=$4 ORDER BY sequence DESC LIMIT 100',[...keys(scope),id])).rows.reverse().map(r=>({sequence:Number(r.sequence),status:r.status as WebsiteRelease['status'],attempt:Number(r.attempt),at:Number(r.at)}));

@@ -89,6 +89,11 @@ export class WebsiteStore {
     const promotions=this.db.prepare('SELECT revision,at FROM podium_website_promotions WHERE '+scopeWhere+' AND release_id=? ORDER BY revision DESC LIMIT 100').all(...keys(scope),id).reverse().map(r=>({revision:Number(r.revision),at:Number(r.at)}));
     return {releaseId:id,events,promotions};
   }
+  selectedRelease(scope:WebsiteScope):WebsiteRelease|null {
+    const row=this.db.prepare('SELECT r.* FROM podium_website_targets t JOIN podium_website_releases r ON r.project_id=t.project_id AND r.tenant_id=t.tenant_id AND r.environment=t.environment AND r.id=t.release_id WHERE t.project_id=? AND t.tenant_id=? AND t.environment=?').get(...keys(scope));
+    return row?decode(row):null;
+  }
+  getRelease(scope:WebsiteScope,id:string):WebsiteRelease{return decode(this.row(scope,id));}
   private domainView(row: Record<string,unknown>): WebsiteDomain {
     const domain = String(row.domain);
     return {domain,status:row.status as WebsiteDomain['status'],challenge:domainChallenge(domain,String(row.token))};

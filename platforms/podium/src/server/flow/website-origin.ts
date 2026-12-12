@@ -1,0 +1,52 @@
+import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
+import type {StorageAdapter} from '@saplings/sdk';
+import type {WebsiteScope,WebsiteRelease} from '../../shared/website-delivery.js';
+import {artifactManifest,relativePath,sha256,validDomain} from './website-plan.js';
+
+type Binding={host:string;scope:WebsiteScope};
+type Source={selectedRelease(scope:WebsiteScope):WebsiteRelease|null|Promise<WebsiteRelease|null>};
+const types:Record<string,string>={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',ico:'image/x-icon',woff:'font/woff',woff2:'font/woff2',ttf:'font/ttf',txt:'text/plain; charset=utf-8',xml:'application/xml',webmanifest:'application/manifest+json'};
+/** Separate read-only origin, never mounted on the Podium/control-plane origin.
+ * Deploy behind a trusted TLS reverse proxy with exact Host routing and no shared cookies.
+ * Host configuration, not request headers, chooses the tenant. No cache survives promotion. */
+export function createWebsiteOrigin(source:Source,storage:Pick<StorageAdapter,'get'>,bindings:readonly Binding[]){
+ if(!Array.isArray(bindings)||!bindings.length||bindings.length>100)throw Error('Invalid origin bindings.');
+ const hosts=new Map<string,WebsiteScope>();
+ for(const b of bindings){
+  if(!validDomain(b.host)||hosts.has(b.host)||!b.scope.projectId||!b.scope.tenantId||!['development','staging','production'].includes(b.scope.environment))throw Error('Invalid origin binding.');
+  hosts.set(b.host,structuredClone(b.scope));
+ }
+ let inFlight=0;
+ async function handle(req:IncomingMessage,res:ServerResponse){
+  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
+  const fail=(status:number)=>{res.statusCode=status;res.end();};
+  if(req.method!=='GET'&&req.method!=='HEAD'){res.setHeader('Allow','GET, HEAD');return fail(405);}
+  const host=req.headers.host??'',scope=hosts.get(host);
+  if(!scope)return fail(404);
+  const raw=(req.url??'').split('?')[0]!;
+  if(!raw.startsWith('/')||raw.startsWith('//')||raw.includes('%')||raw.includes('\\')||raw.length>241)return fail(400);
+  let path:string;
+  try{path=relativePath(raw==='/'?'index.html':raw.endsWith('/')?raw.slice(1)+'index.html':raw.slice(1));}catch{return fail(400);}
+  const ext=path.split('.').at(-1)?.toLowerCase()??'';
+  if(!Object.hasOwn(types,ext))return fail(404);
+  if(inFlight>=32)return fail(503);
+  inFlight++;
+  try{
+   const release=await source.selectedRelease(scope);
+   if(!release||release.status!=='ready'||release.plan.preview!==null||!release.manifest||!release.artifactPrefix)return fail(404);
+   const manifest=artifactManifest(release.manifest.files),prefix=release.artifactPrefix,parts=prefix.split('/');
+   if(manifest.digest!==release.manifest.digest||parts.length!==5||parts[0]!=='flow'||parts[1]!==release.id||!/^[a-f0-9-]{36}$/.test(parts[2]??'')||parts[3]!==manifest.digest||parts[4]!=='')return fail(503);
+   const file=manifest.files.find(f=>f.path===path);
+   if(!file)return fail(404);
+   if(file.bytes>10*1024*1024)return fail(503);
+   const object=await storage.get(JSON.stringify([scope.projectId,scope.tenantId,scope.environment]),prefix+path);
+   if(!object||object.data.byteLength!==file.bytes||sha256(object.data)!==file.sha256)return fail(503);
+   res.statusCode=200;res.setHeader('Content-Type',types[ext]!);res.setHeader('Content-Length',file.bytes);
+   res.setHeader('ETag','"'+file.sha256+'"');
+   res.end(req.method==='HEAD'?undefined:Buffer.from(object.data));
+  }catch{if(!res.headersSent)fail(503);else res.destroy();}finally{inFlight--;}
+ }
+ const server=createServer((req,res)=>{void handle(req,res);});
+ server.headersTimeout=10000;server.requestTimeout=15000;server.setTimeout(20000,s=>s.destroy());
+ return server;
+}
