@@ -7,7 +7,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "db:push": "drizzle-kit push",
-    "test": "tsx --test src/foundation-policy.test.ts src/foundation-subscription.test.ts src/foundation-identity.test.ts src/foundation-external-references.test.ts src/foundation-events.integration.test.ts src/domain-contracts.test.ts src/support-rules.test.mjs src/integration-routes.integration.test.ts src/domain-guards.integration.test.ts"
+    "test": "tsx --test src/foundation-policy.test.ts src/foundation-subscription.test.ts src/closure-lifecycle.integration.test.ts src/foundation-identity.test.ts src/foundation-external-references.test.ts src/foundation-events.integration.test.ts src/domain-contracts.test.ts src/support-rules.test.mjs src/integration-routes.integration.test.ts src/domain-guards.integration.test.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

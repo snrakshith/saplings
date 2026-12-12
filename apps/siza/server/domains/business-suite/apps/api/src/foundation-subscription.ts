@@ -32,8 +32,11 @@ export function createSubscriptionIngress(pool:Pool,env:NodeJS.ProcessEnv=proces
   try{
    await c.query('BEGIN');
    const org=await c.query('SELECT id FROM organizations WHERE id=$1 FOR UPDATE',[e.organizationId]);if(!org.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'organization_not_found'});}
+   const receipt=(await c.query('SELECT organization_id,revision,fingerprint FROM siza_workspace_subscription_receipts WHERE event_id=$1',[e.eventId])).rows[0];
+   if(receipt){await c.query('ROLLBACK');if(receipt.organization_id===e.organizationId&&receipt.revision===e.revision&&receipt.fingerprint===fingerprint)return res.json({duplicate:true});return res.status(409).json({error:'event_identity_conflict'});}
    const old=(await c.query('SELECT event_id,revision,fingerprint FROM siza_workspace_subscription_sync WHERE organization_id=$1',[e.organizationId])).rows[0];
    if(old&&e.revision<=old.revision){await c.query('ROLLBACK');if(e.revision===old.revision&&e.eventId===old.event_id&&fingerprint===old.fingerprint)return res.json({duplicate:true});return res.status(409).json({error:'stale_or_conflicting_revision'});}
+   await c.query('INSERT INTO siza_workspace_subscription_receipts(event_id,organization_id,revision,fingerprint) VALUES($1,$2,$3,$4)',[e.eventId,e.organizationId,e.revision,fingerprint]);
    await c.query('INSERT INTO siza_workspace_subscription_sync(organization_id,event_id,revision,state,plan_key,fingerprint) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(organization_id) DO UPDATE SET event_id=EXCLUDED.event_id,revision=EXCLUDED.revision,state=EXCLUDED.state,plan_key=EXCLUDED.plan_key,fingerprint=EXCLUDED.fingerprint,updated_at=now()',[e.organizationId,e.eventId,e.revision,e.state,e.planKey,fingerprint]);
    await c.query('UPDATE organizations SET plan_key=$2,enabled_domains=$3::jsonb WHERE id=$1',[e.organizationId,e.planKey,JSON.stringify(enabled)]);
    await c.query("INSERT INTO audit_logs(organization_id,actor_id,action,resource,resource_id) VALUES($1,NULL,'billing.entitlements_synced','organizations',$1)",[e.organizationId]);
