@@ -135,3 +135,17 @@ test('domain activation resumes on certificate, distribution and DNS observation
  dns=true;assert.equal((await activateWebsiteDomain(provider,input)).status,'configured');
  assert.equal((await invalidateWebsiteDomain(provider,input)).completed,true);
 });
+
+test('closed preview is reversible, fenced and resistant to stale observations',async()=>{
+ const db=new DatabaseSync(':memory:');db.exec("PRAGMA foreign_keys=ON; CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one');");
+ try{
+ const store=new WebsiteStore(db),preview='pr-55',p={...plan,preview},r=store.request(scope,'editor','preview-closed-12345',p);store.approve(scope,r.id,'operator');const claim=store.claim(scope);
+ const {artifactManifest}=await import('../dist/server/flow/website-plan.js'),files=[{path:'index.html',bytes:1,sha256:'b'.repeat(64)}];store.finish(scope,r.id,claim.token,files,'flow/'+r.id+'/'+claim.token+'/'+artifactManifest(files).digest+'/');
+ store.selectPreview(scope,r.id,0,'operator');
+ const closed=store.observePreview(scope,preview,p.repository,'closed',2000);assert.equal(closed.suspended,true);assert.equal(store.selectedPreview(scope,preview),null);
+ assert.throws(()=>store.request(scope,'editor','preview-closed-23456',p));assert.equal(store.observePreview(scope,preview,p.repository,'open',1000).suspended,true);
+ const reopened=store.observePreview(scope,preview,p.repository,'open',3000);assert.equal(reopened.suspended,false);assert.equal(reopened.requiresSelection,true);assert.equal(store.selectedPreview(scope,preview),null);
+ assert.throws(()=>store.selectPreview(scope,r.id,1,'operator'));store.selectPreview(scope,r.id,reopened.revision,'operator');assert.equal(store.selectedPreview(scope,preview).id,r.id);
+ assert.throws(()=>store.observePreview(scope,preview,'owner/other','closed',4000));assert.equal(store.observePreview(scope,preview,p.repository,'closed',2000).suspended,false);
+ }finally{db.close();}
+});

@@ -53,7 +53,7 @@ export async function runWebsitePostgresContract(pool,peerPool=pool) {
  assert.equal((await ja.get(input,'dns')).state,'unknown');
  assert.equal(await jb.claim(input,'dns',fingerprint),false);
  } finally {
- for(const table of ['console_pg_website_aws_dispatch','console_pg_delivery_outbox','console_pg_website_previews','console_pg_website_promotions','console_pg_website_targets','console_pg_website_releases','console_pg_website_domains','console_pg_tenants'])
+ for(const table of ['console_pg_website_preview_lifecycle','console_pg_website_aws_dispatch','console_pg_delivery_outbox','console_pg_website_previews','console_pg_website_promotions','console_pg_website_targets','console_pg_website_releases','console_pg_website_domains','console_pg_tenants'])
   await pool.query('DELETE FROM '+table+' WHERE project_id=$1',[project]);
  await pool.query('DELETE FROM console_pg_projects WHERE id=$1',[project]);
  }

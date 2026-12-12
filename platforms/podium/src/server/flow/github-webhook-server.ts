@@ -1,10 +1,10 @@
 import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
-import {ingestGithubStaticPush,ingestGithubMergedPreview,type GithubSourceBinding} from './github-static-source.js';
+import {ingestGithubStaticPush,ingestGithubMergedPreview,ingestGithubPreviewLifecycle,type GithubSourceBinding} from './github-static-source.js';
 import type {WebsiteScope,WebsiteRelease,WebsitePlan,WebsitePreview} from '../../shared/website-delivery.js';
 type Binding={id:string;secret:string;source:GithubSourceBinding};
 type Request=(scope:WebsiteScope,actor:string,idem:string,plan:WebsitePlan)=>WebsiteRelease|Promise<WebsiteRelease>;
 /** Dedicated webhook receiver. Host TLS ingress and rate limiting are required; no console session bypass. */
-export function createGithubWebhookServer(bindings:readonly Binding[],authorize:(binding:GithubSourceBinding)=>Promise<boolean>,request:Request,retire?:(scope:WebsiteScope,preview:string,repository:string)=>WebsitePreview|Promise<WebsitePreview>){
+export function createGithubWebhookServer(bindings:readonly Binding[],authorize:(binding:GithubSourceBinding)=>Promise<boolean>,request:Request,retire?:(scope:WebsiteScope,preview:string,repository:string)=>WebsitePreview|Promise<WebsitePreview>,observe?:(scope:WebsiteScope,preview:string,repository:string,state:'open'|'closed',at:number)=>WebsitePreview|Promise<WebsitePreview>){
  if(!bindings.length||bindings.length>100)throw Error('Invalid webhook binding count.');
  const map=new Map<string,Binding>();
  for(const b of bindings){
@@ -29,7 +29,7 @@ export function createGithubWebhookServer(bindings:readonly Binding[],authorize:
    const signed={body:Buffer.concat(chunks),signature:req.headers['x-hub-signature-256'],secret:b.secret,binding:b.source,authorize};
    if(req.headers['x-github-event']==='pull_request'){
     if(!retire)return reply(503,{error:'Preview retirement not configured'});
-    const result=await ingestGithubMergedPreview({...signed,retire});
+    const result=observe?await ingestGithubPreviewLifecycle({...signed,retire,observe}):await ingestGithubMergedPreview({...signed,retire});
     return reply(202,result?{preview:result.preview,retired:result.retired}:{ignored:true});
    }
    const result=await ingestGithubStaticPush({...signed,request});

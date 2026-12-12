@@ -39,7 +39,8 @@ function previewKey(scope:WebsiteScope,value:unknown):string {
 }
 async function previewState(c:PgQuery,scope:WebsiteScope,value:unknown):Promise<WebsitePreview>{
  const preview=previewKey(scope,value),r=(await c.query('SELECT revision,release_id,retired FROM console_pg_website_previews WHERE '+where+' AND preview=$4',[...keys(scope),preview])).rows[0];
- return {preview,revision:r?Number(r.revision):0,releaseId:r?.release_id?String(r.release_id):null,retired:r?.retired===true};
+ const lifecycle=(await c.query('SELECT state,requires_selection FROM console_pg_website_preview_lifecycle WHERE '+where+' AND preview=$4',[...keys(scope),preview])).rows[0];
+ return {preview,revision:r?Number(r.revision):0,releaseId:r?.release_id&&lifecycle?.requires_selection!==true?String(r.release_id):null,retired:r?.retired===true,suspended:lifecycle?.state==='closed',requiresSelection:lifecycle?.requires_selection===true};
 }
 /** Opt-in PostgreSQL repository; the Podium HTTP host still refuses mixed persistence.
  * Authorization must be performed by the caller using the canonical Podium policies. */
@@ -59,8 +60,29 @@ export class PostgresWebsiteRepository {
     return pgTransaction(this.pool,async c=>{
       await lockScope(c,scope);
       const r=decode(await release(c,scope,id,true)),preview=previewKey(scope,r.plan.preview),old=await previewState(c,scope,preview);
-      if(!Number.isSafeInteger(expected)||old.revision!==expected||old.retired||r.status!=='ready'||!r.manifest||!r.artifactPrefix||r.requestedBy===actor)throw new InputError('Ready preview, current revision and independent operator required.',409);
+      if(!Number.isSafeInteger(expected)||old.revision!==expected||old.retired||old.suspended||r.status!=='ready'||!r.manifest||!r.artifactPrefix||r.requestedBy===actor)throw new InputError('Ready preview, current revision and independent operator required.',409);
       await c.query('INSERT INTO console_pg_website_previews(project_id,tenant_id,environment,preview,revision,release_id,retired) VALUES($1,$2,$3,$4,$5,$6,false) ON CONFLICT(project_id,tenant_id,environment,preview) DO UPDATE SET revision=excluded.revision,release_id=excluded.release_id',[...keys(scope),preview,expected+1,id]);
+      await c.query('UPDATE console_pg_website_preview_lifecycle SET requires_selection=false WHERE '+where+' AND preview=$4',[...keys(scope),preview]);
+      return previewState(c,scope,preview);
+    });
+  }
+  async observePreview(scope:WebsiteScope,value:unknown,repository:string,state:'open'|'closed',at:number):Promise<WebsitePreview>{
+    const preview=previewKey(scope,value);
+    if(!/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/.test(repository)||!['open','closed'].includes(state)||!Number.isSafeInteger(at)||at<1)throw new InputError('Invalid preview observation.');
+    return pgTransaction(this.pool,async c=>{
+      await lockScope(c,scope);
+      if((await c.query("SELECT 1 FROM "+table+" WHERE "+where+" AND plan->>'preview'=$4 AND plan->>'repository'<>$5 LIMIT 1",[...keys(scope),preview,repository])).rows.length)throw new InputError('Preview repository mismatch.',409);
+      const prior=(await c.query('SELECT repository,state,observed_at FROM console_pg_website_preview_lifecycle WHERE '+where+' AND preview=$4',[...keys(scope),preview])).rows[0];
+      if(prior&&prior.repository!==repository)throw new InputError('Preview repository mismatch.',409);
+      const old=await previewState(c,scope,preview);
+      if(old.retired||prior&&Number(prior.observed_at)>at)return old;
+      if(prior&&Number(prior.observed_at)===at&&(prior.state===state||prior.state==='closed'))return old;
+      const changed=!prior||prior.state!==state;
+      await c.query('INSERT INTO console_pg_website_preview_lifecycle(project_id,tenant_id,environment,preview,repository,observed_at,state,requires_selection) VALUES($1,$2,$3,$4,$5,$6,$7,true) ON CONFLICT(project_id,tenant_id,environment,preview) DO UPDATE SET observed_at=excluded.observed_at,state=excluded.state,requires_selection=CASE WHEN console_pg_website_preview_lifecycle.state<>excluded.state THEN true ELSE console_pg_website_preview_lifecycle.requires_selection END',[...keys(scope),preview,repository,at,state]);
+      if(changed){
+        await c.query('UPDATE console_pg_website_previews SET revision=revision+1 WHERE '+where+' AND preview=$4',[...keys(scope),preview]);
+        if(state==='closed')await c.query("UPDATE "+table+" SET status='dead',lease_token=NULL,lease_until=NULL WHERE "+where+" AND plan->>'preview'=$4 AND status IN ('awaiting-approval','queued','running')",[...keys(scope),preview]);
+      }
       return previewState(c,scope,preview);
     });
   }
@@ -76,7 +98,7 @@ export class PostgresWebsiteRepository {
     });
   }
   async selectedPreview(scope:WebsiteScope,value:string):Promise<WebsiteRelease|null>{
-    const preview=previewKey(scope,value),r=(await this.pool.query('SELECT r.* FROM console_pg_website_previews t JOIN console_pg_website_releases r ON r.project_id=t.project_id AND r.tenant_id=t.tenant_id AND r.environment=t.environment AND r.id=t.release_id WHERE t.project_id=$1 AND t.tenant_id=$2 AND t.environment=$3 AND t.preview=$4 AND t.retired=false',[...keys(scope),preview])).rows[0];
+    const preview=previewKey(scope,value),r=(await this.pool.query('SELECT r.* FROM console_pg_website_previews t JOIN console_pg_website_releases r ON r.project_id=t.project_id AND r.tenant_id=t.tenant_id AND r.environment=t.environment AND r.id=t.release_id WHERE t.project_id=$1 AND t.tenant_id=$2 AND t.environment=$3 AND t.preview=$4 AND t.retired=false AND NOT EXISTS(SELECT 1 FROM console_pg_website_preview_lifecycle l WHERE l.project_id=t.project_id AND l.tenant_id=t.tenant_id AND l.environment=t.environment AND l.preview=t.preview AND (l.state=\'closed\' OR l.requires_selection))',[...keys(scope),preview])).rows[0];
     return r?decode(r):null;
   }
   async getRelease(scope:WebsiteScope,id:string):Promise<WebsiteRelease>{return decode(await release(this.pool,scope,id));}
@@ -95,7 +117,7 @@ export class PostgresWebsiteRepository {
       await lockScope(c,scope);
       const existing=(await c.query('SELECT * FROM '+table+' WHERE '+where+' AND requested_by=$4 AND idem=$5',[...keys(scope),actor,idem])).rows[0];
       if(existing){if(existing.request_hash!==hash)throw new InputError('Idempotency conflict.',409);return decode(existing);}
-      if(plan.preview!==null&&(await previewState(c,scope,plan.preview)).retired)throw new InputError('Preview is retired.',409);
+      if(plan.preview!==null){const state=await previewState(c,scope,plan.preview),binding=(await c.query('SELECT repository FROM console_pg_website_preview_lifecycle WHERE '+where+' AND preview=$4',[...keys(scope),plan.preview])).rows[0];if(state.retired||state.suspended||binding&&binding.repository!==plan.repository)throw new InputError('Preview is unavailable or repository is mismatched.',409);}
       const active=Number((await c.query("SELECT count(*) AS n FROM "+table+" WHERE "+where+" AND status IN ('awaiting-approval','queued','running')",keys(scope))).rows[0]?.n);
       if(active>=50)throw new InputError('Active website release quota exceeded.',409);
       const id=randomUUID();

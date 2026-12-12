@@ -443,3 +443,7 @@ Added a reusable scope/purpose/logical-reference resolver wrapping existing read
 ### Canonical lifecycle scope constraints
 
 PostgreSQL migration 17 adds composite same-project/tenant/environment self-foreign keys for runtime resource and backup references plus database-level lifecycle validation/immutable identity. SQLite equivalent triggers enforce verified target/backup and reject changing or deleting referenced identity. Both repositories query only relevant operation histories at admission rather than all completed operations for a scope; expression indexes support the query. Existing tenant and release foreign keys remain in place. Canonical integrated FK design closes; PostgreSQL execution/recovery qualification remains pending.
+
+### Preview close/reopen lifecycle
+
+Added scoped lifecycle observations in both persistence backends (migration 18), close-time lease fencing, stale-event rejection, reversible suspension and explicit independent reselection after reopen; signed webhook observation port and UI statuses. Merged PR retirement remains terminal. Artifact reclamation and real GitHub lifecycle qualification remain open. No task promoted solely on this unexecuted test.

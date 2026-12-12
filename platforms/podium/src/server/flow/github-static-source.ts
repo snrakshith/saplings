@@ -138,3 +138,16 @@ export async function ingestGithubMergedPreview(input:{body:Uint8Array;signature
  if(event.action!=='closed'||pr.merged!==true)return null;
  return input.retire(b.scope,'pr-'+event.number,b.repository);
 }
+
+/** Signed close/reopen observation. Updated timestamps fence out-of-order delivery.
+ * Only merged PRs are terminal; unmerged closure is reversible and never approves a build. */
+export async function ingestGithubPreviewLifecycle(input:{body:Uint8Array;signature:string;secret:string;binding:GithubSourceBinding;authorize:(binding:GithubSourceBinding)=>Promise<boolean>;retire:(scope:WebsiteScope,preview:string,repository:string)=>WebsitePreview|Promise<WebsitePreview>;observe:(scope:WebsiteScope,preview:string,repository:string,state:'open'|'closed',at:number)=>WebsitePreview|Promise<WebsitePreview>}){
+ const terminal=await ingestGithubMergedPreview(input);
+ if(terminal)return terminal;
+ const b=validBinding(input.binding),event=object(JSON.parse(Buffer.from(input.body).toString('utf8'))),pr=object(event.pull_request);
+ if(!['closed','reopened','opened','synchronize'].includes(String(event.action)))return null;
+ const state=event.action==='closed'?'closed':'open';
+ if(pr.state!==state||typeof pr.updated_at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(pr.updated_at))throw new InputError('Invalid preview lifecycle event.',403);
+ const at=Date.parse(pr.updated_at);if(!Number.isSafeInteger(at)||at<1||at>Date.now()+300000)throw new InputError('Invalid preview observation time.',403);
+ return input.observe(b.scope,'pr-'+event.number,b.repository,state,at);
+}

@@ -33,7 +33,7 @@ export type WebsiteBuildStage = typeof websiteBuildStages[number];
 export type WebsiteBuildLog = {sequence:number;attempt:number;stage:WebsiteBuildStage;at:number};
 export type WebsiteHistory = { releaseId:string; events:WebsiteEvent[]; promotions:{revision:number;at:number}[]; buildLogs:WebsiteBuildLog[] };
 
-export type WebsitePreview = {preview:string;revision:number;releaseId:string|null;retired:boolean};
+export type WebsitePreview = {preview:string;revision:number;releaseId:string|null;retired:boolean;suspended?:boolean;requiresSelection?:boolean};
 
 export const runtimeKinds = ['container','mobile','database','backup','restore','resize','rotate','delete','scheduled-job'] as const;
 export type RuntimeKind = (typeof runtimeKinds)[number];
