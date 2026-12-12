@@ -48,7 +48,8 @@ export function WebsiteWorkspace({api,client,environment}: {api: ReturnType<type
     let timer:ReturnType<typeof setTimeout>|undefined;
     async function poll(){
       try{
-        const [release,timeline]=await Promise.all([client.websiteRelease(selectedRelease,controller.signal),client.websiteHistory(selectedRelease,controller.signal)]);
+        const release=await client.websiteRelease(selectedRelease,controller.signal);
+        const timeline=await client.websiteHistory(selectedRelease,controller.signal);
         if(controller.signal.aborted)return;
         if(release.id!==selectedRelease||timeline.releaseId!==selectedRelease)throw Error('Unexpected release response.');
         setReleaseDetail(release);setHistory(timeline);setTimelineError('');
