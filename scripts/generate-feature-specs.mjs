@@ -24,13 +24,28 @@ const tasks = table('scripts/spec-data/saas-tasks.txt'),
 const saas = read('docs/technical-specifications/saas-evaluation.json'),
   scans = read('docs/technical-specifications/scanner-evaluation.json'),
   quality = read('docs/quality/suite-parity.json');
-const packages = fs.readdirSync('packages').filter((name) => fs.existsSync(`packages/${name}/package.json`)).sort().map((name) => {
-  const source = `packages/${name}`;
-  const manifest = read(`${source}/package.json`);
-  return { package: manifest.name, version: manifest.version, dependencies: manifest.dependencies ?? {}, peerDependencies: manifest.peerDependencies ?? {}, source };
-});
+const packages = fs
+  .readdirSync('packages')
+  .filter((name) => fs.existsSync(`packages/${name}/package.json`))
+  .sort()
+  .map((name) => {
+    const source = `packages/${name}`;
+    const manifest = read(`${source}/package.json`);
+    return {
+      package: manifest.name,
+      version: manifest.version,
+      dependencies: manifest.dependencies ?? {},
+      peerDependencies: manifest.peerDependencies ?? {},
+      source,
+    };
+  });
 const priorManifestPath = `${root}/manifest.json`;
-const previous = new Map((fs.existsSync(priorManifestPath) ? read(priorManifestPath).features : []).map((record) => [record.directory, record]));
+const previous = new Map(
+  (fs.existsSync(priorManifestPath) ? read(priorManifestPath).features : []).map((record) => [
+    record.directory,
+    record,
+  ]),
+);
 const pendingWrites = new Map();
 const planOnly = process.argv.includes('--plan');
 const write = (p, s) => {
@@ -158,7 +173,9 @@ function dossier(d) {
   if (inventory.some((x) => x.directory === dir)) throw Error('Duplicate dossier ' + dir);
   const previousAcceptance = previous.get(dir)?.acceptance;
   if (previousAcceptance && previousAcceptance !== d.acceptance) {
-    d.acceptance = previousAcceptance.includes(d.acceptance) ? previousAcceptance : `${d.acceptance} Prior acceptance retained: ${previousAcceptance}`;
+    d.acceptance = previousAcceptance.includes(d.acceptance)
+      ? previousAcceptance
+      : `${d.acceptance} Prior acceptance retained: ${previousAcceptance}`;
   }
   for (const source of d.sources) {
     if (!fs.existsSync(source.replace(/:\d+$/, ''))) throw Error('Missing source ' + source);
@@ -391,15 +408,69 @@ for (const [id, requirement] of Object.entries(controlTasks)) {
 // Public declaration dossiers for foundations and adapter packages. AST-based extraction gives actual source and type signatures.
 // Historical aliases remain stable dossier IDs, not standalone package names.
 const groups = [
-  { alias: 'utils', group: 'utilities', package: 'uikit', directory: 'packages/uikit/src/utils', exclude: ['image.ts', 'graphql.ts'] },
+  {
+    alias: 'utils',
+    group: 'utilities',
+    package: 'uikit',
+    directory: 'packages/uikit/src/utils',
+    exclude: ['image.ts', 'graphql.ts'],
+  },
   { alias: 'hooks', group: 'react-hooks', package: 'uikit', directory: 'packages/uikit/src/hooks' },
-  { alias: 'validations', group: 'validation-native', package: 'uikit', directory: 'packages/uikit/src/validation', files: ['native.ts'], legacyFile: 'index' },
-  { alias: 'utils', group: 'utilities', package: 'types', directory: 'packages/types/src', files: ['utility.ts'], legacyFile: 'types', reexport: 'packages/uikit/src/utils/types.ts' },
-  { alias: 'hooks', group: 'react-hooks', package: 'types', directory: 'packages/types/src', files: ['hooks.ts'], legacyFile: 'async', symbols: ['AsyncState', 'FetchOptions'], reexport: 'packages/uikit/src/hooks/async.ts' },
-  { alias: 'hooks', group: 'react-hooks', package: 'types', directory: 'packages/types/src', files: ['hooks.ts'], legacyFile: 'storage', symbols: ['StorageCodec'], reexport: 'packages/uikit/src/hooks/storage.ts' },
+  {
+    alias: 'validations',
+    group: 'validation-native',
+    package: 'uikit',
+    directory: 'packages/uikit/src/validation',
+    files: ['native.ts'],
+    legacyFile: 'index',
+  },
+  {
+    alias: 'utils',
+    group: 'utilities',
+    package: 'types',
+    directory: 'packages/types/src',
+    files: ['utility.ts'],
+    legacyFile: 'types',
+    reexport: 'packages/uikit/src/utils/types.ts',
+  },
+  {
+    alias: 'hooks',
+    group: 'react-hooks',
+    package: 'types',
+    directory: 'packages/types/src',
+    files: ['hooks.ts'],
+    legacyFile: 'async',
+    symbols: ['AsyncState', 'FetchOptions'],
+    reexport: 'packages/uikit/src/hooks/async.ts',
+  },
+  {
+    alias: 'hooks',
+    group: 'react-hooks',
+    package: 'types',
+    directory: 'packages/types/src',
+    files: ['hooks.ts'],
+    legacyFile: 'storage',
+    symbols: ['StorageCodec'],
+    reexport: 'packages/uikit/src/hooks/storage.ts',
+  },
   { alias: 'realtime', group: 'realtime', package: 'sdk', directory: 'packages/sdk/src/realtime' },
-  { alias: 'adapter-app', group: 'providers', package: 'uikit', directory: 'packages/uikit/src/utils', files: ['image.ts', 'graphql.ts'], legacyFile: 'index', symbols: ['SharpTransformer', 'graphqlExecutor'] },
-  ...Object.entries({ middleware: 'middleware', 'quality-browser-runtime': 'instrumentation', 'quality-node-diagnostics': 'instrumentation', adapters: 'providers', harbor: 'harbor', kingsman: 'kingsman' }).map(([pkg, group]) => ({ alias: pkg, group, package: pkg, directory: `packages/${pkg}/src` })),
+  {
+    alias: 'adapter-app',
+    group: 'providers',
+    package: 'uikit',
+    directory: 'packages/uikit/src/utils',
+    files: ['image.ts', 'graphql.ts'],
+    legacyFile: 'index',
+    symbols: ['SharpTransformer', 'graphqlExecutor'],
+  },
+  ...Object.entries({
+    middleware: 'middleware',
+    'quality-browser-runtime': 'instrumentation',
+    'quality-node-diagnostics': 'instrumentation',
+    adapters: 'providers',
+    harbor: 'harbor',
+    kingsman: 'kingsman',
+  }).map(([pkg, group]) => ({ alias: pkg, group, package: pkg, directory: `packages/${pkg}/src` })),
 ];
 function declaration(node, sf) {
   if (
@@ -414,7 +485,11 @@ function declaration(node, sf) {
     const start = node.getStart(sf);
     let sig = body ? sf.text.slice(start, body.getStart(sf)).trim() : node.getText(sf);
     if (ts.isClassDeclaration(node)) {
-      const header = sf.text.slice(start, node.members.pos).replace(/\{\s*$/, '').trimEnd() + ' ';
+      const header =
+        sf.text
+          .slice(start, node.members.pos)
+          .replace(/\{\s*$/, '')
+          .trimEnd() + ' ';
       const members = node.members
         .filter((m) => !m.name || !ts.isPrivateIdentifier(m.name))
         .filter((m) => !(m.modifiers ?? []).some((x) => x.kind === ts.SyntaxKind.PrivateKeyword))
@@ -444,11 +519,19 @@ function declaration(node, sf) {
 }
 for (const spec of groups) {
   const { alias: pkg, group, directory, package: ownerPackage } = spec;
-  const files = (spec.files ?? fs.readdirSync(directory)).filter((f) => f.endsWith('.ts') && !spec.exclude?.includes(f)).sort();
+  const files = (spec.files ?? fs.readdirSync(directory))
+    .filter((f) => f.endsWith('.ts') && !spec.exclude?.includes(f))
+    .sort();
   for (const file of files) {
     const source = `${directory}/${file}`;
     const sf = ts.createSourceFile(source, text(source), ts.ScriptTarget.Latest, true);
-    if (sf.parseDiagnostics.length) throw Error('TypeScript syntax error in ' + source + ': ' + ts.flattenDiagnosticMessageText(sf.parseDiagnostics[0].messageText, '\n'));
+    if (sf.parseDiagnostics.length)
+      throw Error(
+        'TypeScript syntax error in ' +
+          source +
+          ': ' +
+          ts.flattenDiagnosticMessageText(sf.parseDiagnostics[0].messageText, '\n'),
+      );
     for (const node of sf.statements) {
       if (!(node.modifiers ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
       for (const d of declaration(node, sf)) {
@@ -483,7 +566,11 @@ for (const spec of groups) {
           status: type
             ? 'Exported type contract'
             : 'Source implementation exists; dedicated parity proof pending',
-          sources: [`${source}:${line}`, `packages/${ownerPackage}/package.json`, ...(spec.reexport ? [spec.reexport, 'packages/uikit/package.json'] : [])],
+          sources: [
+            `${source}:${line}`,
+            `packages/${ownerPackage}/package.json`,
+            ...(spec.reexport ? [spec.reexport, 'packages/uikit/package.json'] : []),
+          ],
           contract: fence(signature),
           deps: `Use the matching @saplings/${ownerPackage} export/subpath and required peer/optional runtime dependencies from package.json. ${pkg === 'validations' ? 'Native export: @saplings/uikit/validations/native.' : ''}`,
           flow: type
@@ -512,10 +599,14 @@ for (const p of packages) {
     behavior: `${privateWorkspace ? 'Private workspace entry points' : 'Package entry points'}: ${Object.keys(manifest.exports ?? { '.': manifest.main }).join(', ')}.${privateWorkspace ? ' This is not a published npm package.' : ''}`,
     requirement:
       'Validate package exports, type declarations, dependency and peer boundaries, runtime/dev separation, clean install and actual consumer example.',
-    acceptance: privateWorkspace ? `Build and typecheck ${name} from a clean frozen pnpm install; verify its workspace entry points and consumer integration where applicable. Do not publish this private workspace.` : `Build and pack ${name} from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.`,
+    acceptance: privateWorkspace
+      ? `Build and typecheck ${name} from a clean frozen pnpm install; verify its workspace entry points and consumer integration where applicable. Do not publish this private workspace.`
+      : `Build and pack ${name} from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.`,
     limit:
       'Package-level compilation or registration is not per-feature functional completeness; see feature dossiers and release blockers.',
-    status: privateWorkspace ? 'Private workspace; local build and integration acceptance open' : 'Workspace package retained; full installed-workspace release gate open',
+    status: privateWorkspace
+      ? 'Private workspace; local build and integration acceptance open'
+      : 'Workspace package retained; full installed-workspace release gate open',
     sources: [`${p.source}/package.json`, `${p.source}/src`],
     contract: fence(
       JSON.stringify(
@@ -617,11 +708,20 @@ for (const [group, id, name, source, behavior, requirement] of extras) {
   });
 }
 const counts = inventory.reduce((a, r) => ((a[r.group] = (a[r.group] ?? 0) + 1), a), {});
-if (counts.saas !== 182 || counts.scanner !== 41 || counts.quality !== 32 || counts.packages !== packages.length)
+if (
+  counts.saas !== 182 ||
+  counts.scanner !== 41 ||
+  counts.quality !== 32 ||
+  counts.packages !== packages.length
+)
   throw Error('Required inventory mismatch');
 const currentDirectories = new Set(inventory.map((record) => record.directory));
 const missingPrior = [...previous.keys()].filter((directory) => !currentDirectories.has(directory));
-if (missingPrior.length) throw Error('Existing dossier IDs require explicit reconciliation before regeneration:\n' + missingPrior.join('\n'));
+if (missingPrior.length)
+  throw Error(
+    'Existing dossier IDs require explicit reconciliation before regeneration:\n' +
+      missingPrior.join('\n'),
+  );
 write('docs/technical-specifications/package-inventory.json', JSON.stringify(packages, null, 2));
 write(
   `${root}/manifest.json`,
@@ -637,7 +737,16 @@ write(
     2,
   ),
 );
-write(saasDocument, buildSaasHandbook({ version, counts, total: inventory.length, documents: featureDocumentCount(inventory.length, counts.saas), features: inventory }));
+write(
+  saasDocument,
+  buildSaasHandbook({
+    version,
+    counts,
+    total: inventory.length,
+    documents: featureDocumentCount(inventory.length, counts.saas),
+    features: inventory,
+  }),
+);
 let index = `# Feature specifications and engineering backlog — ${version}\n\nSaaS features share one consolidated product, technical and engineering handbook. Other dossiers retain three files: product specification, technical specification and detailed gaps/improvements. Scope: all catalog IDs, all scanner categories, quality suites, defender signals/controls, package-level contracts and public foundation/adapter declarations. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.\n\n**${inventory.length} dossiers / ${featureDocumentCount(inventory.length, counts.saas)} feature documents.**\n\n[Package migration history](../architecture/PACKAGE_MIGRATION_HISTORY.md) records original package-level acceptance and links to historical Git revisions.\n\n`;
 for (const [group, count] of Object.entries(counts)) {
   if (group === 'saas') {
@@ -654,10 +763,25 @@ for (const [group, count] of Object.entries(counts)) {
 write(`${root}/README.md`, index);
 // Complete source and stable-ID preflight before changing any generated files.
 if (planOnly) {
-  const changed = [...pendingWrites].filter(([file, content]) => !fs.existsSync(file) || text(file) !== content).map(([file]) => file);
-  console.log(JSON.stringify({ mode: 'AST regeneration plan (no writes)', previous: previous.size, generated: inventory.length,
-    newDossiers: inventory.filter((record) => !previous.has(record.directory)).map((record) => record.id),
-    changedFiles: changed.length, paths: changed }, null, 2));
+  const changed = [...pendingWrites]
+    .filter(([file, content]) => !fs.existsSync(file) || text(file) !== content)
+    .map(([file]) => file);
+  console.log(
+    JSON.stringify(
+      {
+        mode: 'AST regeneration plan (no writes)',
+        previous: previous.size,
+        generated: inventory.length,
+        newDossiers: inventory
+          .filter((record) => !previous.has(record.directory))
+          .map((record) => record.id),
+        changedFiles: changed.length,
+        paths: changed,
+      },
+      null,
+      2,
+    ),
+  );
   process.exit(0);
 }
 for (const [file, content] of pendingWrites) {
@@ -666,7 +790,12 @@ for (const [file, content] of pendingWrites) {
 }
 console.log(
   JSON.stringify(
-    { version, total: inventory.length, documents: featureDocumentCount(inventory.length, counts.saas), counts },
+    {
+      version,
+      total: inventory.length,
+      documents: featureDocumentCount(inventory.length, counts.saas),
+      counts,
+    },
     null,
     2,
   ),
