@@ -195,7 +195,6 @@ class ApiKeyController {
       }
 
       logger.info('API key deleted', {
-        apiKeyId: id,
         correlationId: req.correlationId
       });
 

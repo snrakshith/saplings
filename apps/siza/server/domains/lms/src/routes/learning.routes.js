@@ -16,7 +16,10 @@ const fail=(res,status,message)=>res.status(status).json({message});
 const filter=req=>({_id:objectId.parse(req.params.id),organizationId:req.workspaceActor.org,deletedAt:{$exists:false}});
 const wrap=fn=>async(req,res,next)=>{try{await fn(req,res);}catch(e){if(e instanceof z.ZodError)return fail(res,400,'Invalid learning request');if(e.name==='VersionError'||e.code===11000)return fail(res,409,'Concurrent update; refresh and retry');next(e);}};
 async function activeMember(req,id){
- const response=await fetch('http://127.0.0.1:5108/api/workspace/member-check/'+id,{headers:{authorization:req.get('authorization')},signal:AbortSignal.timeout(3000),redirect:'error'});
+ const memberId=uuid.parse(id);
+ const endpoint=new URL('http://127.0.0.1:5108/api/workspace/member-check/');
+ endpoint.pathname+=encodeURIComponent(memberId);
+ const response=await fetch(endpoint,{headers:{authorization:req.get('authorization')},signal:AbortSignal.timeout(3000),redirect:'error'});
  if(!response.ok)return false;const a=await response.json();return a.id===id&&a.organizationId===req.workspaceActor.org;
 }
 async function enrolled(req,res){
