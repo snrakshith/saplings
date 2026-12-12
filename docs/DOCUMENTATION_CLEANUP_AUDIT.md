@@ -93,3 +93,13 @@ All 32 public package mirrors were compared using the current site-sync renderin
 Archive reference check: GitHub search returned incomplete results for the root path and five representative former package IDs. A path-aware repository checkout checker, `node scripts/check-retired-dossier-links.mjs`, was implemented and its six scoped cases exercised. The ten directly inspected indexes/manifests/generator/setup/audit records had 0 active stale references. A repository-wide result is not established until the checker runs against a complete Git checkout; historical pinned references and evidence archives are intentionally allowed. Do not mark the PR merge-ready until canonical regeneration, workspace verification, website build and the full reference checker pass.
 
 Independent post-write validation re-read all 26 authoritative source files/manifests and checked every recorded source declaration line and compatibility export: 443/443 matched. The six touched JavaScript scripts passed a syntax parse after removing ESM import/export syntax for the connector's JavaScript runtime (not Node execution). Two additional archived-link cases covered branch names with slashes and raw GitHub URLs, for eight exercised reference-check cases total.
+
+## Iteration 5 — executable final qualification
+
+The clean-checkout qualification script runs gates 1–6; the manually dispatched Documentation Pages workflow permits non-main branch validation and its existing build script provides gate 7 (package/example build, Mintlify broken-link validation and export, Storybook checks). Main deployment and paused automatic triggers are unchanged. The root checker distinguishes pinned historical links, active path tokens and plain mentions; raw grep output must still be reviewed for reference-style or dynamically assembled paths. The qualification rejects stable ID or acceptance loss, archive changes and uncommitted regeneration drift. No checks are marked passed just because a harness exists. Local checkout DNS is unavailable and the connector cannot dispatch workflows. Select this PR branch in the existing Documentation Pages workflow and choose Run workflow, or execute the following on a clean checkout. Do not deploy from the PR branch.
+
+```bash
+pnpm install --frozen-lockfile
+bash scripts/qualify-documentation-cleanup.sh
+bash scripts/build-docs-pages.sh /saplings "$(mktemp -d)/site"
+```
