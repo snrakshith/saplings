@@ -200,3 +200,8 @@ Run the existing scoped PostgreSQL contracts against a disposable database and b
 ## 8. Current metrics and closure target
 
 Before: 99 Implemented, 65 Partial, 16 Planned. After starter commits: 99 Implemented, 81 Partial, 0 Planned (55.0% implemented; 100% entered development). Next target: implement the 16 starter tasks to completion, taking implemented tasks to 115/180 (63.9%), independently of the other 65 Partial tasks. Do not claim this target achieved. Track status and verification separately. This plan does not assign staffing or promise a delivery date.
+
+
+### Isolated starter verification
+
+Node 22.16.0: 3/3 tests passed in `parallel-qualification-start.test.mjs` after type-stripping exact Git blob copies of `cost-attribution.ts` (687363cf04b834349ab3e3b6481346c5723d441e), `qualification-evidence.ts` (2cad10dee826c49f74c1369351c98743afdc7f1b) and `capacity-probe.ts` (65fb5162864f7baf7d111b38d29e43d2ce9a8eb3). Test blob 60950bbdf3ca2309e8e1aabc4b17350facfae4d9 matched as well. This is isolated cost/qualification logic and a synthetic local workload, not a workspace build, real OIDC/sandbox/backup qualification or measured production capacity. The other eight starter tests and full integration suite remain unexecuted. GitHub reported the draft PR nonmergeable at 998dae3; resolve/recheck before integration. No task status changes.
