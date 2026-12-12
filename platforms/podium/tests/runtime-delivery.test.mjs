@@ -75,3 +75,16 @@ test('provider preview is not a deployment and validates Fargate sizing',async()
  const valkey=databasePreview(scope,runtimePlan({...database,spec:{engine:'valkey',plan:'dev'}},scope));
  assert.equal(valkey.manifest,null);
 });
+
+test('resource quota is checked transactionally across domains and retains uncertain capacity',()=>{
+ const db=fixture();try{
+  const store=new RuntimeOperationStore(db);
+  const plan={...container,spec:{...container.spec,target:'ecs',cpu:4096,memoryMiB:16384,replicas:20,maxReplicas:20}};
+  const first=store.request(scope,'flow','editor','quota-key-12345678',plan);
+  assert.equal(store.request(scope,'flow','editor','quota-key-12345678',plan).id,first.id);
+  assert.throws(()=>store.request(scope,'flow','editor','quota-key-87654321',{...plan,name:'api-two'}),/quota exceeded/);
+  assert.doesNotThrow(()=>store.request(other,'flow','editor','quota-key-87654321',{...plan,name:'api-two'}));
+  store.transition(scope,'flow',first.id,1,'operator','cancel');
+  assert.doesNotThrow(()=>store.request(scope,'flow','editor','quota-key-87654321',{...plan,name:'api-two'}));
+ }finally{db.close();}
+});

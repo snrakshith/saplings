@@ -81,3 +81,6 @@ When the existing trusted PostgreSQL health module is configured, an independent
 
 
 Use `provisionerBindings` and `verifyProvisionerNamespace` for all future Altair operator adapters. The scope-specific Kubernetes namespace UID must be pinned by the host. The PostgreSQL reconciliation profile requires exact configured storage and tier plus native TLS/writable/replication readiness; mismatched storage never settles an unknown create.
+
+
+Runtime admission applies conservative capacity reservations within the authoritative transaction. Caps are scope-local; do not infer actual usage or release successful/unknown resource reservations until qualified lifecycle reclamation is implemented. Review these defaults before production onboarding.

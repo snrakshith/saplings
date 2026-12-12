@@ -3,6 +3,7 @@ import {pgTransaction,type PgPool,type PgQuery} from './postgres-repository.js';
 import {InputError} from '../../input.js';
 import {runtimePlan} from '../../delivery/runtime-plans.js';
 import {admitRuntimePlan} from '../../delivery/runtime-admission.js';
+import {enforceRuntimeQuota} from '../../delivery/runtime-quota.js';
 import type {RuntimeRepository} from '../../delivery/runtime-repository.js';
 import {runtimeDomain,type RuntimeScope,type RuntimeDomain,type RuntimeOperation,type RuntimePlan,type RuntimeStatus} from '../../../shared/runtime-operations.js';
 const t='console_pg_runtime_operations',w='project_id=$1 AND tenant_id=$2 AND environment=$3',clock='floor(extract(epoch FROM clock_timestamp())*1000)::bigint';
@@ -46,6 +47,8 @@ export class PostgresRuntimeRepository implements RuntimeRepository {
     :await c.query("SELECT * FROM "+t+" WHERE "+w+" AND domain=$4 AND status IN ('proposed','approved','running','unknown','succeeded') AND ((plan->>'kind'=$5 AND plan->>'name'=$6) OR ($5='database' AND plan->>'kind'='restore' AND plan->'spec'->>'targetName'=$6))",[...k(s),d,plan.kind,plan.name]);
    const existing=relevant.rows.map(decode);
    admitRuntimePlan(plan,existing,active);
+   const reservations=(await c.query("SELECT * FROM "+t+" WHERE "+w+" AND status IN ('proposed','approved','running','unknown','succeeded') AND plan->>'kind' IN ('container','database','resize','restore','scheduled-job','mobile')",k(s))).rows.map(decode);
+   enforceRuntimeQuota(reservations,plan);
    const result=(await c.query("INSERT INTO "+t+"(project_id,tenant_id,environment,id,domain,idem,digest,plan,status,revision,requested_by,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,'proposed',1,$9,"+clock+","+clock+") RETURNING *",[...k(s),randomUUID(),d,idem,digest,JSON.stringify(plan),actor])).rows[0];
    if(!result)throw Error('Insert failed.');const op=decode(result);await event(c,s,op,actor);return op;
   });

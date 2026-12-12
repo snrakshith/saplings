@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import {deliveryOutboxSchema} from './outbox.js';
 import { InputError } from '../input.js';
 import { admitRuntimePlan } from './runtime-admission.js';
+import {enforceRuntimeQuota} from './runtime-quota.js';
 import { runtimePlan } from './runtime-plans.js';
 import { runtimeDomain, type RuntimeScope, type RuntimePlan, type RuntimeOperation, type RuntimeDomain, type RuntimeStatus } from '../../shared/runtime-operations.js';
 
@@ -83,6 +84,8 @@ export class RuntimeOperationStore {
     :this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status IN ('proposed','approved','running','unknown','succeeded') AND ((json_extract(plan,'$.kind')=? AND json_extract(plan,'$.name')=?) OR (?='database' AND json_extract(plan,'$.kind')='restore' AND json_extract(plan,'$.spec.targetName')=?))").all(...keys(scope),domain,plan.kind,plan.name,plan.kind,plan.name);
    const existing=relevant.map(decode);
    admitRuntimePlan(plan,existing,active);
+   const reservations=this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND status IN ('proposed','approved','running','unknown','succeeded') AND json_extract(plan,'$.kind') IN ('container','database','resize','restore','scheduled-job','mobile')").all(...keys(scope)).map(decode);
+   enforceRuntimeQuota(reservations,plan);
    const id=randomUUID(),now=this.now();
    this.db.prepare('INSERT INTO podium_runtime_operations(project_id,tenant_id,environment,id,domain,idem,digest,plan,status,revision,requested_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(...keys(scope),id,domain,idem,digest,JSON.stringify(plan),'proposed',1,actor,now,now);
    this.event(scope,id,1,'proposed',actor);return decode(this.row(scope,id,domain));
