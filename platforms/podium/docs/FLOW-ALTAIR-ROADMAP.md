@@ -29,9 +29,9 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-07 | Verify exact Git tree identity | Implemented |
 | PFA-01-08 | Update Podium architecture and ownership documentation | Implemented |
 | PFA-01-09 | Audit external references and old paths | Partial |
-| PFA-01-10 | Unify root dependency management | Planned |
-| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Planned |
-| PFA-01-12 | Merge existing dashboard functionality into Podium | Planned |
+| PFA-01-10 | Unify root dependency management | Partial |
+| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Partial |
+| PFA-01-12 | Merge existing dashboard functionality into Podium | Partial |
 | PFA-01-13 | Integrate existing API operations into Podium | Planned |
 | PFA-01-14 | Keep workers independently executable | Implemented |
 | PFA-01-15 | Run build and functional parity regression | Planned |
@@ -465,3 +465,10 @@ Live qualification blockers: GitHub DNS resolution prevents repository checkout;
 ### Durable runner diagnostics
 
 Added fixed, scoped and lease-fenced build diagnostic codes in both databases (migration 19), with a bounded code set per attempt. Offline runner records sandbox/source/lockfile/archive phases and classifies fixed dependency, compiler and output exit codes without retaining arbitrary stdout/stderr. The existing release history UI displays diagnostic codes. Added a repository regression fixture; full execution pending. PFA-04-12 remains partial until browser/build qualification and the raw log requirement is resolved. No live resources changed.
+
+
+## Batches 6–12 development increment — OTA artifact staging
+
+PFA-07-09, PFA-07-10 and PFA-07-11 advance from Planned to Partial: scoped Expo v1 manifest generation, SHA-256 base64url asset hashes, bounded immutable attempt storage with read-back, RSA PKCS#1 v1.5 SHA-256 signing via the existing mobile-signing secret binding, and independent trusted public-key verification. The host must supply the isolated export receipt, exact current durable fence and authorization, trusted asset origin and certificate/key binding. This is a staging primitive, not a live OTA driver, selection/rollback journal, public HTTP origin, Expo device qualification or release activation. The existing native driver continues to deny OTA; no automatic trigger, live resources or legacy auth are changed. Three regression tests added to the combined qualification suite; full workspace execution remains pending. Reference: https://docs.expo.dev/technical-specs/expo-updates-1/.
+
+Development counts: Batches 6–12 remain 18 implemented / 64 partial / 23 planned (87 open). Batch 7: 2 implemented / 10 partial / 3 planned. Overall: 72 implemented / 78 partial / 30 planned (180 total; 40% development coverage). No task is marked Implemented solely for an unintegrated staging primitive.
