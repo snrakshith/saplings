@@ -32,3 +32,6 @@ Run `pnpm --filter @saplings/console build`, then from `platforms/podium` run `n
 - PFA-10-10: native, read-only Job history validates current CronJob UID and configuration, namespace identity, owned Job templates and bounded complete inventory. Returns fixed lifecycle codes (including DeadlineExceeded) and strips arbitrary provider messages. Does not read pod stdout or claim cancellation completed.
 - PFA-10-05/11: action journal lookup before mutable provider preconditions makes submitted/unknown receipts replay-stable after a successful activation, trigger or cancellation request. No blind replay.
 - Added focused provider history and journal regression cases. Shared route, SDK, UI and actual isolated host integration remain open. All six remain Partial; no native executions claimed.
+
+## Increment 4 — focused lifecycle regression
+Corrected native inventory command to kubectl get jobs --chunk-size=100; the result remains fail-closed on continuation or more than 100 items. Added manual trigger/cancel/activate fixture covering independent approval, cross-scope denial, UID/resourceVersion patch tests, restart replay and lost write response. All tests are authored, not run. Native cancellation completion, recurring/manual overlap admission and production host wiring still require integration. The 60-sample fault injection has not been executed.

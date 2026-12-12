@@ -26,7 +26,7 @@ export function createScheduledJobHistory(host:{
    return c.metadata.resourceVersion;};
   if(!await identity())throw Error('Namespace identity changed.');
   const revision=await schedule();
-  const raw=parse((await call(['get','jobs','--limit=100','-o','json'])).stdout);
+  const raw=parse((await call(['get','jobs','--chunk-size=100','-o','json'])).stdout);
   if(raw.metadata?.continue||!Array.isArray(raw.items)||raw.items.length>100)throw Error('Incomplete job history.');
   const rows:{name:string;uid:string;state:JobState;events:{at:number;code:EventCode}[]}[]=[],seen=new Set<string>(),now=Date.now();
   const timestamp=(v:unknown)=>{const at=typeof v==='string'?Date.parse(v):NaN;if(!Number.isSafeInteger(at)||at<operation.createdAt||at>now)throw Error('Invalid job timestamp.');return at;};

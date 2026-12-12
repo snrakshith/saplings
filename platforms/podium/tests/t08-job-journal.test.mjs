@@ -65,3 +65,40 @@ test('native job history returns only owned structured lifecycle evidence',async
  continuation='next';await assert.rejects(history(scope,operation,scheduleUid,signal));continuation='';
  items=[{...owned,spec:{}}];await assert.rejects(history(scope,operation,scheduleUid,signal));
 });
+
+test('manual run, cancellation and activation use approved scoped fences and replay journal',async()=>{
+ const {createScheduledJobControl}=await import('../dist/server/delivery/scheduled-job-control.js');
+ const {runtimePlan,scheduledJobPreview}=await import('../dist/server/delivery/runtime-plans.js');
+ const {provisionerOperationIdentity}=await import('../dist/server/altair/provisioner-identity.js');
+ const db=database();
+ try{
+ const plan=runtimePlan({kind:'scheduled-job',name:'job',spec:{image:'registry.example.org/app@sha256:'+'a'.repeat(64),schedule:'0 2 * * *'}},scope);
+ const operation={id:'job1',plan,status:'succeeded',revision:4,requestedBy:'editor',approvedBy:'operator'},preview=scheduledJobPreview(scope,plan);
+ const scheduleUid='00000000-0000-0000-0000-000000000001',namespaceUid='00000000-0000-0000-0000-000000000002';
+ const schedule={...preview,metadata:{...preview.metadata,uid:scheduleUid,resourceVersion:'1',labels:{'app.kubernetes.io/managed-by':'podium','saplings.io/operation':provisionerOperationIdentity(scope,operation.id)}}};
+ let job=null,writes=0,allowed=true,lose=false;
+ const host={journal:new SqliteScheduledActionJournal(db),binding:s=>s.tenantId==='one'?{context:'fixture',namespaceUid}:undefined,operation:async()=>operation,authorize:async()=>allowed,qualify:async()=>true,runner:async(args,body)=>{
+ if(args.includes('jsonpath={.metadata.uid}'))return {stdout:namespaceUid};
+ if(args.includes('get'))return {stdout:args.includes('cronjob')?JSON.stringify(schedule):job?JSON.stringify(job):''};
+ if(args.includes('--dry-run=server'))return {stdout:''};
+ if(args.includes('create')){job=JSON.parse(body);job.metadata.uid='00000000-0000-0000-0000-000000000003';job.metadata.resourceVersion='1';writes++;if(lose)throw Error('response lost');return {stdout:''};}
+ if(args.includes('patch')){const target=args.includes('cronjob')?schedule:job,patch=JSON.parse(args[args.indexOf('-p')+1]);assert.equal(patch[0].value,target.metadata.uid);assert.equal(patch[1].value,target.metadata.resourceVersion);target.spec.suspend=patch.at(-1).value;target.metadata.resourceVersion='2';writes++;return {stdout:''};}
+ throw Error('Unexpected runner command');
+ }};
+ const request={scope,operationId:operation.id,revision:4,actionId:'manual1',action:'trigger',requestedBy:'editor',approvedBy:'operator',scheduleUid};
+ const control=createScheduledJobControl(host);
+ assert.equal(await control.execute({...request,approvedBy:'editor'},signal),'rejected-before-write');
+ assert.equal(await control.execute({...request,scope:{...scope,tenantId:'two'}},signal),'rejected-before-write');
+ assert.equal(await control.execute(request,signal),'submitted');assert.equal(writes,1);assert.equal(job.spec.backoffLimit,0);
+ assert.equal(await createScheduledJobControl({...host,journal:new SqliteScheduledActionJournal(db)}).execute(request,signal),'submitted');assert.equal(writes,1);
+ const cancel={...request,action:'cancel',actionId:'cancel1',runActionId:'manual1'};
+ assert.equal(await control.execute(cancel,signal),'submitted');assert.equal(job.spec.suspend,true);assert.equal(writes,2);
+ assert.equal(await control.execute(cancel,signal),'submitted');assert.equal(writes,2);
+ job=null;lose=true;const uncertain={...request,actionId:'manual2'};
+ assert.equal(await control.execute(uncertain,signal),'unknown');assert.equal(await control.execute(uncertain,signal),'unknown');assert.equal(writes,3);
+ lose=false;allowed=false;const activate={...request,action:'activate',actionId:'activate1'};
+ assert.equal(await control.execute(activate,signal),'rejected-before-write');allowed=true;
+ assert.equal(await control.execute(activate,signal),'submitted');assert.equal(schedule.spec.suspend,false);assert.equal(writes,4);
+ assert.equal(await control.execute(activate,signal),'submitted');assert.equal(writes,4);
+ }finally{db.close();}
+});
