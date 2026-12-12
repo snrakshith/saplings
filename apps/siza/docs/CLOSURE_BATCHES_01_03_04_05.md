@@ -44,3 +44,10 @@ The first three helper tests were run on Node 22.16.0 against the hash-verified 
 - SIZA-04-02: scheduled publish checks current local approver role and entitlement via purpose-separated HMAC using existing CMS event key, denied approval returns to review, outages defer. External identity revocation, cross-store race and preview links remain.
 
 New fields require isolated schema setup. Tests added, execution evidence tracked separately. All work packages remain Partial; no changes to Batch 05 or CI triggers.
+
+### Iteration 3 CMS operations follow-up
+
+- SIZA-04-01: tenant-scoped immutable reusable component registry; schemas snapshot into models at creation; operator UI. Reference lifecycle and integration verification remain.
+- SIZA-04-04: transaction-serialized per-tenant asset reservation quota and usage API/UI. Default 1 GiB; configurable via SIZA_CMS_ASSET_QUOTA_BYTES. Pending uploads count conservatively; expiry/release, Harbor, variants and object storage verification remain.
+- SIZA-04-06: current publication-state report over entry creation window, grouped by model and locale; UI. SEO, templates and browser acceptance remain.
+- New schemas require isolated database setup. No full closure or build/DB/UI verification claim.

@@ -24,3 +24,7 @@ See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md) for SIZA-03-02 ticket pag
 ## Targeted closure iteration 2
 
 See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md#iteration-2--foundation-support-and-cms-only). Remaining acceptance and development stay open.
+
+## Targeted closure iteration 3
+
+See [closure tracker](CLOSURE_BATCHES_01_03_04_05.md#iteration-3--additional-functional-closure) for implementation increments and residual requirements. Work package acceptance remains open.

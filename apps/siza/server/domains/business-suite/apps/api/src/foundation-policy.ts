@@ -474,6 +474,7 @@ export function extractReferences(resource:string,data:Record<string,unknown>){
   return Object.entries(data).flatMap(([key,value])=>{
     if(!Object.hasOwn(referenceFields,key)||value===undefined||value===null||value==='')return [];
     if(key==='courseId'&&resource!=='training_enrollments')return [];
+    if(key==='categoryId'&&resource!=='knowledge_articles')return [];
     return [{resource:referenceFields[key],id:z.string().uuid().parse(value)}];
   });
 }
