@@ -150,7 +150,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-07-08 | App Store Connect publishing | Planned |
 | PFA-07-09 | Expo manifest protocol | Partial |
 | PFA-07-10 | OTA asset publication | Partial |
-| PFA-07-11 | OTA signing and hashes | Partial |
+| PFA-07-11 | OTA signing and hashes | Implemented |
 | PFA-07-12 | OTA rollback | Planned |
 | PFA-07-13 | Store status reconciliation | Partial |
 | PFA-07-14 | Release approval and staged rollout | Partial |
@@ -479,3 +479,10 @@ Development counts: Batches 6–12 remain 18 implemented / 64 partial / 23 plann
 PFA-10-04/05 progressed: worker now serializes lease renewal, explicitly renews before provider dispatch and observation, rechecks authorization and lease before success, and makes exactly one settlement attempt even when the storage response is ambiguous. Exceptions and cancellation remain unknown rather than automatically redispatched. Cooperative abort still cannot terminate an arbitrary non-cooperative host driver, and provider-specific timeout/retry contracts remain incomplete; both tasks stay Partial. Three worker safety regression cases added to the combined qualification script; not yet run in the full workspace.
 
 OTA isolated verification: all three Node regression tests passed using exact Git-blob-matched copies of the new OTA source (a73730e5b9633804e471289381e7f4093353edb1), test (a03b0d65218e32b90a89c32e9e28f74ae34ed049) and existing scope-binding module (8fbec5b46985823e6bde2a4ed972af8233b0a139), transpiled with TypeScript 5.8.3. Unused website-plan functions were fail-closed stubs in the isolated harness. Tests used in-memory storage and ephemeral RSA keys; not a full typecheck, Expo device test, real storage or complete runtime qualification. GitHub DNS resolution still prevents a full local checkout. Batches 1–5 unchanged; 87 open across batches 6–12, 18 implemented / 64 partial / 23 planned.
+
+
+### Explicit OTA runtime-driver integration
+
+PFA-07-11 moves to Implemented for development: actual scoped signing and asset hashing now run inside an opt-in mobile:ota RuntimeDriver, with independent approval, fence/authorization rechecks and independently observed signed-record verification (including a fresh driver instance). The driver composes existing staging and secret/storage ports; trusted host export, durable manifest selection and public HTTP delivery must still be supplied and qualified. PFA-07-09 and PFA-07-10 stay Partial; PFA-07-12 stays Planned. No default OTA host binding or live deployment enabled. Two additional mock host regression cases are added to the combined qualification script; full workspace and external device execution not claimed.
+
+Reconciled development totals: Batch 7: 3 implemented / 9 partial / 3 planned; Batches 6–12: 19 implemented / 63 partial / 23 planned (86 open of 105); all 180 tasks: 73 implemented / 77 partial / 30 planned. Batches 1–5 unchanged (54 implemented / 14 partial / 7 planned). The scope of the implemented signing task is deliberately narrower than production OTA release readiness.
