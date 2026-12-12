@@ -144,4 +144,4 @@ The historical inventory records the pre-relocation paths; current destinations 
 
 ## Single React UI source layout
 
-See [UI source consolidation](UI_SOURCE_CONSOLIDATION.md) and its exact [move inventory](ui-source-moves.json). Historical standalone paths in preserved documents map through that inventory.
+See [UI source consolidation](UI_SOURCE_CONSOLIDATION.md) and its exact [move inventory](ui-source-moves.json). Historical standalone paths in preserved documents are either mapped to active source or explicitly retired and recoverable from Git history.

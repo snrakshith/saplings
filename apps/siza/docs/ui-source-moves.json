@@ -2,52 +2,16 @@
   "baseline": "26130f618e42a3202611167bc61b9f0935862739",
   "moves": [
     {
-      "from": "ui/domains/business-suite/governance/index.html",
-      "to": "docs/ui-standalone-reference/business-suite/governance/index.html.txt",
-      "sha": "72eadbef7fcf33d2be46c1e377fac6638f4e1c12",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/business-suite/governance/package.json",
-      "to": "docs/ui-standalone-reference/business-suite/governance/package.json.txt",
-      "sha": "2c691cac1660e825f74487c764e08990fc5a756e",
-      "kind": "historical"
-    },
-    {
       "from": "ui/domains/business-suite/governance/src/App.tsx",
       "to": "ui/src/business-suite/governance/App.tsx",
       "sha": "8a6ed4180740cb990983ecf76e1367eb7e595c9a",
       "kind": "source"
     },
     {
-      "from": "ui/domains/business-suite/governance/src/main.tsx",
-      "to": "docs/ui-standalone-reference/business-suite/governance/src/main.tsx.txt",
-      "sha": "099045e308fad52c85b32d15d08c9b43f84b6d94",
-      "kind": "historical"
-    },
-    {
       "from": "ui/domains/business-suite/governance/src/style.css",
       "to": "ui/src/business-suite/governance/style.css",
       "sha": "48305a035c5432e6b50d6a67683080ee311462ea",
       "kind": "source"
-    },
-    {
-      "from": "ui/domains/business-suite/governance/tsconfig.json",
-      "to": "docs/ui-standalone-reference/business-suite/governance/tsconfig.json.txt",
-      "sha": "1ff7427ee56e534f488a1fa8c0ef308edcb564d0",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/business-suite/index.html",
-      "to": "docs/ui-standalone-reference/business-suite/index.html.txt",
-      "sha": "8939717d0329bd846e8a538e8b551000999715ee",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/business-suite/package.json",
-      "to": "docs/ui-standalone-reference/business-suite/package.json.txt",
-      "sha": "976e6f2b24910961ecd3c1e5596f88f6c89948ed",
-      "kind": "historical"
     },
     {
       "from": "ui/domains/business-suite/src/App.tsx",
@@ -69,12 +33,6 @@
       "kind": "source"
     },
     {
-      "from": "ui/domains/business-suite/src/main.tsx",
-      "to": "docs/ui-standalone-reference/business-suite/src/main.tsx.txt",
-      "sha": "099045e308fad52c85b32d15d08c9b43f84b6d94",
-      "kind": "historical"
-    },
-    {
       "from": "ui/domains/business-suite/src/style.css",
       "to": "ui/src/business-suite/style.css",
       "sha": "01e56d9a6820dff312c47df80f0ff70efe8c6957",
@@ -85,24 +43,6 @@
       "to": "ui/src/business-suite/workspace-config.json",
       "sha": "fee416fc443d50a10c059abc0d860f1bcb98fe9b",
       "kind": "source"
-    },
-    {
-      "from": "ui/domains/business-suite/tsconfig.json",
-      "to": "docs/ui-standalone-reference/business-suite/tsconfig.json.txt",
-      "sha": "8697f2004d284bf1efaa6ff80b181d591cddfac9",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/content-studio/index.html",
-      "to": "docs/ui-standalone-reference/content-studio/index.html.txt",
-      "sha": "ad5cbac5a8fa348ba69d152256c15eb8c72b0f9c",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/content-studio/package.json",
-      "to": "docs/ui-standalone-reference/content-studio/package.json.txt",
-      "sha": "faa2471e76649077b542bbcc329e3d3d1b964a45",
-      "kind": "historical"
     },
     {
       "from": "ui/domains/content-studio/src/App.tsx",
@@ -129,40 +69,10 @@
       "kind": "source"
     },
     {
-      "from": "ui/domains/content-studio/src/main.tsx",
-      "to": "docs/ui-standalone-reference/content-studio/src/main.tsx.txt",
-      "sha": "099045e308fad52c85b32d15d08c9b43f84b6d94",
-      "kind": "historical"
-    },
-    {
       "from": "ui/domains/content-studio/src/style.css",
       "to": "ui/src/content-studio/style.css",
       "sha": "6f114673cac0fb609602aec110fdf5dec9559382",
       "kind": "source"
-    },
-    {
-      "from": "ui/domains/content-studio/tsconfig.json",
-      "to": "docs/ui-standalone-reference/content-studio/tsconfig.json.txt",
-      "sha": "7eaf0f1cbb4cd4a6298e8f5667903c2a0dfd3309",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/forma/index.html",
-      "to": "docs/ui-standalone-reference/forma/index.html.txt",
-      "sha": "947acc365dcd351848ad9bba115ad72c845e040c",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/forma/package-lock.json",
-      "to": "docs/ui-standalone-reference/forma/package-lock.json.txt",
-      "sha": "4ca3281672cea616c0e239312e3bcf32b73b7c66",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/forma/package.json",
-      "to": "docs/ui-standalone-reference/forma/package.json.txt",
-      "sha": "e57d2842963abdb1336b45d9ae05327c38c0fec4",
-      "kind": "historical"
     },
     {
       "from": "ui/domains/forma/src/App.tsx",
@@ -249,12 +159,6 @@
       "kind": "source"
     },
     {
-      "from": "ui/domains/forma/src/main.tsx",
-      "to": "docs/ui-standalone-reference/forma/src/main.tsx.txt",
-      "sha": "aa5122372905cba3cc49b83bc12af7d18052abb2",
-      "kind": "historical"
-    },
-    {
       "from": "ui/domains/forma/src/pages/Dashboard.tsx",
       "to": "ui/src/forma/pages/Dashboard.tsx",
       "sha": "e133b0afab989a4c001ddced579bfb22ea2b9579",
@@ -289,48 +193,6 @@
       "to": "ui/src/forma/types/index.ts",
       "sha": "1894e4a94bcd88c64fb8896c03ce7f5bdeba1f64",
       "kind": "source"
-    },
-    {
-      "from": "ui/domains/forma/tsconfig.json",
-      "to": "docs/ui-standalone-reference/forma/tsconfig.json.txt",
-      "sha": "a7fc6fbf23de2a53e36754bc4a2c306d0291d7b2",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/forma/tsconfig.node.json",
-      "to": "docs/ui-standalone-reference/forma/tsconfig.node.json.txt",
-      "sha": "42872c59f5b01c9155864572bc2fbd5833a7406c",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/forma/vite.config.ts",
-      "to": "docs/ui-standalone-reference/forma/vite.config.ts.txt",
-      "sha": "36340694d7720b47061ec6041c4b239e2883a057",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/lms/index.html",
-      "to": "docs/ui-standalone-reference/lms/index.html.txt",
-      "sha": "1987ee0ea7f6a25950905635333dd4a5fa7f6d93",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/lms/package-lock.json",
-      "to": "docs/ui-standalone-reference/lms/package-lock.json.txt",
-      "sha": "2fa2845275560824e31d7fd9d260aa356bcc071f",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/lms/package.json",
-      "to": "docs/ui-standalone-reference/lms/package.json.txt",
-      "sha": "d32c0a0e73f8227da3335ba84290fd7c726b59b8",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/lms/postcss.config.js",
-      "to": "docs/ui-standalone-reference/lms/postcss.config.js.txt",
-      "sha": "2e7af2b7f1a6f391da1631d93968a9d487ba977d",
-      "kind": "historical"
     },
     {
       "from": "ui/domains/lms/src/App.jsx",
@@ -465,12 +327,6 @@
       "kind": "source"
     },
     {
-      "from": "ui/domains/lms/src/main.jsx",
-      "to": "docs/ui-standalone-reference/lms/src/main.jsx.txt",
-      "sha": "f797e38d7171082f960235a16fcbd1cc505a6b71",
-      "kind": "historical"
-    },
-    {
       "from": "ui/domains/lms/src/pages/CourseCreatePage.jsx",
       "to": "ui/src/lms/pages/CourseCreatePage.jsx",
       "sha": "9386d00449f6c66a2f29091fc8aeaef1364d001d",
@@ -499,48 +355,6 @@
       "to": "ui/src/lms/pages/DashboardPage.jsx",
       "sha": "f6e8fb5416d65b05ff7984b13aa687985780de9f",
       "kind": "source"
-    },
-    {
-      "from": "ui/domains/lms/tailwind.config.js",
-      "to": "docs/ui-standalone-reference/lms/tailwind.config.js.txt",
-      "sha": "4d2a87109318a7b6fef093986071a060b57eea9f",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/lms/vite.config.js",
-      "to": "docs/ui-standalone-reference/lms/vite.config.js.txt",
-      "sha": "60793d999a858720b4ef8aa4160e26d210c1c157",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/task-master/.gitignore",
-      "to": "docs/ui-standalone-reference/task-master/.gitignore.txt",
-      "sha": "a547bf36d8d11a4f89c59c144f24795749086dd1",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/task-master/index.html",
-      "to": "docs/ui-standalone-reference/task-master/index.html.txt",
-      "sha": "b75a8f37c16e336fea9a178b6deefee9e4e933e8",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/task-master/package-lock.json",
-      "to": "docs/ui-standalone-reference/task-master/package-lock.json.txt",
-      "sha": "31ad9413ef655702a6a177fc1da6658e8d759ed2",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/task-master/package.json",
-      "to": "docs/ui-standalone-reference/task-master/package.json.txt",
-      "sha": "2f8d2397705ce00b93cc84b275947827e678c27e",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/task-master/public/vite.svg",
-      "to": "docs/ui-standalone-reference/task-master/public/vite.svg.txt",
-      "sha": "e7b8dfb1b2a60bd50538bec9f876511b9cac21e3",
-      "kind": "historical"
     },
     {
       "from": "ui/domains/task-master/src/App.tsx",
@@ -603,12 +417,6 @@
       "kind": "source"
     },
     {
-      "from": "ui/domains/task-master/src/main.tsx",
-      "to": "docs/ui-standalone-reference/task-master/src/main.tsx.txt",
-      "sha": "617c088fe36bd577474b784ae739ca80608cc43e",
-      "kind": "historical"
-    },
-    {
       "from": "ui/domains/task-master/src/pages/CalendarPage.tsx",
       "to": "ui/src/task-master/pages/CalendarPage.tsx",
       "sha": "974fec1510e9c00d1323aaa9c7cbceaef4b98468",
@@ -643,48 +451,6 @@
       "to": "ui/src/task-master/typescript.svg",
       "sha": "d91c910cc30bf4af39bb51adecdc71dd03d3832e",
       "kind": "source"
-    },
-    {
-      "from": "ui/domains/task-master/tsconfig.json",
-      "to": "docs/ui-standalone-reference/task-master/tsconfig.json.txt",
-      "sha": "90bf207403c1794a6b8c1cbe9286c7580b4c6593",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/vaulta/.gitignore",
-      "to": "docs/ui-standalone-reference/vaulta/.gitignore.txt",
-      "sha": "a547bf36d8d11a4f89c59c144f24795749086dd1",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/vaulta/eslint.config.js",
-      "to": "docs/ui-standalone-reference/vaulta/eslint.config.js.txt",
-      "sha": "b19330b103a5dff2c35a37637addb0cc87e9ac9f",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/vaulta/index.html",
-      "to": "docs/ui-standalone-reference/vaulta/index.html.txt",
-      "sha": "592716ba62b9ce2bd2d590dd96c9f78587a3e057",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/vaulta/package-lock.json",
-      "to": "docs/ui-standalone-reference/vaulta/package-lock.json.txt",
-      "sha": "cff507f74ec3592c3dd1eda3318b2cf6ba3c68e4",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/vaulta/package.json",
-      "to": "docs/ui-standalone-reference/vaulta/package.json.txt",
-      "sha": "9acc819cd72aa3f828679b576332db2e76d569be",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/vaulta/public/vite.svg",
-      "to": "docs/ui-standalone-reference/vaulta/public/vite.svg.txt",
-      "sha": "e7b8dfb1b2a60bd50538bec9f876511b9cac21e3",
-      "kind": "historical"
     },
     {
       "from": "ui/domains/vaulta/src/App.css",
@@ -757,12 +523,6 @@
       "to": "ui/src/vaulta/contexts/AuthContext.tsx",
       "sha": "aa357d481f6989978c13401cb1e8e4175bb4ef52",
       "kind": "source"
-    },
-    {
-      "from": "ui/domains/vaulta/src/main.tsx",
-      "to": "docs/ui-standalone-reference/vaulta/src/main.tsx.txt",
-      "sha": "4aff0256e0074e536c5ced43e60dce7e81e1df19",
-      "kind": "historical"
     },
     {
       "from": "ui/domains/vaulta/src/pages/BinPage.tsx",
@@ -855,54 +615,6 @@
       "kind": "source"
     },
     {
-      "from": "ui/domains/vaulta/tsconfig.app.json",
-      "to": "docs/ui-standalone-reference/vaulta/tsconfig.app.json.txt",
-      "sha": "a9b5a59ca647ca0102d2501b56cedd83ad7b6818",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/vaulta/tsconfig.json",
-      "to": "docs/ui-standalone-reference/vaulta/tsconfig.json.txt",
-      "sha": "1ffef600d959ec9e396d5a260bd3f5b927b2cef8",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/vaulta/tsconfig.node.json",
-      "to": "docs/ui-standalone-reference/vaulta/tsconfig.node.json.txt",
-      "sha": "8a67f62f4ceebff3424e6e8cd4b3c25b17347546",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/vaulta/vite.config.ts",
-      "to": "docs/ui-standalone-reference/vaulta/vite.config.ts.txt",
-      "sha": "8b0f57b91aeb45c54467e29f983a0893dc83c4d9",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/web-builder/index.html",
-      "to": "docs/ui-standalone-reference/web-builder/index.html.txt",
-      "sha": "a0d525a69a93d11fbdccb956c2faaf27d3170bb3",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/web-builder/package-lock.json",
-      "to": "docs/ui-standalone-reference/web-builder/package-lock.json.txt",
-      "sha": "d8eeeb9fcdcd7a2b182ab8bffef15b1dcd8f1e5a",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/web-builder/package.json",
-      "to": "docs/ui-standalone-reference/web-builder/package.json.txt",
-      "sha": "b2d9b00d8f142ccf7e36b4f4a1390aa708173f63",
-      "kind": "historical"
-    },
-    {
-      "from": "ui/domains/web-builder/postcss.config.js",
-      "to": "docs/ui-standalone-reference/web-builder/postcss.config.js.txt",
-      "sha": "51a6e4e62be6d68903fc0f44a0bd8b4ea4eae7e5",
-      "kind": "historical"
-    },
-    {
       "from": "ui/domains/web-builder/src/App-old.jsx",
       "to": "ui/src/web-builder/App-old.jsx",
       "sha": "2a62621bc3aebf837bb93877c8dff7fae1b1f3d5",
@@ -979,24 +691,263 @@
       "to": "ui/src/web-builder/index.css",
       "sha": "b5c61c956711f981a41e95f7fcf0038436cfbb22",
       "kind": "source"
+    }
+  ],
+  "retired": [
+    {
+      "from": "ui/domains/business-suite/governance/index.html",
+      "sha": "72eadbef7fcf33d2be46c1e377fac6638f4e1c12",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/business-suite/governance/package.json",
+      "sha": "2c691cac1660e825f74487c764e08990fc5a756e",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/business-suite/governance/src/main.tsx",
+      "sha": "099045e308fad52c85b32d15d08c9b43f84b6d94",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/business-suite/governance/tsconfig.json",
+      "sha": "1ff7427ee56e534f488a1fa8c0ef308edcb564d0",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/business-suite/index.html",
+      "sha": "8939717d0329bd846e8a538e8b551000999715ee",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/business-suite/package.json",
+      "sha": "976e6f2b24910961ecd3c1e5596f88f6c89948ed",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/business-suite/src/main.tsx",
+      "sha": "099045e308fad52c85b32d15d08c9b43f84b6d94",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/business-suite/tsconfig.json",
+      "sha": "8697f2004d284bf1efaa6ff80b181d591cddfac9",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/content-studio/index.html",
+      "sha": "ad5cbac5a8fa348ba69d152256c15eb8c72b0f9c",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/content-studio/package.json",
+      "sha": "faa2471e76649077b542bbcc329e3d3d1b964a45",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/content-studio/src/main.tsx",
+      "sha": "099045e308fad52c85b32d15d08c9b43f84b6d94",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/content-studio/tsconfig.json",
+      "sha": "7eaf0f1cbb4cd4a6298e8f5667903c2a0dfd3309",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/forma/index.html",
+      "sha": "947acc365dcd351848ad9bba115ad72c845e040c",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/forma/package-lock.json",
+      "sha": "4ca3281672cea616c0e239312e3bcf32b73b7c66",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/forma/package.json",
+      "sha": "e57d2842963abdb1336b45d9ae05327c38c0fec4",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/forma/src/main.tsx",
+      "sha": "aa5122372905cba3cc49b83bc12af7d18052abb2",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/forma/tsconfig.json",
+      "sha": "a7fc6fbf23de2a53e36754bc4a2c306d0291d7b2",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/forma/tsconfig.node.json",
+      "sha": "42872c59f5b01c9155864572bc2fbd5833a7406c",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/forma/vite.config.ts",
+      "sha": "36340694d7720b47061ec6041c4b239e2883a057",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/lms/index.html",
+      "sha": "1987ee0ea7f6a25950905635333dd4a5fa7f6d93",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/lms/package-lock.json",
+      "sha": "2fa2845275560824e31d7fd9d260aa356bcc071f",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/lms/package.json",
+      "sha": "d32c0a0e73f8227da3335ba84290fd7c726b59b8",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/lms/postcss.config.js",
+      "sha": "2e7af2b7f1a6f391da1631d93968a9d487ba977d",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/lms/src/main.jsx",
+      "sha": "f797e38d7171082f960235a16fcbd1cc505a6b71",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/lms/tailwind.config.js",
+      "sha": "4d2a87109318a7b6fef093986071a060b57eea9f",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/lms/vite.config.js",
+      "sha": "60793d999a858720b4ef8aa4160e26d210c1c157",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/task-master/.gitignore",
+      "sha": "a547bf36d8d11a4f89c59c144f24795749086dd1",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/task-master/index.html",
+      "sha": "b75a8f37c16e336fea9a178b6deefee9e4e933e8",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/task-master/package-lock.json",
+      "sha": "31ad9413ef655702a6a177fc1da6658e8d759ed2",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/task-master/package.json",
+      "sha": "2f8d2397705ce00b93cc84b275947827e678c27e",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/task-master/public/vite.svg",
+      "sha": "e7b8dfb1b2a60bd50538bec9f876511b9cac21e3",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/task-master/src/main.tsx",
+      "sha": "617c088fe36bd577474b784ae739ca80608cc43e",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/task-master/tsconfig.json",
+      "sha": "90bf207403c1794a6b8c1cbe9286c7580b4c6593",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/.gitignore",
+      "sha": "a547bf36d8d11a4f89c59c144f24795749086dd1",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/eslint.config.js",
+      "sha": "b19330b103a5dff2c35a37637addb0cc87e9ac9f",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/index.html",
+      "sha": "592716ba62b9ce2bd2d590dd96c9f78587a3e057",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/package-lock.json",
+      "sha": "cff507f74ec3592c3dd1eda3318b2cf6ba3c68e4",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/package.json",
+      "sha": "9acc819cd72aa3f828679b576332db2e76d569be",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/public/vite.svg",
+      "sha": "e7b8dfb1b2a60bd50538bec9f876511b9cac21e3",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/src/main.tsx",
+      "sha": "4aff0256e0074e536c5ced43e60dce7e81e1df19",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/tsconfig.app.json",
+      "sha": "a9b5a59ca647ca0102d2501b56cedd83ad7b6818",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/tsconfig.json",
+      "sha": "1ffef600d959ec9e396d5a260bd3f5b927b2cef8",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/tsconfig.node.json",
+      "sha": "8a67f62f4ceebff3424e6e8cd4b3c25b17347546",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/vaulta/vite.config.ts",
+      "sha": "8b0f57b91aeb45c54467e29f983a0893dc83c4d9",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/web-builder/index.html",
+      "sha": "a0d525a69a93d11fbdccb956c2faaf27d3170bb3",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/web-builder/package-lock.json",
+      "sha": "d8eeeb9fcdcd7a2b182ab8bffef15b1dcd8f1e5a",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/web-builder/package.json",
+      "sha": "b2d9b00d8f142ccf7e36b4f4a1390aa708173f63",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
+    },
+    {
+      "from": "ui/domains/web-builder/postcss.config.js",
+      "sha": "51a6e4e62be6d68903fc0f44a0bd8b4ea4eae7e5",
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
     },
     {
       "from": "ui/domains/web-builder/src/main.jsx",
-      "to": "docs/ui-standalone-reference/web-builder/src/main.jsx.txt",
       "sha": "54b39dd1d900e866bb91ee441d372a8924b9d87a",
-      "kind": "historical"
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
     },
     {
       "from": "ui/domains/web-builder/tailwind.config.js",
-      "to": "docs/ui-standalone-reference/web-builder/tailwind.config.js.txt",
       "sha": "1595ec9dc2ba1fc8eb7bebec6838a9623147eee0",
-      "kind": "historical"
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
     },
     {
       "from": "ui/domains/web-builder/vite.config.js",
-      "to": "docs/ui-standalone-reference/web-builder/vite.config.js.txt",
       "sha": "5a33944a9b41b59a9cf06ee4bb5586c77510f06b",
-      "kind": "historical"
+      "reason": "Obsolete standalone configuration, entry point, or starter asset; retained in Git history only."
     }
   ]
 }
