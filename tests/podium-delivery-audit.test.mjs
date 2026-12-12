@@ -2,20 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {auditDeliveryPaths,auditWorkspaceBoundary,auditPodiumLock} from '../scripts/podium-delivery-audit.mjs';
 test('delivery audit catches old paths, references and incomplete reads without confusing current paths',()=>{
- const roots=['platforms/podium/runtime/flow/package.json','platforms/podium/runtime/altair/package.json'];
+ const roots=['platforms/podium/src/server/flow/website-plan.ts','platforms/podium/src/server/altair/postgres-provisioner.ts'];
  const contents=new Map(roots.map(p=>[p,'{}']));
  assert.equal(auditDeliveryPaths(roots,p=>contents.get(p)).ok,true);
  const files=[...roots,'martin/flow/package.json','scripts/build.mjs','docs/guide.md','broken.json'];
  contents.set('martin/flow/package.json','{}');contents.set('scripts/build.mjs','const path="platforms/altair/apps/api";');contents.set('docs/guide.md','Use platforms/podium/runtime/altair.');
  const r=auditDeliveryPaths(files,p=>{if(!contents.has(p))throw Error();return contents.get(p);});
  assert.deepEqual(r.oldPaths,['martin/flow/package.json']);
- assert.deepEqual(r.references,[{file:'scripts/build.mjs',line:1,retired:'platforms/altair'}]);
+ assert.deepEqual(r.references,[{file:'scripts/build.mjs',line:1,retired:'platforms/altair'},{file:'docs/guide.md',line:1,retired:'platforms/podium/runtime/altair'}]);
  assert.deepEqual(r.unreadable,['broken.json']);assert.equal(r.ok,false);
 });
 
-test('workspace boundary rejects legacy lock importers, direct fixture imports and missing exclusions',()=>{
+test('workspace boundary rejects legacy lock importers, direct fixture imports and retired workspace references',()=>{
  const files=new Map([
- ['pnpm-workspace.yaml',"packages:\n  - 'platforms/podium'\n  - '!platforms/podium/runtime/flow/**'\n  - '!platforms/podium/runtime/altair/**'\n"],
+ ['pnpm-workspace.yaml',"packages:\n  - 'platforms/podium'\n"],
  ['pnpm-lock.yaml',"importers:\n  platforms/podium:\n    dependencies:\n      '@saplings/types':\n        specifier: workspace:*\n        version: link:../../packages/types\n      '@saplings/sdk':\n        specifier: workspace:*\n        version: link:../../packages/sdk\n      '@saplings/infra':\n        specifier: workspace:*\n        version: link:../../packages/infra\n"],
  ['package.json',JSON.stringify({packageManager:'pnpm@10.11.0'})],
  ['platforms/podium/package.json',JSON.stringify({dependencies:{'@saplings/types':'workspace:*','@saplings/sdk':'workspace:*','@saplings/infra':'workspace:*'}})],
@@ -28,8 +28,8 @@ test('workspace boundary rejects legacy lock importers, direct fixture imports a
  assert.equal(audit().ok,false);assert.match(audit().errors.join(' '),/Legacy fixture import/);
  files.set('pnpm-lock.yaml','importers:\n  platforms/podium:\n  platforms/podium/runtime/flow/apps/api:\n');
  assert.match(audit().errors.join(' '),/Legacy fixture importer/);
- files.set('pnpm-workspace.yaml','packages:\n');
- assert.match(audit().errors.join(' '),/Missing explicit fixture exclusion/);
+ files.set('pnpm-workspace.yaml',"packages:\n  - 'platforms/podium/runtime/flow/**'\n");
+ assert.match(audit().errors.join(' '),/Retired workspace reference/);
 });
 
 test('root lock importer requires exact manifest specifiers, real workspace targets and no stale dependencies',()=>{

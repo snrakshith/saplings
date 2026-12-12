@@ -2,9 +2,9 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {readFileSync,lstatSync} from 'node:fs';
 import {resolve} from 'node:path';
-const retired=['martin/flow','platforms/altair'];
-const current=['platforms/podium/runtime/flow','platforms/podium/runtime/altair'];
-const historical=/^(?:platforms\/podium\/docs\/FLOW-ALTAIR-[^/]+\.md|scripts\/podium-delivery-audit\.mjs|tests\/podium-delivery-audit\.test\.mjs)$/;
+const retired=['martin/flow','platforms/altair','platforms/podium/runtime/flow','platforms/podium/runtime/altair'];
+const current=['platforms/podium/src/server/flow','platforms/podium/src/server/altair'];
+const historical=/^(?:platforms\/podium\/docs\/(?:FLOW-ALTAIR-[^/]+\.md|reference\/.*\.md)|scripts\/podium-delivery-audit\.mjs|tests\/podium-delivery-audit\.test\.mjs)$/;
 const isText=/\.(?:[cm]?[jt]sx?|json|ya?ml|toml|md|mdx|sh|bash|txt|xml|html|css|scss|tf|hcl|lock|properties|ini|conf|dockerfile)$/i;
 export function auditDeliveryPaths(files,read){
  const oldPaths=[],references=[],unreadable=[],counts=Object.fromEntries(current.map(p=>[p,0]));
@@ -21,7 +21,7 @@ export function auditDeliveryPaths(files,read){
    if(new RegExp('(^|[^a-zA-Z0-9_-])'+escaped+'(?=$|[^a-zA-Z0-9_-])').test(lines[i]))references.push({file,line:i+1,retired:old});
   }
  }
- return {trackedFiles:files.length,relocatedFiles:counts,oldPaths,references,unreadable,ok:!oldPaths.length&&!references.length&&!unreadable.length&&Object.values(counts).every(n=>n>0)};
+ return {trackedFiles:files.length,canonicalFiles:counts,oldPaths,references,unreadable,ok:!oldPaths.length&&!references.length&&!unreadable.length&&Object.values(counts).every(n=>n>0)};
 }
 /** Strict parser for the canonical pnpm v9 lock importer block. The frozen install
  * remains the final lockfile validator; this checks active Podium ownership without
@@ -61,8 +61,9 @@ export function auditPodiumLock(lock,podium,files){
  * package glob list. A missing or changed layout fails closed. */
 export function auditWorkspaceBoundary(files,read){
  const errors=[],workspace=read('pnpm-workspace.yaml'),lock=read('pnpm-lock.yaml'),root=JSON.parse(read('package.json')),podium=JSON.parse(read('platforms/podium/package.json'));
- for(const path of current){
-  if(!workspace.split('\n').some(line=>line.trim()==="- '!"+path+"/**'"))errors.push('Missing explicit fixture exclusion: '+path);
+ for(const path of retired){
+  if(workspace.includes(path))errors.push('Retired workspace reference: '+path);
+  if(files.some(file=>file===path||file.startsWith(path+'/')))errors.push('Retired executable tree: '+path);
   if(lock.split('\n').some(line=>line.startsWith('  '+path+'/')||line==='  '+path+':'))errors.push('Legacy fixture importer in root lock: '+path);
  }
  if(!/^  platforms\/podium:\s*$/m.test(lock))errors.push('Podium lock importer missing');

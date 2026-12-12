@@ -79,3 +79,8 @@ At `2fc627e`, all six isolated tests passed on exact Git-blob-matched copies: th
 | PFA-01-15 | Frozen root install, complete workspace build, functional parity tests and isolated PostgreSQL migration/contract execution |
 
 Batch 1: 11/15 (73.3%), 4 partial, no planned. Overall 91/180 (50.6%) implemented, 69 partial, 20 planned. No other batch rows changed. The 100% target is not achieved; historical fixture files remain intact until parity evidence is complete. The active root dependency graph is consolidated; preserving fixture manifests is deliberate and does not assert fixture retirement. Run the existing manual `podium_delivery` qualification on the PR branch for full build, audit and PostgreSQL evidence.
+
+
+## Greenfield supersession — standalone retirement
+
+The product owner confirmed there are no downstream standalone consumers. Historical parity, duplicate API/UI/SDK entry points and migration compatibility are no longer acceptance gates. 77 historical tracked files are removed from the executable tree, with 13 original Markdown documents preserved byte-for-byte under [reference](reference/README.md). Full source and examples remain available in Git at 7a7af8a5faeee8663bc84291c96341b6439429ee. Preserve canonical product behavior and independent worker entry points. The updated audit now rejects retired paths and workspace references. Repository-wide text scanning, frozen install and full build remain unverified here; PFA-01-09 and PFA-01-15 stay Partial until those checks pass. Historical notes above record earlier checkpoints, not current architecture.

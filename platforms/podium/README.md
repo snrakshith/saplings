@@ -453,4 +453,4 @@ Local acceptance: 16 isolated Node 22 SQLite scenarios passed against the exact 
 
 ## Flow and Altair
 
-See the [12-batch engineering roadmap](docs/FLOW-ALTAIR-ROADMAP.md). Flow and Altair are now owned by Podium; preserved runtime sources and original documentation are in [Flow](runtime/flow/README.md) and [Altair](runtime/altair/README.md). The integrated tenant tabs show scoped capability availability only, not live deployments or databases.
+See the [12-batch engineering roadmap](docs/FLOW-ALTAIR-ROADMAP.md). Flow and Altair use only the canonical Podium UI, API, workers and shared SDK. The original design documents are preserved as [historical references](docs/reference/README.md), not runnable applications. The integrated tenant tabs distinguish scoped operation records from live provider evidence.
