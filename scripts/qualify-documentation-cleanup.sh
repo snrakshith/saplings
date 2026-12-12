@@ -7,6 +7,29 @@ if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
 fi
 echo "Qualifying $(git rev-parse HEAD)"
 node --test scripts/documentation-cleanup-links.test.mjs
+qualify_website_references() {
+  echo 'Gate 3: website synchronization'
+  pnpm run docs:site:sync
+  echo 'Gate 4: website consistency'
+  pnpm run docs:site:check
+  echo 'Gate 5: tracked root-record reference audit'
+  node scripts/check-retired-root-doc-links.mjs
+}
+case "${1:-}" in
+  --website-references-only)
+    qualify_website_references
+    if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
+      git status --short --untracked-files=all
+      git diff --stat
+      echo 'Website synchronization produced changes; review and commit before qualification.' >&2
+      exit 1
+    fi
+    echo 'Gates 3–5 passed on the exact checkout; review the raw reference report.'
+    exit 0
+    ;;
+  '') ;;
+  *) echo 'Usage: bash scripts/qualify-documentation-cleanup.sh [--website-references-only]' >&2; exit 2 ;;
+esac
 echo 'Gate 1: canonical AST regeneration'
 pnpm run docs:features
 node --input-type=module <<'JS'
@@ -26,12 +49,7 @@ console.log('Preserved all ' + baseline.features.length + ' dossier identities a
 JS
 echo 'Gate 2: documentation verification'
 pnpm run docs:verify
-echo 'Gate 3: website synchronization'
-pnpm run docs:site:sync
-echo 'Gate 4: website consistency'
-pnpm run docs:site:check
-echo 'Gate 5: tracked root-record reference audit'
-node scripts/check-retired-root-doc-links.mjs
+qualify_website_references
 echo 'Gate 6: tracked archive reference audit'
 node scripts/check-retired-dossier-links.mjs
 git diff --exit-code -- docs/evidence/retired-package-dossiers

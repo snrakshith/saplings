@@ -36,7 +36,7 @@ The CLI prints the preview URL. Run `npx --yes mint@4.3.76 broken-links` in this
 
 ## Publish to GitHub Pages
 
-The Documentation Pages workflow builds documentation and both UI Storybooks when a pull request to `main` changes their sources or dependencies. After a qualifying push to `main`, it deploys all three together to [Saplings documentation](https://snrakshith.github.io/saplings/). The workflow also supports manual runs.
+Automatic pull-request execution is temporarily paused. The Documentation Pages workflow supports manual runs: a non-main branch builds and validates documentation and both UI Storybooks without deploying; a manual run on `main` builds and deploys all three together to [Saplings documentation](https://snrakshith.github.io/saplings/). Restore automatic PR checks before release.
 
 - [Murphi UI Storybook](https://snrakshith.github.io/saplings/storybook/web/)
 - [Murph App UI Storybook](https://snrakshith.github.io/saplings/storybook/app/)

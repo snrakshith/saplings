@@ -15,6 +15,10 @@ test('root links distinguish active paths, pinned links and plain mentions', () 
     ['README.md', '[old](https://github.com/snrakshith/saplings/blob/' + pinned + '/docs/' + name + ')', 'pinned-history'],
     ['docs/README.md', 'Previously retired ' + name + '.', 'plain-mention'],
     ['README.md', '[unrelated](other/' + log + ')', undefined],
+    ['docs/README.md', '[old]: ' + name + '#policy', 'active-path'],
+    ['docs/README.md', '[old]: <' + log + '>', 'active-path'],
+    ['docs/README.md', '<a href="' + name + '">old</a>', 'active-path'],
+    ['docs/README.md', '<img src="' + log + '">', 'active-path'],
     ['README.md', '[old](https://raw.githubusercontent.com/snrakshith/saplings/docs/branch/docs/' + log + ')', 'active-path'],
   ];
   for (const [file, content, expected] of cases)

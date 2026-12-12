@@ -103,3 +103,15 @@ pnpm install --frozen-lockfile
 bash scripts/qualify-documentation-cleanup.sh
 bash scripts/build-docs-pages.sh /saplings "$(mktemp -d)/site"
 ```
+
+## Iteration 6 — tracker IDs 3, 4 and 5
+
+Evidence against [f7fae5e](https://github.com/snrakshith/saplings/commit/f7fae5eb8ab31c53f317627a3e821c1c18ed351e): the complete recursive tree contained 9,868 entries. The actual site-sync script bodies were exercised in seven batches with a Git-tree-backed in-memory filesystem and the 32 public package manifests, README files, existing mirrors and site configuration. Only filesystem/import adapters and the batch loop were substituted. All 32 regenerated MDX files were byte-for-byte unchanged, and all 32 passed the check logic; 102 unique configured routes existed, with zero missing/extra package routes. IDs 3 and 4 are content-level qualified, not native pnpm execution or Mintlify export evidence.
+
+ID 5: executed root-reference classification on 17 named core docs/scripts/workflows at the same commit: 0 active paths, 3 immutable commit-pinned references, 6 plain mentions (historical text, test command and checker constants). Both GitHub code searches reported incomplete results and zero hits, so the full tracked-file reference audit remains open. The checker now handles Markdown reference definitions and HTML href/src as well as inline paths, and logs raw grep lines for review. Twelve root classifier cases and four dossier assertions passed in the connector JavaScript runtime. Corrected stale automatic workflow trigger/deployment prose in the website README. This file is not one of the generated package mirrors. No package or application code changed. To execute only the requested gates on a clean checkout, run:
+
+```bash
+bash scripts/qualify-documentation-cleanup.sh --website-references-only
+```
+
+The scope runs IDs 3–5 independently of canonical AST generation, rejects generated drift and reports raw reference hits. Native Node/pnpm execution, complete repository grep, and review of dynamic references remain necessary for formal closure. No merge or additional deletion.

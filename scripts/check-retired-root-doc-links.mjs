@@ -11,7 +11,11 @@ export function classifyRootReferences(file, content) {
   for (const [index, line] of content.split('\n').entries()) {
     if (!names.some((name) => line.includes(name))) continue;
     const destinations = new Set(
-      [...line.matchAll(/\]\(\s*<?([^\s)>]+)>?/g)].map((match) => match[1]),
+      [
+        ...line.matchAll(/\]\(\s*<?([^\s)>]+)>?/g),
+        ...line.matchAll(/^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)/g),
+        ...line.matchAll(/\b(?:href|src)\s*=\s*["']([^"']+)["']/gi),
+      ].map((match) => match[1]),
     );
     for (const token of line.matchAll(/[^\s"'\x60<>()\[\]{},;]+/g)) {
       const raw = token[0].replace(/[.!:]+$/, '');
@@ -21,7 +25,7 @@ export function classifyRootReferences(file, content) {
         value.match(/^https:\/\/github\.com\/snrakshith\/saplings\/(?:blob|tree)\/(.+?)\/(docs\/[^/]+)$/) ??
         value.match(/^https:\/\/raw\.githubusercontent\.com\/snrakshith\/saplings\/(.+?)\/(docs\/[^/]+)$/);
       if (/^https?:\/\//.test(value) && !remote) continue;
-      const explicit = remote || value.includes('/') || destinations.has(raw);
+      const explicit = remote || value.includes('/') || destinations.has(raw) || destinations.has(token[0]);
       const path = remote ? remote[2] : value.startsWith('docs/') ? posix.normalize(value) :
         value.startsWith('/docs/') ? posix.normalize(value.slice(1)) :
         posix.normalize(posix.join(posix.dirname(file), value));
@@ -48,6 +52,12 @@ export function verifyRetiredRootReferences() {
   const matches = files.flatMap((file) => classifyRootReferences(file, readFileSync(file, 'utf8')));
   for (const match of matches) console.log(JSON.stringify(match));
   const active = matches.filter((match) => match.kind === 'active-path');
+  // Print all raw grep hits as evidence for reviewing non-link and dynamic references.
+  for (const file of files) {
+    for (const [index, line] of readFileSync(file, 'utf8').split('\n').entries()) {
+      if (names.some((name) => line.includes(name))) console.log(JSON.stringify({ file, line: index + 1, raw: line }));
+    }
+  }
   console.log(JSON.stringify({ candidateFiles: files.length, activePaths: active.length,
     pinnedHistory: matches.filter((match) => match.kind === 'pinned-history').length,
     plainMentions: matches.filter((match) => match.kind === 'plain-mention').length }));
