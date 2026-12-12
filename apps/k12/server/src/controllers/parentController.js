@@ -1,3 +1,4 @@
+import { isSafeUpdateDocument } from '../utils/safeUpdateDocument.js';
 import { Parent } from "../models/parentModel.js";
 import { Student } from "../models/studentModel.js";
 import { User } from "../models/authModel.js";
@@ -146,7 +147,8 @@ export const createParent = async (req, res) => {
 export const updateParent = async (req, res) => {
   try {
     const { id } = req.params;
-    const updateData = req.body;
+    if (!isSafeUpdateDocument(req.body)) return res.status(400).json({ success: false, message: 'Invalid update document' });
+    const updateData = { ...req.body };
     
     // Validate children if being updated
     if (updateData.children && updateData.children.length > 0) {
@@ -164,7 +166,7 @@ export const updateParent = async (req, res) => {
     
     const parent = await Parent.findByIdAndUpdate(
       id,
-      updateData,
+      { $set: updateData },
       { new: true, runValidators: true }
     ).populate('children.student_id', 'firstname lastname student_id class section');
     

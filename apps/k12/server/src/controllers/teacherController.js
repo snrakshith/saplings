@@ -1,3 +1,4 @@
+import { isSafeUpdateDocument } from '../utils/safeUpdateDocument.js';
 import { Teacher } from "../models/teacherModel.js";
 import { School } from "../models/schoolModel.js";
 import { 
@@ -184,20 +185,21 @@ export const searchTeachers = async (req, res) => {
     const { query, school_id, page = 1, limit = 10 } = req.query;
     if ((school_id !== undefined && typeof school_id !== 'string') || (query !== undefined && typeof query !== 'string')) return res.status(400).json({ success: false, message: 'Invalid search query' });
     
-    if (!query) {
+    if (!query || query.length > 128) {
       return res.status(400).json({
         success: false,
         message: "Search query is required"
       });
     }
 
+    const literalQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\    let searchQuery = {');
     let searchQuery = {
       status: true,
       $or: [
-        { firstname: { $regex: query, $options: 'i' } },
-        { lastname: { $regex: query, $options: 'i' } },
-        { displayname: { $regex: query, $options: 'i' } },
-        { teacher_id: { $regex: query, $options: 'i' } }
+        { firstname: { $regex: literalQuery, $options: 'i' } },
+        { lastname: { $regex: literalQuery, $options: 'i' } },
+        { displayname: { $regex: literalQuery, $options: 'i' } },
+        { teacher_id: { $regex: literalQuery, $options: 'i' } }
       ]
     };
 
@@ -296,6 +298,7 @@ export const updateTeacher = async (req, res) => {
     }
 
     // Remove restricted fields from update data
+    if (!isSafeUpdateDocument(req.body)) return res.status(400).json({ success: false, message: 'Invalid update document' });
     const updateData = { ...req.body };
     delete updateData.super_admin_password;
     delete updateData.teacher_id; // User cannot update Teacher ID
@@ -362,7 +365,7 @@ export const updateTeacher = async (req, res) => {
 
     const teacher = await Teacher.findByIdAndUpdate(
       id,
-      updateData,
+      { $set: updateData },
       { new: true, runValidators: true }
     ).populate('school_id', 'school_code');
 
