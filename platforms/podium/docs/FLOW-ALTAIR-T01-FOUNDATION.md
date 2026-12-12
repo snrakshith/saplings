@@ -32,3 +32,20 @@ PFA-03-07 development closure: single SDK implementation and stable package expo
 ## Canonical Altair service metadata
 
 Added immutable, scoped service registration to the existing RuntimeRepository, SQLite and PostgreSQL (migration 22), canonical typed SDK, authorized routes and Podium service registration UI. Database and scheduled-job proposals can reference a registered service; admission and database guards deny unregistered and foreign-scope references. No separate identity registry or credential access is created. This advances PFA-01-12/13 and PFA-03-03/04. The existing integration and PostgreSQL contracts now cover registration, idempotency, scope and resource linkage; authored, not executed. Native lifecycle, per-service grants/credential binding, full browser and migration qualification remain separate; no task status change in this increment.
+
+## Verified isolated development evidence
+
+Node 22.16.0, exact Git blob copies, TypeScript transpileModule for the isolated modules (not workspace typecheck): 5 tests passed, 0 failed. Mock provider source a35224382aafe66a5d44f279c6b3b1dc83f20402 / test 7c06feb83d1301b92e28b866e52b7b9a49ab87cc; service profile source a2fcc8d623696c6d4c942759df4aa9bc19e7c485 / test b9cfd9f8ff37097aefa2587d025477605b6e2611; InputError source 2ad20b7f71d3ae59e21659f9660bee73348fc22e; migration runner source af304479e67519182353cfcf46754c9654406b77 / test a326d078ff43f8100c3d57b5e76e4e8e513cb86e. SQLite schema tests execute actual SQLite. Mock migration tests validate migration sequencing, digest mismatch, downgrade, rollback and retry; they do not execute real PostgreSQL DDL. Registry entries 1–20 exactly match the merged base registry; migrations 21/22 are additive. Self-review of source, not independent human approval. Full workspace install/build, HTTP/browser and disposable PostgreSQL qualification unexecuted (GitHub DNS and missing pnpm/psql).
+
+| Task | Development status | Next gate |
+| --- | --- | --- |
+| PFA-01-09 | Partial | Full tracked-text audit, remedy obsolete active references. |
+| PFA-01-12 | Partial | Browser qualification; mobile staged rollout/asset behavior coordinated with T05 and remaining dashboard parity. |
+| PFA-01-13 | Partial | Actual integrated API/OTA serving and lifecycle verification; fixture receipt is not a provider implementation. |
+| PFA-01-15 | Partial | Frozen workspace install, build and regression execution. |
+| PFA-03-03 | Implemented | Canonical schema design complete; provider-specific schemas remain with owning tracks and native verification separate. |
+| PFA-03-04 | Implemented | Additive migration source reviewed and committed; native fresh/upgrade execution and human review still required before rollout. |
+| PFA-03-07 | Implemented | Canonical SDK implementation consolidated; full workspace test execution pending. |
+| PFA-03-15 | Partial | Full integrated SQLite restart and disposable PostgreSQL recovery contract execution. |
+
+Current development counts: Batch 1 11/15 (73.3%), Batch 3 14/15 (93.3%), T01 25/30 (83.3%); overall 102/180 (56.7%). The requested 100% target has not yet been achieved. Earlier baseline sections are historical. The full mock-backed HTTP suite can be run with existing delivery qualification command after workspace build. No additional CI trigger, dependency, credential or live infrastructure mutation.

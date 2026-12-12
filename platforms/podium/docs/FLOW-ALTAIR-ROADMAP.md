@@ -62,8 +62,8 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | --- | --- | --- |
 | PFA-03-01 | Map Flow metadata schema | Implemented |
 | PFA-03-02 | Map Altair metadata schema | Implemented |
-| PFA-03-03 | Design PostgreSQL domain schemas | Partial |
-| PFA-03-04 | Commit reviewed migrations | Partial |
+| PFA-03-03 | Design PostgreSQL domain schemas | Implemented |
+| PFA-03-04 | Commit reviewed migrations | Implemented |
 | PFA-03-05 | Define canonical project/tenant foreign keys | Implemented |
 | PFA-03-06 | Consolidate domain contracts | Implemented |
 | PFA-03-07 | Consolidate SDK clients | Implemented |
@@ -814,3 +814,8 @@ Test-only durable mock provider and canonical SDK-to-HTTP-to-worker integration 
 ### T01 canonical SDK closure
 
 PFA-03-07 moves to Implemented at the development level: one SDK export, canonical typed/untyped request path, shared inventory aliases and reconciliation method, browser and CLI transport consumers retained, and no retired standalone SDK trees. Alias and wrong-kind regression authored. Existing fixture provider unit test passed against exact blobs; integrated HTTP test (including website worker and SDK storage) not executed. Batch 3: 12/15; Batch 1: 11/15; T01: 23/30; global: 100 Implemented / 80 Partial / 0 Planned of 180 (55.6%). The seven other T01 tasks stay Partial. No other task rows changed.
+
+
+### T01 mock-backed foundation development closure
+
+PFA-03-03 and PFA-03-04 are Implemented at the development level: canonical scoped domain schema design, additive migration 21 (journal integrity) and migration 22 (Altair service metadata), previous migration registry 1–20 unchanged, source review and mocked transactional migration runner regression. Five isolated tests passed on exact Git-blob-matched sources; the SQLite schema tests execute native SQLite, whereas migration ledger tests use a simulated PostgreSQL transaction and do not execute PostgreSQL DDL. Native PostgreSQL install/upgrade/recovery and full workspace/HTTP/browser verification remain outstanding. No live infrastructure is qualified. Provider-specific persistence remains with owning tracks. PFA-01-09/12/13/15 and PFA-03-15 remain Partial. Batch 1: 11/15, Batch 3: 14/15, T01: 25/30 (83.3%); overall 102/180 (56.7%), 78 Partial, 0 Planned. No other roadmap rows changed.

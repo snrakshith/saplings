@@ -41,7 +41,7 @@ The ranges are inclusive; each ID belongs to exactly one track. Counts derive fr
 
 | Track | Domain | Roadmap ownership | Tasks | Implemented | Open |
 |---|---|---|---:|---:|---:|
-| T01 | Foundation and persistence | PFA-01-01…15, PFA-03-01…15 | 30 | 23 | 7 |
+| T01 | Foundation and persistence | PFA-01-01…15, PFA-03-01…15 | 30 | 25 | 5 |
 | T02 | Identity and isolation | PFA-02-01…15 | 15 | 13 | 2 |
 | T03 | Static websites and domains | PFA-04-01…15, PFA-05-01…15 | 30 | 22 | 8 |
 | T04 | Container deployment | PFA-06-01…15 | 15 | 9 | 6 |
@@ -51,7 +51,7 @@ The ranges are inclusive; each ID belongs to exactly one track. Counts derive fr
 | T08 | Scheduled workloads and costs | PFA-10-01…15 | 15 | 9 | 6 |
 | T09 | Experience and observability | PFA-11-01…15 | 15 | 8 | 7 |
 | T10 | Qualification and release evidence | PFA-12-01…15 | 15 | 3 | 12 |
-| Total | | | 180 | 100 | 80 |
+| Total | | | 180 | 102 | 78 |
 
 ### T01 — Foundation and persistence
 
@@ -210,3 +210,8 @@ Node 22.16.0: 3/3 tests passed in `parallel-qualification-start.test.mjs` after 
 ### T01 PR #134 checkpoint
 
 Development-only SDK consolidation closure PFA-03-07; fixture infrastructure remains test-only. Historical baseline/target sections above describe PR #131, not current counts. T01 23/30 and overall 100/180 implemented; seven T01 tasks open. Native and integrated verification remains separate.
+
+
+### T01 mock-backed development checkpoint (PR #134)
+
+T01 development scope now 25/30 (Batch 1 11/15, Batch 3 14/15). Three development closures on PFA-03-03/04/07. Native PostgreSQL, full workspace, browser and provider qualification remain independent gates. Five tasks remain Partial: PFA-01-09/12/13/15 and PFA-03-15. The fixture infrastructure is opt-in test/development only and does not replace real product behavior. Overall 102/180 implemented, 78 Partial, zero Planned. Prior checkpoint counts are historical.
