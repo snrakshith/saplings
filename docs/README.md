@@ -1,6 +1,6 @@
 # Saplings documentation
 
-This is the single repository documentation directory. The published documentation and Storybook workspace live under `docs/sites/`; generated inventories, design records and evidence remain outside the website export. The reviewed baseline is [main at 0a438a8](https://github.com/snrakshith/saplings/commit/0a438a80752c1805e3ee682a0d920cb8ce9cf1cd), merged 2 December 2026. The root workspace version is 0.17.0, with 42 independently versioned package manifests. These facts are a source inventory, not a production readiness score.
+This is the root cross-repository documentation directory. Platform and package implementation records also live with their owning source. The published documentation and Storybook workspace live under `docs/sites/`; generated inventories, design records and evidence remain outside the website export. The historical documentation reconciliation baseline is [main at 0a438a8](https://github.com/snrakshith/saplings/commit/0a438a80752c1805e3ee682a0d920cb8ce9cf1cd), merged 2 December 2026. At that baseline the root workspace version was 0.17.0, with 42 independently versioned package manifests. These are historical inventory figures, not current counts or production readiness.
 
 ## Maintained documentation
 
@@ -13,7 +13,7 @@ This is the single repository documentation directory. The published documentati
 | System architecture | [HLD](sites/architecture/hld.mdx) |
 | Implementation contracts | [LLD](sites/architecture/lld.mdx) |
 | SDK reference and configuration | [SDK package README](../packages/sdk/README.md), [configuration](sites/sdk/configuration.mdx) |
-| Developer Console | [Capabilities](sites/console.mdx), [operator setup](../console/README.md), [IDP engineering roadmap](CONSOLE_IDP_ROADMAP.md) |
+| Podium (Developer Console) | [Capabilities](sites/console.mdx), [operator setup](../platforms/podium/README.md), [IDP engineering roadmap](CONSOLE_IDP_ROADMAP.md) |
 | Provider, security and deployment | [Providers](sites/sdk/providers.mdx), [security](sites/sdk/security.mdx), [deployment](sites/sdk/deployment.mdx) |
 | Build, test and release acceptance | [Repository](sites/repository.mdx), [testing](sites/testing.mdx) |
 
@@ -26,21 +26,28 @@ This is the single repository documentation directory. The published documentati
 | Original 41 scanner categories | [Scanner inventory](security-scanners.json) |
 | Feature-level specification and acceptance backlog | [Generated index](features/README.md), [manifest](features/manifest.json) |
 | Provider integration contracts | [Adapters](../packages/adapters/README.md), [expansion catalog](../packages/adapters/expansion-catalog.json) |
-| Application adapters | [Utils migration](../packages/utils/ADAPTER_APP_README.md); the standalone adapter-app package is retired |
-| Deployment and runtime configuration | [Starter](../templates/starter/README.md), [OpenTofu](../packages/infra/opentofu), [Helm](../packages/infra/helm), application-owned configuration |
+| Application adapters | [Utils migration](../packages/uikit/docs/modules/utils/ADAPTER_APP_README.md); the standalone adapter-app package is retired |
+| Deployment and runtime configuration | [Starter](../platforms/podium/templates/starter/README.md), [OpenTofu](../packages/infra/opentofu), [Helm](../packages/infra/helm), application-owned configuration |
 | Release acceptance | Source-bound CI, [release validation](RELEASE_VALIDATION.md) and independent live evidence; historical snapshots do not establish current acceptance |
 
 ## Folder ownership and lifecycle
 
 - `sites/`: canonical developer documentation, Mintlify configuration, generated package mirrors and both Storybooks. The site build uses this directory as its root; public routes do not include `docs/sites/`.
 
-- `features/`: generated product, technical and gap triplets; do not duplicate individual API guides. The reconciled manifest has 875 dossiers / 2,625 indexed specification files, including 42 package dossiers.
+- `features/`: generated product, technical and gap triplets; do not duplicate individual API guides. Use the current manifest for counts; older reconciliation figures are historical.
 - `technical-specifications/`: detailed design and versioned engineering records, with a current navigation index.
 - `architecture/`: original feature ownership, platform migration and historical specifications.
 - `platforms/`: native Harbor and Kingsman product, technical and gap specifications; prefer current package source for exact signatures.
 - `quality/` and `ui-platforms/`: historical baselines and specialized reference guides, complemented by the current package READMEs.
 - `evidence/`, `readiness/` and `legacy-v01/`: retained historical evidence and design snapshots. Do not rewrite prior test outcomes, source hashes or readiness verdicts as if they were current.
 - Root roadmaps: [toolkit roadmap](SAAS_TOOLKIT_ROADMAP.md) and [ADK plan](ADK_DELIVERY_PLAN.md) preserve earlier planning and acceptance criteria; use the readiness assessment and [Console capability guide](sites/console.mdx) for current implementation status.
+
+## Retired root records
+
+- [CI execution policy](CI_EXECUTION_POLICY.md) is the single maintained CI policy. The [previous workflow policy](https://github.com/snrakshith/saplings/blob/dd8d8c5b023f69317d8ca30128869446d1acfb8e/docs/CI_WORKFLOW_POLICY.md) described superseded triggers; its original text remains in Git history.
+- The [v0.4 build/test transcript](https://github.com/snrakshith/saplings/blob/dd8d8c5b023f69317d8ca30128869446d1acfb8e/docs/verification-results.txt) is historical evidence, not a current build result. Use [testing and release acceptance](sites/testing.mdx) and exact-commit CI evidence for current validation.
+
+Compatibility links, canonical task trackers, versioned evidence, generated inventories and unresolved acceptance requirements are intentionally retained. Age alone is not a deletion criterion.
 
 ## Maintenance and review checklist
 
