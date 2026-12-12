@@ -19,3 +19,11 @@ Base: `8a1644c51b62fd9be978c3eaf95dec9686ba9949` (main). Scope: PFA-10-01…15. 
 
 ## Verification
 Run `pnpm --filter @saplings/console build`, then from `platforms/podium` run `node --test tests/t08-workloads-costs.test.mjs` and existing `test:delivery-qualification` script. Tests authored, not executed in workspace. Native qualification requires approved isolated host. No task status promotion.
+
+## Increment 2 — native control and durable usage
+- PFA-10-04/11: opt-in trusted lifecycle control for activation, deterministic manual Job creation while suspended, and manual Job suspension to request cancellation. Approved scope/operation revision, namespace UID, schedule ownership, resourceVersion JSON Patch tests, 30-second cooperative provider signal and create-only dry run. A submitted cancellation is not confirmation of stopped Pods. The host runner must enforce actual deadlines and admission/overlap policy; shared API/SDK/UI integration and native verification remain open.
+- PFA-10-05: SQLite action journal, durable claim-before-write, uncertain crash replay denial, and explicit retry classification; no automatic retry of failed workloads or unknown provider writes. Reconciliation and PostgreSQL parity remain open.
+- PFA-10-13: SQLite verified usage receipt ledger, exact idempotency, scoped canonical operation existence, bounded period query, reviewed rate card and explicit recorded-receipts-only coverage. Actual provider collector, PostgreSQL parity and dashboard remain open.
+- PFA-10-15: authored 60-action/4-concurrency synthetic fault-injection test against the SQLite action journal, with six simulated crashes and replay checks. Not real capacity evidence.
+- PFA-10-10 remains open: native structured job observation/history and bounded safe logs still needed.
+- No automatic host wiring or live mutations. Full workspace build blocked by GitHub DNS resolution and missing pnpm in this environment; new fixture tests authored but not executed. All six statuses remain Partial.
