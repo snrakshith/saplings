@@ -55,3 +55,11 @@ New fields require isolated schema setup. Tests added, execution evidence tracke
 ### Iteration 3 verification and inbox UI
 
 Connected the existing workspace sidebar inbox to the recipient-scoped mark-read API, unread count and refresh; the SDK notification Store projection now reports persisted read state. Node v22.16.0 ran `node --test server/test/approval-check.test.mjs server/domains/business-suite/apps/api/src/support-rules.test.mjs` from an isolated copy of four exact committed blobs (a24a115a, 9443d18e, 37d2ae83d, 9a6a2f4b), with **4 passed, 0 failed, 0 skipped** (three new tests plus one existing). The local full checkout remains blocked: `git ls-remote` could not resolve github.com. No TypeScript build, actual database or browser checks were run. All three batches remain Partial; remaining development includes multi-organization membership, live subscription synchronization, wider typed schemas, domain event coverage, shared governed storage/search, automated intake, attachments, SLA pauses/holidays, invitations, analytics automation, CMS taxonomy, variants, SEO/templates and external provider verification. All original acceptance criteria remain in force.
+
+## Iteration 4 — support and foundation
+
+- SIZA-01-02: reject unknown authorization domains and malformed grants even for administrators; retain role/entitlement checks.
+- SIZA-03-01: priority-to-queue routing rules with administrator controls; applies to new authenticated staff/customer tickets when no explicit queue is supplied. External email transport remains pending.
+- SIZA-03-02: persistent limited-size attachments with per-ticket and tenant quotas, exact base64 validation, allowed TXT/PNG/JPEG types, idempotent request IDs, separate internal/customer visibility and download-only responses. This bounded PostgreSQL implementation is not the final Harbor provider or malware scanner; other file types and large files remain pending.
+- SIZA-03-06: scoped daily creation cohorts and response SLA summary UI. Historical state snapshots and automation remain pending.
+New schema setup and DB/browser integration still required. No statuses advanced to Closed without original acceptance evidence.

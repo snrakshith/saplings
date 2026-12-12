@@ -456,10 +456,12 @@ export const domainFor = (resource:string):string|undefined => {
   if(application==='PeopleOS')return capability==='WorkforceOS'?'wfm':'hrms';
   return application;
 };
+const knownAuthorizationDomains=new Set([...Object.keys(registry).map(domainFor).filter((d):d is string=>!!d),'lms','cms','forms','hrms-private','crm-all','presales-all','support-all','support-portal','export']);
 export const actorClaims=z.object({sub:z.string().uuid(),org:z.string().uuid(),exp:z.number().int().positive()});
 export type Actor={sub:string;org:string;role:string;grants:Record<string,string>;enabledDomains?:string[];planKey?:string};
 export function can(actor:Actor,domain:string|undefined,action:'read'|'write'):boolean {
-  if(!domain||!actor)return false;
+  if(!domain||!actor||!['read','write'].includes(action)||!['admin','editor','viewer'].includes(actor.role)||!actor.grants||typeof actor.grants!=='object'||Array.isArray(actor.grants))return false;
+  if(!knownAuthorizationDomains.has(domain))return false;
   const base=domain==='hrms-private'?'hrms':domain==='crm-all'?'crm':domain==='presales-all'?'presales':['support-all','support-portal'].includes(domain)?'support':domain;
   if(actor.enabledDomains!==undefined&&base!=='export'&&(!Array.isArray(actor.enabledDomains)||!actor.enabledDomains.includes(base)))return false;
   if(actor.role==='admin')return true;
