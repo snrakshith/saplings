@@ -1,5 +1,5 @@
 import {runtimeDomain,runtimeKinds} from '@saplings/types/delivery';
-import type {AltairServiceProfile,AltairServiceProfileInput,DeliveryPlatform,DeliveryDashboard,DeliveryObservation,DeliveryOperationDiagnostics,MobileProjectProfile,MobileProjectProfileInput,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimeInventoryQuery,RuntimeInventoryPage,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteInventoryQuery,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
+import type {OtaRolloutView,AltairServiceProfile,AltairServiceProfileInput,DeliveryPlatform,DeliveryDashboard,DeliveryObservation,DeliveryOperationDiagnostics,MobileProjectProfile,MobileProjectProfileInput,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimeInventoryQuery,RuntimeInventoryPage,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteInventoryQuery,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
 export type * from '@saplings/types/delivery';
 export type DeliveryTransport=<T>(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal)=>Promise<T>;
 const segment=(v:string)=>{if(typeof v!=='string'||!v||v.length>200||/[\/\\\x00-\x20]/.test(v)||v==='.'||v==='..')throw Error('Invalid delivery scope segment.');return encodeURIComponent(v);};
@@ -35,6 +35,8 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
   verifyDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains/verify','POST',{domain}),
   altairServices:(signal?:AbortSignal)=>send<AltairServiceProfile[]>(domainPath('altair')+'/services','GET',undefined,signal),
   createAltairService:(profile:AltairServiceProfileInput)=>send<AltairServiceProfile>(domainPath('altair')+'/services','POST',profile),
+  otaRollout:(operationId:string,signal?:AbortSignal)=>send<OtaRolloutView>(domainPath('flow')+'/'+id(operationId)+'/rollout','GET',undefined,signal),
+  selectOtaRollout:(operationId:string,revision:number,percent:number)=>{if(!Number.isSafeInteger(revision)||revision<0||!Number.isSafeInteger(percent)||percent<0||percent>100)throw Error('Invalid OTA rollout.');return send<OtaRolloutView>(domainPath('flow')+'/'+id(operationId)+'/rollout','POST',{revision,percent});},
   mobileProfiles:(signal?:AbortSignal)=>send<MobileProjectProfile[]>(domainPath('flow')+'/profiles','GET',undefined,signal),
   createMobileProfile:(profile:MobileProjectProfileInput)=>send<MobileProjectProfile>(domainPath('flow')+'/profiles','POST',profile),
   diagnostics:(domain:RuntimeDomain,operationId:string,signal?:AbortSignal)=>send<DeliveryOperationDiagnostics>(domainPath(domain)+'/'+id(operationId)+'/diagnostics','GET',undefined,signal),

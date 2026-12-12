@@ -7,7 +7,7 @@ import {verifyOtaManifest} from './ota-manifest.js';
 
 export type OtaOriginBinding={host:string;scope:RuntimeScope;profileId:string;repository:string;platform:'android'|'ios';channel:string;runtimeVersion:string;keyId:string;publicKey:string};
 export type OtaOriginRecord={operation:RuntimeOperation;body:string;signature:string;keyId:string;algorithm:string;manifestSha256:string;attemptId:string;operationId:string;sourceCommit:string;assetCount:number};
-export type OtaOriginSource={selected(binding:Readonly<OtaOriginBinding>,signal:AbortSignal):Promise<OtaOriginRecord|null>};
+export type OtaOriginSource={selected(binding:Readonly<OtaOriginBinding>,signal:AbortSignal,device?:string):Promise<OtaOriginRecord|null>;asset?(binding:Readonly<OtaOriginBinding>,path:string,signal:AbortSignal):Promise<OtaOriginRecord|null>};
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const slug=/^[a-z][a-z0-9-]{0,39}$/;
 const assetKey=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/;
@@ -15,7 +15,7 @@ const hex=/^[a-f0-9]{64}$/;
 const hash=(value:string|Uint8Array)=>createHash('sha256').update(value).digest('hex');
 const maxBytes=10*1024*1024;
 type Asset={path:string;digest:string;contentType:string};
-function verified(binding:OtaOriginBinding,record:OtaOriginRecord){
+export function verifiedOtaAssets(binding:OtaOriginBinding,record:OtaOriginRecord){
  const op=record.operation,s=op.plan.spec;
  if(op.status!=='succeeded'||op.plan.kind!=='mobile'||s.releaseKind!=='ota'||s.framework!=='expo'||!op.approvedBy||op.approvedBy===op.requestedBy||
  s.profileId!==binding.profileId||s.repository!==binding.repository||s.platform!==binding.platform||s.channel!==binding.channel||s.runtimeVersion!==binding.runtimeVersion||
@@ -36,7 +36,8 @@ function verified(binding:OtaOriginBinding,record:OtaOriginRecord){
 /** Separate read-only origin. The trusted host supplies selected records, never
  * accepts tenant IDs, provider URLs, signing keys or storage keys from clients.
  * Bind one hostname to one immutable application/runtime/channel selection.
- * Only currently selected signed assets are served; old selections are not retained here. */
+ * A trusted source may provide historically distributed assets; every returned
+ * manifest and asset path is independently checked against this exact binding. */
 export function createOtaOrigin(source:OtaOriginSource,storage:Pick<StorageAdapter,'get'>,bindings:readonly OtaOriginBinding[]){
  if(!bindings.length||bindings.length>100)throw Error('Invalid OTA bindings.');
  const hosts=new Map<string,OtaOriginBinding>();
@@ -58,10 +59,11 @@ export function createOtaOrigin(source:OtaOriginSource,storage:Pick<StorageAdapt
   if(active>=16)return fail(503);
   active++;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
   try{
-   const record=await source.selected(structuredClone(binding),controller.signal);
+   const device=req.headers['x-saplings-fixture-device'];
+   const record=path!=='/manifest'&&source.asset?await source.asset(structuredClone(binding),path,controller.signal):await source.selected(structuredClone(binding),controller.signal,typeof device==='string'?device:undefined);
    if(controller.signal.aborted)return fail(503);
    if(!record)return fail(404);
-   const assets=verified(binding,record);
+   const assets=verifiedOtaAssets(binding,record);
    if(path==='/manifest'){
     res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Expo-Protocol-Version','1');
     res.setHeader('Expo-Signature','sig=:'+record.signature+':, keyid="'+binding.keyId+'", alg="rsa-v1_5-sha256"');
