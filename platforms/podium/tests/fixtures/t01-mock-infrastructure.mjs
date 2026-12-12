@@ -31,7 +31,7 @@ export function createT01MockInfrastructure(path,scope){
   setObservationUnavailable(value){uncertain=Boolean(value);},
   async observations(s,domain,signal){
    if(!sameScope(s,bound)||signal.aborted||uncertain)throw Error('Fixture observation unavailable.');
-   const resources=db.prepare('SELECT id,kind FROM receipts WHERE domain=? AND kind IN ('container','mobile','database','scheduled-job') ORDER BY id').all(domain).filter(row=>{
+   const resources=db.prepare('SELECT id,kind FROM receipts WHERE domain=? AND kind IN (\'container\',\'mobile\',\'database\',\'scheduled-job\') ORDER BY id').all(domain).filter(row=>{
     const [projectId,tenantId,environment]=JSON.parse(row.id);
     return sameScope({projectId,tenantId,environment},bound);
    }).map(row=>({operationId:JSON.parse(row.id)[3],kind:row.kind,state:'ready'}));
