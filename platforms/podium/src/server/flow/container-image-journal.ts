@@ -31,7 +31,7 @@ export class SqliteContainerImageJournal{
  constructor(private readonly db:DatabaseSync){db.exec('PRAGMA foreign_keys=ON');db.exec(schema);}
  claim(raw:ImageBuildInput,p:ImagePublication){
   const i=validateImageBuild(raw);
-  if(raw.signal.aborted||!validPublication(p))return false;
+  if(raw.signal.aborted||raw.repository!==i.repository||!validPublication(p))return false;
   return this.db.prepare("INSERT INTO podium_container_publications(project_id,tenant_id,environment,build_id,repository,source_commit,dockerfile,image,builder_id,state) VALUES(?,?,?,?,?,?,?,?,?,'claimed') ON CONFLICT DO NOTHING").run(...scopeKeys(i.scope),i.buildId,...identity(raw,p)).changes===1;
  }
  settle(i:ImageBuildInput,p:ImagePublication,state:'submitted'|'unknown'){

@@ -110,3 +110,6 @@ Register `createContainerDeliveryDriver({ecs,eks,images})` for the `container:ec
 
 
 For the active SQLite host, instantiate `SqliteContainerImageJournal` on the authoritative tenant database and call `journaledImageBuildHost(baseHost,journal)`. Use the returned `host` in the image build pipeline and `images` in `createContainerDeliveryDriver`. Never point this at a second fallback database. The journal refuses duplicate claims and does not automatically replay a write, including a process crash after registry push. A submitted-but-unverified receipt requires separate operator reconciliation; PostgreSQL deployment needs an equivalent repository before use. Configure immutable tags and dedicated registry permissions independently.
+
+
+Registry publication checks the exact build tag as well as the digest-addressed manifest. A tag mismatch is an uncertain operation; do not retry or overwrite it. Registry-side tag immutability and exclusive repository authorization remain mandatory.

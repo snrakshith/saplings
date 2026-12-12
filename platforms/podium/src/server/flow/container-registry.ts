@@ -29,7 +29,14 @@ export function createSkopeoRegistry(config:{binary:string;authFile:string;repos
   async digest(path,signal){return manifest(['inspect','--raw',await archive(path)],signal);},
   async publish(path,repository,tag,signal){
    if(!allowed.has(repository)||!/^build-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(tag)||signal.aborted)throw Error('Registry publication denied.');
-   await run(['copy','--preserve-digests','--dest-tls-verify=true','--dest-authfile',config.authFile,await archive(path),'docker://'+repository+':'+tag],signal);
+   const source=await archive(path),destination='docker://'+repository+':'+tag;
+   const expected=await manifest(['inspect','--raw',source],signal);
+   if(signal.aborted)throw Error('Registry publication cancelled.');
+   await run(['copy','--preserve-digests','--dest-tls-verify=true','--dest-authfile',config.authFile,source,destination],signal);
+   // Verify the actual immutable tag, not just existence of a digest that could
+   // have been published by an earlier operation. A mismatch is uncertain.
+   const tagged=await manifest(['inspect','--raw','--tls-verify=true','--authfile',config.authFile,destination],signal);
+   if(tagged!==expected)throw Error('Published tag digest mismatch.');
   },
   async observe(image,signal){
    const [repository,hash,...rest]=image.split('@sha256:');
