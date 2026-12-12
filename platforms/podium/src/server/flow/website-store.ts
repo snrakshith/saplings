@@ -1,6 +1,7 @@
 import { randomUUID, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { WebsitePreview, WebsiteHistory, WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget, WebsiteDomain } from '../../shared/website-delivery.js';
+import { websiteBuildStages,type WebsiteBuildStage } from '../../shared/website-delivery.js';
 import { InputError } from '../input.js';
 import { artifactManifest, sha256, websitePlan, domainChallenge, validDomain } from './website-plan.js';
 
@@ -59,6 +60,12 @@ CREATE TABLE IF NOT EXISTS podium_website_previews (
  FOREIGN KEY(project_id,tenant_id,environment,release_id) REFERENCES podium_website_releases(project_id,tenant_id,environment,id),
  CHECK((retired=1 AND release_id IS NULL) OR (retired=0 AND release_id IS NOT NULL))
 ) STRICT;
+CREATE TABLE IF NOT EXISTS podium_website_build_logs (
+ sequence INTEGER PRIMARY KEY,project_id TEXT NOT NULL,tenant_id TEXT NOT NULL,environment TEXT NOT NULL,release_id TEXT NOT NULL,
+ attempt INTEGER NOT NULL CHECK(attempt BETWEEN 1 AND 3),stage TEXT NOT NULL CHECK(stage IN ('build-started','build-completed','upload-started','upload-verified','attempt-failed')),at INTEGER NOT NULL,
+ FOREIGN KEY(project_id,tenant_id,environment,release_id) REFERENCES podium_website_releases(project_id,tenant_id,environment,id) ON DELETE CASCADE,
+ UNIQUE(project_id,tenant_id,environment,release_id,attempt,stage)
+) STRICT;
 `;
 const scopeWhere = 'project_id=? AND tenant_id=? AND environment=?';
 const keys = (scope: WebsiteScope) => [scope.projectId,scope.tenantId,scope.environment] as const;
@@ -99,7 +106,8 @@ export class WebsiteStore {
     this.row(scope,id);
     const events=this.db.prepare('SELECT sequence,status,attempt,at FROM podium_website_events WHERE '+scopeWhere+' AND release_id=? ORDER BY sequence DESC LIMIT 100').all(...keys(scope),id).reverse().map(r=>({sequence:Number(r.sequence),status:r.status as WebsiteRelease['status'],attempt:Number(r.attempt),at:Number(r.at)}));
     const promotions=this.db.prepare('SELECT revision,at FROM podium_website_promotions WHERE '+scopeWhere+' AND release_id=? ORDER BY revision DESC LIMIT 100').all(...keys(scope),id).reverse().map(r=>({revision:Number(r.revision),at:Number(r.at)}));
-    return {releaseId:id,events,promotions};
+    const buildLogs=this.db.prepare('SELECT sequence,attempt,stage,at FROM podium_website_build_logs WHERE '+scopeWhere+' AND release_id=? ORDER BY sequence').all(...keys(scope),id).map(r=>({sequence:Number(r.sequence),attempt:Number(r.attempt),stage:r.stage as WebsiteBuildStage,at:Number(r.at)}));
+    return {releaseId:id,events,promotions,buildLogs};
   }
   selectedRelease(scope:WebsiteScope):WebsiteRelease|null {
     return sqliteWebsiteOriginSource(this.db).selectedRelease(scope);
@@ -202,6 +210,14 @@ export class WebsiteStore {
       const token = randomUUID();
       this.db.prepare("UPDATE podium_website_releases SET status='running',attempts=attempts+1,lease_token=?,lease_until=? WHERE "+scopeWhere+" AND id=?").run(token,now+60000,...keys(scope),String(row.id));
       return { release: decode(this.row(scope,String(row.id))), token };
+    });
+  }
+  recordBuildStage(scope:WebsiteScope,id:string,token:string,stage:WebsiteBuildStage){
+    if(!websiteBuildStages.includes(stage))throw new InputError('Invalid build stage.');
+    return this.transaction(()=>{
+      const r=this.row(scope,id),now=this.now();
+      if(r.status!=='running'||r.lease_token!==token||Number(r.lease_until)<=now)throw new InputError('Worker lease expired or fenced.',409);
+      this.db.prepare('INSERT INTO podium_website_build_logs(project_id,tenant_id,environment,release_id,attempt,stage,at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(project_id,tenant_id,environment,release_id,attempt,stage) DO NOTHING').run(...keys(scope),id,Number(r.attempts),stage,now);
     });
   }
   heartbeat(scope: WebsiteScope,id: string,token: string) {

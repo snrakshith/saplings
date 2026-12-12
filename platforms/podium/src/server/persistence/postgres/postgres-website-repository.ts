@@ -1,6 +1,7 @@
 import { randomUUID, randomBytes } from 'node:crypto';
 import { pgTransaction, type PgPool, type PgQuery } from './postgres-repository.js';
 import type { WebsitePreview, WebsiteHistory, WebsiteScope, WebsiteRelease, WebsitePlan, WebsiteInventory, WebsiteDomain, WebsiteTarget } from '../../../shared/website-delivery.js';
+import { websiteBuildStages,type WebsiteBuildStage } from '../../../shared/website-delivery.js';
 import { InputError } from '../../input.js';
 import { artifactManifest, sha256, websitePlan, validDomain, domainChallenge } from '../../flow/website-plan.js';
 
@@ -83,7 +84,8 @@ export class PostgresWebsiteRepository {
     await release(this.pool,scope,id);
     const events=(await this.pool.query('SELECT sequence,status,attempt,at FROM console_pg_website_events WHERE '+where+' AND release_id=$4 ORDER BY sequence DESC LIMIT 100',[...keys(scope),id])).rows.reverse().map(r=>({sequence:Number(r.sequence),status:r.status as WebsiteRelease['status'],attempt:Number(r.attempt),at:Number(r.at)}));
     const promotions=(await this.pool.query('SELECT revision,at FROM console_pg_website_promotions WHERE '+where+' AND release_id=$4 ORDER BY revision DESC LIMIT 100',[...keys(scope),id])).rows.reverse().map(r=>({revision:Number(r.revision),at:Number(r.at)}));
-    return {releaseId:id,events,promotions};
+    const buildLogs=(await this.pool.query('SELECT sequence,attempt,stage,at FROM console_pg_website_build_logs WHERE '+where+' AND release_id=$4 ORDER BY sequence',[...keys(scope),id])).rows.map(r=>({sequence:Number(r.sequence),attempt:Number(r.attempt),stage:r.stage as WebsiteBuildStage,at:Number(r.at)}));
+    return {releaseId:id,events,promotions,buildLogs};
   }
   async request(scope:WebsiteScope,actor:string,idem:unknown,raw:unknown):Promise<WebsiteRelease>{
     if(typeof idem!=='string'||!/^[a-zA-Z0-9_-]{16,100}$/.test(idem))throw new InputError('Valid idempotency key required.');
@@ -118,6 +120,14 @@ export class PostgresWebsiteRepository {
       const updated=(await c.query("UPDATE "+table+" SET status='running',attempts=attempts+1,lease_token=$5,lease_until="+clock+"+60000 WHERE "+where+" AND id=$4 RETURNING *",[...keys(scope),row.id,token])).rows[0];
       if(!updated)throw Error('Claim failed.');
       return {release:decode(updated),token};
+    });
+  }
+  async recordBuildStage(scope:WebsiteScope,id:string,token:string,stage:WebsiteBuildStage){
+    if(!websiteBuildStages.includes(stage))throw new InputError('Invalid build stage.');
+    await pgTransaction(this.pool,async c=>{
+      const r=await release(c,scope,id,true),now=Number((await c.query('SELECT '+clock+' AS now')).rows[0]?.now);
+      if(r.status!=='running'||r.lease_token!==token||Number(r.lease_until)<=now)throw new InputError('Worker lease expired or fenced.',409);
+      await c.query('INSERT INTO console_pg_website_build_logs(project_id,tenant_id,environment,release_id,attempt,stage,at) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(project_id,tenant_id,environment,release_id,attempt,stage) DO NOTHING',[...keys(scope),id,Number(r.attempts),stage,now]);
     });
   }
   async heartbeat(scope:WebsiteScope,id:string,token:string){

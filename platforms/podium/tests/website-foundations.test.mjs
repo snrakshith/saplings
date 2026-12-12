@@ -34,3 +34,22 @@ test('signed merged PR retirement fences work, ignores unmerged closes and rejec
  await assert.rejects(send({...merged,number:8,pull_request:{...merged.pull_request,number:8}}));
  }finally{db.close();}
 });
+
+test('build stage journal is bounded, replay-safe and lease fenced',async()=>{
+ const {runWebsiteJob}=await import('../dist/server/flow/website-worker.js');
+ const db=new DatabaseSync(':memory:');db.exec("CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ try{
+ const store=new WebsiteStore(db),r=store.request(scope,'editor','stage-job-1234567',plan);store.approve(scope,r.id,'operator');
+ const objects=new Map(),storage={async put(s,k,data){objects.set(s+k,data);return {key:k,size:data.length,version:'v1'};},async get(s,k){return {data:objects.get(s+k)};}};
+ const runner={async build(){return {checkedOutCommit:plan.commit,files:[{path:'index.html',data:Buffer.from('hello')}]};}};
+ await runWebsiteJob(store,scope,runner,storage);
+ assert.deepEqual(store.history(scope,r.id).buildLogs.map(l=>l.stage),['build-started','build-completed','upload-started','upload-verified']);
+ assert.throws(()=>store.history({...scope,tenantId:'two'},r.id));
+ const b=store.request(scope,'editor','stage-job-7654321',plan);store.approve(scope,b.id,'operator');const claim=store.claim(scope);
+ store.recordBuildStage(scope,b.id,claim.token,'build-started');store.recordBuildStage(scope,b.id,claim.token,'build-started');
+ assert.equal(store.history(scope,b.id).buildLogs.length,1);
+ assert.throws(()=>store.recordBuildStage(scope,b.id,'stale','build-completed'));
+ assert.throws(()=>store.recordBuildStage(scope,b.id,claim.token,'raw credential'));
+ store.fail(scope,b.id,claim.token);assert.throws(()=>store.recordBuildStage(scope,b.id,claim.token,'attempt-failed'));
+ }finally{db.close();}
+});

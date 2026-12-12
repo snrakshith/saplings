@@ -28,6 +28,9 @@ export type WebsiteDomain = { domain: string; status: 'pending' | 'verified'; ch
 export type WebsiteInventory = { releases: WebsiteRelease[]; target: WebsiteTarget; domains: WebsiteDomain[] };
 
 export type WebsiteEvent = { sequence:number; status:WebsiteStatus; attempt:number; at:number };
-export type WebsiteHistory = { releaseId:string; events:WebsiteEvent[]; promotions:{revision:number;at:number}[] };
+export const websiteBuildStages = ['build-started','build-completed','upload-started','upload-verified','attempt-failed'] as const;
+export type WebsiteBuildStage = typeof websiteBuildStages[number];
+export type WebsiteBuildLog = {sequence:number;attempt:number;stage:WebsiteBuildStage;at:number};
+export type WebsiteHistory = { releaseId:string; events:WebsiteEvent[]; promotions:{revision:number;at:number}[]; buildLogs:WebsiteBuildLog[] };
 
 export type WebsitePreview = {preview:string;revision:number;releaseId:string|null;retired:boolean};

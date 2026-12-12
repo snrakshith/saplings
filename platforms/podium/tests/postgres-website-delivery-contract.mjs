@@ -23,6 +23,7 @@ export async function runWebsitePostgresContract(pool,peerPool=pool) {
  const recovered=await b.claim(scope);assert.ok(recovered);
  await assert.rejects(a.finish(scope,first.id,winner.token,[{path:'index.html',bytes:1,sha256:'b'.repeat(64)}]));
  assert.equal(await b.heartbeat(scope,first.id,recovered.token),true);
+ await b.recordBuildStage(scope,first.id,recovered.token,'build-started');await a.recordBuildStage(scope,first.id,recovered.token,'build-started');await assert.rejects(a.recordBuildStage(scope,first.id,winner.token,'build-completed'));
  await b.finish(scope,first.id,recovered.token,[{path:'index.html',bytes:1,sha256:'b'.repeat(64)}]);
  assert.equal((await a.selectRelease(scope,first.id,0,'operator')).revision,1);
  await assert.rejects(b.selectRelease(scope,first.id,0,'operator'));
@@ -31,6 +32,7 @@ export async function runWebsitePostgresContract(pool,peerPool=pool) {
  const history=await b.history(scope,first.id);
  assert.deepEqual(history.events.map(e=>[e.status,e.attempt]),[['awaiting-approval',0],['queued',0],['running',1],['running',2],['ready',2]]);
  assert.equal(history.promotions[0].revision,1);
+ assert.deepEqual(history.buildLogs.map(l=>[l.attempt,l.stage]),[[2,'build-started']]);
  await assert.rejects(b.history(other,first.id));
  const preview='pr-19',p=await a.request(scope,'editor','fixture-preview-12345',{...plan,preview});await a.approve(scope,p.id,'operator');const pc=await b.claim(scope);
  const files=[{path:'index.html',bytes:1,sha256:'b'.repeat(64)}];await b.finish(scope,p.id,pc.token,files,'flow/'+p.id+'/'+pc.token+'/'+artifactManifest(files).digest+'/');

@@ -91,7 +91,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-04-09 | Artifact upload | Implemented |
 | PFA-04-10 | S3 hosting adapter | Partial |
 | PFA-04-11 | CloudFront routing | Partial |
-| PFA-04-12 | Build logs | Planned |
+| PFA-04-12 | Build logs | Partial |
 | PFA-04-13 | Deployment health check | Partial |
 | PFA-04-14 | Deployment history | Implemented |
 | PFA-04-15 | End-to-end static deploy | Partial |
@@ -375,3 +375,7 @@ Target: 126 of 180 implemented. Current: 56 implemented, 89 partial, 35 planned.
 ### Batches 1–5 focused implementation
 
 Explicit public Vite/Astro build variable validation, form and isolated runner propagation implemented. Static secrets stay forbidden; private configuration is not a static hosting capability. Signed merged pull request webhook retires the matching repository preview transactionally, with authorization and lease fencing. Closed-unmerged PRs remain reopenable; automatic reopen/cleanup and garbage collection remain partial. Website API repository accepts both SQLite and PostgreSQL and awaits domain mutations; full Podium database cutover remains incomplete. Added focused regression code.
+
+### Batches 1–5: durable build-stage logging
+
+Added a structured, attempt-scoped build journal to SQLite and PostgreSQL migration 14, fenced writes and idempotent stages, worker logging and timeline UI. Raw subprocess stdout/stderr are deliberately not retained until an isolated redaction and log storage policy is implemented. Build logs advance to partial. Regression and two-pool contract code cover stale leases and repeated events.
