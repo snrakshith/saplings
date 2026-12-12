@@ -215,3 +215,43 @@ test('CNPG health distinguishes missing, degraded, ready and mismatched identiti
  present=false;assert.equal((await health(s,op,signal)).state,'missing');
  await assert.rejects(health(other,op,signal));
 });
+
+test('T02 populated scope isolation for website releases and runtime operations',()=>{
+ const db=dbFixture();
+ try{
+  db.exec("INSERT INTO tenants VALUES('beta','one');");
+  const website=new WebsiteStore(db),runtime=new RuntimeOperationStore(db);
+  const scopes=[s,other,{...s,projectId:'beta'},{...s,environment:'production'}];
+  const webPlan={repository:'owner/repo',commit:'a'.repeat(40),framework:'vite'};
+  const dbPlan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}};
+  const rows=scopes.map(scope=>({
+   scope,website:website.request(scope,'editor','t02-website-key-12345',webPlan),
+   runtime:runtime.request(scope,'altair','editor','t02-runtime-key-12345',dbPlan)
+  }));
+  assert.equal(new Set(rows.map(r=>r.website.id)).size,scopes.length);
+  assert.equal(new Set(rows.map(r=>r.runtime.id)).size,scopes.length);
+  for(const row of rows){
+   assert.deepEqual(website.inventory(row.scope).releases.map(r=>r.id),[row.website.id]);
+   assert.equal(website.getRelease(row.scope,row.website.id).id,row.website.id);
+   assert.equal(website.history(row.scope,row.website.id).events.length,1);
+   assert.deepEqual(runtime.list(row.scope,'altair').map(r=>r.id),[row.runtime.id]);
+   assert.deepEqual(runtime.page(row.scope,'altair',{}).operations.map(r=>r.id),[row.runtime.id]);
+   assert.equal(runtime.get(row.scope,'altair',row.runtime.id).id,row.runtime.id);
+   assert.equal(runtime.history(row.scope,'altair',row.runtime.id).length,1);
+   assert.equal(runtime.summary(row.scope,'altair').proposed,1);
+   assert.equal(runtime.dashboard(row.scope,'altair').activity[0].operationId,row.runtime.id);
+   for(const foreign of rows.filter(r=>r!==row)){
+    assert.throws(()=>website.getRelease(row.scope,foreign.website.id));
+    assert.throws(()=>website.history(row.scope,foreign.website.id));
+    assert.throws(()=>website.approve(row.scope,foreign.website.id,'operator'));
+    assert.throws(()=>runtime.get(row.scope,'altair',foreign.runtime.id));
+    assert.throws(()=>runtime.history(row.scope,'altair',foreign.runtime.id));
+    assert.throws(()=>runtime.transition(row.scope,'altair',foreign.runtime.id,1,'operator','approve'));
+   }
+  }
+  for(const row of rows){
+   assert.equal(website.getRelease(row.scope,row.website.id).status,'awaiting-approval');
+   assert.equal(runtime.get(row.scope,'altair',row.runtime.id).status,'proposed');
+  }
+ }finally{db.close();}
+});
