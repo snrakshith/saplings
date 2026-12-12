@@ -6,6 +6,7 @@ export type ImageBuildRequest={scope:RuntimeScope;buildId:string;repository:stri
 export type ImageBuildInput=ImageBuildRequest&{signal:AbortSignal};
 export type ImageArchive={path:string;commit:string;builderId:string;close():Promise<void>};
 export type ImageReceipt={evidence:ArtifactEvidence;repository:string;image:string;signature:string};
+export type ImagePublication={image:string;builderId:string};
 export type ImageRegistry={digest(path:string,signal:AbortSignal):Promise<string>;publish(path:string,repository:string,tag:string,signal:AbortSignal):Promise<void>;observe(image:string,signal:AbortSignal):Promise<string>};
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const repositoryPattern=/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}(?::[0-9]{1,5})?\/[a-z0-9][a-z0-9._/-]{0,200}$/;
@@ -42,7 +43,7 @@ export type ImageBuildHost={
  build(input:ImageBuildInput):Promise<ImageArchive>;registry:ImageRegistry;
  /** Durable one-attempt journal. Must fence this build ID and the immutable tag, and
   * refuse an existing conflicting tag. Ambiguous writes remain unknown. */
- dispatch(input:ImageBuildInput,write:()=>Promise<void>):Promise<'submitted'|'rejected-before-write'|'unknown'>;
+ dispatch(input:ImageBuildInput,write:()=>Promise<void>,publication:ImagePublication):Promise<'submitted'|'rejected-before-write'|'unknown'>;
  sign(input:ImageBuildInput,bytes:Uint8Array):Promise<string>;
  /** Atomic immutable receipt persistence; indexed by exact scope and image. */
  save(input:ImageBuildInput,receipt:ImageReceipt):Promise<void>;
@@ -69,7 +70,7 @@ export function createImageBuildPipeline(host:ImageBuildHost,now=Date.now){
    const outcome=await host.dispatch(input,async()=>{
     if(!await allowed())throw Error('Image publication denied.');
     await host.registry.publish(archive.path,b.destinationRepository,tag,input.signal);
-   });
+   },{image,builderId:b.builderId});
    if(outcome!=='submitted'||!await allowed())throw Error('Image publication not verified.');
    if(await host.registry.observe(image,input.signal)!==digest||!await allowed())throw Error('Registry digest mismatch.');
    const unsigned={evidence:{scope:input.scope,operationId:input.buildId,sourceCommit:input.commit,artifactDigest:digest,builderId:b.builderId,issuedAt:now()},repository:input.repository,image};
