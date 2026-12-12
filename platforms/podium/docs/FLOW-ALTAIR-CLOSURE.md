@@ -116,3 +116,14 @@ Focused batches 6–12: 20 implemented / 63 partial / 22 planned of 105 (85 open
 ### Replication health verification
 
 Three isolated Node regression tests passed against exact Git-blob-matched source and test files from `ea8057c` (health projection `5ece4f3e98789cdec5f7173931329f72d2480767`, test `ba4aa8b68decd675e9419adcdb04e1bfa55b5c25`). TypeScript transpilation succeeded; this is not a full typecheck. Native health now distinguishes unobserved replication/TLS from measured zero or false; the native reader rechecks authorization before/after observation. The tested projection covers redaction, readiness evidence, degraded/unobserved counts, cancellation and error handling. Route policy, SDK/client/UI build, SDK inbox integration tests and live CNPG/PostgreSQL qualification remain unexecuted. GitHub DNS lookup prevents full checkout; no external writes or CI trigger changes.
+
+
+## Minimum 60% per-batch development checkpoint
+
+Baseline 74/180 implemented. Each batch must have at least 9/15 implemented; batches 1–5 already meet this requirement and must not regress. The resulting minimum overall is 117/180 (65%), not 108/180; 43 additional development closures were needed at baseline.
+
+- PFA-10-01 Implemented for independent bounded Flow, Altair, website and outbox worker execution lanes. Each lane is single-flight, independent round-robin polling; failures cannot block peers, shutdown aborts and drains active ticks, durable repository leases still govern dispatch. Non-cooperative native processes must be fenced by host providers.
+- PFA-10-14 remains Partial: opt-in operator-triggered PostgreSQL create reconciliation through scoped API, SDK and UI. Only independently observed native readiness can settle an unknown operation; no-write is never inferred from absence, no redispatch, deadline and revision CAS enforced. Other engines, operations and provider reconciliation hosts are pending.
+- PFA-12-03 progressed: added route permission regressions and corrected native organization permission mapping for PostgreSQL health/reconciliation. Full adversarial/runtime tests remain pending.
+
+Current implementation totals: 75 implemented / 76 partial / 29 planned of 180 (41.7%). Batch 10: 7 implemented / 7 partial / 1 planned (46.7%). 42 additional closures required for the per-batch minimum. Qualification tests added, not yet run; no automatic CI trigger changes or live provider operations.

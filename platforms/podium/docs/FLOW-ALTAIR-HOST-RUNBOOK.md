@@ -71,3 +71,10 @@ After a frozen workspace install and build, run `pnpm --filter @saplings/console
 Set `SAPLINGS_DELIVERY_POSTGRES_HEALTH_MODULE` to an absolute trusted module path. Export `createPostgresDeliveryHealth()` returning the function from `createPostgresHealthReader({bindings,runner,authorize,nativeProbe})`. Use reviewed exact scope/context/namespace UID bindings and the existing `postgresNativeProbe` helper; enforce native read-only identity and TLS, bounded command execution, no browser credentials. The API only reads successful PostgreSQL journal operations; no host means unavailable. Inspect the selected database's operation details in Altair and choose Check health. No primary hostname or credential is exposed.
 
 For notifications, configure `createDeliveryNotificationRelay({store,bindings,resolve,authorize})` as the matching scope's existing worker `outbox.bindings[].handler`. Use a canonical transactional SDK store (not InMemoryStore in production), map each scope to an exclusive inbox tenant, resolve a stable recipient for each durable event and recheck membership before send. Replays deduplicate; unknown runtime outcomes request independent reconciliation. Only terminal messages are sent. Do not configure the relay for a scope until the real inbox and membership resolver are qualified.
+
+
+## Independent delivery worker lanes and PostgreSQL reconciliation
+
+The worker host now runs a maximum of four separate single-flight lanes (Flow, Altair, websites, outbox), each with its own round-robin poll. Keep the same durable database and provider fencing; shutdown aborts then waits for all active ticks. A provider ignoring abort must be isolated by the operator and must not be redispatched on unknown outcomes.
+
+When the existing trusted PostgreSQL health module is configured, an independent authorized operator can select Reconcile provider outcome on an unknown PostgreSQL create operation. This is a read-only native observation followed by the canonical journal compare-and-set. Missing, degraded, timed-out or unconfigured observation leaves the operation unknown. Other provider operations remain outside this profile.

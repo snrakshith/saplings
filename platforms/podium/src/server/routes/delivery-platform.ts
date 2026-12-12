@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { publicRuntimeOperation,publicRuntimePlan,publicWebsiteInventory,publicWebsiteRelease } from '../delivery/public-views.js';
 import type { RuntimeRepository } from '../delivery/runtime-repository.js';
+import {reconcileRuntimeOperation} from '../delivery/runtime-reconcile.js';
 import {emptyPostgresHealth,readPostgresHealth,type PostgresHealthReader} from '../altair/postgres-health-view.js';
 import { runtimePlan, databaseOfferings, containerPreview, scheduledJobPreview, ecsPreview, databasePreview } from '../delivery/runtime-plans.js';
 import { runtimeDomain } from '../../shared/runtime-operations.js';
@@ -139,6 +140,28 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
   }));
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id/history',(req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);res.json(await runtimeRepository().history(req.params,domain(req.params.domain),req.params.id));
+  }));
+  // The existing host-bound CNPG observer is read-only. Missing or degraded never
+  // proves no write; only native verified readiness may settle an uncertain create.
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/altair/:id/reconcile',(req,res)=>trackRequest(req,async()=>{
+    const actor=await authorize(req.params,res,['admin','operator']);
+    const body=object(req.body);
+    if(Object.keys(body).length!==1||typeof body.revision!=='number'||!Number.isSafeInteger(body.revision)||body.revision<1)throw new InputError('Provide current revision.');
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(req.params.id))throw new InputError('Operation not found.',404);
+    if(!postgresHealth)throw new InputError('Provider observation is not configured.',503);
+    const reader=postgresHealth,repository=runtimeRepository(),operation=await repository.get(req.params,'altair',req.params.id);
+    if(operation.status!=='unknown'||operation.revision!==body.revision||operation.requestedBy===actor.id||operation.plan.kind!=='database'||operation.plan.spec.engine!=='postgres')
+      throw new InputError('Current unknown PostgreSQL operation and independent operator required.',409);
+    const settled=await reconcileRuntimeOperation(repository,req.params,'altair',operation,actor.id,{
+      async authorize(scope,op,actorId){return (await authorize(scope,res,['admin','operator'])).id===actorId&&op.requestedBy!==actorId;},
+      async observe(scope,op,signal){
+        const observed=await reader(scope,op,signal);
+        return !signal.aborted&&observed.state==='ready'&&observed.nativeObserved&&observed.tls&&observed.writable&&
+          observed.readyInstances===observed.instances&&observed.instances>0&&observed.streamingReplicas>=observed.instances-1?'verified-success':'unknown';
+      },
+    });
+    if(!settled)throw new InputError('Provider outcome remains unknown. No operation was redispatched.',409);
+    res.json(publicRuntimeOperation(settled));
   }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id/:action',(req,res)=>trackRequest(req,async()=>{
     const actor=await authorize(req.params,res,['admin','operator']);

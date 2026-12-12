@@ -78,3 +78,15 @@ test('PostgreSQL health observation is read-only and scoped to Altair',()=>{
  assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',health),false);
  assert.deepEqual(resourcePermission('GET',health),{project:'alpha',permission:'applications:read'});
 });
+
+test('PostgreSQL reconciliation requires operator mutation permission in exact scope',()=>{
+ const reconcile=path+'/runtime/altair/00000000-0000-0000-0000-000000000000/reconcile';
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',reconcile),true);
+ assert.equal(operatorMayAccess(grant,'POST',reconcile),false);
+ assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',reconcile),false);
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',reconcile.replace('/altair/','/flow/')),false);
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',reconcile.replace('staging','production')),false);
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'GET',reconcile),false);
+ assert.deepEqual(resourcePermission('POST',reconcile),{project:'alpha',permission:'applications:write'});
+ assert.deepEqual(resourcePermission('GET',reconcile.replace('/reconcile','/health')),{project:'alpha',permission:'applications:read'});
+});

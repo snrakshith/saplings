@@ -1,4 +1,4 @@
-import {setTimeout as delay} from 'node:timers/promises';
+import {runWorkerLanes,type WorkerLane} from './worker-lanes.js';
 import {isAbsolute} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import type {RuntimeRepository} from './runtime-repository.js';
@@ -22,23 +22,24 @@ export type DeliveryWorkerConfiguration={
  * No HTTP or browser-provided module paths. Never silently open a second persistence backend. */
 export async function runDeliveryWorker(config:DeliveryWorkerConfiguration,stop:AbortSignal,pollMs=2000){
  if(!Number.isSafeInteger(pollMs)||pollMs<250||pollMs>60000)throw Error('Invalid poll interval.');
- const scheduler=config.bindings.length?runtimeScheduler(config.runtime,config.bindings,config.workerId):null;
+ if(config.bindings.length>100||config.bindings.some(b=>b.domain!=='flow'&&b.domain!=='altair'))throw Error('Invalid runtime worker bindings.');
+ const lanes:WorkerLane[]=[];
+ for(const domain of ['flow','altair'] as const){const bindings=config.bindings.filter(b=>b.domain===domain);if(bindings.length){const scheduler=runtimeScheduler(config.runtime,bindings,config.workerId);lanes.push({name:domain,tick:signal=>scheduler.tick(1,signal)});}}
  const sites=config.websites?.bindings??[];
  if(sites.length>100||new Set(sites.map(s=>JSON.stringify([s.scope.projectId,s.scope.tenantId,s.scope.environment]))).size!==sites.length)throw Error('Invalid website worker bindings.');
  const events=config.outbox?.bindings??[];
  if(events.length>100||new Set(events.map(b=>JSON.stringify([b.scope.projectId,b.scope.tenantId,b.scope.environment]))).size!==events.length)throw Error('Invalid outbox bindings.');
- if(!scheduler&&!sites.length&&!events.length)throw Error('No configured delivery work.');
  let cursor=0,eventCursor=0;
- while(!stop.aborted){
-  if(scheduler)await scheduler.tick(1,stop);
-  if(sites.length&&!stop.aborted&&config.websites){
-   const b=sites[cursor++%sites.length]!;
-   try{await runWebsiteJob(config.websites.store,b.scope,b.runner,b.storage,stop);}
-   catch{console.error('Website worker operation failed; journal retained.');}
-  }
-  if(events.length&&!stop.aborted&&config.outbox){const b=events[eventCursor++%events.length]!;try{await relayDeliveryEvent(config.outbox.store,b.scope,b.handler,stop);}catch{console.error('Delivery outbox relay failed; event retained.');}}
-  try{await delay(pollMs,undefined,{signal:stop});}catch(e){if(!stop.aborted)throw e;}
- }
+ const websites=config.websites,outbox=config.outbox;
+ if(sites.length&&websites)lanes.push({name:'website',async tick(signal){
+  const b=sites[cursor++%sites.length]!;
+  await runWebsiteJob(websites.store,b.scope,b.runner,b.storage,signal);
+ }});
+ if(events.length&&outbox)lanes.push({name:'outbox',async tick(signal){
+  const b=events[eventCursor++%events.length]!;
+  await relayDeliveryEvent(outbox.store,b.scope,b.handler,signal);
+ }});
+ await runWorkerLanes(lanes,stop,pollMs,name=>console.error('Delivery worker lane failed; journal retained: '+name));
 }
 export async function loadDeliveryHost(path:string):Promise<DeliveryWorkerConfiguration>{
  if(!isAbsolute(path))throw Error('Absolute trusted host module required.');
