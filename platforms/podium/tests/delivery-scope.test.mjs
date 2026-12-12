@@ -125,3 +125,14 @@ test('mobile project profiles are Flow-only scoped read and editor creation',()=
  assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',profiles),false);
  assert.deepEqual(resourcePermission('POST',profiles),{project:'alpha',permission:'applications:write'});
 });
+
+test('direct release details require scoped read permission and canonical UUID',()=>{
+ const detail=path+'/websites/00000000-0000-0000-0000-000000000001';
+ assert.equal(operatorMayAccess(grant,'GET',detail),true);
+ assert.equal(operatorMayAccess(grant,'GET',detail.replace('alpha','beta')),false);
+ assert.equal(operatorMayAccess(grant,'GET',detail.replace('staging','production')),false);
+ assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',detail),false);
+ assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',detail),false);
+ assert.equal(operatorMayAccess(grant,'GET',detail.replace(/00000000-.+$/,'-'.repeat(36))),false);
+ assert.deepEqual(resourcePermission('GET',detail),{project:'alpha',permission:'applications:read'});
+});
