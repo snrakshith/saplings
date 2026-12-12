@@ -369,6 +369,7 @@ export function operatorMayAccess(
     if (parts.length === 8) return read || (method === 'POST' && grant.role === 'editor');
     if(parts[8]==='previews')return /^pr-[1-9][0-9]{0,9}$/.test(parts[9]??'')&&((read&&parts.length===10)||(method==='POST'&&grant.role==='operator'&&parts.length===11&&parts[10]==='retire'));
     if (parts[8] === 'domains') return method === 'POST' && ((parts.length === 9 && grant.role === 'editor') || (parts.length === 10 && parts[9] === 'verify' && grant.role === 'operator'));
+    if(parts.length===9)return read&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[8]??'');
     return parts.length === 10 && /^[a-f0-9-]{36}$/.test(parts[8] ?? '') &&
       ((read && parts[9] === 'history') || (method === 'POST' && grant.role === 'operator' && ['approve','select'].includes(parts[9]??'')));
   }
