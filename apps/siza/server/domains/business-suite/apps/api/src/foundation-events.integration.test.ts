@@ -13,14 +13,17 @@ test('durable consumer deduplication, concurrent drain and tenant replay fence',
   pool=new Pool({connectionString:url,options:'-c search_path='+schema});
   await pool.query(`
    CREATE TABLE organizations(id uuid PRIMARY KEY);
-   CREATE TABLE siza_outbox(id uuid PRIMARY KEY,organization_id uuid NOT NULL,actor_id uuid NOT NULL,resource text NOT NULL,resource_id uuid NOT NULL,event_type text NOT NULL,created_at timestamptz DEFAULT now(),attempts integer DEFAULT 0,available_at timestamptz DEFAULT now(),delivered_at timestamptz,dead_at timestamptz);
-   CREATE TABLE siza_event_receipts(event_id uuid NOT NULL,consumer text NOT NULL,organization_id uuid NOT NULL,UNIQUE(event_id,consumer));
-   CREATE TABLE siza_workspace_notifications(event_id uuid PRIMARY KEY,sdk_id text NOT NULL UNIQUE,body text NOT NULL,organization_id uuid NOT NULL,recipient_id uuid NOT NULL,resource text NOT NULL,resource_id uuid NOT NULL,event_type text NOT NULL);
+   CREATE TABLE siza_outbox(id uuid PRIMARY KEY,organization_id uuid NOT NULL,actor_id uuid NOT NULL,resource text NOT NULL,resource_id text NOT NULL,event_type text NOT NULL,version integer NOT NULL DEFAULT 1,created_at timestamptz DEFAULT now(),attempts integer DEFAULT 0,available_at timestamptz DEFAULT now(),delivered_at timestamptz,dead_at timestamptz);
+   CREATE TABLE siza_event_receipts(event_id uuid NOT NULL,consumer text NOT NULL,organization_id uuid NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(event_id,consumer));
+   CREATE TABLE siza_workspace_notifications(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),event_id uuid NOT NULL UNIQUE,sdk_id text NOT NULL UNIQUE,body text NOT NULL,read_at timestamptz,organization_id uuid NOT NULL,recipient_id uuid NOT NULL,resource text NOT NULL,resource_id text NOT NULL,event_type text NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
   `);
   const event=randomUUID(),org=randomUUID(),user=randomUUID(),resource=randomUUID(),other=randomUUID();
   await pool.query('INSERT INTO organizations(id) VALUES($1)',[org]);
   await pool.query("INSERT INTO siza_outbox(id,organization_id,actor_id,resource,resource_id,event_type) VALUES($1,$2,$3,'contacts',$4,'business.create')",[event,org,user,resource]);
   await Promise.all([processOne(pool),processOne(pool)]);
+  const initial = await pool.query('SELECT delivered_at,attempts FROM siza_outbox WHERE id=$1',[event]);
+  assert.ok(initial.rows[0].delivered_at, 'Initial event must be delivered before replay');
+  assert.equal(initial.rows[0].attempts,0,'Projection must succeed without retry');
   // Simulate duplicate delivery of an already consumed durable envelope.
   await pool.query('UPDATE siza_outbox SET delivered_at=NULL WHERE id=$1',[event]);
   assert.equal(await processOne(pool),true);

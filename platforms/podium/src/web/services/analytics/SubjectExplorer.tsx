@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Card } from '@saplings/murphi-ui';
 import { message } from '../../api.js';
-import type { Request } from '../RemoteConfig.js';
+import type { Request } from '../configuration/RemoteConfig.js';
 
 type Inspection = {
   found: boolean;

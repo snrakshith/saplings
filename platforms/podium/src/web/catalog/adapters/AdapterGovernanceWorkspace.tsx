@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IntegrationToolsWorkspace } from '../IntegrationToolsWorkspace.js';
+import { IntegrationToolsWorkspace } from '../developer/IntegrationToolsWorkspace.js';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession, ProjectSummary } from '../../../contracts.js';
 import { download, message, type consoleApi } from '../../api.js';

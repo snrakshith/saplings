@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { download, message, type consoleApi } from '../../api.js';
 import type { ConsoleSession } from '../../../contracts.js';
-import { NameEditor } from '../../app/NameEditor.js';
+import { NameEditor } from '../../app/overview/NameEditor.js';
 import { TeamRoleEditor, type TeamRole } from './TeamRoleEditor.js';
 import { TeamOwnershipDashboard } from './TeamOwnershipDashboard.js';
 type Team = { id: string; name: string; owner: string; revision: number };

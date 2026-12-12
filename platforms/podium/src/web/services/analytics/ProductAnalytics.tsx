@@ -3,7 +3,7 @@ import { downloadAnalytics } from '../download-analytics.js';
 import { Button } from '@saplings/murphi-ui';
 import { utcWindow } from '../product-window.mjs';
 import { message } from '../../api.js';
-import type { Request } from '../RemoteConfig.js';
+import type { Request } from '../configuration/RemoteConfig.js';
 
 const day = 86400000;
 const date = (ms: number) => new Date(ms).toISOString().slice(0, 10);

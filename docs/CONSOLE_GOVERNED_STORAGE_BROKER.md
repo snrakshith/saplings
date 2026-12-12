@@ -40,7 +40,7 @@ POST JSON with bearer authentication. Request envelope: requestId, schema (sapli
 
 Versions must be opaque, bounded and stable; time values are epoch milliseconds. Grants must use the configured HTTPS origins, exact expiry and restricted headers. The broker MUST independently enforce tenant/namespace/object authorization, immutable create-only upload, exact bytes/type, authorization expiry, terminal invalidation before reporting failed, version-conditional deletion, native retention/hold, and durable operation evidence. Unknown evidence must stay pending. Never infer failure from an HTTP timeout or a missing object alone. A successful attestation is not proof of implementation.
 
-The internal recovery actor starter-storage-recovery requires broker-side evidence/head access for the exact tenant and namespace only; it must not be authorized to sign or dispatch writes. Application users are not this actor.
+The internal recovery actor starter-storage-recovery requires broker-side evidence and HEAD access for the exact tenant and namespace only; it must not be authorized to sign or dispatch writes. Application users are not this actor.
 
 ## Operational checks
 
