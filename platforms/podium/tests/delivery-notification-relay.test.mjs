@@ -47,3 +47,24 @@ test('requester-bound notification composition checks the journal and blocks rec
  await assert.rejects(handler(scope,{...event,resourceId:'00000000-0000-0000-0000-000000000002',key:'runtime:00000000-0000-0000-0000-000000000002:3'},signal));
  const rows=await store.list('alpha-staging-one','inapp-notifications');assert.equal(rows.length,1);assert.equal(rows[0].to,'user-1');
 });
+
+test('durable runtime events reach SDK inbox through actual SQLite outbox composition',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const {RuntimeOperationStore}=await import('../dist/server/delivery/runtime-store.js');
+ const {SqliteDeliveryOutbox,relayDeliveryEvent}=await import('../dist/server/delivery/outbox.js');
+ const {createNotificationWorkerOutbox}=await import('../dist/server/delivery/notification-host.js');
+ const db=new DatabaseSync(':memory:');try{
+ db.exec("PRAGMA foreign_keys=ON; CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ const runtime=new RuntimeOperationStore(db),outbox=new SqliteDeliveryOutbox(db),{store,config}=fixture();
+ const worker=createNotificationWorkerOutbox({store,outbox,runtime,bindings:config.bindings,async resolve(s,requester){assert.equal(requester,'editor');return config.resolve(s);},async authorize(){return true;}});
+ const operation=runtime.request(scope,'flow','editor','notification-outbox-key-001',{kind:'container',name:'api',spec:{target:'eks',runtime:'node',image:'registry.example.org/api@sha256:'+'a'.repeat(64),port:8080}});
+ runtime.transition(scope,'flow',operation.id,1,'operator','cancel');
+ const handler=worker.bindings[0].handler;
+ assert.equal(await relayDeliveryEvent(outbox,scope,handler,signal),true);
+ assert.equal(await relayDeliveryEvent(outbox,scope,handler,signal),true);
+ assert.equal(await relayDeliveryEvent(outbox,scope,handler,signal),false);
+ const rows=await store.list('alpha-staging-one','inapp-notifications');
+ assert.equal(rows.length,1);assert.equal(rows[0].body,'Runtime operation was cancelled.');
+ assert.deepEqual(await store.list('alpha-production-one','inapp-notifications'),[]);
+ }finally{db.close();}
+});

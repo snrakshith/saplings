@@ -91,7 +91,7 @@ export function WebsiteWorkspace({api,client,environment}: {api: ReturnType<type
     catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   return <section className="panel"><h2>Static website release requests</h2>
-    <p>Requests and approvals are durable. No hosting provider is connected; queued does not mean deployed.</p>
+    <p>Requests and approvals are durable. Hosting depends on a configured authorized worker and provider; queued does not mean deployed.</p>
     <FormError error={error}/>
     {['admin','editor'].includes(role)&&<form onSubmit={e=>{e.preventDefault();void submit();}}>
       <label>GitHub repository<input required value={repo} placeholder="owner/repository" onChange={e=>setRepo(e.target.value)}/></label>

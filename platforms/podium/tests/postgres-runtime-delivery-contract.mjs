@@ -32,6 +32,9 @@ export async function runRuntimePostgresContract(pool,peerPool=pool){
   assert.equal((await b.page(s,'altair',{kind:'database',status:'unknown'})).operations[0].id,x.id);
   assert.deepEqual((await b.page(other,'altair',{kind:'database'})).operations,[]);
   assert.deepEqual((await b.page(s,'altair',{status:'unknown',cursor:'0:00000000-0000-0000-0000-000000000000'})).operations,[]);
+  assert.deepEqual((await b.page(s,'altair',{resourceId:x.id})).operations,[]);
+  assert.deepEqual((await b.page(other,'altair',{resourceId:x.id})).operations,[]);
+  await assert.rejects(b.page(s,'flow',{resourceId:x.id}));
   const dashboard=await b.dashboard(s,'altair');assert.deepEqual(dashboard.counts,[{kind:'database',status:'unknown',count:1}]);assert.equal(dashboard.activity.length,4);assert.equal(dashboard.activity[0].operationId,x.id);assert.deepEqual((await b.dashboard(other,'altair')).counts,[]);assert.deepEqual((await b.dashboard(s,'flow')).activity,[]);
   const container={kind:'container',name:'first',spec:{target:'ecs',runtime:'node',image:'registry.example.org/app@sha256:'+'a'.repeat(64),port:8080,cpu:4096,memoryMiB:16384,replicas:20,maxReplicas:20}};
   const quota=await Promise.allSettled([a.request(s,'flow','editor','quota-race-key-00001',container),b.request(s,'flow','editor','quota-race-key-00002',{...container,name:'second'})]);
