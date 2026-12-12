@@ -220,3 +220,17 @@ test('domain dispatch inventory is scoped and excludes provider receipts',async(
  assert.equal(JSON.stringify(store.inventory(scope).domains).includes('PRIVATE'),false);
  }finally{db.close();}
 });
+
+test('website release pages filter status and preserve scope with shared cursors',()=>{
+ const db=new DatabaseSync(':memory:');try{
+ db.exec("CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ let now=1;const store=new WebsiteStore(db,()=>now);
+ const older=store.request(scope,'editor','website-page-key-001',plan);
+ now=2;const newer=store.request(scope,'editor','website-page-key-002',{...plan,commit:'b'.repeat(40)});
+ store.approve(scope,newer.id,'operator');
+ assert.deepEqual(store.inventory(scope,{status:'queued'}).releases.map(r=>r.id),[newer.id]);
+ assert.deepEqual(store.inventory(scope,{cursor:'2:'+newer.id}).releases.map(r=>r.id),[older.id]);
+ assert.deepEqual(store.inventory({...scope,tenantId:'two'},{cursor:'2:'+newer.id}).releases,[]);
+ assert.throws(()=>store.inventory(scope,{status:'unknown'}));
+ }finally{db.close();}
+});

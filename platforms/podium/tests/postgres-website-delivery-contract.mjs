@@ -15,6 +15,9 @@ export async function runWebsitePostgresContract(pool,peerPool=pool) {
  const plan={repository:'owner/repo',commit:'a'.repeat(40),framework:'vite'};
  const [first,repeat]=await Promise.all([a.request(scope,'editor','fixture-request-12345',plan),b.request(scope,'editor','fixture-request-12345',plan)]);
  assert.equal(first.id,repeat.id);
+ assert.deepEqual((await b.inventory(scope,{status:'awaiting-approval'})).releases.map(r=>r.id),[first.id]);
+ assert.deepEqual((await b.inventory(other,{status:'awaiting-approval'})).releases,[]);
+ await assert.rejects(b.inventory(scope,{cursor:'invalid'}));
  assert.equal((await b.getRelease(scope,first.id)).id,first.id);
  for(const foreign of [other,{...scope,environment:'production'},{...scope,projectId:'foreign-'+randomUUID()}])await assert.rejects(b.getRelease(foreign,first.id));
  assert.equal((await a.inventory(other)).releases.length,0);
