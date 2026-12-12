@@ -1,5 +1,6 @@
 import type { ConsoleGrant } from './operator-policy.js';
 import { environmentAllowed, scopeForProject } from './operator-policy.js';
+import { isDeliveryPath, canonicalDeliveryPath } from './delivery-access-policy.js';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 
 export function resourcePermission(method: string, path: string) {
@@ -45,7 +46,12 @@ export async function nativeResourceAllowed(
 ) {
   const target = resourcePermission(method, path);
   const deliveryEnvironment=/^\/projects\/[^/]+\/tenants\/[^/]+\/environments\/(development|staging|production|test)\/delivery-platform(?:\/|$)/.exec(path)?.[1];
-  if(deliveryEnvironment&&(actor.machinePrincipal||actor.id.startsWith('emergency:')))return false;
+  if(isDeliveryPath(path)) {
+    if(!canonicalDeliveryPath(path)||!deliveryEnvironment||!target||actor.machinePrincipal||actor.id.startsWith('emergency:'))return false;
+    // Do not silently turn a live organization-enforced delivery request into
+    // a claim-only grant when the membership service is unavailable.
+    if(actor.role!=='admin'&&actor.organizationEnforced&&!enterprise?.organizationAdminEnabled)return false;
+  }
   const accessEnvironment=deliveryEnvironment??'shared';
   if (
     !target ||
