@@ -147,6 +147,7 @@ test('CNPG resize uses UID/resourceVersion tests and verifies actual storage exp
  let size='10Gi',expanded=false,writes=0;
  const runner=async args=>{
  if(args.includes('namespace')&&args.includes('jsonpath={.metadata.uid}'))return {stdout:uid};
+ if(args.includes('pvc'))return {stdout:JSON.stringify({items:[{kind:'PersistentVolumeClaim',metadata:{name:'db-1',namespace:scopedNamespace(s),labels:{'cnpg.io/cluster':'db','cnpg.io/pvcRole':'PG_DATA','cnpg.io/instanceName':'db-1'},ownerReferences:[{apiVersion:'postgresql.cnpg.io/v1',kind:'Cluster',name:'db',uid}]},spec:{volumeName:'pv-1',resources:{requests:{storage:size}}},status:{phase:'Bound',capacity:{storage:expanded?size:'10Gi'},conditions:[]}}]})};
  if(args.includes('patch')){
   const patch=JSON.parse(args[args.indexOf('-p')+1]);assert.equal(patch[0].path,'/metadata/uid');assert.equal(patch[1].path,'/metadata/resourceVersion');
   if(!args.includes('--dry-run=server')){writes++;size=patch[3].value;}return {stdout:''};

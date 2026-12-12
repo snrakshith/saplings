@@ -94,3 +94,6 @@ Register `createMongoProvisioner` under `database:mongodb` in `runtimeDriverRout
 ### Provider reconciliation registry
 
 Set `SAPLINGS_DELIVERY_RECONCILIATION_MODULE` only to an operator-reviewed absolute local module exporting `createDeliveryReconciliationProfiles()`. It returns an allowlisted map of provider keys to independent authorize/observe handlers. Register restart-safe read-only MongoDB create or PostgreSQL resize observers using `readOnlyDriverProfile(driver, independentOperatorAuthorize)`. An unsuccessful probe remains unknown; only a trusted definitive no-side-effect observer may return verified-no-write. No driver execution is invoked by the API. Missing profiles return unavailable; protect provider bindings and credentials outside browser input.
+
+
+CNPG expansion now requires bound PG_DATA PVCs owned by the exact cluster UID, with capacity at least the requested size and no active filesystem expansion condition. The host native connectivity gate remains required. Grant read-only scoped PVC list access; do not grant arbitrary PVC mutation. Separate WAL/tablespace profiles are not supported by this resize driver.

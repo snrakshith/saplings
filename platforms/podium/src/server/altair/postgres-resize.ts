@@ -5,6 +5,7 @@ import type {RuntimeRepository} from '../delivery/runtime-repository.js';
 import type {RuntimeScope,RuntimeOperation} from '../../shared/runtime-operations.js';
 import {scopedNamespace} from '../delivery/runtime-plans.js';
 import {object} from '../input.js';
+import {verifyPostgresDataClaims} from './postgres-storage-evidence.js';
 type Binding=ProvisionerBinding;
 type Dispatch=Parameters<RuntimeDriver['execute']>[0];
 /** Resize existing managed CloudNativePG clusters only, never shrink or replace PVCs.
@@ -29,7 +30,7 @@ export function createPostgresResizeDriver(config:{
   if(!await verifyProvisionerNamespace(config.runner,t.b,t.namespace))throw Error('Namespace identity changed.');
   const result=await config.runner([...t.args,'get','clusters.postgresql.cnpg.io',t.name,'-o','json']);
   const v=object(JSON.parse(result.stdout)),m=object(v.metadata),spec=object(v.spec),storage=object(spec.storage),labels=object(m.labels??{});
-  if(v.kind!=='Cluster'||m.name!==t.name||m.namespace!==t.namespace||labels['saplings.io/operation']!==t.identity||labels['app.kubernetes.io/managed-by']!=='podium'||typeof m.uid!=='string'||typeof m.resourceVersion!=='string'||typeof storage.size!=='string'||!/^\d+Gi$/.test(storage.size))throw Error('Managed cluster identity unavailable.');
+  if(spec.walStorage!=null||(Array.isArray(spec.tablespaces)&&spec.tablespaces.length>0)||spec.instances!==(t.resource.plan.spec.plan==='critical'?3:t.resource.plan.spec.plan==='standard'?2:1)||v.kind!=='Cluster'||m.name!==t.name||m.namespace!==t.namespace||labels['saplings.io/operation']!==t.identity||labels['app.kubernetes.io/managed-by']!=='podium'||typeof m.uid!=='string'||typeof m.resourceVersion!=='string'||typeof storage.size!=='string'||!/^\d+Gi$/.test(storage.size))throw Error('Managed cluster identity unavailable.');
   return {uid:m.uid,version:m.resourceVersion,size:Number(storage.size.slice(0,-2)),status:object(v.status??{}),instances:spec.instances};
  }
  return {
@@ -55,7 +56,12 @@ export function createPostgresResizeDriver(config:{
    const t=await target(scope,operation);
    if(!t||signal.aborted||!await config.authorize(scope,operation))return 'unknown';
    const current=await readTarget(t),conditions=Array.isArray(current.status.conditions)?current.status.conditions.map(object):[];
-   return current.size===t.desired&&current.status.readyInstances===current.instances&&conditions.some(c=>c.type==='Ready'&&c.status==='True')&&await config.verifyExpandedStorage(scope,t.resource,t.desired,signal)&&!signal.aborted?'verified':'unknown';
+   if(current.size!==t.desired||current.status.readyInstances!==current.instances||!conditions.some(c=>c.type==='Ready'&&c.status==='True')||signal.aborted)return 'unknown';
+   const claims=await config.runner([...t.args,'get','pvc','-l','cnpg.io/cluster='+t.name,'-o','json']);
+   if(!verifyPostgresDataClaims(JSON.parse(claims.stdout),{namespace:t.namespace,name:t.name,clusterUid:current.uid,instances:Number(current.instances),storageGiB:t.desired})||
+    !await config.verifyExpandedStorage(scope,t.resource,t.desired,signal)||signal.aborted||!await config.authorize(scope,operation))return 'unknown';
+   const confirmed=await readTarget(t);
+   return confirmed.uid===current.uid&&confirmed.size===t.desired&&confirmed.status.readyInstances===confirmed.instances&&!signal.aborted?'verified':'unknown';
   }
  };
 }
