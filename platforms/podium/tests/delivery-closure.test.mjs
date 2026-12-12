@@ -159,3 +159,34 @@ test('CNPG resize uses UID/resourceVersion tests and verifies actual storage exp
  size='30Gi';assert.equal(await driver.execute(input),'rejected-before-write');assert.equal(writes,1);
  }finally{db.close();}
 });
+
+test('AWS website provider refuses unrelated DNS records and verifies exact HTTPS binding',async()=>{
+ const {createAwsWebsiteProvider}=await import('../dist/server/flow/aws-website.js');
+ const account='123456789012',domain='site.example.org',certificate='arn:aws:acm:us-east-1:'+account+':certificate/00000000-0000-0000-0000-000000000000';
+ const b={scope:s,account,region:'us-east-1',domain,zoneId:'Z1234567890',distributionId:'E1234567890',distributionDomain:'dabc123.cloudfront.net'};
+ let dns=null,caller=account,writes=0;
+ const run=async args=>{
+ const [service,action]=args;
+ if(service==='sts')return {Account:caller};
+ if(action==='get-distribution')return {Distribution:{Id:b.distributionId,ARN:'arn:aws:cloudfront::'+account+':distribution/'+b.distributionId,DomainName:b.distributionDomain,Status:'Deployed',DistributionConfig:{Enabled:true,Aliases:{Items:[domain]},DefaultCacheBehavior:{ViewerProtocolPolicy:'redirect-to-https'},ViewerCertificate:{ACMCertificateArn:certificate,SSLSupportMethod:'sni-only'}}}};
+ if(action==='describe-certificate')return {Certificate:{CertificateArn:certificate,DomainName:domain,SubjectAlternativeNames:[domain],Status:'ISSUED'}};
+ if(action==='get-hosted-zone')return {HostedZone:{Id:'/hostedzone/'+b.zoneId,Name:'example.org.',Config:{PrivateZone:false}}};
+ if(action==='list-resource-record-sets')return {ResourceRecordSets:dns?[dns]:[]};
+ if(action==='change-resource-record-sets'){writes++;dns=JSON.parse(args[args.indexOf('--change-batch')+1]).Changes[0].ResourceRecordSet;return {ChangeInfo:{Id:'/change/C123'}};}
+ if(action==='request-certificate')return {CertificateArn:certificate};
+ if(action==='create-invalidation')return {Invalidation:{Id:'I1234567890',Status:'InProgress'}};
+ throw Error('Unexpected AWS command');
+ };
+ const provider=createAwsWebsiteProvider({bindings:[b],run,authorize:async()=>true,verifyOwnership:async()=>true,dispatch:async(_input,_kind,write)=>write()});
+ const input={scope:s,domain,operationId:'operation-fixture-12345',signal:new AbortController().signal};
+ assert.equal((await provider.requestCertificate(input)).arn,certificate);
+ assert.equal((await provider.verifyRouting(input)).dnsConfigured,false);
+ assert.equal((await provider.createAlias(input)).existing,false);
+ assert.equal((await provider.createAlias(input)).existing,true);
+ assert.equal(writes,1);
+ assert.equal((await provider.verifyRouting(input)).dnsConfigured,true);
+ assert.equal((await provider.invalidate(input)).completed,false);
+ dns={Name:domain+'.',Type:'A',ResourceRecords:[{Value:'192.0.2.1'}]};
+ await assert.rejects(provider.createAlias(input));assert.equal(writes,1);
+ caller='000000000000';await assert.rejects(provider.verifyRouting(input));
+});

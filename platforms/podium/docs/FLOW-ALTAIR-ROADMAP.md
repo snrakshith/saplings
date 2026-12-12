@@ -90,7 +90,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-04-08 | Artifact manifest and checksums | Implemented |
 | PFA-04-09 | Artifact upload | Implemented |
 | PFA-04-10 | S3 hosting adapter | Partial |
-| PFA-04-11 | CloudFront routing | Planned |
+| PFA-04-11 | CloudFront routing | Partial |
 | PFA-04-12 | Build logs | Planned |
 | PFA-04-13 | Deployment health check | Partial |
 | PFA-04-14 | Deployment history | Implemented |
@@ -104,14 +104,14 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-05-02 | PR lifecycle cleanup | Planned |
 | PFA-05-03 | Generated subdomains | Partial |
 | PFA-05-04 | Custom domain ownership validation | Implemented |
-| PFA-05-05 | Route 53 integration | Planned |
-| PFA-05-06 | ACM certificate issuance | Planned |
-| PFA-05-07 | HTTPS enforcement | Planned |
+| PFA-05-05 | Route 53 integration | Partial |
+| PFA-05-06 | ACM certificate issuance | Partial |
+| PFA-05-07 | HTTPS enforcement | Partial |
 | PFA-05-08 | Environment variables | Partial |
 | PFA-05-09 | Secret injection | Planned |
 | PFA-05-10 | Immutable release promotion | Implemented |
 | PFA-05-11 | Atomic rollback | Implemented |
-| PFA-05-12 | CDN invalidation | Planned |
+| PFA-05-12 | CDN invalidation | Partial |
 | PFA-05-13 | Deployment approval | Implemented |
 | PFA-05-14 | Domain and rollback UI | Partial |
 | PFA-05-15 | Preview and TLS integration tests | Partial |
@@ -351,3 +351,7 @@ Added shared typed scoped delivery client, explicit provider dispatch router, an
 ### Current evidence summary
 
 53 implemented / 80 partial / 47 planned, 180 total. See [delivery host runbook](FLOW-ALTAIR-HOST-RUNBOOK.md) for executable host commands and reviewed S3 origin example. Distinguish implemented code with unexecuted qualification from unfinished functionality. GitHub DNS checkout failed in the connector execution environment; no live infrastructure was changed. Automatic CI triggers remain paused.
+
+### Planned-work implementation: AWS website provider
+
+Added native AWS CLI execution with bounded command output and account verification, bound CloudFront distribution/HTTPS checks, ACM DNS certificate requests and observation, create-only Route 53 alias changes, and idempotent CDN invalidations. The host must supply current authorization, fresh ownership verification and durable exclusive dispatch. Distribution creation/configuration, certificate DNS record automation, provider journal and public health qualification remain incomplete; these five tasks move to partial, not implemented. Mocked command regression code added; no AWS calls executed.
