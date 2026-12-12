@@ -431,3 +431,7 @@ Worker publication, integrity probe and origin now share a validated scope names
 ### Offline dependency and output boundary
 
 The npm profile now validates bounded registry-only npm v2/v3 lockfiles with SHA-512 integrity; rejects links, external registries and Git/file dependencies; uses npm ci offline with lifecycle scripts disabled. Output stays in bounded container tmpfs, is returned as a capped USTAR archive and parsed without writing host output paths. Rejects links, oversized entries, invalid checksums and unsupported public files. Trusted command injection is test-only. Dependency installation closes for this narrow profile; real Podman/cache execution and sandbox qualification remain partial.
+
+### Mock provider lifecycle acceptance
+
+Added a dedicated mock qualification suite using signed real HTTP webhook, real scoped SQLite repository, real GitHub source adapter with a fake transport, real worker and SDK in-memory storage, real loopback read-only origin and health orchestration with a fake DNS/transport. Covers independent approval, replay, cross-tenant denial, release integrity, promotion, rollback, preview retirement, retries/dead-letter and storage tampering. Mock tests are separate from live qualification; code added but not executed in the full workspace. No status promotion for the end-to-end test until execution evidence is available.
