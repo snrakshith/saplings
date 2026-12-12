@@ -43,6 +43,31 @@ export type RuntimeKind = (typeof runtimeKinds)[number];
 export type RuntimeDomain = 'flow' | 'altair';
 export type RuntimeScope = { projectId:string; tenantId:string; environment:string };
 export type RuntimePlan = { kind:RuntimeKind; name:string; spec:Record<string,unknown> };
+/** Canonical request contracts (pre-normalization); server validates all input.
+ * Legacy standalone project/team/service identifiers are replaced by RuntimeScope. */
+export const mobilePlatforms=['android','ios'] as const;
+export const mobileFrameworks=['expo','bare'] as const;
+export const databaseEngines=['postgres','mongodb','valkey','kafka'] as const;
+export const databaseTiers=['dev','standard','critical'] as const;
+export type MobilePlatform=typeof mobilePlatforms[number];
+export type MobileFramework=typeof mobileFrameworks[number];
+export type DatabaseEngine=typeof databaseEngines[number];
+export type DatabaseTier=typeof databaseTiers[number];
+export type MobileReleaseRequest={repository:string;commit:string;platform:MobilePlatform;framework:MobileFramework;channel:string;signingRef:string;rolloutPercent?:number}&({releaseKind?:'native';runtimeVersion?:never}|{releaseKind:'ota';runtimeVersion:string});
+export type DatabaseRequest={plan:DatabaseTier}&({engine:'postgres'|'mongodb'|'valkey';storageGiB?:number}|{engine:'kafka';partitions?:number;replicas?:number;retentionHours?:number});
+export type ScheduledJobRequest={image:string;schedule:string;timeZone?:string;overlap?:'Forbid'|'Replace';timeoutSeconds?:number};
+export type ContainerRequest={image:string;port:number;target:'eks'|'ecs';runtime:'node'|'ssr'|'container';healthPath?:string;replicas?:number;maxReplicas?:number;cpu?:number;memoryMiB?:number};
+export type DomainRequest=
+ | {kind:'mobile';name:string;spec:MobileReleaseRequest}
+ | {kind:'database';name:string;spec:DatabaseRequest}
+ | {kind:'scheduled-job';name:string;spec:ScheduledJobRequest}
+ | {kind:'container';name:string;spec:ContainerRequest}
+ | {kind:'backup';name:string;spec:{resourceId:string;retentionDays:number;encryptionRef:string}}
+ | {kind:'restore';name:string;spec:{resourceId:string;backupId:string;targetName:string;pointInTime?:string}}
+ | {kind:'resize';name:string;spec:{resourceId:string;storageGiB:number}}
+ | {kind:'rotate';name:string;spec:{resourceId:string}}
+ | {kind:'delete';name:string;spec:{resourceId:string;retainDays:number}};
+
 export type RuntimeStatus = 'proposed'|'approved'|'cancelled'|'running'|'succeeded'|'failed'|'unknown';
 export type RuntimeOperation = {
  id:string; plan:RuntimePlan; status:RuntimeStatus; revision:number; requestedBy:string;

@@ -30,9 +30,9 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-08 | Update Podium architecture and ownership documentation | Implemented |
 | PFA-01-09 | Audit external references and old paths | Partial |
 | PFA-01-10 | Unify root dependency management | Planned |
-| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Planned |
-| PFA-01-12 | Merge existing dashboard functionality into Podium | Planned |
-| PFA-01-13 | Integrate existing API operations into Podium | Planned |
+| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Partial |
+| PFA-01-12 | Merge existing dashboard functionality into Podium | Partial |
+| PFA-01-13 | Integrate existing API operations into Podium | Partial |
 | PFA-01-14 | Keep workers independently executable | Implemented |
 | PFA-01-15 | Run build and functional parity regression | Planned |
 
@@ -654,3 +654,8 @@ Batch 6 publication hardening: Skopeo now hashes the source manifest, preserves 
 ### Batch 6 — final isolated publication verification
 
 At `379987f`, four new regression cases passed in a local Node 22.16.0 fixture using exact Git-blob-matched source/test copies: two actual SQLite journal tests (restart persistence, scoped readback, duplicate/uncertain claim fencing, immutable identity) and two mocked Skopeo command tests (digest-preserving copy, exact tag readback, foreign repository/tag denial and wrong-tag failure). Final journal source `b6f891338ac905c9c42d9b97d917205e21aca720`; registry source `814a4cf81141c9c99b44a7dd645804c66c7400bd`; image pipeline `9ed23b8d5272a5afe98fd7ee87a1a1c7a4e15cfd`; artifact evidence `fb564d823cc708d52b0e1dcea3a32e5dd4a1952c`; tests `62bbf28bbd58291873a8d37ee999abb106b94640` and `5b1bd1cb474f70b17929e56c6d88a0aa99b7eea0`. Isolated TypeScript transpilation succeeded; full workspace typecheck/build remains unexecuted due to GitHub DNS failure and missing pnpm. Combined with the seven earlier image/provider tests documented above, this gives eleven passing isolated Batch 6 cases across these increments (not a single full-workspace run). PostgreSQL journal equivalence, immutable registry policy, operator reconciliation for claimed/submitted-but-unverified publications, real Podman/Skopeo and AWS/EKS qualification remain pending. No live resources or CI triggers changed. Batch 6 meets the development floor: 9 implemented, 4 partial, 2 planned; overall 89 implemented / 66 partial / 25 planned of 180 (49.4%), 7/12 batches meet 60%, 28 additional milestone closures elsewhere. The remaining six Batch 6 tasks are unchanged.
+
+
+### Batch 1 — canonical dashboard/API integration increment
+
+PFA-01-11: canonical pre-normalization request contracts for mobile releases, databases, scheduled jobs, containers and lifecycle operations added to @saplings/types/delivery, with a typed domain SDK request entry point. Integrated forms use the canonical types rather than legacy standalone contracts. PFA-01-12/13: mobile/database/job forms, scoped kind filtering, direct UUID detail lookup (not limited to 100 recent operations) and a redacted authorized API/SDK read path. Canonical project/tenant/environment and existing approval journal retained; no legacy token or arbitrary provider URL introduced. Added request/validation and authorization regressions. Legacy Flow/Altair full dashboard/API parity, team/service metadata mapping, raw release logs, OTA rollout mutation and independent worker/provider behavior remain unverified or incomplete; do not claim full parity. PFA-01-11/12/13 move from Planned to Partial. No other task rows change. Batch 1 remains 9 implemented / 4 partial / 2 planned. Global tracker: 89 implemented / 69 partial / 22 planned. Build and workspace dependency consolidation remain open.

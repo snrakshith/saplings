@@ -92,3 +92,15 @@ test('provider reconciliation requires operator mutation permission in exact sco
  assert.deepEqual(resourcePermission('POST',reconcile),{project:'alpha',permission:'applications:write'});
  assert.deepEqual(resourcePermission('GET',reconcile.replace('/reconcile','/health')),{project:'alpha',permission:'applications:read'});
 });
+
+test('direct operation detail is read only, scope-bound and requires a canonical UUID',()=>{
+ const detail=path+'/runtime/flow/00000000-0000-0000-0000-000000000000';
+ assert.equal(operatorMayAccess(grant,'GET',detail),true);
+ assert.equal(operatorMayAccess(grant,'GET',detail.replace('/flow/','/altair/')),true);
+ assert.equal(operatorMayAccess(grant,'GET',detail.replace('alpha','beta')),false);
+ assert.equal(operatorMayAccess(grant,'GET',detail.replace('staging','production')),false);
+ assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',detail),false);
+ assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',detail),false);
+ assert.equal(operatorMayAccess(grant,'GET',detail.replace(/00000000-.+$/,'-'.repeat(36))),false);
+ assert.deepEqual(resourcePermission('GET',detail),{project:'alpha',permission:'applications:read'});
+});

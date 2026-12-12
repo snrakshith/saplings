@@ -115,6 +115,12 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     const selected=domain(req.params.domain);
     res.json({operations:(await runtimeRepository().list(req.params,selected)).map(publicRuntimeOperation),summary:await runtimeRepository().summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
   }));
+  // Scoped direct lookup is independent of the bounded recent inventory window.
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(req.params.id))throw new InputError('Operation not found.',404);
+    res.json(publicRuntimeOperation(await runtimeRepository().get(req.params,domain(req.params.domain),req.params.id)));
+  }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain', (req,res)=>trackRequest(req,async()=>{
     const actor=await authorize(req.params,res,['admin','editor']);
     const body=object(req.body);

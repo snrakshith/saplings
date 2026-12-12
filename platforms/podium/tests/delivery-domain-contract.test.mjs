@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {deliveryClient} from '@saplings/sdk/delivery';
+import {runtimePlan} from '../dist/server/delivery/runtime-plans.js';
+const scope={projectId:'alpha',tenantId:'one',environment:'staging'};
+test('canonical typed domain requests use the exact scope and existing server validation',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method,body)=>{calls.push({path,method,body});return body;});
+ const mobile={kind:'mobile',name:'app',spec:{repository:'owner/repo',commit:'a'.repeat(40),platform:'android',framework:'expo',releaseKind:'ota',runtimeVersion:'1.0',channel:'staging',signingRef:'secret:mobile/signing'}};
+ const db={kind:'database',name:'db',spec:{engine:'postgres',plan:'standard',storageGiB:20}};
+ const job={kind:'scheduled-job',name:'job',spec:{image:'registry.example.org/app@sha256:'+'b'.repeat(64),schedule:'0 2 * * *',timeZone:'Etc/UTC',overlap:'Forbid',timeoutSeconds:900}};
+ for(const plan of [mobile,db,job]){
+  assert.equal(runtimePlan(plan,scope).kind,plan.kind);
+  await client.requestDomainOperation(plan,'fixture-request-12345');
+ }
+ assert.ok(calls[0].path.endsWith('/tenants/one/environments/staging/delivery-platform/runtime/flow'));
+ assert.ok(calls.slice(1).every(c=>c.path.endsWith('/tenants/one/environments/staging/delivery-platform/runtime/altair')));
+ assert.ok(calls.every(c=>c.method==='POST'&&c.body.idempotencyKey==='fixture-request-12345'));
+ assert.throws(()=>runtimePlan({...mobile,spec:{...mobile.spec,commit:'main'}},scope));
+ assert.throws(()=>runtimePlan({...job,spec:{...job.spec,image:'app:latest'}},scope));
+});
+test('direct detail lookup does not depend on inventory window and rejects invalid identifiers',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method,body,signal)=>{calls.push({path,method,body,signal});return {id:'fixture'};});
+ const id='00000000-0000-0000-0000-000000000001',signal=new AbortController().signal;
+ await client.operation('altair',id,signal);
+ assert.equal(calls[0].path,'/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/altair/'+id);
+ assert.equal(calls[0].method,'GET');assert.equal(calls[0].signal,signal);
+ assert.throws(()=>client.operation('altair','../foreign'));assert.equal(calls.length,1);
+});
