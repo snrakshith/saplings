@@ -113,7 +113,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-05-11 | Atomic rollback | Implemented |
 | PFA-05-12 | CDN invalidation | Implemented |
 | PFA-05-13 | Deployment approval | Implemented |
-| PFA-05-14 | Domain and rollback UI | Partial |
+| PFA-05-14 | Domain and rollback UI | Implemented |
 | PFA-05-15 | Preview and TLS integration tests | Partial |
 
 ## Batch 6 — Backend and container deployment
@@ -133,7 +133,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-06-11 | Resource sizing | Implemented |
 | PFA-06-12 | Autoscaling policies | Partial |
 | PFA-06-13 | Traffic promotion | Planned |
-| PFA-06-14 | Runtime logs | Planned |
+| PFA-06-14 | Runtime logs | Partial |
 | PFA-06-15 | Container deployment E2E | Partial |
 
 ## Batch 7 — Mobile build and release
@@ -193,7 +193,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-09-11 | Drift reconciliation | Planned |
 | PFA-09-12 | Deletion retention approval | Partial |
 | PFA-09-13 | Finalizer cleanup | Planned |
-| PFA-09-14 | Database lifecycle UI | Partial |
+| PFA-09-14 | Database lifecycle UI | Implemented |
 | PFA-09-15 | Recovery and lifecycle tests | Partial |
 
 ## Batch 10 — Workers and resource governance
@@ -225,7 +225,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-11-03 | Application inventory | Partial |
 | PFA-11-04 | Build and release detail UI | Implemented |
 | PFA-11-05 | Live build logs | Partial |
-| PFA-11-06 | Deployment details | Partial |
+| PFA-11-06 | Deployment details | Implemented |
 | PFA-11-07 | Domain management UI | Implemented |
 | PFA-11-08 | Database inventory | Partial |
 | PFA-11-09 | Backup management UI | Implemented |
@@ -759,3 +759,33 @@ Verification: dashboard UI change committed at 96519ec; full build/browser tests
 - PFA-01-09 progressed: retirement audit distinguishes actual legacy module imports from canonical HTTP route strings; regression covers both. Full tracked-text audit remains outstanding.
 - Verification: 2 isolated Node 22.16 tests passed against exact Git blobs for runtime-activity.ts (87ed9368b91d989645219533e8f3e86c31c9849e) and runtime-activity.test.mjs (fd60ce17231ef4bdffcab78a66c52a0ce3409af9). 3 isolated tests passed using exact runtime-inventory.ts (bf45a2ebaec4b91fbd46e3fb8cd0d80f7ea420a1) and website-inventory.ts (1c41c8da9a93b66b5ccb603e4e5f711fe24a09f8) with local InputError/runtime enum fixtures. These validate aggregation, filters, cursor and page boundaries; do not certify full workspace, actual databases or browser. Local GitHub DNS still fails and pnpm is absent. GitHub reported mergeable at 8920b39; PR remains draft. No automatic CI trigger changes or live provider actions.
 - Batch 1: 11 implemented / 4 partial / 0 planned; Batch 2: 13 / 2 / 0; Batch 11: 7 / 8 / 0. Focus 31/45 implemented (68.9%), 14 partial, 0 planned. Overall 96 implemented / 67 partial / 17 planned of 180 (53.3%). Only PFA-11-09 moves to Implemented; remaining rows unchanged. Development classification is not production qualification. Current implementation commits ffeb1e6, c393414, 8920b39 and 2519c16.
+
+
+## Cross-batch UI and canonical API checkpoint
+
+This iteration addresses PFA-01-12/13 plus user-facing work across all twelve batches. The greenfield architecture remains a single Podium application with shared `@saplings/types/delivery`, `@saplings/sdk/delivery`, `@saplings/murphi-ui` and `@saplings/charts`. UI development, provider integration, and qualification are separate; no fabricated provider readings or legacy entry points.
+
+| Task | UI/control-plane implementation in this iteration | Remaining engineering / qualification |
+|---|---|---|
+| PFA-01-12 | Structured container, database lifecycle, rollback, provider inventory, metrics, diagnostics and delivery processing panels consolidated into Podium | Remaining service/application metadata, mobile staged rollout and end-to-end qualification; Partial |
+| PFA-01-13 | Canonical scoped GET observations and per-operation diagnostics, shared typed SDK, native project read policy, bounded projection, outbox aggregates across both persistence stores | Concrete live provider readers, OTA selection/asset serving and lifecycle/native integration; Partial |
+| PFA-04-12 | Website stage and diagnostic timeline already available | Raw runner log retention/streaming and qualification remain open |
+| PFA-05-14 | Origin rollback and preview selection from inspected releases independent of inventory page; exact-revision confirmation; existing domain ownership/dispatch controls retained | Live DNS/TLS/CDN work remains tracked in other tasks; UI Implemented |
+| PFA-06-14 | Runtime diagnostic API and expandable polling UI with fixed event codes | Concrete provider log adapters and execution evidence; moves Planned to Partial |
+| PFA-07-14 | Mobile release proposal retains requested rollout percentage; direct detail approval/cancel with revision and independent operator checks | Actual staged rollout/selection and store verification remain Partial |
+| PFA-09-14 | Structured database lifecycle forms: backup schedule, restore/PITR, resize, credential rotation and retained deletion, scoped history and existing proposal/approval path | Provider-specific execution and recovery tests remain tracked separately; UI Implemented |
+| PFA-10-10 | Scheduled workload detail/history and structured provider diagnostic view | Actual job execution/log evidence remains Partial |
+| PFA-11-03 | Application resource observations, bounded result table and direct operation drilldown | Real provider inventory readers and qualification remain Partial |
+| PFA-11-05 | Website timeline plus runtime provider diagnostic view with active-operation polling | Native/isolated runner log sources and integrated verification remain Partial |
+| PFA-11-06 | Direct deployment detail, refresh, revision history, observed state drilldown, approval/cancel/reconcile from inspected record and diagnostic panel | UI Implemented; actual provider-specific observation and browser execution remain separate |
+| PFA-11-08 | Database observations, CPU/memory/storage values, direct lifecycle and PostgreSQL health drilldown | Real engine-specific readers and qualification remain Partial |
+| PFA-11-10 | CPU, memory and storage snapshot chart selection with accessible values, seven-day journal trend | Native usage time series, billing and provider qualification remain Partial |
+| PFA-11-12 | Derived provider attention indicators, journal failed/unknown counts, scoped outbox status | External alert delivery and configured provider telemetry remain Partial |
+| PFA-11-13 | Scoped outbox processing status in dashboard; existing transactional inbox relay retained | Real recipient/inbox host mapping and integration qualification remain Partial; no personal messages or recipients exposed |
+| PFA-11-15 | Expanded browser fixture covers scope isolation, metric selection, diagnostic view, container/backup/resize forms | Browser suite not executed here; Partial |
+
+Provider observation/diagnostic host contracts are optional, fail closed, enforce full scope, operation association and revision where applicable, timeouts, 60-second freshness, fixed event codes, bounded results and fixture labels. Fixture mode restricted to development/test. No default live provider configured. Existing browser, security and approval controls retained. Outbox 'delivered' is an acknowledgement by the configured handler, not evidence of a recipient receiving a message.
+
+Verification: two isolated Node 22.16 tests passed using exact Git blob copies of outbox-summary.ts (569d818b3a7ccf5a98dead44554b6b2e86829555) and outbox-summary.test.mjs (6e66feb87812dd8a34c712d39acecbb6c4f275e2). Provider/diagnostic contract tests and browser fixture scenarios are authored but not executed. Local git remote lookup still fails DNS; pnpm absent. No full build/typecheck, PostgreSQL, browser or live provider qualification. PR is draft; latest check at c4e58c9 reported nonmergeable. No CI trigger or provider execution changes.
+
+Development classification: PFA-05-14, PFA-09-14 and PFA-11-06 move to Implemented for UI/control-plane scope only. PFA-06-14 moves Planned to Partial. Other rows remain unchanged. Overall 99/180 implemented (55.0%), 65 partial, 16 planned. Batches 1/2/11: 32/45 implemented (71.1%), 13 partial. PFA-01-12 and PFA-01-13 remain Partial rather than claiming unsupported complete closure.

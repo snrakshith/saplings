@@ -113,3 +113,10 @@ For the active SQLite host, instantiate `SqliteContainerImageJournal` on the aut
 
 
 Registry publication checks the exact build tag as well as the digest-addressed manifest. A tag mismatch is an uncertain operation; do not retry or overwrite it. Registry-side tag immutability and exclusive repository authorization remain mandatory.
+
+
+## Provider observation and diagnostic UI
+
+The canonical `createConsoleApp` accepts optional trusted `deliveryObservation(scope, domain, signal)` and `deliveryDiagnostics(scope, operation, signal)` callbacks. Provide read-only, scope-bound host adapters that independently verify provider identity and authorization. The observation envelope returns scope, domain, mode (live or fixture), observedAt (epoch milliseconds) and at most 100 resources with operationId, kind, state and optional numeric cpuPercent/memoryMiB/storageGiB. Every resource must match a successful scoped operation. The diagnostics envelope returns scope, operationId, revision, mode, observedAt and at most 200 increasing sequence/at/code records using the shared deliveryDiagnosticCodes enum. No raw logs, credentials, URLs, arbitrary provider errors or payloads cross this boundary. Both adapters must honor abort; expired/invalid data appears unknown. Fixture mode is accepted only in development/test. No provider is configured by default. See provider-observation.test.mjs, provider-diagnostics.test.mjs and ux-browser.mjs for synthetic contract examples. Provider readers require separate native qualification.
+
+Dashboard outbox counters aggregate both domains for the exact selected project, tenant and environment. They expose processing states only, not messages or recipient identities. Handler acknowledgement is not inbox delivery/read evidence.
