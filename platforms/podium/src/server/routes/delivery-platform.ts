@@ -4,7 +4,7 @@ import type { RuntimeRepository } from '../delivery/runtime-repository.js';
 import { runtimePlan, databaseOfferings, containerPreview, scheduledJobPreview, ecsPreview, databasePreview } from '../delivery/runtime-plans.js';
 import { runtimeDomain } from '../../shared/runtime-operations.js';
 import { verifyDomainOwnership } from '../flow/website-domain.js';
-import type { WebsiteStore } from '../flow/website-store.js';
+import type { WebsiteRepository } from '../delivery/website-repository.js';
 import type { WebsiteScope } from '../../shared/website-delivery.js';
 
 import { isEnvironment } from '../../environments.js';
@@ -15,7 +15,7 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed, scopeForProject } from '../middleware/operator-policy.js';
 
-export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteStore, operations?: RuntimeRepository) {
+export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteRepository, operations?: RuntimeRepository) {
   async function authorize(scope: WebsiteScope, res: Response, roles?: string[]) {
     const actor = scopeForProject(currentOperator(res), scope.projectId);
     if (!isEnvironment(scope.environment)) throw new InputError('Unknown environment.',404);
@@ -99,7 +99,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     await authorize(req.params,res,['admin','editor']);
     const body=object(req.body);
     if(Object.keys(body).length!==1)throw new InputError('Provide a domain only.');
-    res.status(201).json(repository().requestDomain(req.params,body.domain));
+    res.status(201).json(await repository().requestDomain(req.params,body.domain));
   }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/domains/verify', (req,res) => trackRequest(req, async () => {
     await authorize(req.params,res,['admin','operator']);

@@ -1,6 +1,6 @@
 import {createHash,createSign} from 'node:crypto';
 import {object,InputError} from '../input.js';
-import type {WebsiteScope,WebsiteRelease,WebsitePlan} from '../../shared/website-delivery.js';
+import type {WebsiteScope,WebsiteRelease,WebsitePlan,WebsitePreview} from '../../shared/website-delivery.js';
 import type {StaticBuildRunner} from './website-worker.js';
 import {relativePath,sha256,verifyGithubSignature,websitePlan} from './website-plan.js';
 
@@ -82,4 +82,14 @@ export async function ingestGithubStaticPush(input:{body:Uint8Array;signature:st
  if(repo.id!==b.repositoryId||String(repo.full_name).toLowerCase()!==b.repository||installation.id!==b.installationId||event.ref!==b.branch||event.deleted!==false||typeof event.after!=='string'||!/^([a-f0-9]{40})$/.test(event.after)||/^0{40}$/.test(event.after)||!await input.authorize(b))throw new InputError('Webhook not authorized for this scope.',403);
  const plan=websitePlan({repository:b.repository,commit:event.after,framework:'static',root:b.root,output:b.output});
  return input.request(b.scope,'github-app:'+b.installationId,sha256(input.body),plan);
+}
+
+/** Only merged PRs are terminal. Closed-unmerged PRs can reopen and are deliberately not retired.
+ * The host reserves a preview namespace for this single bound repository and authorizes that scope. */
+export async function ingestGithubMergedPreview(input:{body:Uint8Array;signature:string;secret:string;binding:GithubSourceBinding;authorize:(binding:GithubSourceBinding)=>Promise<boolean>;retire:(scope:WebsiteScope,preview:string,repository:string)=>WebsitePreview|Promise<WebsitePreview>}){
+ if(!verifyGithubSignature(input.body,input.signature,input.secret))throw new InputError('Invalid webhook signature.',403);
+ const b=validBinding(input.binding),event=object(JSON.parse(Buffer.from(input.body).toString('utf8'))),repo=object(event.repository),installation=object(event.installation),pr=object(event.pull_request),base=object(pr.base),baseRepo=object(base.repo);
+ if(b.scope.environment==='production'||repo.id!==b.repositoryId||String(repo.full_name).toLowerCase()!==b.repository||installation.id!==b.installationId||baseRepo.id!==b.repositoryId||'refs/heads/'+base.ref!==b.branch||typeof event.number!=='number'||!Number.isSafeInteger(event.number)||event.number<1||event.number>9999999999||pr.number!==event.number||!await input.authorize(b))throw new InputError('Pull request webhook not authorized.',403);
+ if(event.action!=='closed'||pr.merged!==true)return null;
+ return input.retire(b.scope,'pr-'+event.number,b.repository);
 }

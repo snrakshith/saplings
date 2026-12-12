@@ -117,9 +117,10 @@ export class WebsiteStore {
     });
   }
   /** Terminal preview retirement; artifacts retained for separate garbage collection. */
-  retirePreview(scope:WebsiteScope,value:unknown):WebsitePreview{
+  retirePreview(scope:WebsiteScope,value:unknown,repository?:string):WebsitePreview{
     const preview=previewKey(scope,value);
     return this.transaction(()=>{
+      if(repository!==undefined&&this.db.prepare("SELECT 1 FROM podium_website_releases WHERE "+scopeWhere+" AND json_extract(plan,'$.preview')=? AND json_extract(plan,'$.repository')<>? LIMIT 1").get(...keys(scope),preview,repository))throw new InputError('Preview repository mismatch.',409);
       const old=this.preview(scope,preview);if(old.retired)return old;
       this.db.prepare('INSERT INTO podium_website_previews(project_id,tenant_id,environment,preview,revision,release_id,retired) VALUES(?,?,?,?,?,NULL,1) ON CONFLICT(project_id,tenant_id,environment,preview) DO UPDATE SET revision=excluded.revision,release_id=NULL,retired=1').run(...keys(scope),preview,old.revision+1);
       this.db.prepare("UPDATE podium_website_releases SET status='dead',lease_token=NULL,lease_until=NULL WHERE "+scopeWhere+" AND json_extract(plan,'$.preview')=? AND status IN ('awaiting-approval','queued','running')").run(...keys(scope),preview);

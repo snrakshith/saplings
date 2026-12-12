@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import {DatabaseSync} from 'node:sqlite';
+import {WebsiteStore} from '../dist/server/flow/website-store.js';
+import {websitePlan} from '../dist/server/flow/website-plan.js';
+import {ingestGithubMergedPreview} from '../dist/server/flow/github-static-source.js';
+const scope={projectId:'alpha',tenantId:'one',environment:'staging'};
+const plan={repository:'owner/repo',commit:'a'.repeat(40),framework:'vite'};
+test('public build variables cannot set arbitrary process or secret keys',()=>{
+ assert.equal(websitePlan({...plan,variables:{VITE_PUBLIC_URL:'https://example.org'}}).variables.VITE_PUBLIC_URL,'https://example.org');
+ assert.equal(websitePlan({...plan,framework:'astro',variables:{PUBLIC_URL:'https://example.org'}}).variables.PUBLIC_URL,'https://example.org');
+ for(const variables of [{PATH:'/tmp'},{NODE_OPTIONS:'--require=evil'},{VITE_PUBLIC_TOKEN:'secret'},{PUBLIC_URL:'wrong-framework'}])assert.throws(()=>websitePlan({...plan,variables}));
+ assert.throws(()=>websitePlan({...plan,framework:'static',variables:{PUBLIC_URL:'x'}}));
+ assert.throws(()=>websitePlan({...plan,secrets:{KEY:'secret:fixture/key'}}));
+});
+test('signed merged PR retirement fences work, ignores unmerged closes and rejects unrelated repository',async()=>{
+ const db=new DatabaseSync(':memory:');
+ db.exec("CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ try{
+ const store=new WebsiteStore(db),secret='x'.repeat(32),binding={scope,repository:'owner/repo',repositoryId:123,installationId:456,branch:'refs/heads/main',root:'.',output:'public'};
+ const r=store.request(scope,'editor','preview-job-123456',{...plan,preview:'pr-7'});store.approve(scope,r.id,'operator');const claim=store.claim(scope);
+ const event={action:'closed',number:7,repository:{id:123,full_name:'owner/repo'},installation:{id:456},pull_request:{number:7,merged:false,base:{ref:'main',repo:{id:123}}}};
+ const send=(event,overrides={})=>{const body=Buffer.from(JSON.stringify(event)),signature='sha256='+createHmac('sha256',secret).update(body).digest('hex');return ingestGithubMergedPreview({body,signature,secret,binding,authorize:async()=>true,retire:store.retirePreview.bind(store),...overrides});};
+ assert.equal(await send(event),null);
+ assert.equal(store.getRelease(scope,r.id).status,'running');
+ const merged={...event,pull_request:{...event.pull_request,merged:true}};
+ await assert.rejects(send(merged,{signature:'sha256='+'0'.repeat(64)}));
+ await assert.rejects(send({...merged,repository:{id:999,full_name:'owner/repo'}}));
+ assert.equal((await send(merged)).retired,true);assert.equal((await send(merged)).revision,1);
+ assert.equal(store.getRelease(scope,r.id).status,'dead');assert.equal(store.heartbeat(scope,r.id,claim.token),false);
+ assert.equal(store.preview({...scope,tenantId:'two'},'pr-7').retired,false);
+ store.request(scope,'editor','other-preview-123456',{...plan,repository:'owner/other',preview:'pr-8'});
+ await assert.rejects(send({...merged,number:8,pull_request:{...merged.pull_request,number:8}}));
+ }finally{db.close();}
+});

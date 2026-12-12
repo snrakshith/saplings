@@ -16,6 +16,7 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
   const [preview,setPreview] = useState('');
   const [domain,setDomain] = useState('');
   const [root,setRoot] = useState('.');
+  const [variables,setVariables]=useState('{}');
   const [output,setOutput] = useState('');
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
@@ -31,7 +32,7 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
   async function submit() {
     setBusy(true);setError('');
     try {
-      await api<WebsiteRelease>(path,'POST',{idempotencyKey:idem,plan:{repository:repo,commit,framework,root, ...(output ? {output} : {}),preview:preview||null}},undefined,environment);
+      await api<WebsiteRelease>(path,'POST',{idempotencyKey:idem,plan:{repository:repo,commit,framework,root, ...(output ? {output} : {}),preview:preview||null,variables:JSON.parse(variables)}},undefined,environment);
       setIdem(crypto.randomUUID());refresh(v=>v+1);
     } catch(cause){setError(message(cause));} finally{setBusy(false);}
   }
@@ -78,6 +79,7 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
       <label>Repository root<input required value={root} onChange={e=>setRoot(e.target.value)}/></label>
       <label>Output directory<input value={output} placeholder={framework==='static'?'.':'dist'} onChange={e=>setOutput(e.target.value)}/></label>
       {environment!=='production'&&<label>Preview (optional)<input value={preview} placeholder="pr-123" onChange={e=>setPreview(e.target.value)}/></label>}
+      {framework!=='static'&&<label>Public build variables (JSON; VITE_PUBLIC_ or PUBLIC_ keys)<textarea value={variables} onChange={e=>setVariables(e.target.value)}/><small>These values may be published to visitors. Never enter credentials.</small></label>}
       <Button type="submit" disabled={busy}>Request release</Button>
     </form>}
     <Button type="button" disabled={busy} onClick={()=>refresh(v=>v+1)}>Refresh history</Button>

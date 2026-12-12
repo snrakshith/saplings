@@ -107,7 +107,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-05-05 | Route 53 integration | Partial |
 | PFA-05-06 | ACM certificate issuance | Partial |
 | PFA-05-07 | HTTPS enforcement | Partial |
-| PFA-05-08 | Environment variables | Partial |
+| PFA-05-08 | Environment variables | Implemented |
 | PFA-05-09 | Secret injection | Planned |
 | PFA-05-10 | Immutable release promotion | Implemented |
 | PFA-05-11 | Atomic rollback | Implemented |
@@ -371,3 +371,7 @@ Added revisioned scoped preview selection and terminal retirement in SQLite and 
 ### 70% development target — current checkpoint
 
 Target: 126 of 180 implemented. Current: 56 implemented, 89 partial, 35 planned. Remaining to target: 70. Since the preceding checkpoint, 12 planned tasks entered development (one implemented), and two prior partial tasks closed. Added preview management UI/client and two-pool preview contract assertions. Two isolated Node.js fixture tests (path audit and dependency SBOM) passed on Node 22.16.0; all four copied source/test Git blob hashes matched commit 8489ecb9e36d1f6c87a4ed28a8acea0aed8f27ff. This is not a full-checkout or workspace qualification. The full checkout still fails DNS resolution, and no cloud resources were changed. Do not label unimplemented development as external-only verification.
+
+### Batches 1–5 focused implementation
+
+Explicit public Vite/Astro build variable validation, form and isolated runner propagation implemented. Static secrets stay forbidden; private configuration is not a static hosting capability. Signed merged pull request webhook retires the matching repository preview transactionally, with authorization and lease fencing. Closed-unmerged PRs remain reopenable; automatic reopen/cleanup and garbage collection remain partial. Website API repository accepts both SQLite and PostgreSQL and awaits domain mutations; full Podium database cutover remains incomplete. Added focused regression code.

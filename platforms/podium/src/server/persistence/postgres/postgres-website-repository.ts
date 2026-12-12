@@ -63,10 +63,12 @@ export class PostgresWebsiteRepository {
       return previewState(c,scope,preview);
     });
   }
-  async retirePreview(scope:WebsiteScope,value:unknown){
+  async retirePreview(scope:WebsiteScope,value:unknown,repository?:string){
     const preview=previewKey(scope,value);
     return pgTransaction(this.pool,async c=>{
-      await lockScope(c,scope);const old=await previewState(c,scope,preview);if(old.retired)return old;
+      await lockScope(c,scope);
+      if(repository!==undefined&&(await c.query("SELECT 1 FROM "+table+" WHERE "+where+" AND plan->>'preview'=$4 AND plan->>'repository'<>$5 LIMIT 1",[...keys(scope),preview,repository])).rows.length)throw new InputError('Preview repository mismatch.',409);
+      const old=await previewState(c,scope,preview);if(old.retired)return old;
       await c.query('INSERT INTO console_pg_website_previews(project_id,tenant_id,environment,preview,revision,release_id,retired) VALUES($1,$2,$3,$4,$5,NULL,true) ON CONFLICT(project_id,tenant_id,environment,preview) DO UPDATE SET revision=excluded.revision,release_id=NULL,retired=true',[...keys(scope),preview,old.revision+1]);
       await c.query("UPDATE "+table+" SET status='dead',lease_token=NULL,lease_until=NULL WHERE "+where+" AND plan->>'preview'=$4 AND status IN ('awaiting-approval','queued','running')",[...keys(scope),preview]);
       return previewState(c,scope,preview);

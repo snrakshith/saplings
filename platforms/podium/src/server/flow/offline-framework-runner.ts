@@ -19,7 +19,7 @@ export function createOfflineFrameworkRunner(config:{
  });
  return {async build(input){
   const {release,signal}=input,p=release.plan;
-  if(!['vite','astro'].includes(p.framework)||Object.keys(p.secrets).length||Object.keys(p.variables).length||!await config.authorize(input))throw Error('Framework runner configuration denied.');
+  if(!['vite','astro'].includes(p.framework)||Object.keys(p.secrets).length||!await config.authorize(input))throw Error('Framework runner configuration denied.');
   const info=JSON.parse(await run(['info','--format','json'],signal));
   if(info?.host?.security?.rootless!==true)throw Error('Rootless Podman required.');
   const checkout=await config.checkout(input),out=await mkdtemp(join(tmpdir(),'podium-site-')),name='podium-build-'+randomUUID();
@@ -31,11 +31,16 @@ export function createOfflineFrameworkRunner(config:{
    for(const file of [packageFile,lock]){const st=await lstat(file);if(!st.isFile()||st.isSymbolicLink()||st.size>4*1024*1024)throw Error('Bounded npm lock and package required.');}
    if(detectStaticFramework(JSON.parse(await readFile(packageFile,'utf8')))!==p.framework)throw Error('Framework mismatch.');
    const output=relativePath(p.output);
+   const prefix=p.framework==='vite'?'VITE_PUBLIC_':'PUBLIC_';
+   const publicEnv=Object.entries(p.variables).flatMap(([key,value])=>{
+    if(!key.startsWith(prefix)||!/^([A-Z_][A-Z0-9_]{0,63})$/.test(key)||/SECRET|PASSWORD|TOKEN|PRIVATE_KEY|API_KEY/.test(key)||typeof value!=='string'||value.length>1024||/[\x00-\x1f\x7f]/.test(value))throw Error('Unsafe public build variable.');
+    return ['--env',key+'='+value];
+   });
    if(signal.aborted||!await config.authorize(input))throw Error('Build authorization changed.');
    // Fixed shell program; untrusted values are argv, not interpolated shell text.
    const script='set -eu; cp -R /source/. /work/; cp -R /opt/npm-cache/. /cache/; cd /work; npm ci --offline --ignore-scripts --no-audit --no-fund --cache /cache; npm run build; test -d "$1"; cp -R "$1"/. /output/';
    started=true;
-   await run(['run','--name',name,'--pull=never','--network=none','--read-only','--cap-drop=all','--security-opt=no-new-privileges','--userns=keep-id','--pids-limit=128','--memory=2g','--cpus=2','--tmpfs=/work:rw,size=1g,mode=1777','--tmpfs=/cache:rw,size=1g,mode=1777','--tmpfs=/tmp:rw,size=256m,mode=1777','--mount','type=bind,src='+source+',dst=/source,ro=true','--mount','type=bind,src='+out+',dst=/output','--env','HOME=/tmp','--entrypoint','/bin/sh',config.image,'-ec',script,'build',output],signal,12*60*1000);
+   await run(['run','--name',name,'--pull=never','--network=none','--read-only','--cap-drop=all','--security-opt=no-new-privileges','--userns=keep-id','--pids-limit=128','--memory=2g','--cpus=2','--tmpfs=/work:rw,size=1g,mode=1777','--tmpfs=/cache:rw,size=1g,mode=1777','--tmpfs=/tmp:rw,size=256m,mode=1777','--mount','type=bind,src='+source+',dst=/source,ro=true','--mount','type=bind,src='+out+',dst=/output','--env','HOME=/tmp',...publicEnv,'--entrypoint','/bin/sh',config.image,'-ec',script,'build',output],signal,12*60*1000);
    await run(['rm','-f',name]);started=false;
    const files:{path:string;data:Uint8Array}[]=[];let total=0,visited=0;
    async function walk(dir:string,depth:number){

@@ -43,8 +43,8 @@ export function websitePlan(value: unknown): WebsitePlan {
     throw new InputError('Preview must be a pull request identifier.');
   const variables = bindings(v.variables, false), secrets = bindings(v.secrets, true);
   if (Object.keys(secrets).length) throw new InputError('Static websites cannot receive secrets. Use a backend service for private configuration.');
-  if (Object.keys(secrets).some(key => Object.hasOwn(variables, key)))
-    throw new InputError('Duplicate environment binding.');
+  const prefix=v.framework==='vite'?'VITE_PUBLIC_':v.framework==='astro'?'PUBLIC_':null;
+  if(Object.keys(variables).some(key=>!prefix||!key.startsWith(prefix)||key.length<=prefix.length))throw new InputError('Only explicitly public framework variables are supported.');
   return { repository: v.repository.toLowerCase(), commit: v.commit, framework: v.framework,
     root: relativePath(v.root ?? '.', true), output: relativePath(v.output ?? (v.framework === 'static' ? '.' : 'dist'), v.framework === 'static'),
     preview, variables, secrets };
