@@ -1,5 +1,5 @@
 import {runtimeDomain} from '@saplings/types/delivery';
-import type {DeliveryPlatform,DeliveryDashboard,MobileProjectProfile,MobileProjectProfileInput,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimeInventoryQuery,RuntimeInventoryPage,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
+import type {DeliveryPlatform,DeliveryDashboard,MobileProjectProfile,MobileProjectProfileInput,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimeInventoryQuery,RuntimeInventoryPage,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteInventoryQuery,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
 export type * from '@saplings/types/delivery';
 export type DeliveryTransport=<T>(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal)=>Promise<T>;
 const segment=(v:string)=>{if(typeof v!=='string'||!v||v.length>200||/[\/\\\x00-\x20]/.test(v)||v==='.'||v==='..')throw Error('Invalid delivery scope segment.');return encodeURIComponent(v);};
@@ -11,6 +11,7 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
  const sites=base+'/websites',id=(v:string)=>{if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v))throw Error('Invalid operation ID.');return v;};
  return {
   discover:(signal?:AbortSignal)=>send<DeliveryPlatform>(base,'GET',undefined,signal),
+  websitesPage:(query:WebsiteInventoryQuery={},signal?:AbortSignal)=>{const params=new URLSearchParams();if(query.status!==undefined)params.set('status',query.status);if(query.cursor!==undefined)params.set('cursor',query.cursor);return send<WebsiteInventory>(sites+(params.size?'?'+params.toString():''),'GET',undefined,signal);},
   websites:(signal?:AbortSignal)=>send<WebsiteInventory>(sites,'GET',undefined,signal),
   requestWebsite:(plan:unknown,idempotencyKey:string)=>send<WebsiteRelease>(sites,'POST',{plan,idempotencyKey}),
   approveWebsite:(releaseId:string)=>send<WebsiteRelease>(sites+'/'+id(releaseId)+'/approve','POST',{}),

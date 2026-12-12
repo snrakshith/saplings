@@ -75,7 +75,7 @@ export function auditWorkspaceBoundary(files,read){
  for(const file of active){
   let content;try{content=read(file);}catch{errors.push('Unreadable active source: '+file);continue;}
   if(typeof content!=='string'){errors.push('Unreadable active source: '+file);continue;}
-  if(/['"]@(?:mobile|dbaas)\//.test(content)||/['"][^'"]*runtime\/(?:flow|altair)\//.test(content))errors.push('Legacy fixture import: '+file);
+  if(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)['"](?:@(?:mobile|dbaas)\/|[^'"\n]*runtime\/(?:flow|altair)\/)/.test(content))errors.push('Legacy fixture import: '+file);
  }
  return {activeSources:active.length,lockEntries:lockAudit.entries,workspaceLinks:lockAudit.workspaceLinks,errors,ok:errors.length===0};
 }

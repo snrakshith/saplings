@@ -28,7 +28,8 @@ export type ArtifactManifest = { files: { path: string; bytes: number; sha256: s
 export type WebsiteTarget = { revision: number; releaseId: string | null };
 export type WebsiteDomainDispatch={action:'certificate'|'certificate-validation'|'distribution'|'dns'|'invalidation';state:'claimed'|'completed'|'unknown';count:number};
 export type WebsiteDomain = { dispatch?:WebsiteDomainDispatch[]; domain: string; status: 'pending' | 'verified'; challenge: { name: string; value: string } };
-export type WebsiteInventory = { releases: WebsiteRelease[]; target: WebsiteTarget; domains: WebsiteDomain[] };
+export type WebsiteInventoryQuery={cursor?:string;status?:WebsiteStatus};
+export type WebsiteInventory = { nextCursor?:string|null; releases: WebsiteRelease[]; target: WebsiteTarget; domains: WebsiteDomain[] };
 
 export type WebsiteEvent = { sequence:number; status:WebsiteStatus; attempt:number; at:number };
 export const websiteBuildStages = ['build-started','build-completed','upload-started','upload-verified','attempt-failed'] as const;

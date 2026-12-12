@@ -2,6 +2,8 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { WebsitePreview, WebsiteHistory, WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget, WebsiteDomain } from '../../shared/website-delivery.js';
 import { websiteBuildStages,websiteBuildDiagnosticCodes,type WebsiteBuildStage,type WebsiteBuildDiagnosticCode } from '../../shared/website-delivery.js';
+import {websiteInventoryQuery} from './website-inventory.js';
+import {inventoryPage} from '../delivery/runtime-inventory.js';
 import {domainDispatchInventory} from './domain-dispatch-inventory.js';
 import {websiteAwsJournalSchema} from './aws-website-journal.js';
 import {deliveryOutboxSchema} from '../delivery/outbox.js';
@@ -117,9 +119,13 @@ export class WebsiteStore {
     if (!row) throw new InputError('Release not found.',404);
     return row;
   }
-  inventory(scope: WebsiteScope): WebsiteInventory {
-    const releases = this.db.prepare('SELECT * FROM podium_website_releases WHERE '+scopeWhere+' ORDER BY created_at DESC,id DESC LIMIT 100').all(...keys(scope)).map(decode);
-    return { releases, target: this.target(scope), domains: this.domains(scope) };
+  inventory(scope: WebsiteScope,query:unknown={}): WebsiteInventory {
+    const q=websiteInventoryQuery(query),args:(string|number)[]=[...keys(scope)];
+    let sql='SELECT * FROM podium_website_releases WHERE '+scopeWhere;
+    if(q.status){sql+=' AND status=?';args.push(q.status);}
+    if(q.before){sql+=' AND (created_at < ? OR (created_at = ? AND id < ?))';args.push(q.before.at,q.before.at,q.before.id);}
+    const page=inventoryPage(this.db.prepare(sql+' ORDER BY created_at DESC,id DESC LIMIT 101').all(...args).map(decode));
+    return { releases:page.operations,nextCursor:page.nextCursor,target: this.target(scope), domains: this.domains(scope) };
   }
   history(scope:WebsiteScope,id:string):WebsiteHistory {
     this.row(scope,id);

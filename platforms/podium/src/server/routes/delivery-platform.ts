@@ -61,7 +61,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
   );
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites', (req,res) => trackRequest(req, async () => {
     await authorize(req.params,res);
-    res.json(publicWebsiteInventory(await repository().inventory(req.params)));
+    res.json(publicWebsiteInventory(await repository().inventory(req.params,req.query)));
   }));
   router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites', (req,res) => trackRequest(req, async () => {
     const actor = await authorize(req.params,res,['admin','editor']);

@@ -24,6 +24,10 @@ test('workspace boundary rejects legacy lock importers, direct fixture imports a
  for(const name of ['types','sdk','infra'])files.set('packages/'+name+'/package.json','{}');
  const audit=()=>auditWorkspaceBoundary([...files.keys()],p=>files.get(p));
  assert.equal(audit().ok,true);
+ files.set('platforms/podium/src/server/flow/example.ts',"router.get('/projects/:id/delivery-platform/runtime/flow/profiles',handler);");
+ assert.equal(audit().ok,true);
+ files.set('platforms/podium/src/server/flow/example.ts',"import {x} from '../../runtime/flow/apps/api';");
+ assert.match(audit().errors.join(' '),/Legacy fixture import/);
  files.set('platforms/podium/src/server/flow/example.ts',"import {MobileDeliveryClient} from '@mobile/sdk';");
  assert.equal(audit().ok,false);assert.match(audit().errors.join(' '),/Legacy fixture import/);
  files.set('pnpm-lock.yaml','importers:\n  platforms/podium:\n  platforms/podium/runtime/flow/apps/api:\n');

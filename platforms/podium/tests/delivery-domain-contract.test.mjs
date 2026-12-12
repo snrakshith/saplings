@@ -49,3 +49,9 @@ test('database-related inventory is canonical and rejects cross-domain identifie
  assert.throws(()=>client.operationsPage('flow',{resourceId:id}));
  assert.throws(()=>client.operationsPage('altair',{resourceId:'../foreign'}));
 });
+
+test('website release paging uses canonical scoped API',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method)=>{calls.push({path,method});return {};});
+ await client.websitesPage({status:'ready',cursor:'100:00000000-0000-0000-0000-000000000001'});
+ assert.deepEqual(calls,[{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/websites?status=ready&cursor=100%3A00000000-0000-0000-0000-000000000001',method:'GET'}]);
+});

@@ -2,6 +2,8 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import { pgTransaction, type PgPool, type PgQuery } from './postgres-repository.js';
 import type { WebsitePreview, WebsiteHistory, WebsiteScope, WebsiteRelease, WebsitePlan, WebsiteInventory, WebsiteDomain, WebsiteTarget } from '../../../shared/website-delivery.js';
 import { websiteBuildStages,websiteBuildDiagnosticCodes,type WebsiteBuildStage,type WebsiteBuildDiagnosticCode } from '../../../shared/website-delivery.js';
+import {websiteInventoryQuery} from '../../flow/website-inventory.js';
+import {inventoryPage} from '../../delivery/runtime-inventory.js';
 import {domainDispatchInventory} from '../../flow/domain-dispatch-inventory.js';
 import { InputError } from '../../input.js';
 import { artifactManifest, sha256, websitePlan, validDomain, domainChallenge } from '../../flow/website-plan.js';
@@ -47,11 +49,16 @@ async function previewState(c:PgQuery,scope:WebsiteScope,value:unknown):Promise<
  * Authorization must be performed by the caller using the canonical Podium policies. */
 export class PostgresWebsiteRepository {
   constructor(private readonly pool:PgPool){}
-  async inventory(scope:WebsiteScope):Promise<WebsiteInventory>{
-    const releases=(await this.pool.query('SELECT * FROM '+table+' WHERE '+where+' ORDER BY created_at DESC,id DESC LIMIT 100',keys(scope))).rows.map(decode);
+  async inventory(scope:WebsiteScope,query:unknown={}):Promise<WebsiteInventory>{
+    const q=websiteInventoryQuery(query),args:(string|number)[]=[...keys(scope)];
+    let sql='SELECT * FROM '+table+' WHERE '+where;
+    const bind=(v:string|number)=>{args.push(v);return String.fromCharCode(36)+args.length;};
+    if(q.status)sql+=' AND status='+bind(q.status);
+    if(q.before){const at=bind(q.before.at),id=bind(q.before.id);sql+=' AND (created_at < '+at+' OR (created_at = '+at+' AND id < '+id+'))';}
+    const page=inventoryPage((await this.pool.query(sql+' ORDER BY created_at DESC,id DESC LIMIT 101',args)).rows.map(decode));
     const domains=(await this.pool.query('SELECT domain,token,status FROM console_pg_website_domains WHERE '+where+' ORDER BY domain LIMIT 100',keys(scope))).rows.map(domainView);
     const dispatch=(await this.pool.query('SELECT domain,action,state,count(*) AS count FROM console_pg_website_aws_dispatch WHERE '+where+' GROUP BY domain,action,state ORDER BY domain,action,state',keys(scope))).rows;
-    return {releases,domains:domainDispatchInventory(domains,dispatch),target:await target(this.pool,scope)};
+    return {releases:page.operations,nextCursor:page.nextCursor,domains:domainDispatchInventory(domains,dispatch),target:await target(this.pool,scope)};
   }
   async selectedRelease(scope:WebsiteScope):Promise<WebsiteRelease|null>{
     const row=(await this.pool.query('SELECT r.* FROM console_pg_website_targets t JOIN console_pg_website_releases r ON r.project_id=t.project_id AND r.tenant_id=t.tenant_id AND r.environment=t.environment AND r.id=t.release_id WHERE t.project_id=$1 AND t.tenant_id=$2 AND t.environment=$3',keys(scope))).rows[0];
