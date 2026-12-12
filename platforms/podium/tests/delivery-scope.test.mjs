@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { operatorMayAccess } from '../dist/server/middleware/operator-policy.js';
-import { resourcePermission } from '../dist/server/middleware/native-resource-policy.js';
+import { resourcePermission,nativeResourceAllowed } from '../dist/server/middleware/native-resource-policy.js';
 const grant = { id: 'viewer', role: 'viewer', projects: ['alpha'], projectEnvironments: { alpha: ['staging'] } };
 const path = '/projects/alpha/tenants/one/environments/staging/delivery-platform';
 test('delivery discovery is read-only and scoped', () => {
@@ -52,4 +52,19 @@ test('preview retirement is operator-only, scoped and MFA-policy compatible',()=
  assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',preview+'/retire'),true);
  assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',preview.replace('staging','production')+'/retire'),false);
  assert.deepEqual(resourcePermission('POST',preview+'/retire'),{project:'alpha',permission:'applications:write'});
+});
+
+test('admin-shaped machine and emergency principals cannot bypass delivery boundary',()=>{
+ assert.equal(operatorMayAccess({...grant,role:'admin',machinePrincipal:true},'GET',path),false);
+ assert.equal(operatorMayAccess({...grant,role:'admin',id:'emergency:fixture'},'POST',path+'/websites'),false);
+ assert.equal(operatorMayAccess({...grant,role:'admin'},'GET',path),true);
+});
+test('native membership decision uses requested delivery environment rather than shared grant',async()=>{
+ const actor={...grant,organizationEnforced:true,platformOrganizations:[{id:'org',name:'Org',role:'member',projects:['alpha']}],environments:['staging']};
+ const calls=[],enterprise={organizationAdminEnabled:true,async organizationOperation(auth,org,operation,projects){calls.push({auth,org,operation,projects});return {status:200,data:{allowed:true}};}};
+ assert.equal(await nativeResourceAllowed(enterprise,actor,'Bearer fixture','GET',path),true);
+ assert.deepEqual(calls[0].projects,['alpha']);assert.equal(calls[0].operation.permission,'applications:read');
+ assert.equal(await nativeResourceAllowed(enterprise,actor,'Bearer fixture','GET',path.replace('staging','production')),false);
+ assert.equal(await nativeResourceAllowed(enterprise,{...actor,role:'admin',machinePrincipal:true},'GET',path),false);
+ assert.equal(await nativeResourceAllowed({...enterprise,async organizationOperation(){return {status:200,data:{allowed:false}};}},actor,'Bearer fixture','GET',path),false);
 });

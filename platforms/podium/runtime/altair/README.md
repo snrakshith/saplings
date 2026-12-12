@@ -2,6 +2,9 @@
 
 An **implementation starter**, not a certified production-ready managed database service. Includes React management UI, Express API, PostgreSQL/Drizzle metadata, a durable operation worker, Kubernetes resource adapters, a typed TS SDK, and container/Kubernetes deployment references. See `docs/IMPLEMENTATION_GAPS.md` before deploying.
 
+
+> **Retained local fixture only:** use the integrated Podium API/UI for all management operations. This original API requires `NODE_ENV=development` (or `test`) and `SAPLINGS_LEGACY_DELIVERY_DEV=true`, and listens on loopback only. Set these explicitly for the local quick start. Its legacy token is not accepted by Podium. The old deployment manifests are retained as historical references and must not be deployed as a production control plane.
+
 ## Components
 
 | Package | Responsibility |

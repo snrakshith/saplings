@@ -44,6 +44,9 @@ export async function nativeResourceAllowed(
   path: string,
 ) {
   const target = resourcePermission(method, path);
+  const deliveryEnvironment=/^\/projects\/[^/]+\/tenants\/[^/]+\/environments\/(development|staging|production|test)\/delivery-platform(?:\/|$)/.exec(path)?.[1];
+  if(deliveryEnvironment&&(actor.machinePrincipal||actor.id.startsWith('emergency:')))return false;
+  const accessEnvironment=deliveryEnvironment??'shared';
   if (
     !target ||
     actor.role === 'admin' ||
@@ -56,7 +59,7 @@ export async function nativeResourceAllowed(
   if (
     !org ||
     !authorization ||
-    !environmentAllowed(scopeForProject(actor, target.project), 'shared')
+    !environmentAllowed(scopeForProject(actor, target.project), accessEnvironment)
   )
     return false;
   try {
@@ -70,7 +73,7 @@ export async function nativeResourceAllowed(
     )
       permissions.push('releases:read');
     const allowedProjects = org.projects.filter((project) =>
-      environmentAllowed(scopeForProject(actor, project), 'shared'),
+      environmentAllowed(scopeForProject(actor, project), accessEnvironment),
     );
     for (const permission of permissions) {
       const result = await enterprise.organizationOperation(

@@ -35,11 +35,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     trackRequest(req, async () => {
       const { projectId, tenantId, environment } = req.params;
       if (!isEnvironment(environment)) throw new InputError('Unknown environment.', 404);
-      const actor = scopeForProject(currentOperator(res), projectId);
-      if (actor.machinePrincipal || actor.id.startsWith('emergency:') ||
-          (actor.role !== 'admin' && !actor.projects.includes(projectId)) ||
-          !environmentAllowed(actor, environment)) throw new InputError('Forbidden.', 403);
-      await store.tenant(projectId, tenantId);
+      await authorize({projectId,tenantId,environment},res);
       const result: DeliveryPlatform = {
         projectId, tenantId, environment,
         flow: [

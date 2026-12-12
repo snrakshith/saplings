@@ -98,6 +98,8 @@ export function operatorMayAccess(
   path: string,
   targetEnvironment = 'default',
 ) {
+  // Integrated delivery never grants machine or emergency bypass, even for admin-shaped principals.
+  if (/^\/projects\/[^/]+\/tenants\/[^/]+\/environments\/[^/]+\/delivery-platform(?:\/|$)/.test(path) && (grant.machinePrincipal || grant.id.startsWith('emergency:'))) return false;
   if (grant.role === 'admin') return true;
   grant = scopeForPath(grant, path);
   // Global emergency redemption can create a credential outside the live membership ceiling.

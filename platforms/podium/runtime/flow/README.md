@@ -4,6 +4,9 @@ Self-hosted control plane for Expo and bare React Native projects. TypeScript mo
 
 **Status: engineering foundation, NOT a complete production-ready mobile delivery service.** See `docs/gaps_improvements.md` for the exact incomplete pieces. Never point a production mobile application at this OTA endpoint in its current state.
 
+
+> **Retained local fixture only:** use the integrated Podium API/UI for all management operations. This original API requires `NODE_ENV=development` (or `test`) and `SAPLINGS_LEGACY_DELIVERY_DEV=true`, and listens on loopback only. Set these explicitly for the local quick start. Its legacy token is not accepted by Podium. The old deployment manifests are retained as historical references and must not be deployed as a production control plane.
+
 ## Quick start
 
 1. Install Node 22+, pnpm 9+, Docker and Docker Compose.

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import './local-fixture-only.js';
 import express,{type Request,type Response,type NextFunction} from 'express';import cors from 'cors';import helmet from 'helmet';import pinoHttp from 'pino-http';import {randomUUID,createHash} from 'node:crypto';import {eq,desc,sql,and,lte} from 'drizzle-orm';import {z,ZodError} from 'zod';
 import {teamCreateSchema,serviceCreateSchema,resourceCreateSchema,jobCreateSchema} from '@dbaas/contracts';
 import {db,pool} from './db/index.js';import {teams,services,resources,operations,jobs,audit} from './db/schema.js';import {authenticate,requireRole} from './security.js';
@@ -35,5 +36,5 @@ app.post('/v1/jobs',requireRole('admin','developer'),wrap(async(req,res)=>{const
 app.get('/v1/usage/summary',wrap(async(_req,res)=>{const [resourceCounts,jobCounts,operationCounts]=await Promise.all([db.select({status:resources.status,count:sql<number>`count(*)::int`}).from(resources).groupBy(resources.status),db.select({status:jobs.status,count:sql<number>`count(*)::int`}).from(jobs).groupBy(jobs.status),db.select({status:operations.status,count:sql<number>`count(*)::int`}).from(operations).groupBy(operations.status)]);res.json({resources:resourceCounts,jobs:jobCounts,operations:operationCounts,note:'Inventory counters only; cost and runtime usage metering not yet implemented'});}));
 app.get('/v1/audit',requireRole('admin'),wrap(async(_req,res)=>res.json(await db.select().from(audit).orderBy(desc(audit.createdAt)).limit(100))));
 app.use((e:unknown,req:Request,res:Response,_next:NextFunction)=>{if(e instanceof ZodError)return err(res,400,'VALIDATION_FAILED',e.errors.map(x=>`${x.path.join('.')}: ${x.message}`).join('; '));if((e as any)?.code==='23505')return err(res,409,'CONFLICT','A record with this identifier already exists');if((e as any)?.code==='22P02')return err(res,400,'INVALID_ID','Invalid identifier');req.log?.error({err:e},'request failed');return err(res,500,'INTERNAL_ERROR','An internal error occurred');});
-const server=app.listen(Number(process.env.API_PORT||4000),()=>console.log(`DBaaS API listening on ${process.env.API_PORT||4000}`));
+const server=app.listen(Number(process.env.API_PORT||4000),'127.0.0.1',()=>console.log(`DBaaS API listening on ${process.env.API_PORT||4000}`));
 process.on('SIGTERM',()=>{server.close(()=>pool.end().then(()=>process.exit(0)));});

@@ -51,8 +51,8 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-02-09 | Add Flow and Altair navigation | Implemented |
 | PFA-02-10 | Render scope-aware capability discovery UI | Implemented |
 | PFA-02-11 | Add cross-project and environment policy tests | Implemented |
-| PFA-02-12 | Replace Flow bootstrap token in integrated runtime | Partial |
-| PFA-02-13 | Replace Altair development token in integrated runtime | Planned |
+| PFA-02-12 | Replace Flow bootstrap token in integrated runtime | Implemented |
+| PFA-02-13 | Replace Altair development token in integrated runtime | Implemented |
 | PFA-02-14 | Enforce tenant scope in all delivery/provisioning queries | Partial |
 | PFA-02-15 | Execute OIDC, membership and browser security regression | Planned |
 
@@ -399,3 +399,7 @@ Website and runtime status-event inserts now enqueue redacted delivery events at
 ### Batches 1–5: live website health implementation and AWS observation
 
 Added an executable host-only health probe over scope-bound public HTTPS domains. It pins public IPv4 DNS results using the existing SDK egress predicate, verifies TLS with SNI, disallows redirects, compares all bounded published asset bytes/hashes, and rechecks the current selected release and ownership. Larger sites fail closed. This is development closure for PFA-04-13; real DNS/TLS qualification is separate. AWS adapter now also creates ACM validation CNAMEs without overwrites and observes CloudFront invalidation completion by caller-reference identity. Full AWS workflow/dispatch orchestration remains partial. Added regression fixtures; no public cloud calls executed.
+
+### Batches 1–5: canonical identity boundary
+
+Legacy Flow/Altair APIs now require explicit development/test fixture opt-in and bind loopback; old bootstrap and development-token endpoints cannot become the integrated production management plane. Their original code and documentation are retained. Integrated discovery and mutations use the same Podium authorization function; admin-shaped machine/emergency grants are denied before the global admin shortcut. Native project-access checks now use the requested delivery environment instead of incorrectly requiring the shared environment, with scoped membership regression fixtures. PFA-02-12 and PFA-02-13 close for the integrated runtime only. Full OIDC/browser execution and legacy operation parity remain open; no production authentication system was changed or qualified.

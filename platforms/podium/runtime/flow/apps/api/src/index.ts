@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import './local-fixture-only.js';
 import express,{type Request,type Response,type NextFunction} from 'express';
 import cors from 'cors';import helmet from 'helmet';import {rateLimit} from 'express-rate-limit';
 import {randomBytes,createHash,randomUUID} from 'node:crypto';
@@ -30,4 +31,4 @@ app.post('/v1/ota/:id/rollout',admin,asyncRoute(async(req,res)=>{const [u]=await
 app.get('/updates/:projectId',asyncRoute(async(req,res)=>{const platform=req.header('expo-platform');const runtime=req.header('expo-runtime-version');const channel=req.header('expo-channel-name')??'production';if(!['android','ios'].includes(platform??'')||!runtime){res.status(400).json({error:'Missing Expo headers'});return;}const updates=await db.select().from(otaUpdates).where(and(eq(otaUpdates.projectId,req.params.projectId),eq(otaUpdates.platform,platform!),eq(otaUpdates.runtimeVersion,runtime),eq(otaUpdates.channel,channel),eq(otaUpdates.active,true))).orderBy(desc(otaUpdates.createdAt)).limit(1);const u=updates[0];const device=req.header('expo-device-id')??randomUUID();const fraction=parseInt(sha(device+req.params.projectId).slice(0,8),16)/0xffffffff;if(!u||fraction*100>=u.rolloutPercent){res.status(204).end();return;}res.setHeader('expo-protocol-version','1');res.setHeader('expo-sfv-version','0');res.json(u.manifest);}));
 app.get('/assets/:key',asyncRoute(async(req,res)=>{const key=decodeURIComponent(req.params.key);if(!/^ota\/[a-f0-9-]+\/[a-zA-Z0-9._-]+$/.test(key)){res.sendStatus(400);return;}const data=await download(key);res.setHeader('Content-Type',data.ContentType??'application/octet-stream');if(data.Body)for await(const chunk of data.Body as AsyncIterable<Uint8Array>)res.write(chunk);res.end();}));
 app.use((err:unknown,_req:Request,res:Response,_next:NextFunction)=>{console.error(err);if(err instanceof z.ZodError){res.status(400).json({error:'Validation failed',issues:err.issues});return;}res.status(500).json({error:'Internal server error'});});
-app.listen(Number(process.env.API_PORT??4000),()=>console.log('API on',process.env.API_PORT??4000));
+app.listen(Number(process.env.API_PORT??4000),'127.0.0.1',()=>console.log('API on',process.env.API_PORT??4000));
