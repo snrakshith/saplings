@@ -18,8 +18,8 @@ export const checks = Object.freeze([
   { task: 'PFA-12-07', id: 'artifact-attestation', args: nodeTests('delivery-native.test.mjs', 'batch-28-attestation.test.mjs') },
   { task: 'PFA-12-08', id: 'provider-boundaries', args: nodeTests('container-provider-profile.test.mjs', 'provisioner-identity.test.mjs', 'delivery-native.test.mjs') },
   { task: 'PFA-12-09', id: 'operator-contracts', args: nodeTests('mongo-provisioner.test.mjs', 'postgres-storage-evidence.test.mjs', 'parallel-altair-start.test.mjs') },
-  { task: 'PFA-12-11', id: 'restore-contract', args: nodeTests('parallel-altair-start.test.mjs', 'runtime-delivery.test.mjs') },
-  { task: 'PFA-12-12', id: 'capacity-contract', args: nodeTests('parallel-qualification-start.test.mjs', 'runtime-worker-safety.test.mjs', 'worker-lanes.test.mjs') },
+  { task: 'PFA-12-11', id: 'restore-contract', args: [...nodeTests('parallel-altair-start.test.mjs', 'runtime-delivery.test.mjs'), 'platforms/podium/tools/acceptance/flow-altair/journal-drill.suite.mjs'] },
+  { task: 'PFA-12-12', id: 'capacity-contract', args: [...nodeTests('parallel-qualification-start.test.mjs', 'runtime-worker-safety.test.mjs', 'worker-lanes.test.mjs'), 'platforms/podium/tools/acceptance/flow-altair/journal-drill.suite.mjs'] },
   { task: 'PFA-12-15', id: 'evidence-gates', args: ['--test', 'platforms/podium/tools/acceptance/flow-altair/qualification-runner.suite.mjs', 'platforms/podium/tools/acceptance/flow-altair/release-gate.suite.mjs'] },
 ].map(row => Object.freeze({ ...row, args: Object.freeze(row.args) })));
 
