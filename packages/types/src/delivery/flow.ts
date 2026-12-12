@@ -44,7 +44,11 @@ export const mobilePlatforms=['android','ios'] as const;
 export const mobileFrameworks=['expo','bare'] as const;
 export type MobilePlatform=typeof mobilePlatforms[number];
 export type MobileFramework=typeof mobileFrameworks[number];
-export type MobileReleaseRequest={repository:string;commit:string;platform:MobilePlatform;framework:MobileFramework;channel:string;signingRef:string;rolloutPercent?:number;androidApplicationId?:string;iosBundleId?:string}&({releaseKind?:'native';runtimeVersion?:never}|{releaseKind:'ota';runtimeVersion:string});
+export type MobileReleaseRequest={repository:string;commit:string;platform:MobilePlatform;framework:MobileFramework;channel:string;signingRef:string;rolloutPercent?:number;profileId?:string;androidApplicationId?:string;iosBundleId?:string}&({releaseKind?:'native';runtimeVersion?:never}|{releaseKind:'ota';runtimeVersion:string});
 export type ContainerRequest={image:string;port:number;target:'eks'|'ecs';runtime:'node'|'ssr'|'container';healthPath?:string;replicas?:number;maxReplicas?:number;cpu?:number;memoryMiB?:number};
 
 export type FlowRequest={kind:'mobile';name:string;spec:MobileReleaseRequest}|{kind:'container';name:string;spec:ContainerRequest};
+
+/** Scope comes exclusively from the authenticated Podium route. */
+export type MobileProjectProfileInput={id:string;name:string;repository:string;framework:MobileFramework;androidApplicationId?:string;iosBundleId?:string};
+export type MobileProjectProfile=MobileProjectProfileInput&{createdAt:number;createdBy:string};

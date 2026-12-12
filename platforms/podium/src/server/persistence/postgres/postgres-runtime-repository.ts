@@ -3,6 +3,7 @@ import {pgTransaction,type PgPool,type PgQuery} from './postgres-repository.js';
 import {InputError} from '../../input.js';
 import {runtimePlan} from '../../delivery/runtime-plans.js';
 import {runtimeDashboard} from '../../delivery/runtime-dashboard.js';
+import {mobileProfileInput,decodeMobileProfile,sameMobileProfile,requireMobileProfile} from '../../flow/mobile-project-profile.js';
 import {admitRuntimePlan} from '../../delivery/runtime-admission.js';
 import {enforceRuntimeQuota} from '../../delivery/runtime-quota.js';
 import type {RuntimeRepository} from '../../delivery/runtime-repository.js';
@@ -29,6 +30,23 @@ export class PostgresRuntimeRepository implements RuntimeRepository {
   for(const r of (await this.pool.query('SELECT status,count(*) AS count FROM '+t+' WHERE '+w+' AND domain=$4 GROUP BY status',[...k(s),d])).rows)if(Object.hasOwn(counts,String(r.status)))counts[r.status as RuntimeStatus]=Number(r.count);
   return counts;
  }
+ private async mobileProfile(c:PgQuery,s:RuntimeScope,id:string){
+  const row=(await c.query('SELECT profile,created_at,created_by FROM console_pg_mobile_profiles WHERE '+w+' AND id=$4',[...k(s),id])).rows[0];
+  return row?decodeMobileProfile(row):null;
+ }
+ async mobileProfiles(s:RuntimeScope){return (await this.pool.query('SELECT profile,created_at,created_by FROM console_pg_mobile_profiles WHERE '+w+' ORDER BY id LIMIT 100',k(s))).rows.map(decodeMobileProfile);}
+ async createMobileProfile(s:RuntimeScope,actor:string,raw:unknown){
+  const profile=mobileProfileInput(raw);
+  return pgTransaction(this.pool,async c=>{
+   await lock(c,s);
+   const existing=await this.mobileProfile(c,s,profile.id);
+   if(existing){if(!sameMobileProfile(existing,profile))throw new InputError('Mobile profile identity already exists.',409);return existing;}
+   if(Number((await c.query('SELECT count(*) AS n FROM console_pg_mobile_profiles WHERE '+w,k(s))).rows[0]?.n)>=100)throw new InputError('Mobile profile limit exceeded.',409);
+   const row=(await c.query('INSERT INTO console_pg_mobile_profiles(project_id,tenant_id,environment,id,profile,created_at,created_by) VALUES($1,$2,$3,$4,$5::jsonb,'+clock+',$6) RETURNING profile,created_at,created_by',[...k(s),profile.id,JSON.stringify(profile),actor])).rows[0];
+   if(!row)throw new InputError('Mobile profile unavailable.',503);
+   return decodeMobileProfile(row);
+  });
+ }
  async dashboard(s:RuntimeScope,d:RuntimeDomain){
   const r=(await this.pool.query("WITH counts AS (SELECT plan->>'kind' AS kind,status,count(*) AS count FROM "+t+" WHERE "+w+" AND domain=$4 GROUP BY kind,status), activity AS (SELECT e.id,e.revision,e.status,e.actor,e.at,o.plan->>'kind' AS kind,o.plan->>'name' AS name FROM console_pg_runtime_events e JOIN "+t+" o ON o.project_id=e.project_id AND o.tenant_id=e.tenant_id AND o.environment=e.environment AND o.id=e.id WHERE e.project_id=$1 AND e.tenant_id=$2 AND e.environment=$3 AND o.domain=$4 ORDER BY e.at DESC,e.id DESC,e.revision DESC LIMIT 100) SELECT COALESCE((SELECT jsonb_agg(c ORDER BY c.kind,c.status) FROM counts c),'[]'::jsonb) AS counts,COALESCE((SELECT jsonb_agg(a ORDER BY a.at DESC,a.id DESC,a.revision DESC) FROM activity a),'[]'::jsonb) AS activity",[...k(s),d])).rows[0];
   if(!r||!Array.isArray(r.counts)||!Array.isArray(r.activity))throw new InputError('Dashboard unavailable.',503);
@@ -51,6 +69,7 @@ export class PostgresRuntimeRepository implements RuntimeRepository {
    const relevant=lifecycle
     ?await c.query("SELECT * FROM "+t+" WHERE "+w+" AND domain=$4 AND status IN ('proposed','approved','running','unknown','succeeded') AND (id=$5 OR plan->'spec'->>'resourceId'=$5 OR id=$6 OR (plan->>'kind'='database' AND plan->>'name'=$7) OR (plan->>'kind'='restore' AND plan->'spec'->>'targetName'=$7))",[...k(s),d,plan.spec.resourceId,plan.spec.backupId??'',plan.spec.targetName??''])
     :await c.query("SELECT * FROM "+t+" WHERE "+w+" AND domain=$4 AND status IN ('proposed','approved','running','unknown','succeeded') AND ((plan->>'kind'=$5 AND plan->>'name'=$6) OR ($5='database' AND plan->>'kind'='restore' AND plan->'spec'->>'targetName'=$6))",[...k(s),d,plan.kind,plan.name]);
+   if(plan.kind==='mobile'&&typeof plan.spec.profileId==='string')requireMobileProfile(plan,await this.mobileProfile(c,s,plan.spec.profileId));
    const existing=relevant.rows.map(decode);
    admitRuntimePlan(plan,existing,active);
    const reservations=(await c.query("SELECT * FROM "+t+" WHERE "+w+" AND status IN ('proposed','approved','running','unknown','succeeded') AND plan->>'kind' IN ('container','database','resize','restore','scheduled-job','mobile')",k(s))).rows.map(decode);

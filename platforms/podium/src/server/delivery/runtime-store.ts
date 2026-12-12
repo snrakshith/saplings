@@ -6,9 +6,10 @@ import { admitRuntimePlan } from './runtime-admission.js';
 import {enforceRuntimeQuota} from './runtime-quota.js';
 import { runtimePlan } from './runtime-plans.js';
 import {runtimeDashboard} from './runtime-dashboard.js';
+import {sqliteMobileProfileSchema,mobileProfileInput,decodeMobileProfile,sameMobileProfile,requireMobileProfile} from '../flow/mobile-project-profile.js';
 import { runtimeDomain, type RuntimeScope, type RuntimePlan, type RuntimeOperation, type RuntimeDomain, type RuntimeStatus } from '../../shared/runtime-operations.js';
 
-export const runtimeSchema = deliveryOutboxSchema+`
+export const runtimeSchema = deliveryOutboxSchema+sqliteMobileProfileSchema+`
 CREATE TABLE IF NOT EXISTS podium_runtime_operations (
  project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL CHECK(environment IN ('development','staging','production','test')),
  id TEXT NOT NULL, domain TEXT NOT NULL CHECK(domain IN ('flow','altair')), idem TEXT NOT NULL, digest TEXT NOT NULL,
@@ -68,6 +69,22 @@ export class RuntimeOperationStore {
   for(const row of rows)if(Object.hasOwn(counts,String(row.status)))counts[row.status as RuntimeStatus]=Number(row.count);
   return counts;
  }
+ private mobileProfile(scope:RuntimeScope,id:string){
+  const row=this.db.prepare('SELECT profile,created_at,created_by FROM podium_mobile_profiles WHERE '+where+' AND id=?').get(...keys(scope),id);
+  return row?decodeMobileProfile(row):null;
+ }
+ mobileProfiles(scope:RuntimeScope){return this.db.prepare('SELECT profile,created_at,created_by FROM podium_mobile_profiles WHERE '+where+' ORDER BY id LIMIT 100').all(...keys(scope)).map(decodeMobileProfile);}
+ createMobileProfile(scope:RuntimeScope,actor:string,raw:unknown){
+  const profile=mobileProfileInput(raw);
+  return this.tx(()=>{
+   const existing=this.mobileProfile(scope,profile.id);
+   if(existing){if(!sameMobileProfile(existing,profile))throw new InputError('Mobile profile identity already exists.',409);return existing;}
+   if(Number(this.db.prepare('SELECT count(*) AS n FROM podium_mobile_profiles WHERE '+where).get(...keys(scope))?.n)>=100)throw new InputError('Mobile profile limit exceeded.',409);
+   const createdAt=this.now();
+   this.db.prepare('INSERT INTO podium_mobile_profiles(project_id,tenant_id,environment,id,profile,created_at,created_by) VALUES(?,?,?,?,?,?,?)').run(...keys(scope),profile.id,JSON.stringify(profile),createdAt,actor);
+   return {...profile,createdAt,createdBy:actor};
+  });
+ }
  dashboard(scope:RuntimeScope,domain:RuntimeDomain){
   return this.tx(()=>{
    const counts=this.db.prepare("SELECT json_extract(plan,'$.kind') AS kind,status,count(*) AS count FROM podium_runtime_operations WHERE "+where+" AND domain=? GROUP BY kind,status ORDER BY kind,status").all(...keys(scope),domain);
@@ -90,6 +107,7 @@ export class RuntimeOperationStore {
    const relevant=lifecycle
     ?this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status IN ('proposed','approved','running','unknown','succeeded') AND (id=? OR json_extract(plan,'$.spec.resourceId')=? OR id=? OR (json_extract(plan,'$.kind')='database' AND json_extract(plan,'$.name')=?) OR (json_extract(plan,'$.kind')='restore' AND json_extract(plan,'$.spec.targetName')=?))").all(...keys(scope),domain,String(plan.spec.resourceId),String(plan.spec.resourceId),String(plan.spec.backupId??''),String(plan.spec.targetName??''),String(plan.spec.targetName??''))
     :this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status IN ('proposed','approved','running','unknown','succeeded') AND ((json_extract(plan,'$.kind')=? AND json_extract(plan,'$.name')=?) OR (?='database' AND json_extract(plan,'$.kind')='restore' AND json_extract(plan,'$.spec.targetName')=?))").all(...keys(scope),domain,plan.kind,plan.name,plan.kind,plan.name);
+   if(plan.kind==='mobile'&&typeof plan.spec.profileId==='string')requireMobileProfile(plan,this.mobileProfile(scope,plan.spec.profileId));
    const existing=relevant.map(decode);
    admitRuntimePlan(plan,existing,active);
    const reservations=this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND status IN ('proposed','approved','running','unknown','succeeded') AND json_extract(plan,'$.kind') IN ('container','database','resize','restore','scheduled-job','mobile')").all(...keys(scope)).map(decode);

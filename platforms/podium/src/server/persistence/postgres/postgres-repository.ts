@@ -25,6 +25,7 @@ import {
   validatePersonalSettings,
   type PersonalSettingsRepository,
 } from '../../personal-settings.js';
+import {postgresMobileProfileMigration} from './postgres-mobile-profile-migration.js';
 import {postgresWebsiteDiagnosticsMigration} from './postgres-website-diagnostics-migration.js';
 import {postgresPreviewLifecycleMigration} from './postgres-preview-lifecycle-migration.js';
 import {postgresRuntimeScopeMigration} from './postgres-runtime-scope-migration.js';
@@ -174,6 +175,7 @@ CREATE TABLE console_pg_personal_settings(identity_key text PRIMARY KEY,revision
   { version: 17, sql: postgresRuntimeScopeMigration },
   { version: 18, sql: postgresPreviewLifecycleMigration },
   { version: 19, sql: postgresWebsiteDiagnosticsMigration },
+  { version: 20, sql: postgresMobileProfileMigration },
 ];
 export async function migratePostgres(pool: PgPool, migrations = postgresMigrations) {
   await pgTransaction(pool, async (c) => {
