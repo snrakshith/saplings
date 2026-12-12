@@ -29,7 +29,7 @@ export async function runRuntimePostgresContract(pool,peerPool=pool){
   const quota=await Promise.allSettled([a.request(s,'flow','editor','quota-race-key-00001',container),b.request(s,'flow','editor','quota-race-key-00002',{...container,name:'second'})]);
   assert.equal(quota.filter(r=>r.status==='fulfilled').length,1);
   assert.match(String(quota.find(r=>r.status==='rejected').reason),/quota exceeded/);
-  assert.doesNotReject(b.request(other,'flow','editor','quota-race-key-00003',container));
+  await assert.doesNotReject(b.request(other,'flow','editor','quota-race-key-00003',container));
  }finally{
   for(const table of ['console_pg_delivery_outbox','console_pg_runtime_events','console_pg_runtime_operations','console_pg_tenants'])await pool.query('DELETE FROM '+table+' WHERE project_id=$1',[project]);
   await pool.query('DELETE FROM console_pg_projects WHERE id=$1',[project]);

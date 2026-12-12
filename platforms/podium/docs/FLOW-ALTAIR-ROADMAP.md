@@ -213,7 +213,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-10-11 | Manual trigger and cancellation | Partial |
 | PFA-10-12 | Quota enforcement | Implemented |
 | PFA-10-13 | Cost attribution | Planned |
-| PFA-10-14 | Provider reconciliation | Partial |
+| PFA-10-14 | Provider reconciliation | Implemented |
 | PFA-10-15 | Chaos and load tests | Partial |
 
 ## Batch 11 — Unified UX and observability
@@ -559,3 +559,10 @@ PFA-10-12 implemented for the runtime admission control plane: both SQLite BEGIN
 PFA-08-06 and PFA-08-07 implemented for an opt-in MongoDBCommunity create-only profile. The adapter reuses the scoped namespace UID/operation identity registry, accepts only reviewed host version/storage/credential references, renders TLS/SCRAM and least-privilege app database roles, dry-runs then fenced creates, reads back exact declared resources, and requires observed member counts plus native hello, authenticated role and ping commands. Uses the reviewed MongoDBCommunity API described at https://www.mongodb.com/docs/kubernetes/current/reference/k8s-operator-community-specification/ . Dev/standard use one member and critical three; actual TLS, CNI enforcement, CRD compatibility, secret issuance, native driver transport and real operator qualification remain independent host requirements. Logs PVC overhead is separate from data storage budget. No live provider operations. Three mock contract regressions added; full integration qualification pending.
 
 79/180 implemented (43.9%), 73 partial, 28 planned; batch 8 now 6/15, batch 10 8/15. 38 additional closures needed for the per-batch floor.
+
+
+### 60% milestone execution — provider reconciliation control plane
+
+PFA-10-14 implemented for explicit trusted provider profiles across Flow and Altair. A shared provider routing key is used for dispatch and reconciliation; the separate read-only profile registry exposes no execution method. Scoped operator API, typed SDK and UI reconcile an unknown revision only after independent authorization and verified observation, with no redispatch or fallback after uncertainty. Existing PostgreSQL health profile is retained; restart-safe MongoDB and CNPG resize observers can be registered via the read-only driver profile helper. Other providers require their own qualified observations. A host must configure an absolute trusted module via SAPLINGS_DELIVERY_RECONCILIATION_MODULE; no default live provider. Two new regression tests and updated route permission checks. Quota now includes MongoDB log PVC overhead; PostgreSQL test awaits scope isolation assertion.
+
+80/180 implemented (44.4%), 72 partial, 28 planned. Batch 10 reaches 9/15 (60%); batch 8 remains 6/15 (40%). 37 additional closures required. Full workspace/provider qualification remains pending.

@@ -26,6 +26,7 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
    if(action!=='approve'&&action!=='cancel')throw Error('Invalid transition.');
    return send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId)+'/'+action,'POST',{revision});
   },
+  reconcile:(domain:RuntimeDomain,operationId:string,revision:number)=>{if(!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid revision.');return send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId)+'/reconcile','POST',{revision});},
   reconcilePostgres:(operationId:string,revision:number)=>{if(!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid revision.');return send<RuntimeOperation>(domainPath('altair')+'/'+id(operationId)+'/reconcile','POST',{revision});},
   postgresHealth:(operationId:string,signal?:AbortSignal)=>send<PostgresHealthView>(domainPath('altair')+'/'+id(operationId)+'/health','GET',undefined,signal),
   history:(domain:RuntimeDomain,operationId:string,signal?:AbortSignal)=>send<RuntimeEvent[]>(domainPath(domain)+'/'+id(operationId)+'/history','GET',undefined,signal),

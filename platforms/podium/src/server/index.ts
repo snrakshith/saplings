@@ -460,8 +460,19 @@ if(postgresHealthModule){
   postgresDeliveryHealth=await host.createPostgresDeliveryHealth();
   if(typeof postgresDeliveryHealth!=='function')throw Error('Invalid PostgreSQL health host.');
 }
+const reconciliationModule=process.env.SAPLINGS_DELIVERY_RECONCILIATION_MODULE;
+let deliveryReconciliation:import('./delivery/reconciliation-router.js').ReconciliationRouter|undefined;
+if(reconciliationModule){
+  const {isAbsolute}=await import('node:path'),{pathToFileURL}=await import('node:url');
+  if(!isAbsolute(reconciliationModule))throw Error('Absolute trusted reconciliation module required.');
+  const host=await import(pathToFileURL(reconciliationModule).href);
+  if(typeof host.createDeliveryReconciliationProfiles!=='function')throw Error('Invalid reconciliation host.');
+  const {createReconciliationRouter}=await import('./delivery/reconciliation-router.js');
+  deliveryReconciliation=createReconciliationRouter(await host.createDeliveryReconciliationProfiles());
+}
 const server = createConsoleApp({
   postgresDeliveryHealth,
+  deliveryReconciliation,
   store,
   catalogDecisionStore,
   token,

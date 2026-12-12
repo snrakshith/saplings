@@ -23,7 +23,7 @@ export function runtimeReservations(records:readonly QuotaRecord[]):Budget{
    v.cpuUnits=Math.max(v.cpuUnits,integer(s.cpu,256,4096)*n);v.memoryMiB=Math.max(v.memoryMiB,integer(s.memoryMiB,512,16384)*n);containers.set(key,v);
   }else if(p.kind==='database'){
    if(s.engine==='kafka')total.kafkaReplicaPartitions+=integer(s.partitions,1,12)*integer(s.replicas,1,3);
-   else databases.set(row.id,{storage:integer(s.storageGiB,1,200),copies:copies(s.plan)});
+   else databases.set(row.id,{storage:integer(s.storageGiB,1,200)+(s.engine==='mongodb'?1:0),copies:copies(s.plan)});
   }else if(p.kind==='resize'){
    const id=String(s.resourceId);resizes.set(id,Math.max(resizes.get(id)??0,integer(s.storageGiB,1,200)));
   }else if(p.kind==='restore'){
