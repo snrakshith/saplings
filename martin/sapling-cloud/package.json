@@ -11,6 +11,11 @@
     "dev:console": "npm run dev -w @sapling/console",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "db:push": "npm run db:push -w @sapling/api"
+    "db:push": "npm run db:push -w @sapling/api",
+    "start": "npm run start -w @sapling/api",
+    "db:generate": "npm run db:generate -w @sapling/api",
+    "db:migrate": "npm run db:migrate -w @sapling/api",
+    "pretest": "npm run build -w @sapling/api",
+    "test": "node --test tests/*.test.mjs"
   }
 }
