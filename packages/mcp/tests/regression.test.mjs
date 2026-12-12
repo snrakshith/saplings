@@ -105,7 +105,7 @@ test('observability preview matches the canonical local examples and never execu
     assert.ok(file.path.startsWith('starter/examples/observability/'));
     assert.equal(
       file.content,
-      readFileSync(join(root, 'templates', file.path), 'utf8').replaceAll(
+      readFileSync(join(root, 'platforms/podium/templates', file.path), 'utf8').replaceAll(
         'platforms/podium/templates/starter/examples/',
         'starter/examples/',
       ),
@@ -464,7 +464,10 @@ test('canonical scaffold profiles share one discoverable generation contract', a
     const plan = JSON.parse(result.content[0].text);
     const definition = manifest.profiles.find((entry) => entry.id === profile.id);
     for (const path of definition.files) {
-      const canonical = readFileSync(join(root, 'templates', profile.source, path), 'utf8');
+      const canonical = readFileSync(
+        join(root, 'platforms/podium/templates', profile.source, path),
+        'utf8',
+      );
       assert.equal(
         plan.files.find((file) => file.path === path).content,
         canonical.replaceAll('__SAPLINGS_APP_NAME__', 'canonical-app'),
@@ -502,7 +505,7 @@ test('scaffolds compose canonical reference bundles without duplicate assets', a
   ]) {
     assert.equal(
       plan.files.find((file) => file.path === path).content,
-      readFileSync(join(root, 'templates', path), 'utf8').replaceAll(
+      readFileSync(join(root, 'platforms/podium/templates', path), 'utf8').replaceAll(
         'platforms/podium/templates/starter/examples/',
         'starter/examples/',
       ),
