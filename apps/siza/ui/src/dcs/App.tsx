@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import styled from "styled-components";
+import {HeaderActions} from "../common/layout/slots";
 import { DCSProvider, useDCS } from "./context/DCSContext";
 import { FlagList } from "./components/FlagList";
 import { FlagForm } from "./components/FlagForm";
@@ -15,24 +16,6 @@ import "./index.css";
 const AppContainer = styled.div`
   min-height: 100vh;
   background: #f8f9fa;
-`;
-
-const Header = styled.header`
-  background: white;
-  border-bottom: 1px solid #e0e0e0;
-  padding: 1rem 2rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-`;
-const HeaderContent = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-`;
-
-const Title = styled.h1`
-  margin: 0;
-  color: #333;
-  font-size: 1.5rem;
 `;
 
 const AddButton = styled.button`
@@ -111,12 +94,7 @@ const App: React.FC = () => {
 
   return (
     <AppContainer>
-      <Header>
-        <HeaderContent>
-          <Title>DCS Flag Manager</Title>
-          <AddButton onClick={handleCreateFlag}>+ Create New Flag</AddButton>
-        </HeaderContent>
-      </Header>
+      <HeaderActions><AddButton onClick={handleCreateFlag}>+ Create New Flag</AddButton></HeaderActions>
 
       <Main>
         {error && (

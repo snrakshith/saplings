@@ -23,8 +23,9 @@ The existing CRM and other Business Suite capabilities remain part of Siza. Busi
 
 ## Structure
 
-- `ui/src`: existing platform UI and common shell.
-- `ui/domains`: relocated original UI source trees, including original manifests/configs for reference. The unified build uses `ui/package.json`; do not install each UI separately.
+- `ui/src`: the single React application's common shell and feature modules (config, dcs, editor, content-studio, forma, lms, task-master, vaulta, web-builder, business-suite, including Governance).
+- `ui/package.json`, `ui/index.html` and `ui/vite.config.ts`: the only active UI package, HTML entry and build configuration.
+- Obsolete standalone UI configurations and entry points are retired, not duplicated. See [UI source consolidation](docs/UI_SOURCE_CONSOLIDATION.md) for the move and retirement inventory.
 - `server/src`: public gateway, route registry and original platform backend.
 - `server/domains`: relocated domain APIs with their existing dependencies, middleware, databases and assets; the CMS SDK and Docker Compose remain with CMS.
 - [`docs/`](docs/README.md): centralized documentation, domain READMEs, PRDs, API collections and historical setup guides.
@@ -42,7 +43,7 @@ Use Node 22+, npm and pnpm. From `apps/siza`:
 
 The backend entry starts eight existing API implementations as loopback-only child processes (ports 5101–5108), plus two opt-in development governance processes (5109–5110), with one public HTTP gateway on port 5000. This preserves incompatible Express versions, Mongoose default connections, relative Vaulta storage paths and per-domain environment variables. It is not a single-process modular monolith. The API gateway forwards streams without buffering, preserving multipart uploads, response status, and cookies. Set `SIZA_HOST` and `SIZA_PORT` for the public listener; the Vite development proxy assumes port 5000. Domain secrets can be configured in domain-local .env files or with names such as `SIZA_LMS_JWT_SECRET`, `SIZA_CMS_DATABASE_URL` and `SIZA_VAULTA_MONGODB_URI`; unscoped parent values for shared secret/DB names are intentionally not passed through.
 
-The domain navigation uses a single React root and one Vite build, with lazy-loaded views and domain-local router basenames. Switching domains loads a new document to isolate existing global styles and state. Existing public form links remain outside the administrative sidebar. LMS, CMS, Forms and Business Suite now share workspace membership and grants. Auxiliary domain authentication remains separate.
+The domain navigation uses a single React root and one Vite build, with lazy-loaded views and domain-local router basenames. One common responsive application shell owns the sidebar, header, workspace session controls and content region. Features register contextual navigation and actions into shared slots; their separate data and auth providers remain intact. Switching domains loads a new document to isolate existing global styles and state. Existing public form links remain outside the administrative sidebar. LMS, CMS, Forms and Business Suite now share workspace membership and grants. Auxiliary domain authentication remains separate.
 
 ## Release checks
 

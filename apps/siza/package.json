@@ -9,6 +9,7 @@
     "test": "npm --prefix server test",
     "verify:release": "node scripts/verify-release.mjs",
     "verify:browser": "node scripts/browser-smoke.mjs",
-    "verify:inventory": "node scripts/verify-inventory.mjs"
+    "verify:inventory": "node scripts/verify-inventory.mjs",
+    "verify:ui-layout": "node scripts/verify-ui-layout.mjs"
   }
 }

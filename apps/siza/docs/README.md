@@ -20,14 +20,14 @@ Use the [Siza README](../README.md#run) for the unified application startup. Ori
 | Config | [config](../ui/src/config/) | [platform](../server/src/) | `/config` | `/api/config` |
 | DCS | [dcs](../ui/src/dcs/) | [platform](../server/src/) | `/dcs` | `/api/dcs` |
 | CMS editor | [editor](../ui/src/editor/) | [platform](../server/src/) | `/cms` | `/api/cms` |
-| Content Studio | [UI](../ui/domains/content-studio/) | [CMS](../server/domains/cms/) | `/content-studio` | `/content-studio/api` |
-| Forma | [UI](../ui/domains/forma/) | [API](../server/domains/forma/) | `/forma`, `/f/:id` | `/typeform/api` |
-| LMS | [UI](../ui/domains/lms/) | [API](../server/domains/lms/) | `/lms` | `/lms/api` |
-| Task Master | [UI](../ui/domains/task-master/) | [API](../server/domains/task-master/) | `/task-master` | `/notes/api` |
-| Vaulta | [UI](../ui/domains/vaulta/) | [API](../server/domains/vaulta/) | `/vaulta` | `/api/dm` |
-| Web Builder | [UI](../ui/domains/web-builder/) | [API](../server/domains/web-builder/) | `/web-builder` | `/web-builder/api` |
-| Business Suite | [UI](../ui/domains/business-suite/) | [API](../server/domains/business-suite/) | `/business-suite` | `/business-suite/api` |
-| Business Suite — Governance (local development only) | [UI](../ui/domains/business-suite/governance/) | [APIs](../server/domains/business-suite/apps/) | `/business-suite/governance` | `/business-suite/governance/consent/v1`, `/business-suite/governance/compliance/v1` |
+| Content Studio | [UI](../ui/src/content-studio/) | [CMS](../server/domains/cms/) | `/content-studio` | `/content-studio/api` |
+| Forma | [UI](../ui/src/forma/) | [API](../server/domains/forma/) | `/forma`, `/f/:id` | `/typeform/api` |
+| LMS | [UI](../ui/src/lms/) | [API](../server/domains/lms/) | `/lms` | `/lms/api` |
+| Task Master | [UI](../ui/src/task-master/) | [API](../server/domains/task-master/) | `/task-master` | `/notes/api` |
+| Vaulta | [UI](../ui/src/vaulta/) | [API](../server/domains/vaulta/) | `/vaulta` | `/api/dm` |
+| Web Builder | [UI](../ui/src/web-builder/) | [API](../server/domains/web-builder/) | `/web-builder` | `/web-builder/api` |
+| Business Suite | [UI](../ui/src/business-suite/) | [API](../server/domains/business-suite/) | `/business-suite` | `/business-suite/api` |
+| Business Suite — Governance (local development only) | [UI](../ui/src/business-suite/governance/) | [APIs](../server/domains/business-suite/apps/) | `/business-suite/governance` | `/business-suite/governance/consent/v1`, `/business-suite/governance/compliance/v1` |
 
 Default gateway: `http://127.0.0.1:5000`. Development UI: `http://localhost:3000`. Configure original Postman collection base variables to match the applicable gateway prefix; the collection files themselves are not modified. CMS SDK, Compose, database schema and environment configuration remain in [server/domains/cms](../server/domains/cms/). The CMS README's original `docs/` references now resolve through the CMS section below, and the original standalone instructions are historical.
 
@@ -141,3 +141,7 @@ The historical inventory records the pre-relocation paths; current destinations 
 
 - [Batch 11 — Cross-domain integration](BATCH_11_INTEGRATIONS.md)
 - [Batch 12 — Production readiness and release evidence](BATCH_12_RELEASE_READINESS.md)
+
+## Single React UI source layout
+
+See [UI source consolidation](UI_SOURCE_CONSOLIDATION.md) and its exact [move inventory](ui-source-moves.json). Historical standalone paths in preserved documents are either mapped to active source or explicitly retired and recoverable from Git history.

@@ -6,6 +6,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const repo=path.resolve(root,'../..');
 const steps=[
  ['inventory','node',['scripts/verify-inventory.mjs'],root],
+ ['single UI source layout','node',['scripts/verify-ui-layout.mjs'],root],
  ['gateway unit tests','npm',['--prefix','server','test'],root],
  ['shared packages build','pnpm',['run','build'],repo],
  ['UI typecheck','npm',['--prefix','ui','run','typecheck'],root],
