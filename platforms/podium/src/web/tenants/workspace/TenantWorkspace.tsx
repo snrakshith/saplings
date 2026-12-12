@@ -23,7 +23,7 @@ import { RuntimeInspection } from '../runtime/RuntimeInspection.js';
 import { KingsmanRuntimeAdmin } from '../../identity/runtime/KingsmanRuntimeAdmin.js';
 import { AdapterGovernanceWorkspace } from '../../catalog/adapters/AdapterGovernanceWorkspace.js';
 
-import { tenantTabs as tabs, type TenantTab as Tab } from './workspace-navigation.js';
+import { tenantToolGroups, type TenantTab as Tab } from './workspace-navigation.js';
 
 export function TenantWorkspace({
   api,
@@ -93,19 +93,17 @@ export function TenantWorkspace({
           shared native draft; use Environment platform for environment-specific native drafts.
         </span>
       </section>
-      <nav className="tabs tenant-tabs" aria-label="Tenant settings">
-        {tabs.map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-current={tab === name ? 'page' : undefined}
-            onClick={() => {
-              setTab(name);
-              setNotice('');
-            }}
-          >
-            {name}
-          </button>
+      <nav aria-label="Tenant settings">
+        {tenantToolGroups.map(group=>(
+          <section key={group.label} aria-label={group.label}>
+            <h3>{group.label}</h3>
+            <div className="tabs tenant-tabs">
+              {group.tools.map(name=>(
+                <button key={name} type="button" aria-current={tab===name?'page':undefined}
+                  onClick={()=>{setTab(name);setNotice('');}}>{name}</button>
+              ))}
+            </div>
+          </section>
         ))}
       </nav>
       <div className="notice" role="status">
