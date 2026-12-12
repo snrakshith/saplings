@@ -104,3 +104,22 @@ test('website health verifies the selected manifest through pinned public egress
  address='127.0.0.1';assert.equal((await health(scope,'site.example.org',signal)).status,'unavailable');assert.equal(calls,3);
  await assert.rejects(health({...scope,tenantId:'two'},'site.example.org',signal));
 });
+
+test('AWS dispatch journal replays minimal receipts, denies cross-scope and never retries uncertainty',async()=>{
+ const {SqliteWebsiteAwsJournal,createWebsiteAwsDispatch}=await import('../dist/server/flow/aws-website-journal.js');
+ const db=new DatabaseSync(':memory:');db.exec("PRAGMA foreign_keys=ON; CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ try{
+ const store=new WebsiteStore(db),domain='site.example.org';store.requestDomain(scope,domain);await store.verifyDomain(scope,domain,async()=>true);
+ const journal=new SqliteWebsiteAwsJournal(db),dispatch=createWebsiteAwsDispatch(journal,async()=>true);
+ const input={scope,domain,operationId:'operation-123456789',signal:new AbortController().signal};
+ const fp='a'.repeat(64),arn='arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000000';let writes=0;
+ const write=async()=>{writes++;return {CertificateArn:arn,unexpected:'credential'};};
+ assert.deepEqual(await dispatch(input,'certificate',write,fp),{CertificateArn:arn});
+ assert.deepEqual(await dispatch(input,'certificate',write,fp),{CertificateArn:arn});assert.equal(writes,1);
+ await assert.rejects(dispatch(input,'certificate',write,'b'.repeat(64)));assert.equal(writes,1);
+ await assert.rejects(dispatch({...input,scope:{...scope,tenantId:'two'}},'certificate',write,fp));assert.equal(writes,1);
+ await assert.rejects(dispatch(input,'dns',async()=>{writes++;throw Error('lost response');},fp));
+ await assert.rejects(dispatch(input,'dns',async()=>{writes++;return {ChangeInfo:{Id:'/change/C1'}};},fp));assert.equal(writes,2);
+ assert.equal(journal.get(input,'dns').state,'unknown');
+ }finally{db.close();}
+});

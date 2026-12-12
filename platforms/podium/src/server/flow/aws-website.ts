@@ -5,9 +5,12 @@ import {object} from '../input.js';
 import {validDomain} from './website-plan.js';
 import type {WebsiteScope} from '../../shared/website-delivery.js';
 
-type Binding={scope:WebsiteScope;account:string;region:string;domain:string;zoneId:string;distributionId:string;distributionDomain:string};
+export type WebsiteAwsBinding={scope:WebsiteScope;account:string;region:string;domain:string;zoneId:string;distributionId:string;distributionDomain:string};
+type Binding=WebsiteAwsBinding;
 type Run=(args:string[],signal:AbortSignal)=>Promise<unknown>;
-type Input={scope:WebsiteScope;domain:string;operationId:string;signal:AbortSignal};
+export type WebsiteAwsInput={scope:WebsiteScope;domain:string;operationId:string;signal:AbortSignal};
+type Input=WebsiteAwsInput;
+export type WebsiteAwsAction='certificate'|'dns'|'certificate-validation'|'distribution'|'invalidation';
 const scopeKey=(s:WebsiteScope)=>JSON.stringify([s.projectId,s.tenantId,s.environment]);
 const zone=/^Z[A-Z0-9]{5,31}$/;
 const dist=/^[A-Z0-9]{8,32}$/;
@@ -29,7 +32,7 @@ export function createAwsWebsiteProvider(config:{
  bindings:readonly Binding[];run:Run;
  authorize(input:Input):Promise<boolean>;
  verifyOwnership(scope:WebsiteScope,domain:string):Promise<boolean>;
- dispatch(input:Input,kind:'certificate'|'dns'|'certificate-validation'|'invalidation',write:()=>Promise<unknown>):Promise<unknown>;
+ dispatch(input:Input,kind:WebsiteAwsAction,write:()=>Promise<unknown>,fingerprint:string):Promise<unknown>;
 }){
  if(!config.bindings.length||config.bindings.length>100)throw Error('Invalid AWS website bindings.');
  const map=new Map<string,Binding>(),domains=new Set<string>(),distributions=new Set<string>();
@@ -38,6 +41,7 @@ export function createAwsWebsiteProvider(config:{
   if(!/^\d{12}$/.test(b.account)||!/^[a-z]{2}(?:-[a-z]+)+-\d+$/.test(b.region)||!validDomain(b.domain)||!zone.test(b.zoneId)||!dist.test(b.distributionId)||!/^d[a-z0-9]+\.cloudfront\.net$/.test(b.distributionDomain)||map.has(k)||domains.has(b.domain)||distributions.has(b.distributionId))throw Error('Invalid or duplicate AWS website binding.');
   map.set(k,structuredClone(b));domains.add(b.domain);distributions.add(b.distributionId);
  }
+ function fingerprint(b:Binding,action:WebsiteAwsAction,detail:unknown=null){return createHash('sha256').update(JSON.stringify([scopeKey(b.scope),b.account,b.region,b.domain,b.zoneId,b.distributionId,b.distributionDomain,action,detail])).digest('hex');}
  async function binding(input:Input,write=false){
   const b=map.get(scopeKey(input.scope)+'|'+input.domain);
   if(!b||!token.test(input.operationId)||input.signal.aborted||!await config.authorize(input))throw Error('Website AWS binding denied.');
@@ -86,7 +90,7 @@ export function createAwsWebsiteProvider(config:{
    const result=object(await config.dispatch(input,'certificate',async()=>{
     await binding(input,true);
     return config.run(['acm','request-certificate','--domain-name',b.domain,'--validation-method','DNS','--idempotency-token',idempotency,'--region','us-east-1','--tags','Key=managed-by,Value=podium'],input.signal);
-   }));
+   },fingerprint(b,'certificate')));
    const arn=String(result.CertificateArn??'');
    if(!new RegExp('^arn:aws:acm:us-east-1:'+b.account+':certificate/[a-f0-9-]{36}$').test(arn))throw Error('Invalid certificate receipt.');
    return {arn};
@@ -109,7 +113,7 @@ export function createAwsWebsiteProvider(config:{
     const current=await certificateStatus(b,arn,input.signal);
     if(!current.validation.some(r=>r?.name===v.name&&r.value===v.value&&r.type===v.type))throw Error('ACM validation changed.');
     return config.run(['route53','change-resource-record-sets','--hosted-zone-id',b.zoneId,'--change-batch',JSON.stringify({Changes:[{Action:'CREATE',ResourceRecordSet:{Name:v.name,Type:'CNAME',TTL:300,ResourceRecords:[{Value:v.value}]}}]}),'--region',b.region],input.signal);
-   });
+   },fingerprint(b,'certificate-validation',[arn,v.name,v.value]));
    const change=object(object(receipt).ChangeInfo);
    if(typeof change.Id!=='string'||!/^\/change\/[A-Z0-9]+$/.test(change.Id))throw Error('Invalid ACM validation change receipt.');
    return {issued:false,existing:false,changeId:change.Id};
@@ -129,7 +133,7 @@ export function createAwsWebsiteProvider(config:{
     await binding(input,true);await assertZone(b,input.signal);
     if(await record(b,input.signal))throw Error('DNS record changed before dispatch.');
     return config.run(['route53','change-resource-record-sets','--hosted-zone-id',b.zoneId,'--change-batch',JSON.stringify({Changes:[{Action:'CREATE',ResourceRecordSet:expectedRecord(b)}]}),'--region',b.region],input.signal);
-   });
+   },fingerprint(b,'dns'));
    const change=object(object(result).ChangeInfo);
    if(typeof change.Id!=='string'||!/^\/change\/[A-Z0-9]+$/.test(change.Id))throw Error('Invalid DNS change receipt.');
    return {existing:false,changeId:change.Id};
@@ -150,7 +154,7 @@ export function createAwsWebsiteProvider(config:{
    const result=await config.dispatch(input,'invalidation',async()=>{
     await binding(input,true);await distribution(b,input.signal);
     return config.run(['cloudfront','create-invalidation','--distribution-id',b.distributionId,'--invalidation-batch',JSON.stringify({Paths:{Quantity:1,Items:['/*']},CallerReference:caller}),'--region',b.region],input.signal);
-   });
+   },fingerprint(b,'invalidation',caller));
    const i=object(object(result).Invalidation);
    if(typeof i.Id!=='string'||!dist.test(i.Id))throw Error('Invalid CDN invalidation receipt.');
    return {id:i.Id,completed:i.Status==='Completed'};

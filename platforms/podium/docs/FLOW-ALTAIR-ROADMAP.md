@@ -403,3 +403,7 @@ Added an executable host-only health probe over scope-bound public HTTPS domains
 ### Batches 1–5: canonical identity boundary
 
 Legacy Flow/Altair APIs now require explicit development/test fixture opt-in and bind loopback; old bootstrap and development-token endpoints cannot become the integrated production management plane. Their original code and documentation are retained. Integrated discovery and mutations use the same Podium authorization function; admin-shaped machine/emergency grants are denied before the global admin shortcut. Native project-access checks now use the requested delivery environment instead of incorrectly requiring the shared environment, with scoped membership regression fixtures. PFA-02-12 and PFA-02-13 close for the integrated runtime only. Full OIDC/browser execution and legacy operation parity remain open; no production authentication system was changed or qualified.
+
+### Batches 1–5: AWS dispatch receipts
+
+Native AWS calls are now bound to exact scope/resource/action fingerprints, with SQLite/PostgreSQL claim-before-write journals and minimal validated receipt replay (migration 16). A committed ambiguous write is never automatically retried. The host must provide fresh authorization and ownership; no browser credentials or raw AWS responses are retained. Domain orchestration remains partial until composed with this journal and dedicated CloudFront configuration.

@@ -2,6 +2,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { WebsitePreview, WebsiteHistory, WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget, WebsiteDomain } from '../../shared/website-delivery.js';
 import { websiteBuildStages,type WebsiteBuildStage } from '../../shared/website-delivery.js';
+import {websiteAwsJournalSchema} from './aws-website-journal.js';
 import {deliveryOutboxSchema} from '../delivery/outbox.js';
 import { InputError } from '../input.js';
 import { artifactManifest, sha256, websitePlan, domainChallenge, validDomain } from './website-plan.js';
@@ -89,7 +90,7 @@ function previewKey(scope:WebsiteScope,value:unknown):string {
 }
 export class WebsiteStore {
   constructor(private readonly db: DatabaseSync, private readonly now = Date.now) {
-    db.exec(websiteSchema);
+    db.exec(websiteSchema);db.exec(websiteAwsJournalSchema);
     // An intermediate development checkout may have created the release table before artifact receipts.
     if (!db.prepare('PRAGMA table_info(podium_website_releases)').all().some(row => row.name === 'artifact_prefix'))
       db.exec('ALTER TABLE podium_website_releases ADD COLUMN artifact_prefix TEXT');
