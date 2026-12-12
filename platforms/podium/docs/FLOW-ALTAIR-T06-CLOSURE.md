@@ -11,11 +11,11 @@ Baseline: 6 Implemented, 9 Partial, 0 Planned (40%). Current track assessment: 7
 | PFA-08-01 | Implemented | Retain offering catalog tests |
 | PFA-08-02 | Implemented | Retain engine schema tests |
 | PFA-08-03 | Implemented | Reuse scope/namespace UID registry |
-| PFA-08-04 | Partial | CNPG operator compatibility, fenced create and read-back qualification |
+| PFA-08-04 | Partial | Hardened canonical CNPG adapter validation and identity read-back; reviewed deployment compatibility, host composition and qualification remain |
 | PFA-08-05 | Implemented | Retain PostgreSQL readiness regression |
 | PFA-08-06 | Implemented | Retain MongoDB create adapter regression |
 | PFA-08-07 | Implemented | Retain MongoDB native readiness regression |
-| PFA-08-08 | Partial | Select reviewed pinned Valkey operator, implement actual CRD adapter and native TLS qualification |
+| PFA-08-08 | Partial | Concrete SAP Valkey v1alpha1 port composes existing driver; installed version, reviewed image/chart, native TLS, host wiring and operator qualification remain |
 | PFA-08-09 | Partial | Concrete Strimzi topic/TLS user adapter added; host registration, native ACL/connection evidence and qualified deployed operator remain |
 | PFA-08-10 | Partial | Resource-specific network policy renderer added; operator pod labels, fenced application, competing-policy audit and actual CNI enforcement remain |
 | PFA-08-11 | Partial | Initial scoped endpoint/TLS admission gate added; wire operator profiles, CA resolution and concrete native clients |
@@ -60,3 +60,9 @@ node --test tests/t06-database-endpoint.test.mjs tests/t06-operator-network.test
 ```
 
 Run the existing PostgreSQL runtime delivery contract with a disposable database and independent peer pool. Shared roadmap, worker wiring and package scripts intentionally unchanged. Remaining eight partial tasks require integration or functionality; do not treat unbound modules as completed.
+
+## Iteration 3 — concrete Valkey port and CNPG hardening
+
+- PFA-08-08: selected SAP Valkey API compatibility profile 0.1.14, based on the published API and operator README. Added create-only `createSapValkeyOperator` implementing the existing ValkeyOperatorPort, with exact namespace UID, scoped binding-secret name, TLS issuer, persistent storage, pod labels, three-node sentinel mode and read-back. Two-node standard remains primary/read replica (not HA failover); independent native/topology qualification remains required. The profile is not a deployment recommendation or a claim of compatibility in the actual cluster. References: https://pkg.go.dev/github.com/sap/valkey-operator@v0.1.14 and https://github.com/SAP/valkey-operator/blob/main/README.md .
+- PFA-08-04: canonical PostgreSQL adapter now validates engine plan/tier/size/name at the provider boundary, reuses the scoped namespace helper, rejects wrong API version, checks cancellation before write and rechecks resource UID, authorization, namespace and readiness after native verification. Actual installed operator qualification and existing host integration still need evidence.
+- Added three focused contract regressions in `tests/t06-valkey-postgres.test.mjs`. Tests not run in workspace. No shared router changes or live actions.
