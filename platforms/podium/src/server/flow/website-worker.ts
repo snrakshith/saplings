@@ -1,5 +1,6 @@
 import type { StorageAdapter } from '@saplings/sdk';
 import type { WebsiteScope, WebsiteRelease, WebsiteBuildStage } from '../../shared/website-delivery.js';
+import {artifactNamespace,bindArtifactWriter} from './artifact-storage.js';
 import { artifactManifest, sha256 } from './website-plan.js';
 import type { WebsiteStore } from './website-store.js';
 import type { PostgresWebsiteRepository } from '../persistence/postgres/postgres-website-repository.js';
@@ -34,7 +35,8 @@ export async function publishStaticArtifacts(
   const manifest = artifactManifest(source.map(file => ({
     path: file.path, bytes: file.data.byteLength, sha256: sha256(file.data),
   })));
-  const namespace = JSON.stringify([scope.projectId,scope.tenantId,scope.environment]);
+  const namespace = artifactNamespace(scope);
+  storage=bindArtifactWriter(storage,scope);
   const prefix = 'flow/' + release.id + '/' + attempt + '/' + manifest.digest + '/';
   const byPath = new Map(source.map(file => [file.path,file.data]));
   for (const file of manifest.files) {

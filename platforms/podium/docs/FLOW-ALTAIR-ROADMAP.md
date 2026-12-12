@@ -72,7 +72,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-03-10 | Operation idempotency | Implemented |
 | PFA-03-11 | Leases and heartbeat | Implemented |
 | PFA-03-12 | Dead-letter policy | Implemented |
-| PFA-03-13 | Artifact store bindings | Partial |
+| PFA-03-13 | Artifact store bindings | Implemented |
 | PFA-03-14 | Secret references | Partial |
 | PFA-03-15 | Persistence and recovery tests | Partial |
 
@@ -423,3 +423,7 @@ Added a native AWS host workflow for pre-provisioned dedicated CloudFront distri
 Focused tracker: 48 implemented / 20 partial / 7 planned out of 75 (64%; 27 open). Overall: 66 implemented / 81 partial / 33 planned out of 180 (36.7%). Batches 6–12 unchanged.
 
 Verification: six isolated regressions passed against exact Git-blob-matched source copies (outbox lease/retry/dead-letter logic, SDK client paths, legacy gate, AWS journal and stub-provider workflow). They do not verify the entire workspace, integration triggers, PostgreSQL migration execution or live providers. Two-pool AWS journal contract added, not executed. Repository checkout failed GitHub DNS resolution; full build and manual CI qualification remain pending. No live cloud mutation was performed.
+
+### Scoped artifact storage implementation
+
+Worker publication, integrity probe and origin now share a validated scope namespace and immutable attempt-key guard, using the existing SDK StorageAdapter. Read-only origin has no write/list/delete capability. Added operator-controlled S3 worker host example using the existing S3 adapter, canonical SQLite journal and GitHub runner. Artifact bindings implemented; live S3 qualification and production host deployment remain pending. No infrastructure changed.

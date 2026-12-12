@@ -1,5 +1,6 @@
 import type {StorageAdapter} from '@saplings/sdk';
 import type {WebsiteScope,WebsiteRelease} from '../../shared/website-delivery.js';
+import {artifactNamespace,bindArtifactReader} from './artifact-storage.js';
 import {artifactManifest,sha256} from './website-plan.js';
 
 /** Host-only health probe of the current immutable storage keys. This does not prove DNS/TLS/CDN availability.
@@ -11,7 +12,7 @@ export async function verifyWebsiteArtifact(storage:Pick<StorageAdapter,'get'>,s
   const manifest=artifactManifest(release.manifest.files);
   const prefix=release.artifactPrefix,parts=prefix.split('/');
   if(manifest.digest!==release.manifest.digest||parts.length!==5||parts[0]!=='flow'||parts[1]!==release.id||! /^[a-f0-9-]{36}$/.test(parts[2]??'')||parts[3]!==manifest.digest||parts[4]!=='')return {status:'mismatch' as const,checked};
-  const namespace=JSON.stringify([scope.projectId,scope.tenantId,scope.environment]);
+  const namespace=artifactNamespace(scope);storage=bindArtifactReader(storage,[scope]);
   for(const file of manifest.files){
    if(signal.aborted||file.bytes>10*1024*1024)return {status:'unavailable' as const,checked};
    const stored=await storage.get(namespace,prefix+file.path);

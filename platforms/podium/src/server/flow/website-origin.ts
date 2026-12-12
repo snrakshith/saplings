@@ -1,6 +1,7 @@
 import {createServer,type IncomingMessage,type ServerResponse} from 'node:http';
 import type {StorageAdapter} from '@saplings/sdk';
 import type {WebsiteScope,WebsiteRelease} from '../../shared/website-delivery.js';
+import {artifactNamespace,bindArtifactReader} from './artifact-storage.js';
 import {artifactManifest,relativePath,sha256,validDomain,previewHostname} from './website-plan.js';
 
 type Binding={host:string;scope:WebsiteScope;preview?:string;previewSuffix?:string};
@@ -17,6 +18,7 @@ export function createWebsiteOrigin(source:Source,storage:Pick<StorageAdapter,'g
   if(b.preview!==undefined&&(!source.selectedPreview||b.scope.environment==='production'||!b.previewSuffix||b.host!==previewHostname(JSON.stringify([b.scope.projectId,b.scope.tenantId,b.scope.environment]),b.preview,b.previewSuffix)))throw Error('Invalid preview origin binding.');
   hosts.set(b.host,structuredClone(b));
  }
+ storage=bindArtifactReader(storage,[...new Map(bindings.map(b=>[artifactNamespace(b.scope),b.scope])).values()]);
  let inFlight=0;
  async function handle(req:IncomingMessage,res:ServerResponse){
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
@@ -41,7 +43,7 @@ export function createWebsiteOrigin(source:Source,storage:Pick<StorageAdapter,'g
    const file=manifest.files.find(f=>f.path===path);
    if(!file)return fail(404);
    if(file.bytes>10*1024*1024)return fail(503);
-   const object=await storage.get(JSON.stringify([scope.projectId,scope.tenantId,scope.environment]),prefix+path);
+   const object=await storage.get(artifactNamespace(scope),prefix+path);
    if(!object||object.data.byteLength!==file.bytes||sha256(object.data)!==file.sha256)return fail(503);
    res.statusCode=200;res.setHeader('Content-Type',types[ext]!);res.setHeader('Content-Length',file.bytes);
    res.setHeader('ETag','"'+file.sha256+'"');
