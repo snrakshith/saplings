@@ -197,3 +197,12 @@ test('preview origin selection and retirement are scoped and fence pending build
  assert.throws(()=>store.selectPreview(scope,r.id,2,'operator'));
  }finally{if(server)await new Promise(resolve=>server.close(resolve));db.close();}
 });
+
+test('direct website release lookup rejects foreign tenant, project and environment',()=>{
+ const db=new DatabaseSync(':memory:');try{
+ db.exec("CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two'),('beta','one');");
+ const store=new WebsiteStore(db),r=store.request(scope,'editor','detail-key-123456',plan);
+ assert.equal(store.getRelease(scope,r.id).id,r.id);
+ for(const foreign of [{...scope,tenantId:'two'},{...scope,projectId:'beta'},{...scope,environment:'production'}])assert.throws(()=>store.getRelease(foreign,r.id));
+ }finally{db.close();}
+});
