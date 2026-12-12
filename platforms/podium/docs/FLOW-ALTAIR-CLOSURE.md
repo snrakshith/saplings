@@ -185,3 +185,29 @@ PFA-09-07 implemented for the supported single-data-PVC-per-instance CNPG profil
 81/180 implemented (45.0%), 71 partial, 28 planned. Batch 9 now 3/15; batch 10 is 9/15 and batch 8 is 6/15. 36 additional closures remain for the minimum 60% per batch.
 
 Validation from commit b628106: eight isolated Node regressions passed on Git-blob-matched copies. Quota source 7261e6d7121a52d594c6197954547ef6ec00e6fe / test a5257d1e0cf18bc69801f6c269c788a090b72d10; MongoDB source 8d71d235e71edb6c9a59528149678fecc5b5f621 and a89669bc6df7cb4b1c3c50e5ad6772a6da86af2d / test d798577f3905f932fb481f191425b0f0d91d4b3d; reconciliation router 447575ecc6b648f83f9a528ede28482646122af9 / test b145f7807a16ee9eaeb9d21780e97609c4b48a81. Dependency modules input, provisioner identity, provider key and reconciliation also matched. TypeScript transpilation succeeded, not workspace typecheck. SQLite/PostgreSQL integration, full routes/browser/CI and live provider tests remain unexecuted because full checkout cannot resolve github.com.
+
+
+## Current 60% milestone reconciliation — 81/180 implemented
+
+This supersedes earlier milestone snapshots without changing the original task inventory. Of the 41 milestone IDs at the beginning of this iteration, five have development closures: PFA-10-12, PFA-10-14, PFA-08-06, PFA-08-07 and PFA-09-07. Batches 1–5 are unchanged; Batch 10 now meets the floor.
+
+| Batch | Implemented | Partial | Planned | Remaining milestone IDs | Deficit |
+| --- | ---: | ---: | ---: | --- | ---: |
+| 1 | 9 | 1 | 5 | Floor met | 0 |
+| 2 | 13 | 1 | 1 | Floor met | 0 |
+| 3 | 11 | 4 | 0 | Floor met | 0 |
+| 4 | 11 | 4 | 0 | Floor met | 0 |
+| 5 | 10 | 4 | 1 | Floor met | 0 |
+| 6 | 1 | 9 | 5 | PFA-06-01, PFA-06-02, PFA-06-03, PFA-06-04, PFA-06-05, PFA-06-06, PFA-06-09, PFA-06-10 | 8 |
+| 7 | 3 | 9 | 3 | PFA-07-01, PFA-07-02, PFA-07-05, PFA-07-06, PFA-07-09, PFA-07-10 | 6 |
+| 8 | 6 | 6 | 3 | PFA-08-04, PFA-08-10, PFA-08-11 | 3 |
+| 9 | 3 | 9 | 3 | PFA-09-02, PFA-09-03, PFA-09-04, PFA-09-05, PFA-09-09, PFA-09-14 | 6 |
+| 10 | 9 | 5 | 1 | Floor met | 0 |
+| 11 | 2 | 11 | 2 | PFA-11-03, PFA-11-04, PFA-11-06, PFA-11-07, PFA-11-08, PFA-11-09, PFA-11-13 | 7 |
+| 12 | 3 | 8 | 4 | PFA-12-03, PFA-12-04, PFA-12-06, PFA-12-07, PFA-12-09, PFA-12-10 | 6 |
+
+**Current floor progress:** 6/12 batches at or above 60%; 81/180 (45.0%) implemented; 36 additional closures to 117/180 (65.0%). No task was removed or substituted. All unselected open tasks remain in the roadmap.
+
+### Verification evidence
+
+Ten isolated Node tests passed on exact Git-blob-matched copies of the four new test suites. The eight earlier quota/MongoDB/reconciliation tests passed again; the two PostgreSQL storage evidence tests from `270431d` also passed (source `1200d7b9d27c2d0d7dc7890d05e791601f72f60b`, test `0fba992b0c9ceb949a499214cf20f6169ea3efa2`). Transpilation of the isolated modules succeeded. Full workspace typecheck/build, SQLite/PG transaction fixtures, HTTP/browser integration and real operator/provider tests remain unexecuted: git ls-remote still fails to resolve github.com in the runtime, and pnpm is unavailable. No production deployment, credential access, CI trigger changes or live resource operations occurred. The new resource ceilings are conservative engineering defaults, not actual infrastructure capacity; reclamation remains pending. The MongoDB and CNPG implementations are opt-in profiles requiring trusted TLS/credential and operator qualification.
