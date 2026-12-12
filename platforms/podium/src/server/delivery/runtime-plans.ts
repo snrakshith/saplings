@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { createWorkloadPlan } from '@saplings/infra';
 import { InputError, object } from '../input.js';
 import {validSecretReference} from './secret-bindings.js';
-import { runtimeKinds, type RuntimePlan, type RuntimeScope } from '../../shared/runtime-operations.js';
+import { runtimeKinds,mobilePlatforms,mobileFrameworks,databaseEngines,databaseTiers, type RuntimePlan, type RuntimeScope } from '../../shared/runtime-operations.js';
 
 const dns = /^[a-z][a-z0-9-]{0,39}$/;
 const image = /^[a-z0-9][a-z0-9._:/-]{0,450}@sha256:[a-f0-9]{64}$/;
@@ -21,12 +21,8 @@ function number(v:unknown,min:number,max:number,label:string):number {
 function choice<T extends string>(v:unknown,options:readonly T[],label:string):T {
  if(typeof v!=='string'||!options.includes(v as T))throw new InputError('Invalid '+label+'.');return v as T;
 }
-export const databaseOfferings = [
- {engine:'postgres',operator:'CloudNativePG',plans:['dev','standard','critical']},
- {engine:'mongodb',operator:'MongoDB Community',plans:['dev','standard','critical']},
- {engine:'valkey',operator:null,plans:['dev','standard','critical']},
- {engine:'kafka',operator:'Strimzi',plans:['dev','standard','critical']},
-] as const;
+const databaseOperators={postgres:'CloudNativePG',mongodb:'MongoDB Community',valkey:null,kafka:'Strimzi'} as const;
+export const databaseOfferings=databaseEngines.map(engine=>({engine,operator:databaseOperators[engine],plans:databaseTiers}));
 export function scopedNamespace(scope:RuntimeScope) {
  return 'pd-'+createHash('sha256').update(JSON.stringify([scope.projectId,scope.tenantId,scope.environment])).digest('hex').slice(0,32);
 }
@@ -69,10 +65,10 @@ export function runtimePlan(raw:unknown,scope:RuntimeScope):RuntimePlan {
  }
  case 'mobile': {
   only(s,['repository','commit','platform','framework','channel','runtimeVersion','signingRef','rolloutPercent','releaseKind']);
-  const platform=choice(s.platform,['android','ios'] as const,'mobile platform'),releaseKind=choice(s.releaseKind??'native',['native','ota'] as const,'release kind');
+  const platform=choice(s.platform,mobilePlatforms,'mobile platform'),releaseKind=choice(s.releaseKind??'native',['native','ota'] as const,'release kind');
   const repo=string(s.repository,/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}$/,'repository').toLowerCase();
   spec={repository:repo,commit:string(s.commit,commit,'commit SHA'),platform,runner:platform==='ios'?'macos':'linux',
-   framework:choice(s.framework,['expo','bare'] as const,'framework'),channel:string(s.channel,dns,'channel'),releaseKind,
+   framework:choice(s.framework,mobileFrameworks,'framework'),channel:string(s.channel,dns,'channel'),releaseKind,
    signingRef:secretRef(s.signingRef,'signing secret reference'),rolloutPercent:number(s.rolloutPercent??0,0,100,'rollout')};
   if(releaseKind==='ota')spec.runtimeVersion=string(s.runtimeVersion,/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/,'runtime version');
   else if(s.runtimeVersion!==undefined)throw new InputError('Runtime version is only used for OTA.');
@@ -80,7 +76,7 @@ export function runtimePlan(raw:unknown,scope:RuntimeScope):RuntimePlan {
  }
  case 'database': {
   only(s,['engine','plan','storageGiB','partitions','replicas','retentionHours']);
-  const engine=choice(s.engine,['postgres','mongodb','valkey','kafka'] as const,'engine'),plan=choice(s.plan,['dev','standard','critical'] as const,'plan');
+  const engine=choice(s.engine,databaseEngines,'engine'),plan=choice(s.plan,databaseTiers,'plan');
   if(engine==='kafka'){
    if(s.storageGiB!==undefined)throw new InputError('Kafka topic storage is cluster-managed.');
    spec={engine,plan,partitions:number(s.partitions??3,1,12,'partitions'),replicas:number(s.replicas??(plan==='critical'?3:1),1,3,'replicas'),retentionHours:number(s.retentionHours??168,1,720,'retention hours')};

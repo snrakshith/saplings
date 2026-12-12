@@ -110,6 +110,7 @@
     "audit:podium-layout": "node scripts/podium-layout-audit.mjs",
     "qualify:podium-layout": "node scripts/qualify-podium-layout.mjs",
     "audit:podium-delivery": "node scripts/podium-delivery-audit.mjs",
+    "verify:podium-delivery-parity": "pnpm run audit:podium-delivery && pnpm run build && pnpm run build:console && pnpm --filter @saplings/console run test:delivery-qualification",
     "sbom:podium-delivery": "node scripts/podium-delivery-sbom.mjs"
   },
   "devDependencies": {

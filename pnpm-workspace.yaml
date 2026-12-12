@@ -6,6 +6,9 @@ packages:
   - 'platforms/podium/templates/starter/backend'
   - 'platforms/podium/templates/starter/frontend'
   - 'platforms/podium'
+  # Preserved local-only inputs, not independently installed in the active root build.
+  - '!platforms/podium/runtime/flow/**'
+  - '!platforms/podium/runtime/altair/**'
   - 'docs/sites/storybook'
 
 overrides:

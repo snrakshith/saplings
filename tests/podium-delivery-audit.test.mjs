@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {auditDeliveryPaths} from '../scripts/podium-delivery-audit.mjs';
+import {auditDeliveryPaths,auditWorkspaceBoundary} from '../scripts/podium-delivery-audit.mjs';
 test('delivery audit catches old paths, references and incomplete reads without confusing current paths',()=>{
  const roots=['platforms/podium/runtime/flow/package.json','platforms/podium/runtime/altair/package.json'];
  const contents=new Map(roots.map(p=>[p,'{}']));
@@ -11,4 +11,22 @@ test('delivery audit catches old paths, references and incomplete reads without 
  assert.deepEqual(r.oldPaths,['martin/flow/package.json']);
  assert.deepEqual(r.references,[{file:'scripts/build.mjs',line:1,retired:'platforms/altair'}]);
  assert.deepEqual(r.unreadable,['broken.json']);assert.equal(r.ok,false);
+});
+
+test('workspace boundary rejects legacy lock importers, direct fixture imports and missing exclusions',()=>{
+ const files=new Map([
+ ['pnpm-workspace.yaml',"packages:\n  - 'platforms/podium'\n  - '!platforms/podium/runtime/flow/**'\n  - '!platforms/podium/runtime/altair/**'\n"],
+ ['pnpm-lock.yaml','importers:\n  platforms/podium:\n    dependencies:\n'],
+ ['package.json',JSON.stringify({packageManager:'pnpm@10.11.0'})],
+ ['platforms/podium/package.json',JSON.stringify({dependencies:{'@saplings/types':'workspace:*','@saplings/sdk':'workspace:*','@saplings/infra':'workspace:*'}})],
+ ['platforms/podium/src/server/flow/example.ts',"import type {RuntimeScope} from '@saplings/types/delivery';"]
+ ]);
+ const audit=()=>auditWorkspaceBoundary([...files.keys()],p=>files.get(p));
+ assert.equal(audit().ok,true);
+ files.set('platforms/podium/src/server/flow/example.ts',"import {MobileDeliveryClient} from '@mobile/sdk';");
+ assert.equal(audit().ok,false);assert.match(audit().errors.join(' '),/Legacy fixture import/);
+ files.set('pnpm-lock.yaml','importers:\n  platforms/podium:\n  platforms/podium/runtime/flow/apps/api:\n');
+ assert.match(audit().errors.join(' '),/Legacy fixture importer/);
+ files.set('pnpm-workspace.yaml','packages:\n');
+ assert.match(audit().errors.join(' '),/Missing explicit fixture exclusion/);
 });

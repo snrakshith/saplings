@@ -62,7 +62,7 @@ export type DomainRequest=
  | {kind:'database';name:string;spec:DatabaseRequest}
  | {kind:'scheduled-job';name:string;spec:ScheduledJobRequest}
  | {kind:'container';name:string;spec:ContainerRequest}
- | {kind:'backup';name:string;spec:{resourceId:string;retentionDays:number;encryptionRef:string}}
+ | {kind:'backup';name:string;spec:{resourceId:string;retentionDays?:number;schedule?:string;encryptionRef:string}}
  | {kind:'restore';name:string;spec:{resourceId:string;backupId:string;targetName:string;pointInTime?:string}}
  | {kind:'resize';name:string;spec:{resourceId:string;storageGiB:number}}
  | {kind:'rotate';name:string;spec:{resourceId:string}}

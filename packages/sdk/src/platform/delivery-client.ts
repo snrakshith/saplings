@@ -1,3 +1,4 @@
+import {runtimeDomain} from '@saplings/types/delivery';
 import type {DeliveryPlatform,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
 export type * from '@saplings/types/delivery';
 export type DeliveryTransport=<T>(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal)=>Promise<T>;
@@ -20,7 +21,7 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
   requestDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains','POST',{domain}),
   verifyDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains/verify','POST',{domain}),
   operation:(domain:RuntimeDomain,operationId:string,signal?:AbortSignal)=>send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId),'GET',undefined,signal),
-  requestDomainOperation:(plan:DomainRequest,idempotencyKey:string)=>send<RuntimeOperation>(domainPath(plan.kind==='mobile'||plan.kind==='container'?'flow':'altair'),'POST',{plan,idempotencyKey}),
+  requestDomainOperation:(plan:DomainRequest,idempotencyKey:string)=>send<RuntimeOperation>(domainPath(runtimeDomain(plan.kind)),'POST',{plan,idempotencyKey}),
   operations:(domain:RuntimeDomain,signal?:AbortSignal)=>send<RuntimeInventory>(domainPath(domain),'GET',undefined,signal),
   preview:(domain:RuntimeDomain,plan:unknown)=>send<RuntimePreview>(domainPath(domain)+'/preview','POST',plan),
   request:(domain:RuntimeDomain,plan:unknown,idempotencyKey:string)=>send<RuntimeOperation>(domainPath(domain),'POST',{plan,idempotencyKey}),

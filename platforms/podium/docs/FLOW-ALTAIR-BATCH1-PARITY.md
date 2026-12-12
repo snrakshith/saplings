@@ -1,0 +1,42 @@
+# Batch 1 — consolidated management and functional parity
+
+## Canonical ownership
+
+Active application and worker code lives in `platforms/podium/src`; public delivery input, normalized operation, release, and health contracts live in `@saplings/types/delivery`; authenticated transports use `@saplings/sdk/delivery`. The runtime operation store remains authoritative for proposals, independent approval, revisions, dispatch and observation. The root pnpm workspace and frozen lock own all active dependencies. The original 12 fixture package manifests and their nested workspace definitions are preserved and explicitly excluded from the root graph until full behavior parity; their separate installations are local test inputs, not an alternate production dependency graph.
+
+## Legacy-to-canonical behavior inventory
+
+| Original operation / dashboard | Canonical replacement | Remaining qualification or gap |
+| --- | --- | --- |
+| Flow bootstrap, API keys | Kingsman session, native grants, Podium project registry | Intentionally not compatible with standalone bootstrap credentials |
+| Flow list/create projects | Canonical project/tenant management | Mobile-specific application ID and repository profile metadata not fully migrated |
+| Flow list/create releases | Scoped runtime Flow list and request, structured mobile form | Native runner/store host qualification |
+| Flow release detail | Direct scoped runtime GET by UUID; operation history | Raw standalone release log parity incomplete |
+| Flow OTA rollout | Proposal rollout percentage, signed OTA adapter | Existing update mutation / staged rollout parity incomplete |
+| Flow public updates/assets | Separate signed OTA publication profile | Public selection/asset origin and end-to-end compatibility pending |
+| Altair list/create teams | Canonical Podium organization/team management | Legacy team slug mapping not fully qualified |
+| Altair list/create services | Canonical project/tenant/environment and application registry | Per-service repository binding metadata not fully migrated |
+| Altair list/create resources | Scoped Altair inventory/request and structured engine/tier form | Concrete Valkey/Kafka provider and live qualification pending |
+| Altair get resource/operation | Direct scoped operation lookup and history | Actual resource inventory separate from journal |
+| Altair delete resource | Scoped delete proposal, independent approval and retention policy | Native deletion/finalizer implementation remains open |
+| Altair list/create jobs | Scoped scheduled-job proposals and structured cron form | Native scheduled execution pending; unrestricted command and Allow overlap intentionally excluded |
+| Altair usage summary | Full scoped operation status counts | Resource/job counts and cost metering parity pending |
+| Altair audit | Canonical runtime history and Podium audit | Consolidated cross-operation audit UI parity pending |
+| Legacy health endpoints | Podium HTTP/service health and separate worker qualification | Full browser/build/provider qualification pending |
+
+Do not expose the old APIs, accept their bearer tokens, or proxy their unscoped queries. These are mappings to the active control plane, not proof of identical historical runtime behavior. The legacy UI/API/SDK source remains intact.
+
+## Verification
+
+Run from the root with Node and the pinned pnpm:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run verify:podium-delivery-parity
+```
+
+The existing manual CI input `podium_delivery` now additionally runs the tracked path and workspace audit itself (not only unit fixtures). It continues to run the full build, delivery tests and disposable PostgreSQL contract. No automatic CI triggers changed. Before retiring fixtures, qualify browser flows and independently executable workers; explicitly reconcile each outstanding behavior above. The audit detects retired paths, readable text references, active legacy imports, root lock importers and canonical workspace dependencies; external consumer repos and historical links are outside its evidence. A nonzero audit exit must be investigated rather than suppressed.
+
+## Evidence and closure
+
+At commit `463cd69`, complete recursive Git tree inspection returned 7,870 tracked blobs, no retired root paths, and 38 Flow / 39 Altair preserved fixture blobs. This does not certify all text references. Full Git checkout is currently blocked by DNS and pnpm is unavailable. Dependency/fixture retirement, full dashboard/API parity and build regression must stay open until evidence supports closure.
