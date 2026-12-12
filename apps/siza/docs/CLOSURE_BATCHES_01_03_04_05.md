@@ -34,3 +34,13 @@ Fresh schemas now include team/member, ticket tag/feedback and webhook delivery 
 SIZA-03-04 now includes administrator-configured IANA timezone, at least five working days and a minimum four-hour daily window, with DST-aware deadline calculations for new tickets and escalations. Existing tickets are not silently rescheduled. The SDK elapsed-time deadline remains the fallback. Calendar pause/resume, holidays, per-policy calendars and automatic escalation jobs remain outstanding. Team grants are included in the existing LMS member reference query to avoid inconsistent access checks; no LMS feature development was performed.
 
 The first three helper tests were run on Node 22.16.0 against the hash-verified committed blobs 94d97694 and f25d43e1 (3 passed). The expanded suite was then run against exact committed blobs b44a6c68 and 168eb134: **4 passed, 0 failed, 0 skipped** (Node 22.16.0). Full builds and databases remain unverified. Calendar computation is bounded but minute-based; performance under concurrent requests and long deadlines needs verification.
+
+## Iteration 3 — additional functional closure
+
+- SIZA-01-04: canonical knowledge category reference validation; wider typed contracts remain.
+- SIZA-01-06: recipient-scoped notification read-state API; shared storage/search and inbox UI remain.
+- SIZA-03-03: audited duplicate merge with deterministic row locking, same customer/owner/queue/tenant only; original messages retained and combined in target; merged assignment and reopen locked, chains denied. Full database/browser acceptance outstanding.
+- SIZA-03-05: published category filtering and navigation; invitation flow outstanding.
+- SIZA-04-02: scheduled publish checks current local approver role and entitlement via purpose-separated HMAC using existing CMS event key, denied approval returns to review, outages defer. External identity revocation, cross-store race and preview links remain.
+
+New fields require isolated schema setup. Tests added, execution evidence tracked separately. All work packages remain Partial; no changes to Batch 05 or CI triggers.

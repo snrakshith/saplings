@@ -12,6 +12,7 @@ import {S3Client,PutObjectCommand,GetObjectCommand,HeadObjectCommand} from '@aws
 import * as s from './schema.js';
 import {event,startDrain} from '../../../../../src/workspace-events.cjs';
 import {retryDelay} from '../../../../../src/closure-rules.cjs';
+import {checkLocalApproval} from '../../../../../src/approval-check.cjs';
 import {resolveWorkspaceActor,mayAccess,WorkspaceIdentityError} from '../../../../../src/workspace-identity.cjs';
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL required');
 const pool=new Pool({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:2000,query_timeout:2000});
@@ -165,6 +166,13 @@ async function publish(organizationId:string,model:string,id:string,actorId:stri
  return db.transaction(async tx=>{
   const [old]=await tx.select().from(s.entries).where(entryScope(organizationId,model,id)).for('update');
   if(!old||!canPublish(old.status,old.approvedVersion,old.version)||scheduled&&(old.status!=='scheduled'||!old.publishAt||+old.publishAt>Date.now()))return undefined;
+  if(scheduled){
+   if(!old.approvedBy||old.approvedBy!==actorId)return undefined;
+   if(!await checkLocalApproval(organizationId,actorId,process.env.SIZA_EVENT_KEY_CMS)){
+    await tx.update(s.entries).set({status:'review',approvedVersion:null,approvedBy:null,publishAt:null,updatedAt:new Date()}).where(entryScope(organizationId,model,id));
+    await tx.insert(s.audit).values({organizationId,actor:actorId,action:'entry.schedule_approval_revoked',entity:id});return undefined;
+   }
+  }
   const [m]=await tx.select().from(s.models).where(and(eq(s.models.organizationId,organizationId),eq(s.models.slug,model)));if(!m)throw fault(404,'model_not_found');
   await validate(m.fields,old.data,organizationId,tx);
   const [row]=await tx.update(s.entries).set({status:'published',publishedData:old.data,publishedVersion:old.version,publishedAt:new Date(),publishAt:null,updatedAt:new Date()}).where(entryScope(organizationId,model,id)).returning();

@@ -8,6 +8,7 @@ import {createDomainActions} from './domain-actions.js';
 import {domainContract} from './domain-contracts.js';
 import {createSupportRouter} from './support-routes.js';
 import {createEventIngress} from './foundation-ingress.js';
+import {verifyApprovalCheck} from '../../../../../src/approval-check.cjs';
 import { makeIdentityVerifier } from './foundation-identity.js';
 import { createMembershipRouter } from './foundation-members.js';
 import { membershipAuth } from './foundation-auth.js';
@@ -31,6 +32,12 @@ const fields:Record<string,string[]>={
  campaigns:['name','channel','status','budget'],content_assets:['title','kind','status','url'],audiences:['name','description','segment'],marketing_events:['contactId','campaignId','eventType','value'],jobs:['title','department','status','location'],candidates:['name','email','jobId','stage'],employees:['name','email','department','status','managerId'],leave_requests:['employeeId','startDate','endDate','status'],performance_reviews:['employeeId','period','rating','notes'],training_courses:['title','description','status'],training_enrollments:['employeeId','courseId','status'],contacts:['name','email','company','source'],leads:['contactId','source','status','score'],opportunities:['leadId','name','stage','amount'],quotes:['opportunityId','status','amount','validUntil'],contracts:['opportunityId','status','signedAt'],customers:['name','email','company','status'],onboardings:['customerId','status','ownerId'],tickets:['customerId','subject','priority','status'],sla_policies:['name','priority','responseHours','resolutionHours'],feedback:['customerId','rating','comment'],renewals:['customerId','dueDate','amount','status'],tasks:['title','ownerId','status','dueDate'],activities:['entityType','entityId','description','actorId']};
 type Actor=import('./foundation-policy.js').Actor;
 app.use('/internal/workspace-events',createEventIngress(pool));
+// Not mapped by the public gateway; signed CMS-specific local membership read.
+app.post('/internal/cms-approval',async(req,res)=>{
+ const parsed=z.object({organizationId:z.string().uuid(),actorId:z.string().uuid(),timestamp:z.number().int().safe()}).strict().safeParse(req.body);
+ if(!parsed.success||!verifyApprovalCheck(process.env.SIZA_EVENT_KEY_CMS,parsed.data,req.get('x-siza-approval-signature')))return res.status(401).json({error:'invalid_signature'});
+ try{const {rows}=await pool.query("SELECT 1 FROM users u JOIN organizations o ON o.id=u.organization_id WHERE u.id=$1 AND u.organization_id=$2 AND NOT u.disabled AND u.role='admin' AND o.enabled_domains ? 'cms'",[parsed.data.actorId,parsed.data.organizationId]);return res.set('Cache-Control','no-store').status(rows.length?200:403).json({allowed:!!rows.length});}catch{return res.status(503).json({error:'approval_authority_unavailable'});}
+});
 app.use('/api',membershipAuth(pool,verifyIdentity));
 app.use('/api/integrations',createIntegrationRouter(pool));
 app.use('/api/domain',createDomainActions(pool));
@@ -49,8 +56,12 @@ app.get('/api/workspace/outbox',async(_req,res)=>{
 });
 app.get('/api/workspace/notifications',async(_req,res)=>{
  const actor=res.locals.actor as Actor;
- try{const {rows}=await pool.query('SELECT id,resource,resource_id,event_type,created_at FROM siza_workspace_notifications WHERE organization_id=$1 AND recipient_id=$2 ORDER BY created_at DESC,id DESC LIMIT 100',[actor.org,actor.sub]);res.json(rows.filter(row=>canViewInboxEvent(actor,row.resource)));}
+ try{const {rows}=await pool.query('SELECT id,resource,resource_id,event_type,created_at,read_at FROM siza_workspace_notifications WHERE organization_id=$1 AND recipient_id=$2 ORDER BY created_at DESC,id DESC LIMIT 100',[actor.org,actor.sub]);res.json(rows.filter(row=>canViewInboxEvent(actor,row.resource)));}
  catch{res.status(503).json({error:'inbox_unavailable'});}
+});
+app.put('/api/workspace/notifications/:id/read',async(req,res)=>{
+ const a=res.locals.actor as Actor,id=z.string().uuid().safeParse(req.params.id);if(!id.success)return res.status(400).json({error:'invalid_notification'});
+ try{const {rows}=await pool.query('SELECT resource FROM siza_workspace_notifications WHERE organization_id=$1 AND recipient_id=$2 AND id=$3',[a.org,a.sub,id.data]);if(!rows.length||!canViewInboxEvent(a,rows[0].resource))return res.status(404).json({error:'not_found'});const result=await pool.query('UPDATE siza_workspace_notifications SET read_at=coalesce(read_at,now()) WHERE organization_id=$1 AND recipient_id=$2 AND id=$3 RETURNING read_at',[a.org,a.sub,id.data]);if(!result.rowCount)return res.status(404).json({error:'not_found'});res.json(result.rows[0]);}catch{return res.status(503).json({error:'inbox_unavailable'});}
 });
 app.post('/api/workspace/outbox/:id/replay',async(req,res)=>{
  const actor=res.locals.actor as Actor;
