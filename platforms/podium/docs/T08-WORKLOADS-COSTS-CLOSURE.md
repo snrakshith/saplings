@@ -35,3 +35,9 @@ Run `pnpm --filter @saplings/console build`, then from `platforms/podium` run `n
 
 ## Increment 4 — focused lifecycle regression
 Corrected native inventory command to kubectl get jobs --chunk-size=100; the result remains fail-closed on continuation or more than 100 items. Added manual trigger/cancel/activate fixture covering independent approval, cross-scope denial, UID/resourceVersion patch tests, restart replay and lost write response. All tests are authored, not run. Native cancellation completion, recurring/manual overlap admission and production host wiring still require integration. The 60-sample fault injection has not been executed.
+
+## Increment 5 — T08 UI focus (independent development)
+- Integrated a scheduled workload detail workspace into the existing Altair RuntimeOperations view. Actual scoped schedule, time zone, overlap, timeout, revision and journal are visible without any new API.
+- Reused Murphi buttons, existing provider diagnostics, and Saplings charts. Three views: schedule/control, run history, usage/cost.
+- Explicit opt-in local simulation only for development/test admin/operator users. Confirmation, activation, manual execution, cancellation, outcome/timeout simulation, retry gating, filters, event timeline, period-scoped synthetic cost estimates and reset. No provider or browser persistence writes. Live controls/cost truthfully unavailable rather than simulated as live.
+- Added pure UI state and cost tests (t08-ui-fixture.test.mjs). UI code implemented independently; native lifecycle/API, billing/collector and browser qualification still open. No roadmap status promotion.
