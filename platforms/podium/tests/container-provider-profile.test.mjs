@@ -52,16 +52,30 @@ test('Fargate deploy registers exact task, updates only bound private service, v
 });
 function eksFixture({autoscaling=false}={}){
  const t=fixedContainerTarget(scope,op('eks'),'eks'),uid='00000000-0000-0000-0000-000000000001';
- let stored=[],creates=0,ready=true,probe=true;
+ let stored=[],creates=0,ready=true,probe=true,rsOwner='deployment-uid',podOwner='rs-uid',podImage=image,replaced=false,logReads=0;
+ const diagnosticPod=()=>({metadata:{namespace:t.namespace,name:'app-pod',uid:'pod-uid',ownerReferences:[{kind:'ReplicaSet',uid:podOwner,controller:true}]},spec:{containers:[{name:'app',image:podImage}]},status:{phase:'Running',containerStatuses:[{name:'app',imageID:podImage}]}});
  const endpoints=()=>({items:[{kind:'EndpointSlice',metadata:{namespace:t.namespace,labels:{'kubernetes.io/service-name':'app'},ownerReferences:[{kind:'Service',name:'app',uid:'service-uid'}]},ports:[{name:'http',port:8080,protocol:'TCP'}],endpoints:[{conditions:{ready},targetRef:{kind:'Pod',namespace:t.namespace,uid:'pod-uid'},addresses:['10.0.0.1']}]}]});
  const host={bindings:[{scope,context:'fixture',namespaceUid:uid}],...(autoscaling?{autoscaling:{cpuTargetPercent:65}}:{}),async authorize(){return true;},async qualify(){return true;},async dispatch(_i,write){await write();return 'submitted';},async probe(i){assert.equal(i.hostname,'app.'+t.namespace+'.svc.cluster.local');return probe;},
  async runner(args,stdin){
  if(args.includes('jsonpath={.metadata.uid}'))return {stdout:uid};
  if(args.includes('endpointslices.discovery.k8s.io'))return {stdout:JSON.stringify(endpoints())};
+ if(args.includes('replicasets'))return {stdout:JSON.stringify({items:[{metadata:{namespace:t.namespace,name:'app-rs',uid:'rs-uid',ownerReferences:[{kind:'Deployment',name:'app',uid:rsOwner,controller:true}]}}]})};
+ if(args.includes('pods'))return {stdout:JSON.stringify({items:[diagnosticPod()]})};
+ if(args.includes('logs')){
+  assert.ok(args.includes('--timestamps=true'));assert.ok(args.includes('--limit-bytes=65536'));assert.ok(args.includes('--tail=200'));
+  assert.equal(args[args.indexOf('logs')+1],'app-pod');
+  logReads++;
+  const timestamp=new Date().toISOString(),old=new Date(0).toISOString();
+  return {stdout:[timestamp+' '+JSON.stringify({code:'deployment-submitted',secret:'discard',at:0}),timestamp+' raw secret',old+' '+JSON.stringify({code:'health-check-passed',at:Date.now()}),JSON.stringify({code:'health-check-passed',at:Date.now()})].join('\n')};
+ }
+ if(args.includes('pod')&&args.includes('app-pod')){
+  const p=diagnosticPod();if(replaced)p.metadata.uid='different-uid';
+  return {stdout:JSON.stringify(p)};
+ }
  if(args.includes('create')){if(!args.includes('--dry-run=server')){creates++;stored=JSON.parse(stdin).items.map(r=>({...r,metadata:{...r.metadata,uid:r.kind.toLowerCase()+'-uid',resourceVersion:'1',generation:1},spec:{...r.spec,...(r.kind==='Service'?{clusterIP:'10.0.0.10'}:{})},...(r.kind==='Deployment'?{status:{observedGeneration:1,readyReplicas:1,updatedReplicas:1,availableReplicas:1,conditions:[{type:'Available',status:'True'}]}}:r.kind==='HorizontalPodAutoscaler'?{status:{observedGeneration:1,currentReplicas:1,desiredReplicas:1,conditions:[{type:'ScalingActive',status:'True'}]}}:{})}));}return {stdout:''};}
  const kind=args[args.indexOf('get')+1],record=stored.find(r=>r.kind.toLowerCase()===kind);return {stdout:record?JSON.stringify(record):''};
  }};
- return {host,t,endpoints,get creates(){return creates;},get stored(){return stored;},set ready(v){ready=v;},set probe(v){probe=v;}};
+ return {host,t,endpoints,get creates(){return creates;},get stored(){return stored;},get logReads(){return logReads;},set ready(v){ready=v;},set probe(v){probe=v;},set rsOwner(v){rsOwner=v;},set podOwner(v){podOwner=v;},set podImage(v){podImage=v;},set replaced(v){replaced=v;}};
 }
 test('EKS uses shared renderer, create-only ownership, service endpoints and native readiness',async()=>{
  const f=eksFixture(),driver=createQualifiedEksRuntimeDriver(f.host);
@@ -171,4 +185,23 @@ test('Node and SSR profiles are composed into both native workload paths',async(
   assert.equal(spec.env.find(v=>v.name==='PORT').value,'8080');
   assert.equal(spec.startupProbe.failureThreshold,runtime==='ssr'?12:6);
  }
+});
+
+test('EKS log reader verifies ownership and digest, uses provider time, and rejects replaced pods',async()=>{
+ const f=eksFixture(),driver=createQualifiedEksRuntimeDriver(f.host),i=input('eks');
+ i.operation.createdAt=Date.now()-1000;
+ assert.equal(await driver.execute(i),'submitted');
+ const reader=createContainerDeliveryDiagnostics({eks:f.host});
+ const read=(s=scope)=>readDeliveryDiagnostics(reader,s,i.operation);
+ const result=await read();
+ assert.equal(result.state,'available');assert.equal(result.events.length,1);assert.equal(result.events[0].code,'deployment-submitted');
+ assert.ok(result.events[0].at>=i.operation.createdAt);
+ assert.equal(JSON.stringify(result).includes('secret'),false);
+ assert.equal(f.logReads,1);
+ assert.equal((await read(other)).state,'unknown');assert.equal(f.logReads,1);
+ f.rsOwner='foreign';assert.equal((await read()).state,'unknown');assert.equal(f.logReads,1);f.rsOwner='deployment-uid';
+ f.podOwner='foreign';assert.equal((await read()).state,'unknown');assert.equal(f.logReads,1);f.podOwner='rs-uid';
+ f.podImage='registry.example.org/team/app@sha256:'+'b'.repeat(64);
+ assert.equal((await read()).state,'unknown');assert.equal(f.logReads,1);f.podImage=image;
+ f.replaced=true;assert.equal((await read()).state,'unknown');assert.equal(f.logReads,2);
 });

@@ -111,13 +111,22 @@ export function createQualifiedEksRuntimeDriver(host:Host):ContainerDiagnosticDr
    const pod=pods.filter(owned).sort((a,b)=>String(object(a.metadata).name).localeCompare(String(object(b.metadata).name)))[0];
    if(!pod||!await allowed(input)||!await identity(d))throw Error('Container diagnostic pod unavailable.');
    const name=String(object(pod.metadata).name),podUid=object(pod.metadata).uid;
-   const logs=await host.runner([...d.args,'logs',name,'--container',d.t.name,'--tail=200','--limit-bytes=65536']);
+   const logs=await host.runner([...d.args,'logs',name,'--container',d.t.name,'--tail=200','--limit-bytes=65536','--timestamps=true']);
    if(Buffer.byteLength(logs.stdout)>65536)throw Error('Container diagnostics exceed limit.');
    const current=object(JSON.parse((await host.runner([...d.args,'get','pod',name,'-o','json'])).stdout));
    const after=await inspect(d);
    if(!owned(current)||object(current.metadata).uid!==podUid||!matches(d,after)||object(after[d.resources.findIndex(r=>r.kind==='Deployment')]!.metadata).uid!==uid||
     !await allowed(input)||!await identity(d)||signal.aborted)throw Error('Container diagnostic pod changed.');
-   return projectContainerDiagnostics(scope,operation,logs.stdout.split(/\r?\n/).filter(Boolean).slice(-200).map(message=>({message})));
+   const lines=logs.stdout.split(/\r?\n/).filter(Boolean).slice(-200).flatMap(line=>{
+    // Kubernetes supplies the log timestamp; do not trust an application's embedded clock.
+    const split=line.indexOf(' ');
+    if(split<0)return [];
+    const timestamp=line.slice(0,split);
+    if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(timestamp))return [];
+    const at=Date.parse(timestamp);
+    return Number.isSafeInteger(at)?[{at,message:line.slice(split+1)}]:[];
+   });
+   return projectContainerDiagnostics(scope,operation,lines);
   },
   async authorize(scope,operation){return !!fixedContainerTarget(scope,operation,'eks',!!scaling)&&!!bindings.get(scope)&&await host.authorize(scope,operation);},
   async execute(input){

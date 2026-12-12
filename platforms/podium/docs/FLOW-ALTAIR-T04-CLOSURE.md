@@ -51,3 +51,27 @@ Remaining:
 4. PFA-06-15: run the full canonical worker suite, add native retained-release promotion/rollback, database parity and qualify isolated provider lifecycle separately.
 
 Suggested workspace command: `pnpm --filter @saplings/console build && node --test platforms/podium/tests/container-provider-profile.test.mjs`. No real provider actions were invoked.
+
+## Development execution schedule — remaining four partial tasks
+
+This is an ordered, dependency-based engineering plan for PR #136, not a staffing or calendar commitment. Baseline: 11/15 track-local implemented (73.3%). Close only these four tasks; preserve other tracks and the integration owner's shared-file boundary. Targets below are conditional on meeting acceptance criteria.
+
+| Iteration | Task | Work package | Target after acceptance |
+|---|---|---|---:|
+| 1A | PFA-06-12 | Autoscaling: run ECS/EKS fixtures; verify capacity reservation at max replicas, provider ownership, conflicting policy, unauthorized and uncertain-write handling; define safe scaling policy retirement | 12/15 (80.0%) |
+| 1B | PFA-06-14 | Runtime diagnostics: complete provider ownership and sanitized output fixtures; configure existing application diagnostics port; run positive and negative scoped reads | 13/15 (86.7%) after 1A and 1B |
+| 2 | PFA-06-13 | Retained releases: model release identities and simultaneous replica budgets; compose SQLite/PostgreSQL traffic selection, native provider revision CAS, durable dispatch and verified rollback | 14/15 (93.3%) |
+| 3 | PFA-06-15 | Integrated E2E: signed build → publication → request/approval → worker → native fixture → scale → diagnostics → promote/rollback; include interruption, stale revisions, cross-scope denial, replay, restart, DB parity and clean-up | 15/15 (100%) |
+
+Iterations 1A/1B and the retained-release design in iteration 2 can run concurrently. Iteration 3 requires the other three acceptance gates. Shared quota, PostgreSQL migration registration, worker and application composition patches go through the integration owner. No real provider deployment or traffic mutation is necessary to author or run local fixture regressions. Real native qualification is a separate, approved environment gate.
+
+### Iteration 1B — first implementation increment
+- EKS diagnostics now request provider timestamps via kubectl and parse those timestamps rather than trusting an application-supplied clock. Malformed or missing provider timestamps are dropped.
+- Added a fixture for scoped Deployment → ReplicaSet → Pod ownership and image digest, bounded log read, timestamp spoofing, raw-log redaction, cross-tenant denial, foreign ownership and pod replacement between read and revalidation.
+- Test authored, not executed in a full workspace. PFA-06-14 remains Partial until application host composition and regression execution are complete.
+
+### Acceptance policy
+- Run workspace build/typecheck and the existing container provider suite; retain exact head SHA and results. Failed or absent checks do not constitute passing evidence.
+- Reuse the existing infra renderer, runtime journal, signed image and diagnostic contracts. Do not duplicate the worker or control plane.
+- Do not mark a task Implemented solely because a fixture exists or a provider port is declared.
+- Track-local status stays 11/15; main roadmap status is unchanged. No live provider actions have been taken.
