@@ -20,3 +20,11 @@ Verification: Node v22.16.0 executed the existing identity regression test and t
 - Staff/portal pagination and filters never return another tenant/customer ticket; verify stable ordering and changing result sets. No internal notes in portal.
 - Reject an exact review revision with a comment; stale versions fail; audit insertion and status update roll back together; only current tenant can read feedback.
 - Publish form v1, submit response, republish v2, resolve original v1 submission without using v2 consent settings. Ensure history is excluded from normal responses and public delivery; fail clearly at capacity; verify concurrent publish and denied cross-tenant requests. Archive remains a denial for integration lookup.
+
+## Iteration 2 — Foundation, Support and CMS only
+
+- SIZA-01-02: added admin-managed team CRUD and memberships, additive effective grants at current identity resolution, tenant predicates, audit records and UI. Disabling members clears team assignments. Direct grant and role/plan ceilings remain. Multi-org identity and fine-grained policies remain pending.
+- SIZA-03-02/03/05/06: staff tags, audited priority escalation with private reason and shortened deadlines, scoped workload dashboard, authenticated customer article feedback. Attachments, ticket merging, business-hour SLA calendars, intake automation, category/invitation UI and historical analytics still pending.
+- SIZA-04-02/05: authenticated saved-draft preview and durable signed CMS webhook jobs for create/update/publish, transactionally enqueued with content, stable delivery IDs, bounded retries, dead-letter list/replay and UI. At-least-once delivery; receivers must deduplicate by delivery ID and verify signature. External receiver verification, retention, scheduler reauthorization, reusable components, taxonomy, storage quota/variants and SEO remain pending.
+
+Fresh schemas now include team/member, ticket tag/feedback and webhook delivery tables; apply only to dedicated development databases and run full integration tests before release. New helper tests cover grant merge, tag normalization and retry bounds. No full build, database integration, live provider or browser acceptance is claimed. Batch 05 and other batches were not modified by this iteration. All work package statuses remain Partial; no inflated closure metrics.

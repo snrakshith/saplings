@@ -38,3 +38,7 @@ Implemented tenant-scoped source dead-letter listing and replay for Business Sui
 ## Targeted closure iteration
 
 See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md) for SIZA-01-01 / 01-02 membership claim validation. These are incremental changes; full acceptance remains pending and status counts are unchanged.
+
+## Targeted closure iteration 2
+
+See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md#iteration-2--foundation-support-and-cms-only). Remaining acceptance and development stay open.

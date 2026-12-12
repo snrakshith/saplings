@@ -11,6 +11,7 @@ import {drizzle} from 'drizzle-orm/node-postgres'; import {Pool} from 'pg'; impo
 import {S3Client,PutObjectCommand,GetObjectCommand,HeadObjectCommand} from '@aws-sdk/client-s3'; import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import * as s from './schema.js';
 import {event,startDrain} from '../../../../../src/workspace-events.cjs';
+import {retryDelay} from '../../../../../src/closure-rules.cjs';
 import {resolveWorkspaceActor,mayAccess,WorkspaceIdentityError} from '../../../../../src/workspace-identity.cjs';
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL required');
 const pool=new Pool({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:2000,query_timeout:2000});
@@ -33,7 +34,24 @@ const wrap=(fn:(req:AuthRequest,res:Response)=>Promise<unknown>)=>(req:AuthReque
 const record=async(req:AuthRequest,action:string,entity:string,payload:unknown={})=>{await db.insert(s.audit).values({organizationId:org(req),actor:req.actor?.id??'public',action,entity,payload:payload as Record<string,unknown>});};
 const allowedWebhookUrls=new Set((process.env.SIZA_CMS_WEBHOOK_URLS??'').split(',').filter(Boolean));
 const allowedHook=(url:string)=>{try{const parsed=new URL(url);return parsed.protocol==='https:'&&!parsed.username&&!parsed.password&&allowedWebhookUrls.has(parsed.href);}catch{return false;}};
-const emit=async(organizationId:string,event:string,payload:unknown)=>{const hooks=await db.select().from(s.webhooks).where(eq(s.webhooks.organizationId,organizationId));await Promise.allSettled(hooks.filter(h=>h.events.includes(event)&&allowedHook(h.url)).map(async h=>{const body=JSON.stringify({event,payload});const {signature,timestamp}=new WebhookService().sign(body,h.secret);const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),4000);try{await fetch(h.url,{method:'POST',headers:{'content-type':'application/json','x-sapling-signature':signature,'x-sapling-timestamp':String(timestamp)},body,redirect:'error',signal:controller.signal});}finally{clearTimeout(timer);}}));};
+async function enqueueWebhook(tx:any,organizationId:string,eventName:string,payload:Record<string,unknown>){
+ const hooks=await tx.select().from(s.webhooks).where(eq(s.webhooks.organizationId,organizationId));
+ const rows=hooks.filter((h:typeof s.webhooks.$inferSelect)=>h.events.includes(eventName)&&allowedHook(h.url)).map((h:typeof s.webhooks.$inferSelect)=>({organizationId,hookId:h.id,event:eventName,payload}));
+ if(rows.length)await tx.insert(s.webhookDeliveries).values(rows);
+}
+let hookDrainRunning=false;
+const hookDrain=setInterval(async()=>{
+ if(hookDrainRunning)return;hookDrainRunning=true;
+ try{await db.transaction(async tx=>{
+  const [d]=await tx.select().from(s.webhookDeliveries).where(and(sql`${s.webhookDeliveries.deliveredAt} IS NULL`,sql`${s.webhookDeliveries.deadAt} IS NULL`,lt(s.webhookDeliveries.attempts,8),lte(s.webhookDeliveries.availableAt,new Date()))).orderBy(s.webhookDeliveries.availableAt,s.webhookDeliveries.id).limit(1).for('update',{skipLocked:true});
+  if(!d)return;
+  const [hook]=await tx.select().from(s.webhooks).where(and(eq(s.webhooks.id,d.hookId),eq(s.webhooks.organizationId,d.organizationId)));
+  if(!hook||!allowedHook(hook.url)||!hook.events.includes(d.event)){await tx.update(s.webhookDeliveries).set({deadAt:new Date()}).where(eq(s.webhookDeliveries.id,d.id));return;}
+  const body=JSON.stringify({id:d.id,event:d.event,payload:d.payload});const {signature,timestamp}=new WebhookService().sign(body,hook.secret);let ok=false;
+  try{const response=await fetch(hook.url,{method:'POST',headers:{'content-type':'application/json','x-sapling-delivery-id':d.id,'x-sapling-signature':signature,'x-sapling-timestamp':String(timestamp)},body,redirect:'error',signal:AbortSignal.timeout(1500)});ok=response.ok;await response.body?.cancel();}catch{/* retry below */}
+  const attempts=d.attempts+1;await tx.update(s.webhookDeliveries).set(ok?{attempts,deliveredAt:new Date()}:{attempts,availableAt:new Date(Date.now()+retryDelay(attempts)),deadAt:attempts>=8?new Date():null}).where(eq(s.webhookDeliveries.id,d.id));
+ });}catch{console.error('CMS webhook delivery deferred');}finally{hookDrainRunning=false;}
+},2000);hookDrain.unref();
 const fieldName=z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/).refine(k=>!['constructor','prototype','__proto__'].includes(k));
 const field=z.object({type:z.enum(['text','number','boolean','date','json','richtext','relation','media']),required:z.boolean().optional(),maxLength:z.number().int().positive().max(50000).optional(),min:z.number().optional(),max:z.number().optional(),targetModel:z.string().max(100).optional()}).strict().refine(f=>f.type!=='relation'||!!f.targetModel);
 const fieldSet=z.record(fieldName,z.union([field,z.object({type:z.literal('component'),required:z.boolean().optional(),fields:z.record(fieldName,field)}).strict()])).refine(v=>Object.keys(v).length>0&&Object.keys(v).length<=100);
@@ -99,8 +117,8 @@ app.post('/api/content/:model',auth,allow('admin','editor'),wrap(async(req,res)=
   await validate(m.fields,input.data,org(req),tx);
   const [row]=await tx.insert(s.entries).values({organizationId:org(req),model:m.slug,data:input.data,locale:input.locale,singleKey:m.kind==='single'?m.slug:null}).returning();
   await tx.insert(s.revisions).values({organizationId:org(req),entryId:row.id,version:row.version,snapshot:row});
-  await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.created',entity:row.id});return row;
- });await emit(org(req),'entry.created',entry);res.status(201).json(entry);
+  await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.created',entity:row.id});await enqueueWebhook(tx,org(req),'entry.created',row);return row;
+ });res.status(201).json(entry);
 }));
 async function saveDraft(req:AuthRequest,model:string,id:string,input:Record<string,unknown>,replace=false){
  const m=await getModel(model,org(req));
@@ -110,11 +128,11 @@ async function saveDraft(req:AuthRequest,model:string,id:string,input:Record<str
   const data=replace?input:{...old.data,...input};await validate(m.fields,data,org(req),tx);
   const [row]=await tx.update(s.entries).set({data,status:'draft',version:old.version+1,approvedVersion:null,approvedBy:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),model,id)).returning();
   await tx.insert(s.revisions).values({organizationId:org(req),entryId:id,version:row.version,snapshot:row});
-  await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:replace?'entry.restored':'entry.updated',entity:id});return row;
+  await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:replace?'entry.restored':'entry.updated',entity:id});await enqueueWebhook(tx,org(req),'entry.updated',row);return row;
  });
 }
 app.patch('/api/content/:model/:id',auth,allow('admin','editor'),wrap(async(req,res)=>{
- const input=z.object({data:contentInput}).strict().parse(req.body);const row=await saveDraft(req,req.params.model,req.params.id,input.data);await emit(org(req),'entry.updated',row);res.json(row);
+ const input=z.object({data:contentInput}).strict().parse(req.body);const row=await saveDraft(req,req.params.model,req.params.id,input.data);res.json(row);
 }));
 app.post('/api/content/:model/:id/review',auth,allow('admin','editor'),wrap(async(req,res)=>{
  const [row]=await db.update(s.entries).set({status:'review',approvedVersion:null,approvedBy:null,publishAt:null,updatedAt:new Date()}).where(and(entryScope(org(req),req.params.model,req.params.id),eq(s.entries.status,'draft'))).returning();
@@ -152,12 +170,12 @@ async function publish(organizationId:string,model:string,id:string,actorId:stri
   const [row]=await tx.update(s.entries).set({status:'published',publishedData:old.data,publishedVersion:old.version,publishedAt:new Date(),publishAt:null,updatedAt:new Date()}).where(entryScope(organizationId,model,id)).returning();
   const e=event('cms',organizationId,actorId,row.id,'entry.published');
   await tx.insert(s.workspaceEvents).values({id:e.id,organizationId:e.organizationId,actorId:e.actorId,resourceId:e.resourceId,type:e.type});
-  await tx.insert(s.audit).values({organizationId,actor:actorId,action:'entry.published',entity:row.id});return row;
+  await tx.insert(s.audit).values({organizationId,actor:actorId,action:'entry.published',entity:row.id});await enqueueWebhook(tx,organizationId,'entry.published',publicEntry(row));return row;
  });
 }
 app.post('/api/content/:model/:id/publish',auth,allow('admin'),wrap(async(req,res)=>{
  const row=await publish(org(req),req.params.model,req.params.id,req.actor!.id);if(!row)return res.status(409).json({error:'approved_revision_required'});
- await emit(org(req),'entry.published',publicEntry(row));res.json(row);
+ res.json(row);
 }));
 app.post('/api/content/:model/:id/unpublish',auth,allow('admin','editor'),wrap(async(req,res)=>{
  const [row]=await db.update(s.entries).set({status:'draft',publishedData:null,publishedVersion:null,publishedAt:null,approvedBy:null,approvedVersion:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!row)return res.status(404).json({error:'not_found'});await record(req,'entry.unpublished',row.id);res.json(row);
@@ -178,7 +196,7 @@ app.get('/api/operations/calendar',auth,wrap(async(req,res)=>{
 let scheduling=false;const scheduler=setInterval(async()=>{
  if(scheduling)return;scheduling=true;
  try{const due=await db.select().from(s.entries).where(and(eq(s.entries.status,'scheduled'),eq(s.entries.archived,false),lte(s.entries.publishAt,new Date()))).limit(20);
- for(const row of due){if(!row.approvedBy)continue;try{const result=await publish(row.organizationId,row.model,row.id,row.approvedBy,true);if(result)await emit(row.organizationId,'entry.published',publicEntry(result));}catch{console.error('CMS scheduled publication deferred');}}
+ for(const row of due){if(!row.approvedBy)continue;try{await publish(row.organizationId,row.model,row.id,row.approvedBy,true);}catch{console.error('CMS scheduled publication deferred');}}
  }catch{console.error('CMS publication scheduler unavailable');}finally{scheduling=false;}
 },15000);scheduler.unref();
 app.get('/api/locales',auth,wrap(async(req,res)=>res.json(await db.select().from(s.locales).where(eq(s.locales.organizationId,org(req))))));
@@ -197,6 +215,9 @@ app.post('/api/assets/:id/complete',auth,allow('admin','editor'),wrap(async(req,
 app.get('/api/assets/:id/url',auth,wrap(async(req,res)=>{const [asset]=await db.select().from(s.assets).where(and(eq(s.assets.id,req.params.id),eq(s.assets.organizationId,org(req))));if(!asset||asset.status!=='ready')return res.status(404).json({error:'not_found'});res.json({url:await getSignedUrl(s3,new GetObjectCommand({Bucket:bucket,Key:asset.key,...(asset.versionId?{VersionId:asset.versionId}:{})}),{expiresIn:300})});}));
 app.get('/api/webhooks',auth,allow('admin'),wrap(async(req,res)=>res.json((await db.select().from(s.webhooks).where(eq(s.webhooks.organizationId,org(req)))).map(({secret,...rest})=>rest))));
 app.post('/api/webhooks',auth,allow('admin'),wrap(async(req,res)=>{const input=z.object({url:z.string().url(),secret:z.string().min(16),events:z.array(z.string())}).parse(req.body);if(!allowedHook(input.url))return res.status(400).json({error:'webhook_destination_not_allowed'});const [hook]=await db.insert(s.webhooks).values({...input,organizationId:org(req)}).returning();res.status(201).json({id:hook.id,url:hook.url,events:hook.events});}));
+app.get('/api/webhooks/deliveries',auth,allow('admin'),wrap(async(req,res)=>{const rows=await db.select({id:s.webhookDeliveries.id,event:s.webhookDeliveries.event,hookId:s.webhookDeliveries.hookId,attempts:s.webhookDeliveries.attempts,availableAt:s.webhookDeliveries.availableAt,deliveredAt:s.webhookDeliveries.deliveredAt,deadAt:s.webhookDeliveries.deadAt}).from(s.webhookDeliveries).where(eq(s.webhookDeliveries.organizationId,org(req))).orderBy(desc(s.webhookDeliveries.createdAt)).limit(100);res.json(rows);}));
+app.post('/api/webhooks/deliveries/:id/replay',auth,allow('admin'),wrap(async(req,res)=>{const id=z.string().uuid().parse(req.params.id);const rows=await db.update(s.webhookDeliveries).set({attempts:0,deadAt:null,availableAt:new Date()}).where(and(eq(s.webhookDeliveries.id,id),eq(s.webhookDeliveries.organizationId,org(req)),isNotNull(s.webhookDeliveries.deadAt),sql`${s.webhookDeliveries.deliveredAt} IS NULL`)).returning({id:s.webhookDeliveries.id});res.status(rows.length?202:404).json({queued:!!rows.length});}));
+app.get('/api/content/:model/:id/preview',auth,wrap(async(req,res)=>{const [entry]=await db.select().from(s.entries).where(entryScope(org(req),req.params.model,req.params.id)).limit(1);if(!entry)throw fault(404,'not_found');res.set('Cache-Control','no-store').json({id:entry.id,model:entry.model,locale:entry.locale,version:entry.version,status:entry.status,data:entry.data});}));
 app.get('/api/workspace/outbox',auth,allow('admin'),wrap(async(req,res)=>{
  res.json(await db.select().from(s.workspaceEvents).where(and(eq(s.workspaceEvents.organizationId,org(req)),gte(s.workspaceEvents.attempts,8))).limit(100));
 }));
