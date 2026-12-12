@@ -21,3 +21,12 @@ Base: `8a1644c51b62fd9be978c3eaf95dec9686ba9949` (main). Scope: PFA-04-01…15 a
 
 ## Verification
 From a dependency-installed checkout: `pnpm --filter @saplings/console build`, then `pnpm --filter @saplings/console test:website-delivery`, `pnpm --filter @saplings/console test:website-mock`, and `pnpm --filter @saplings/console test:delivery-qualification`. Approved isolated host and AWS qualification require separately configured targets. Record commit and actual evidence before closure.
+
+## Increment 2 — runner, lifecycle and backend references
+- PFA-04-06: explicitly suppress proxy inheritance and image-declared volumes; reject already cancelled work before host invocation. Existing rootless, offline and bounded archive profile retained. Real Linux host qualification pending.
+- PFA-04-12: retain fixed code-only diagnostics, reject stale lease before upload and check cancellation after each storage receipt/readback. Raw output/streaming and browser acceptance remain open.
+- PFA-04-15 / PFA-05-15: extend existing canonical mock lifecycle with preview health and retirement during storage read; origin rechecks selected release before responding, health rechecks status, digest and prefix after authorization. Fixture HTTP is not live TLS.
+- PFA-05-02: stale in-flight preview responses are denied after retirement; durable retention-aware physical reclamation is still pending.
+- PFA-05-09: reviewed scope/workload/reference-only backend mount host with independent identity verification and negative tests. EKS/ECS composition and live identity verification remain open.
+- PFA-04-11 / PFA-05-07: prior DNS dispatch hardening remains in this PR; actual CDN/DNS/TLS qualification pending.
+- No roadmap rows advanced. The full workspace cannot be cloned in the current environment (GitHub DNS failure, pnpm unavailable). New tests authored, not executed. No live provider calls.

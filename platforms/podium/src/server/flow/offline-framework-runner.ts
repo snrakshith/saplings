@@ -22,7 +22,7 @@ export function createOfflineFrameworkRunner(config:{
  }));
  return {async build(input){
   const {release,signal}=input,p=release.plan;
-  if(!['vite','astro'].includes(p.framework)||Object.keys(p.secrets).length||!await config.authorize(input))throw Error('Framework runner configuration denied.');
+  if(!['vite','astro'].includes(p.framework)||Object.keys(p.secrets).length||signal.aborted||!await config.authorize(input)||signal.aborted)throw Error('Framework runner configuration denied.');
   const info=JSON.parse((await run(['info','--format','json'],signal)).toString('utf8'));
   if(info?.host?.security?.rootless!==true)throw new WebsiteBuildFailure('sandbox-failed');
   await input.report?.('sandbox-validated');
@@ -43,12 +43,12 @@ export function createOfflineFrameworkRunner(config:{
     if(!key.startsWith(prefix)||!/^([A-Z_][A-Z0-9_]{0,63})$/.test(key)||/SECRET|PASSWORD|TOKEN|PRIVATE_KEY|API_KEY/.test(key)||typeof value!=='string'||value.length>1024||/[\x00-\x1f\x7f]/.test(value))throw Error('Unsafe public build variable.');
     return ['--env',key+'='+value];
    });
-   if(signal.aborted||!await config.authorize(input))throw Error('Build authorization changed.');
+   if(signal.aborted||!await config.authorize(input)||signal.aborted)throw Error('Build authorization changed.');
    // Fixed shell program; untrusted values are argv, not interpolated shell text.
    // Build output remains inside bounded tmpfs. Capture only a bounded archive; npm output is never persisted.
    const script='set -eu; cp -R /source/. /work/ || exit 10; cp -R /opt/npm-cache/. /cache/ || exit 10; cd /work || exit 10; npm ci --offline --ignore-scripts --no-audit --no-fund --cache /cache >&2 || exit 11; npm run build >&2 || exit 12; test -d "$1" || exit 13; test "$(realpath "$1")" = "/work/$1" || exit 13; tar --format=ustar -C "$1" -cf - . || exit 14';
    started=true;
-   const archive=await run(['run','--name',name,'--log-driver=none','--pull=never','--network=none','--read-only','--cap-drop=all','--security-opt=no-new-privileges','--userns=keep-id','--pids-limit=128','--memory=2g','--cpus=2','--tmpfs=/work:rw,size=1g,mode=1777','--tmpfs=/cache:rw,size=1g,mode=1777','--tmpfs=/tmp:rw,size=256m,mode=1777','--mount','type=bind,src='+source+',dst=/source,ro=true','--env','HOME=/tmp',...publicEnv,'--entrypoint','/bin/sh',config.image,'-ec',script,'build',output],signal,12*60*1000,72*1024*1024);
+   const archive=await run(['run','--name',name,'--log-driver=none','--pull=never','--http-proxy=false','--image-volume=ignore','--network=none','--read-only','--cap-drop=all','--security-opt=no-new-privileges','--userns=keep-id','--pids-limit=128','--memory=2g','--cpus=2','--tmpfs=/work:rw,size=1g,mode=1777','--tmpfs=/cache:rw,size=1g,mode=1777','--tmpfs=/tmp:rw,size=256m,mode=1777','--mount','type=bind,src='+source+',dst=/source,ro=true','--env','HOME=/tmp',...publicEnv,'--entrypoint','/bin/sh',config.image,'-ec',script,'build',output],signal,12*60*1000,72*1024*1024);
    await run(['rm','-f',name]);started=false;
    if(signal.aborted)throw Error('Build cancelled.');
    await input.report?.('build-command-completed');

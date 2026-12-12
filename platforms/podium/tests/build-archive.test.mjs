@@ -21,8 +21,10 @@ test('rootless runner mock exercises exact argv and bounded archive parser, deni
  const runner=createOfflineFrameworkRunner({binary:'/usr/bin/podman',image:'example.org/runner@sha256:'+'a'.repeat(64),checkout:async()=>({directory:dir,commit:'a'.repeat(40),close:async()=>{closed++;}}),authorize:async()=>true,command:async(a)=>{args.push(a);return a[0]==='info'?Buffer.from(JSON.stringify({host:{security:{rootless}}})):a[0]==='run'?archive:Buffer.alloc(0);}});
  const input={scope:{projectId:'alpha',tenantId:'one',environment:'staging'},release:{plan:{framework:'vite',commit:'a'.repeat(40),root:'.',output:'dist',variables:{},secrets:{}}},signal:new AbortController().signal};
  const result=await runner.build(input);assert.equal(Buffer.from(result.files[0].data).toString(),'<h1>fixture</h1>');assert.equal(closed,1);
- const run=args.find(a=>a[0]==='run');for(const flag of ['--network=none','--read-only','--cap-drop=all','--pull=never'])assert.ok(run.includes(flag));assert.ok(run.filter(x=>x.startsWith('type=bind')).every(x=>x.endsWith('ro=true')));
+ const run=args.find(a=>a[0]==='run');for(const flag of ['--network=none','--read-only','--cap-drop=all','--pull=never','--http-proxy=false','--image-volume=ignore'])assert.ok(run.includes(flag));assert.ok(run.filter(x=>x.startsWith('type=bind')).every(x=>x.endsWith('ro=true')));
  assert.ok(run.some(x=>x.includes('npm ci --offline --ignore-scripts')));
+ const stopped=new AbortController();stopped.abort();const before=args.length;
+ await assert.rejects(runner.build({...input,signal:stopped.signal}));assert.equal(args.length,before);
  rootless=false;await assert.rejects(runner.build(input));
  await rm(out);await symlink('package.json',out);assert.throws(()=>readBuildArchive(tar()));
  const damaged=Buffer.from(archive);damaged[0]^=1;assert.throws(()=>readBuildArchive(damaged));

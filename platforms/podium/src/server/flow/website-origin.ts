@@ -45,6 +45,9 @@ export function createWebsiteOrigin(source:Source,storage:Pick<StorageAdapter,'g
    if(file.bytes>10*1024*1024)return fail(503);
    const object=await storage.get(artifactNamespace(scope),prefix+path);
    if(!object||object.data.byteLength!==file.bytes||sha256(object.data)!==file.sha256)return fail(503);
+   // A close or promotion can occur while object storage is reading. Never send stale preview bytes.
+   const current=preview===undefined?await source.selectedRelease(scope):await source.selectedPreview!(scope,preview);
+   if(!current||current.status!=='ready'||current.id!==release.id||current.plan.preview!==(preview??null)||current.artifactPrefix!==prefix||current.manifest?.digest!==manifest.digest)return fail(404);
    res.statusCode=200;res.setHeader('Content-Type',types[ext]!);res.setHeader('Content-Length',file.bytes);
    res.setHeader('ETag','"'+file.sha256+'"');
    res.end(req.method==='HEAD'?undefined:Buffer.from(object.data));

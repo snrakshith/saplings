@@ -51,7 +51,9 @@ test('mock website delivery: signed source, approval, publish, routing, rollback
  });
  const webhook=createGithubWebhookServer([{id,secret,source:binding}],async()=>true,store.request.bind(store),store.retirePreview.bind(store));
  const preview='pr-19',host='site.example.org',previewHost=previewHostname(artifactNamespace(scope),preview,'preview.example.org');
- const origin=createWebsiteOrigin(store,storage,[{scope,host},{scope,host:previewHost,preview,previewSuffix:'preview.example.org'},{scope:other,host:'other.example.org'}]);
+ let duringRead=()=>{};
+ const originStorage={async get(...args){const object=await storage.get(...args);duringRead();return object;}};
+ const origin=createWebsiteOrigin(store,originStorage,[{scope,host},{scope,host:previewHost,preview,previewSuffix:'preview.example.org'},{scope:other,host:'other.example.org'}]);
  try{
  const wp=await listen(webhook),op=await listen(origin);
  const hook=async(event,type='push',tamper=false)=>{
@@ -85,7 +87,12 @@ test('mock website delivery: signed source, approval, publish, routing, rollback
  const pending=store.request(scope,'editor','preview-mock-123456',{repository:'owner/repo',framework:'static',commit:'c'.repeat(40),root:'.',output:'public',preview});
  store.approve(scope,pending.id,'operator');const built=await runWebsiteJob(store,scope,runner,storage);store.selectPreview(scope,built.release.id,0,'operator');assert.equal((await call(op,previewHost)).body.toString(),'<h1>c</h1>');
  const event={action:'closed',number:19,repository:{id:123,full_name:'owner/repo'},installation:{id:456},pull_request:{number:19,merged:true,base:{ref:'main',repo:{id:123}}}};
+ const previewHealth=createWebsiteHealthProbe({bindings:[{scope,domain:previewHost,preview,previewSuffix:'preview.example.org'}],source:store,authorize:async()=>true,verifyOwnership:async()=>true,resolve:async()=>[{address:'8.8.8.8',family:4}],read:async(h,_ip,path)=>{const response=await call(op,h,path);return response.status===200?{bytes:response.body.length,sha256:sha256(response.body)}:null;}});
+ assert.equal((await previewHealth(scope,previewHost,signal)).status,'verified');
+ duringRead=()=>{duringRead=()=>{};store.retirePreview(scope,preview,binding.repository);};
+ assert.equal((await call(op,previewHost)).status,404);
  assert.equal((await hook(event,'pull_request')).status,202);assert.equal((await call(op,previewHost)).status,404);
+ assert.equal((await previewHealth(scope,previewHost,signal)).status,'unavailable');
  const bad=store.request(scope,'editor','corrupt-mock-123456',{repository:'owner/repo',framework:'static',commit:'c'.repeat(40),root:'.',output:'public'});store.approve(scope,bad.id,'operator');corrupt=true;
  for(let i=0;i<3;i++)await assert.rejects(runWebsiteJob(store,scope,runner,storage));
  assert.equal(store.getRelease(scope,bad.id).status,'dead');assert.equal((await call(op,host)).body.toString(),'<h1>a</h1>');

@@ -56,10 +56,10 @@ export function createWebsiteHealthProbe(config:{bindings:readonly Binding[];sou
     if(observed.bytes!==f.bytes||observed.sha256!==f.sha256)return result('mismatch');
     checked++;
    }
+   if(signal.aborted||!await config.authorize(scope,domain)||!await config.verifyOwnership(scope,domain)||signal.aborted)return result('unavailable');
    const current=await selected();
-   if(current?.id!==release.id||current?.manifest?.digest!==manifest.digest)return result('selection-changed');
-   if(signal.aborted||!await config.authorize(scope,domain)||!await config.verifyOwnership(scope,domain))return result('unavailable');
-   return result('verified');
+   if(current?.id!==release.id||current.status!=='ready'||current.plan.preview!==(b.preview??null)||current.artifactPrefix!==release.artifactPrefix||current.manifest?.digest!==manifest.digest)return result('selection-changed');
+   return result(signal.aborted?'unavailable':'verified');
   }catch{return result('unavailable');}
  };
 }

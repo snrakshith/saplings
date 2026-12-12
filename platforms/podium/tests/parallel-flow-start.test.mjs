@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {prepareBackendSecretMounts} from '../dist/server/flow/backend-secret-injection.js';
+import {createBackendMountHost,prepareBackendSecretMounts} from '../dist/server/flow/backend-secret-injection.js';
 import {promoteTraffic} from '../dist/server/flow/traffic-promotion.js';
 import {createPlayPublisher,createAppStorePublisher} from '../dist/server/flow/store-publication.js';
 import {rollbackOta} from '../dist/server/flow/ota-rollback.js';
@@ -35,4 +35,14 @@ test('OTA rollback selects verified same-runtime release only',async()=>{
  const port={async get(){return {revision:2,operationId:'new'};},async authorize(){return true;},async verify(){return true;},async select(){return true;}};
  assert.equal((await rollbackOta(port,scope,current,target,2,'operator',signal)).operationId,'old');
  await assert.rejects(rollbackOta(port,scope,current,{...target,plan:{kind:'mobile',spec:{...spec,runtimeVersion:'2'}}},2,'operator',signal));
+});
+
+test('reviewed backend mounts bind workload, scope and identity without returning bytes',async()=>{
+ let identity=true;
+ const host=createBackendMountHost({bindings:[{scope,workload:'api',reference:'secret:api/db',secretName:'api-secret',key:'password'}],authorize:async()=>true,verifyIdentity:async()=>identity});
+ assert.equal((await prepareBackendSecretMounts(scope,container,{DB_PASSWORD:'secret:api/db'},host,signal))[0].secretName,'api-secret');
+ await assert.rejects(prepareBackendSecretMounts({...scope,tenantId:'two'},container,{DB_PASSWORD:'secret:api/db'},host,signal));
+ await assert.rejects(prepareBackendSecretMounts(scope,{...container,plan:{...container.plan,name:'other'}},{DB_PASSWORD:'secret:api/db'},host,signal));
+ for(const name of ['NUXT_PUBLIC_KEY','GATSBY_KEY','BASH_ENV','PYTHONPATH'])await assert.rejects(prepareBackendSecretMounts(scope,container,{[name]:'secret:api/db'},host,signal));
+ identity=false;await assert.rejects(prepareBackendSecretMounts(scope,container,{DB_PASSWORD:'secret:api/db'},host,signal));
 });
