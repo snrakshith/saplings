@@ -2,8 +2,10 @@ export const databaseEngines=['postgres','mongodb','valkey','kafka'] as const;
 export const databaseTiers=['dev','standard','critical'] as const;
 export type DatabaseEngine=typeof databaseEngines[number];
 export type DatabaseTier=typeof databaseTiers[number];
-export type DatabaseRequest={plan:DatabaseTier}&({engine:'postgres'|'mongodb'|'valkey';storageGiB?:number}|{engine:'kafka';partitions?:number;replicas?:number;retentionHours?:number});
-export type ScheduledJobRequest={image:string;schedule:string;timeZone?:string;overlap?:'Forbid'|'Replace';timeoutSeconds?:number};
+export type AltairServiceProfileInput={id:string;name:string;repository:string};
+export type AltairServiceProfile=AltairServiceProfileInput&{createdAt:number;createdBy:string};
+export type DatabaseRequest={plan:DatabaseTier;serviceId?:string}&({engine:'postgres'|'mongodb'|'valkey';storageGiB?:number}|{engine:'kafka';partitions?:number;replicas?:number;retentionHours?:number});
+export type ScheduledJobRequest={serviceId?:string;image:string;schedule:string;timeZone?:string;overlap?:'Forbid'|'Replace';timeoutSeconds?:number};
 /** Observed, read-only PostgreSQL health; unavailable/unknown never claim zero replication. */
 export type PostgresHealthView = {
  state:'ready'|'degraded'|'missing'|'unknown'|'unavailable';

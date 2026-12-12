@@ -9,10 +9,11 @@ import {inventoryQuery,inventoryPage} from './runtime-inventory.js';
 import {outboxSummary} from './outbox-summary.js';
 import {activityWindow,dailyActivity} from './runtime-activity.js';
 import {runtimeDashboard} from './runtime-dashboard.js';
+import {sqliteAltairServiceSchema,altairServiceInput,decodeAltairService,sameAltairService} from '../altair/service-profile.js';
 import {sqliteMobileProfileSchema,mobileProfileInput,decodeMobileProfile,sameMobileProfile,requireMobileProfile} from '../flow/mobile-project-profile.js';
 import { runtimeDomain, type RuntimeInventoryQuery, type RuntimeScope, type RuntimePlan, type RuntimeOperation, type RuntimeDomain, type RuntimeStatus } from '../../shared/runtime-operations.js';
 
-export const runtimeSchema = deliveryOutboxSchema+sqliteMobileProfileSchema+`
+export const runtimeSchema = deliveryOutboxSchema+sqliteMobileProfileSchema+sqliteAltairServiceSchema+`
 CREATE TABLE IF NOT EXISTS podium_runtime_operations (
  project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL CHECK(environment IN ('development','staging','production','test')),
  id TEXT NOT NULL, domain TEXT NOT NULL CHECK(domain IN ('flow','altair')), idem TEXT NOT NULL, digest TEXT NOT NULL,
@@ -23,6 +24,12 @@ CREATE TABLE IF NOT EXISTS podium_runtime_operations (
  FOREIGN KEY(project_id,tenant_id) REFERENCES tenants(project_id,id)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS podium_runtime_queue ON podium_runtime_operations(status,created_at,id);
+CREATE TRIGGER IF NOT EXISTS podium_runtime_altair_service_scope BEFORE INSERT ON podium_runtime_operations
+WHEN json_extract(NEW.plan,'$.spec.serviceId') IS NOT NULL AND (NEW.domain<>'altair' OR json_extract(NEW.plan,'$.kind') NOT IN ('database','scheduled-job') OR NOT EXISTS(SELECT 1 FROM podium_altair_services s WHERE s.project_id=NEW.project_id AND s.tenant_id=NEW.tenant_id AND s.environment=NEW.environment AND s.id=json_extract(NEW.plan,'$.spec.serviceId')))
+BEGIN SELECT RAISE(ABORT,'Scoped Altair service required'); END;
+CREATE TRIGGER IF NOT EXISTS podium_altair_service_reference_delete BEFORE DELETE ON podium_altair_services
+WHEN EXISTS(SELECT 1 FROM podium_runtime_operations o WHERE o.project_id=OLD.project_id AND o.tenant_id=OLD.tenant_id AND o.environment=OLD.environment AND json_extract(o.plan,'$.spec.serviceId')=OLD.id)
+BEGIN SELECT RAISE(ABORT,'Altair service is referenced'); END;
 CREATE INDEX IF NOT EXISTS podium_runtime_inventory_scope ON podium_runtime_operations(project_id,tenant_id,environment,domain,created_at DESC,id DESC);
 CREATE TRIGGER IF NOT EXISTS podium_runtime_integrity_insert BEFORE INSERT ON podium_runtime_operations
 WHEN COALESCE((NEW.domain='flow' AND json_extract(NEW.plan,'$.kind') IN ('mobile','container')) OR
@@ -107,6 +114,19 @@ export class RuntimeOperationStore {
   const row=this.db.prepare('SELECT profile,created_at,created_by FROM podium_mobile_profiles WHERE '+where+' AND id=?').get(...keys(scope),id);
   return row?decodeMobileProfile(row):null;
  }
+ private altairService(scope:RuntimeScope,id:string){const row=this.db.prepare('SELECT profile,created_at,created_by FROM podium_altair_services WHERE '+where+' AND id=?').get(...keys(scope),id);return row?decodeAltairService(row):null;}
+ altairServices(scope:RuntimeScope){return this.db.prepare('SELECT profile,created_at,created_by FROM podium_altair_services WHERE '+where+' ORDER BY id LIMIT 100').all(...keys(scope)).map(decodeAltairService);}
+ createAltairService(scope:RuntimeScope,actor:string,raw:unknown){
+  const profile=altairServiceInput(raw);
+  return this.tx(()=>{
+   const existing=this.altairService(scope,profile.id);
+   if(existing){if(!sameAltairService(existing,profile))throw new InputError('Altair service identity already exists.',409);return existing;}
+   if(Number(this.db.prepare('SELECT count(*) AS n FROM podium_altair_services WHERE '+where).get(...keys(scope))?.n)>=100)throw new InputError('Altair service limit exceeded.',409);
+   const createdAt=this.now();
+   this.db.prepare('INSERT INTO podium_altair_services(project_id,tenant_id,environment,id,profile,created_at,created_by) VALUES(?,?,?,?,?,?,?)').run(...keys(scope),profile.id,JSON.stringify(profile),createdAt,actor);
+   return {...profile,createdAt,createdBy:actor};
+  });
+ }
  mobileProfiles(scope:RuntimeScope){return this.db.prepare('SELECT profile,created_at,created_by FROM podium_mobile_profiles WHERE '+where+' ORDER BY id LIMIT 100').all(...keys(scope)).map(decodeMobileProfile);}
  createMobileProfile(scope:RuntimeScope,actor:string,raw:unknown){
   const profile=mobileProfileInput(raw);
@@ -145,6 +165,7 @@ export class RuntimeOperationStore {
     ?this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status IN ('proposed','approved','running','unknown','succeeded') AND (id=? OR json_extract(plan,'$.spec.resourceId')=? OR id=? OR (json_extract(plan,'$.kind')='database' AND json_extract(plan,'$.name')=?) OR (json_extract(plan,'$.kind')='restore' AND json_extract(plan,'$.spec.targetName')=?))").all(...keys(scope),domain,String(plan.spec.resourceId),String(plan.spec.resourceId),String(plan.spec.backupId??''),String(plan.spec.targetName??''),String(plan.spec.targetName??''))
     :this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND domain=? AND status IN ('proposed','approved','running','unknown','succeeded') AND ((json_extract(plan,'$.kind')=? AND json_extract(plan,'$.name')=?) OR (?='database' AND json_extract(plan,'$.kind')='restore' AND json_extract(plan,'$.spec.targetName')=?))").all(...keys(scope),domain,plan.kind,plan.name,plan.kind,plan.name);
    if(plan.kind==='mobile'&&typeof plan.spec.profileId==='string')requireMobileProfile(plan,this.mobileProfile(scope,plan.spec.profileId));
+   if(typeof plan.spec.serviceId==='string'&&!this.altairService(scope,plan.spec.serviceId))throw new InputError('Scoped Altair service required.',409);
    const existing=relevant.map(decode);
    admitRuntimePlan(plan,existing,active);
    const reservations=this.db.prepare("SELECT * FROM podium_runtime_operations WHERE "+where+" AND status IN ('proposed','approved','running','unknown','succeeded') AND json_extract(plan,'$.kind') IN ('container','database','resize','restore','scheduled-job','mobile')").all(...keys(scope)).map(decode);

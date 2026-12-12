@@ -157,6 +157,16 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     if(!repository.createMobileProfile)throw new InputError('Mobile profiles unavailable.',503);
     res.status(201).json(await repository.createMobileProfile(req.params,actor.id,req.body));
   }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/altair/services',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);const repository=runtimeRepository();
+    if(!repository.altairServices)throw new InputError('Altair services unavailable.',503);
+    res.json(await repository.altairServices(req.params));
+  }));
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/altair/services',(req,res)=>trackRequest(req,async()=>{
+    const actor=await authorize(req.params,res,['admin','editor']),repository=runtimeRepository();
+    if(!repository.createAltairService)throw new InputError('Altair services unavailable.',503);
+    res.status(201).json(await repository.createAltairService(req.params,actor.id,req.body));
+  }));
   // Scoped direct lookup is independent of the bounded recent inventory window.
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id',(req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);

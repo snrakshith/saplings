@@ -1,5 +1,5 @@
 import {runtimeDomain,runtimeKinds} from '@saplings/types/delivery';
-import type {DeliveryPlatform,DeliveryDashboard,DeliveryObservation,DeliveryOperationDiagnostics,MobileProjectProfile,MobileProjectProfileInput,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimeInventoryQuery,RuntimeInventoryPage,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteInventoryQuery,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
+import type {AltairServiceProfile,AltairServiceProfileInput,DeliveryPlatform,DeliveryDashboard,DeliveryObservation,DeliveryOperationDiagnostics,MobileProjectProfile,MobileProjectProfileInput,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimeInventoryQuery,RuntimeInventoryPage,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteInventoryQuery,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
 export type * from '@saplings/types/delivery';
 export type DeliveryTransport=<T>(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal)=>Promise<T>;
 const segment=(v:string)=>{if(typeof v!=='string'||!v||v.length>200||/[\/\\\x00-\x20]/.test(v)||v==='.'||v==='..')throw Error('Invalid delivery scope segment.');return encodeURIComponent(v);};
@@ -33,6 +33,8 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
   websiteHistory:(releaseId:string,signal?:AbortSignal)=>send<WebsiteHistory>(sites+'/'+id(releaseId)+'/history','GET',undefined,signal),
   requestDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains','POST',{domain}),
   verifyDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains/verify','POST',{domain}),
+  altairServices:(signal?:AbortSignal)=>send<AltairServiceProfile[]>(domainPath('altair')+'/services','GET',undefined,signal),
+  createAltairService:(profile:AltairServiceProfileInput)=>send<AltairServiceProfile>(domainPath('altair')+'/services','POST',profile),
   mobileProfiles:(signal?:AbortSignal)=>send<MobileProjectProfile[]>(domainPath('flow')+'/profiles','GET',undefined,signal),
   createMobileProfile:(profile:MobileProjectProfileInput)=>send<MobileProjectProfile>(domainPath('flow')+'/profiles','POST',profile),
   diagnostics:(domain:RuntimeDomain,operationId:string,signal?:AbortSignal)=>send<DeliveryOperationDiagnostics>(domainPath(domain)+'/'+id(operationId)+'/diagnostics','GET',undefined,signal),

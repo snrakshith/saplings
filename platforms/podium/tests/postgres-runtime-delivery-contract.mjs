@@ -14,7 +14,13 @@ export async function runRuntimePostgresContract(pool,peerPool=pool){
   const profiles=await Promise.all([a.createMobileProfile(s,'editor',mobileProfile),b.createMobileProfile(s,'editor',mobileProfile)]);
   assert.deepEqual(profiles[0],profiles[1]);assert.deepEqual(await a.mobileProfiles(other),[]);
   await assert.rejects(b.createMobileProfile(s,'editor',{...mobileProfile,repository:'foreign/repo'}));
-  const plan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}};
+  const service={id:'orders',name:'Orders',repository:'Owner/Orders'};
+  const services=await Promise.all([a.createAltairService(s,'editor',service),b.createAltairService(s,'editor',service)]);
+  assert.deepEqual(services[0],services[1]);assert.equal(services[0].repository,'owner/orders');
+  assert.deepEqual(await a.altairServices(other),[]);
+  await assert.rejects(b.createAltairService(s,'editor',{...service,repository:'foreign/repo'}));
+  await assert.rejects(b.request(other,'altair','editor','service-scope-key-12345',{kind:'database',name:'db',spec:{engine:'postgres',plan:'dev',serviceId:'orders'}}));
+  const plan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev',serviceId:'orders'}};
   const [x,y]=await Promise.all([a.request(s,'altair','editor','idempotency-key-12345',plan),b.request(s,'altair','editor','idempotency-key-12345',plan)]);
   assert.equal(x.id,y.id);
   await assert.rejects(pool.query("UPDATE console_pg_runtime_operations SET lease_token='invalid' WHERE project_id=$1 AND id=$2",[project,x.id]),/console_pg_runtime_lease_shape/);
