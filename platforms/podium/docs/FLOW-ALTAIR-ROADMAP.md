@@ -804,3 +804,8 @@ Node 22.16.0: 3/3 tests passed in `parallel-qualification-start.test.mjs` after 
 ## T01 foundation increment (post-PR #131)
 
 See [T01 foundation checkpoint](FLOW-ALTAIR-T01-FOUNDATION.md). Runtime journal integrity constraints, additive PostgreSQL migration 21, SQLite guards, scoped SDK reconciliation consolidation, path audit expansion and recovery contract coverage are authored. All eight T01 tasks remain Partial pending their remaining acceptance gates; T01 22/30 and overall 99/180 remain unchanged. No other task rows modified.
+
+
+### T01 mock-infrastructure development checkpoint
+
+Test-only durable mock provider and canonical SDK-to-HTTP-to-worker integration regression added for all nine runtime request kinds. Simulated receipts and fixture observations do not constitute native provider qualification. See [T01 foundation checkpoint](FLOW-ALTAIR-T01-FOUNDATION.md). Eight rows remain Partial pending acceptance; no other tracks changed.

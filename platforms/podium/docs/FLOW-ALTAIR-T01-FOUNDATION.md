@@ -18,3 +18,9 @@ Run from a clean checkout: `pnpm install --frozen-lockfile`, `pnpm run verify:po
 ## SQLite recovery regression
 
 Added a file-backed SQLite test that closes and reopens the journal after an in-flight claim, advances the test clock beyond the lease, checks the unknown outcome, rejects stale settlement and confirms idempotency and cross-environment isolation. Direct SQL invalid lease, self-approval, wrong-domain and malformed-event writes are rejected. This test is authored, not executed. Local environment check: Node v22.16.0, pnpm unavailable, GitHub DNS resolution failed. Full workspace and disposable PostgreSQL qualification remain outstanding.
+
+## Mock-infrastructure development checkpoint
+
+Added a test-only, durable SQLite mock provider with strict test/development scope, immutable receipt digests, fencing, simulated observation outage and independent recovery. It is never imported by production composition. The loopback HTTP regression drives the real scoped SDK, router, repositories, worker, reconciliation, diagnostics, dashboard and all nine operation kinds; it simulates provider receipts, not real OTA asset serving, database provisioning, store publication or live resource lifecycle. It asserts denial, redaction, idempotency and no redispatch. UI clears stale totals while a refreshed inventory is loading. Both new tests are included in the existing delivery qualification command. The local dependency-free fixture test can run without pnpm: `node --test platforms/podium/tests/t01-mock-infrastructure.test.mjs`.
+
+Keep the mock development and native qualification evidence separate. Current status remains 22/30 until integrated HTTP/browser, full tracked-text audit, migration and persistence acceptance run; remaining real product functionality must not be relabeled as merely external blockers. No automatic CI trigger change or new dependency.
