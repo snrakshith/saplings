@@ -1,26 +1,30 @@
-# realtime-journal-redisstreamjournal — RedisStreamJournal (realtime/journal)
+# realtime-journal-redisstreamjournal — RedisStreamJournal (sdk/src/realtime/journal)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/realtime/src/journal.ts:26`
-- `packages/realtime/package.json`
+- `packages/sdk/src/realtime/journal.ts:69`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/sdk/src/realtime/journal.ts#L69).
+
 ```typescript
 export class RedisStreamJournal implements EventJournal {
-constructor(private client:RedisJournalClient,private prefix='sapling:journal:',private retention=1000,private maxBytes=65536)
-async append(topic:string,event:RealtimeEvent)
-async tail(topic:string)
-async read(topic:string,after:string,limit:number)
-}
+  constructor(
+    private client: RedisJournalClient,
+    private prefix = 'sapling:journal:',
+    private retention = 1000,
+    private maxBytes = 65536,
+  ) {
+    limitCheck(retention, 100000);
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk/realtime export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Bound connection state, payload, backlog, ACK window and leases; durable journal/replay, shared fan-out and session revocation; define reconnect and slow-consumer semantics.

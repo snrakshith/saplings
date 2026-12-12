@@ -1,0 +1,33 @@
+# saplings-uikit — @saplings/uikit
+
+Release: 0.17.0 · Product specification
+
+## Purpose and users
+Maintain @saplings/uikit as an independently consumable workspace package in the unified platform.
+
+**Primary consumer:** SDK/platform maintainer.
+
+## Functional contract
+Package entry points: ., ./hooks, ./state, ./query, ./validation, ./utils, ./utils/es-toolkit, ./utils/date, ./utils/fp, ./utils/hooks, ./utils/i18n, ./utils/iterators, ./utils/permissions, ./utils/storage, ./utils/types, ./server, ./client, ./forms, ./react, ./i18n, ./remote-config, ./support, ./storage, ./validations, ./validations/native, ./hooks/standard, ./state/standard, ./remote-config/browser, ./utils/id, ./utils/http, ./utils/adapter-app, ./utils/graphql, ./utils/image, ./validation/native, ./validation/zod, ./utils/server, ./validations/mini, ./validations/compile, ./validations/locales, ./validations/v3, ./validations/v4, ./validations/v4-mini, ./validations/v4/mini, ./validations/v4/core, ./validations/v4/locales, ./validations/package.json, ./validations/v4/locales/ar.js, ./validations/v4/locales/ar.cjs, ./validations/v4/locales/az.js, ./validations/v4/locales/az.cjs, ./validations/v4/locales/be.js, ./validations/v4/locales/be.cjs, ./validations/v4/locales/bg.js, ./validations/v4/locales/bg.cjs, ./validations/v4/locales/bn.js, ./validations/v4/locales/bn.cjs, ./validations/v4/locales/ca.js, ./validations/v4/locales/ca.cjs, ./validations/v4/locales/ckb.js, ./validations/v4/locales/ckb.cjs, ./validations/v4/locales/cs.js, ./validations/v4/locales/cs.cjs, ./validations/v4/locales/da.js, ./validations/v4/locales/da.cjs, ./validations/v4/locales/de.js, ./validations/v4/locales/de.cjs, ./validations/v4/locales/el.js, ./validations/v4/locales/el.cjs, ./validations/v4/locales/en.js, ./validations/v4/locales/en.cjs, ./validations/v4/locales/eo.js, ./validations/v4/locales/eo.cjs, ./validations/v4/locales/es.js, ./validations/v4/locales/es.cjs, ./validations/v4/locales/fa.js, ./validations/v4/locales/fa.cjs, ./validations/v4/locales/fi.js, ./validations/v4/locales/fi.cjs, ./validations/v4/locales/fr.js, ./validations/v4/locales/fr.cjs, ./validations/v4/locales/fr-CA.js, ./validations/v4/locales/fr-CA.cjs, ./validations/v4/locales/gu.js, ./validations/v4/locales/gu.cjs, ./validations/v4/locales/he.js, ./validations/v4/locales/he.cjs, ./validations/v4/locales/hi.js, ./validations/v4/locales/hi.cjs, ./validations/v4/locales/hr.js, ./validations/v4/locales/hr.cjs, ./validations/v4/locales/hu.js, ./validations/v4/locales/hu.cjs, ./validations/v4/locales/hy.js, ./validations/v4/locales/hy.cjs, ./validations/v4/locales/id.js, ./validations/v4/locales/id.cjs, ./validations/v4/locales/is.js, ./validations/v4/locales/is.cjs, ./validations/v4/locales/it.js, ./validations/v4/locales/it.cjs, ./validations/v4/locales/ja.js, ./validations/v4/locales/ja.cjs, ./validations/v4/locales/ka.js, ./validations/v4/locales/ka.cjs, ./validations/v4/locales/kh.js, ./validations/v4/locales/kh.cjs, ./validations/v4/locales/km.js, ./validations/v4/locales/km.cjs, ./validations/v4/locales/kn.js, ./validations/v4/locales/kn.cjs, ./validations/v4/locales/ko.js, ./validations/v4/locales/ko.cjs, ./validations/v4/locales/lt.js, ./validations/v4/locales/lt.cjs, ./validations/v4/locales/mk.js, ./validations/v4/locales/mk.cjs, ./validations/v4/locales/ms.js, ./validations/v4/locales/ms.cjs, ./validations/v4/locales/ne.js, ./validations/v4/locales/ne.cjs, ./validations/v4/locales/nl.js, ./validations/v4/locales/nl.cjs, ./validations/v4/locales/nn.js, ./validations/v4/locales/nn.cjs, ./validations/v4/locales/no.js, ./validations/v4/locales/no.cjs, ./validations/v4/locales/ota.js, ./validations/v4/locales/ota.cjs, ./validations/v4/locales/ps.js, ./validations/v4/locales/ps.cjs, ./validations/v4/locales/pl.js, ./validations/v4/locales/pl.cjs, ./validations/v4/locales/pt.js, ./validations/v4/locales/pt.cjs, ./validations/v4/locales/pt-BR.js, ./validations/v4/locales/pt-BR.cjs, ./validations/v4/locales/ro.js, ./validations/v4/locales/ro.cjs, ./validations/v4/locales/ru.js, ./validations/v4/locales/ru.cjs, ./validations/v4/locales/sk.js, ./validations/v4/locales/sk.cjs, ./validations/v4/locales/sl.js, ./validations/v4/locales/sl.cjs, ./validations/v4/locales/sv.js, ./validations/v4/locales/sv.cjs, ./validations/v4/locales/ta.js, ./validations/v4/locales/ta.cjs, ./validations/v4/locales/tg.js, ./validations/v4/locales/tg.cjs, ./validations/v4/locales/th.js, ./validations/v4/locales/th.cjs, ./validations/v4/locales/tk.js, ./validations/v4/locales/tk.cjs, ./validations/v4/locales/tr.js, ./validations/v4/locales/tr.cjs, ./validations/v4/locales/ua.js, ./validations/v4/locales/ua.cjs, ./validations/v4/locales/uk.js, ./validations/v4/locales/uk.cjs, ./validations/v4/locales/ur.js, ./validations/v4/locales/ur.cjs, ./validations/v4/locales/uz.js, ./validations/v4/locales/uz.cjs, ./validations/v4/locales/vi.js, ./validations/v4/locales/vi.cjs, ./validations/v4/locales/zh-CN.js, ./validations/v4/locales/zh-CN.cjs, ./validations/v4/locales/zh-TW.js, ./validations/v4/locales/zh-TW.cjs, ./validations/v4/locales/yo.js, ./validations/v4/locales/yo.cjs, ./package.json.
+
+## Product requirements
+- Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
+- Validate package exports, type declarations, dependency and peer boundaries, runtime/dev separation, clean install and actual consumer example.
+- Preserve existing public API compatibility unless a documented migration is required.
+
+## User journey and outcomes
+1. Consumer configures the feature and prerequisites in the appropriate application/workspace.
+2. Consumer invokes the documented API, suite or control; implementation validates its input and scope.
+3. Success or explicit error is returned; durable or external effects are reconciled where applicable.
+4. Owner reviews evidence and uses the documented recovery path when a prerequisite or operation fails.
+
+## Acceptance
+Build and pack @saplings/uikit from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
+
+## Scope and non-goals
+Package-level compilation or registration is not per-feature functional completeness; see feature dossiers and release blockers.
+
+## Status
+Workspace package retained; full installed-workspace release gate open. This is a specification for the current and target behavior, not a production certification.
+
+[Technical specification](TECHNICAL_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)

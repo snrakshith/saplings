@@ -6,13 +6,21 @@ Release: 0.17.0 · Technical specification
 Reference code present; not production validated. Implemented integration path; live verification and remaining feature-specific engineering open.
 
 ## Source of truth
-- `packages/validations/package.json`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
-See packages/validations/package.json and package exports. Pinned upstream entry points (v3/v4/Mini/Core/locales); native parser preserved.
+Current package manifest declares Zod 4.6.7 and these compatibility entry points:
+
+- ./validations
+- ./validations/v3
+- ./validations/v4
+- ./validations/v4/mini
+- ./validations/v4/core
+- ./validations/v4/locales
+- ./validations/native
 
 ## Configuration and dependencies
-Configure provider credentials or relevant installed dependency/approved test environment.
+Use @saplings/uikit/validations and the matching export; install pinned workspace dependencies.
 
 ## Execution, persistence and consistency
 Preserve input/output types, parse/safeParse/async semantics and nested issue path; complexity and issue limits; conformance to native contract, not claimed Zod parity.

@@ -1,18 +1,18 @@
-# utils-es-toolkit-padend — padEnd (utils/es-toolkit)
+# utils-es-toolkit-padend — padEnd (uikit/src/utils/es-toolkit)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable public implementation exported by utils/es-toolkit.ts.
+Reusable public implementation declared in packages/uikit/src/utils/es-toolkit.ts.
 
 **Primary consumer:** Frontend or backend TypeScript developer.
 
 ## Functional contract
-Use padEnd through its public package entry point. The declaration in the technical specification is the current contract.
+Use padEnd through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
-- Define exact behavior at empty/invalid inputs, null/undefined, mutation, overflow, Unicode and large input boundaries as relevant; test TypeScript inference and JS runtime behavior. For padEnd, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration below.
+- Define exact behavior at empty/invalid inputs, null/undefined, mutation, overflow, Unicode and large input boundaries as relevant; test TypeScript inference and JS runtime behavior. For padEnd, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration.
 - Preserve existing public API compatibility unless a documented migration is required.
 
 ## User journey and outcomes
@@ -25,7 +25,7 @@ Use padEnd through its public package entry point. The declaration in the techni
 Add a focused fixture for padEnd using its actual declaration, then assert success, edge/error cases and the applicable utilities acceptance requirements. Define exact behavior at empty/invalid inputs, null/undefined, mutation, overflow, Unicode and large input boundaries as relevant; test TypeScript inference and JS runtime behavior.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Source implementation exists; dedicated parity proof pending. This is a specification for the current and target behavior, not a production certification.

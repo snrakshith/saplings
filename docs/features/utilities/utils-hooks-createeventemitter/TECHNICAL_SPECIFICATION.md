@@ -1,21 +1,24 @@
-# utils-hooks-createeventemitter — createEventEmitter (utils/hooks)
+# utils-hooks-createeventemitter — createEventEmitter (uikit/src/utils/hooks)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/utils/src/hooks.ts:25`
-- `packages/utils/package.json`
+- `packages/uikit/src/utils/hooks.ts:30`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/utils/hooks.ts#L30).
+
 ```typescript
-export function createEventEmitter<Events extends Record<string, unknown[]>>()
+export function createEventEmitter<Events extends Record<string, unknown[]>>() {
+  const listeners = new Map<keyof Events, Set<(...args: any[]) => void>>();
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/uikit/utils/hooks export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Pure helpers should not mutate inputs unless explicitly documented; stateful/async utilities must bound resources, cancel/clean up, and preserve documented errors.

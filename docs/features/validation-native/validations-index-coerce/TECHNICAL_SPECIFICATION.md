@@ -1,4 +1,4 @@
-# validations-index-coerce — coerce (validations/index)
+# validations-index-coerce — coerce (uikit/src/validation/native)
 
 Release: 0.17.0 · Technical specification
 
@@ -6,16 +6,25 @@ Release: 0.17.0 · Technical specification
 Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. Independent native parser, not upstream Zod API parity.
 
 ## Source of truth
-- `packages/validations/src/index.ts:76`
-- `packages/validations/package.json`
+- `packages/uikit/src/validation/native.ts:567`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/validation/native.ts#L567).
+
 ```typescript
-coerce={string:()=>new StringSchema<unknown>((v,c)=>['string','boolean','number','bigint'].includes(typeof v)?String(v):issue(c,'invalid_type','Cannot coerce to string')),number:()=>new NumberSchema<unknown>((v,c)=>{const n=typeof v==='number'?v:typeof v==='string'&&v.trim()!==''?Number(v):NaN;return Number.isFinite(n)?n:issue(c,'invalid_type','Cannot coerce to finite number');}),boolean:()=>new Schema<boolean,unknown>((v,c)=>v===true||v==='true'||v===1?true:v===false||v==='false'||v===0?false:issue(c,'invalid_type','Cannot coerce to boolean')),date:()=>new Schema<Date,unknown>((v,c)=>{const d=v instanceof Date?new Date(v):typeof v==='string'||typeof v==='number'?new Date(v):new Date(NaN);return Number.isFinite(d.getTime())?d:issue(c,'invalid_type','Cannot coerce to date');})}
+export const coerce = {
+  string: () =>
+    new StringSchema<unknown>((v, c) =>
+      ['string', 'boolean', 'number', 'bigint'].includes(typeof v)
+        ? String(v)
+        : issue(c, 'invalid_type', 'Cannot coerce to string'),
+    ),
+  number: () =>
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. Native export: @saplings/validations/native.
+Use the matching @saplings/uikit/validations/native export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Preserve input/output types, parse/safeParse/async semantics and nested issue path; complexity and issue limits; conformance to native contract, not claimed Zod parity.

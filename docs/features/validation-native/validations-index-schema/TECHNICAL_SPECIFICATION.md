@@ -1,4 +1,4 @@
-# validations-index-schema — Schema (validations/index)
+# validations-index-schema — Schema (uikit/src/validation/native)
 
 Release: 0.17.0 · Technical specification
 
@@ -6,37 +6,19 @@ Release: 0.17.0 · Technical specification
 Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. Independent native parser, not upstream Zod API parity.
 
 ## Source of truth
-- `packages/validations/src/index.ts:21`
-- `packages/validations/package.json`
+- `packages/uikit/src/validation/native.ts:78`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/validation/native.ts#L78).
+
 ```typescript
-export class Schema<Out,In=Out>{
-declare readonly _output:Out;
-declare readonly _input:In;
-constructor(private readonly parser:Parser<Out>)
-_parse(v:unknown,c:Context):Maybe<Result<Out>>
-parse(v:unknown):Out
-safeParse(v:unknown):SafeResult<Out>
-async parseAsync(v:unknown):Promise<Out>
-async safeParseAsync(v:unknown):Promise<SafeResult<Out>>
-optional():Schema<Out|undefined,In|undefined>
-nullable():Schema<Out|null,In|null>
-nullish()
-default(value:Out|(()=>Out)):Schema<Out,In|undefined>
-array()
-or<S extends AnySchema>(other:S):Schema<Out|output<S>,In|input<S>>
-and<S extends AnySchema>(other:S):Schema<Out&output<S>,In&input<S>>
-refine(check:(v:Out)=>Maybe<boolean>,message='Invalid value'):Schema<Out,In>
-superRefine(check:(v:Out,ctx:{addIssue:(i:{code?:string;message:string;path?:Path})=>void})=>Maybe<void>):Schema<Out,In>
-transform<T>(fn:(v:Out)=>Maybe<T>):Schema<T,In>
-pipe<S extends AnySchema>(schema:S):Schema<output<S>,In>
-catch(value:Out):Schema<Out,In>
-}
+export class Schema<Out, In = Out> {
+  declare readonly _output: Out;
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. Native export: @saplings/validations/native.
+Use the matching @saplings/uikit/validations/native export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Preserve input/output types, parse/safeParse/async semantics and nested issue path; complexity and issue limits; conformance to native contract, not claimed Zod parity.

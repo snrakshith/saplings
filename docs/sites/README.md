@@ -22,7 +22,7 @@ The CLI prints the preview URL. Run `npx --yes mint@4.3.76 broken-links` in this
 - Root `README.md` is the product entry point; root `SETUP.md` owns complete monorepo setup and troubleshooting. Link to it from the site rather than duplicating it.
 - `docs/sites/` is the canonical home of maintained cross-package developer, architecture, onboarding, deployment, security and testing guides.
 - `packages/*/README.md` is the canonical package reference distributed with npm. `docs/sites/packages/*.mdx` is a generated mirror; never edit it by hand.
-- `starter/README.md` and `console/README.md` own executable integration and local operator setup. The site links to them for detailed commands.
+- `platforms/podium/templates/starter/README.md` and `platforms/podium/README.md` own executable integration and local operator setup. The site links to them for detailed commands.
 - The rest of `docs/` owns generated inventories, feature specifications, engineering trackers and historical evidence. Legacy guide paths are compatibility links to the site, not a second editable guide.
 - Architecture documentation is split into [PRD](architecture/prd.mdx), [HLD](architecture/hld.mdx) and [LLD](architecture/lld.mdx). Keep product requirements, system design and implementation contracts in their respective pages; the overview is navigation only.
 - Add new general guides to the site's navigation and link to detailed engineering records rather than copying them.
@@ -36,7 +36,7 @@ The CLI prints the preview URL. Run `npx --yes mint@4.3.76 broken-links` in this
 
 ## Publish to GitHub Pages
 
-The Documentation Pages workflow builds documentation and both UI Storybooks when a pull request to `main` changes their sources or dependencies. After a qualifying push to `main`, it deploys all three together to [Saplings documentation](https://snrakshith.github.io/saplings/). The workflow also supports manual runs.
+Automatic pull-request execution is temporarily paused. The Documentation Pages workflow supports manual runs: a non-main branch builds and validates documentation and both UI Storybooks without deploying; a manual run on `main` builds and deploys all three together to [Saplings documentation](https://snrakshith.github.io/saplings/). Restore automatic PR checks before release.
 
 - [Murphi UI Storybook](https://snrakshith.github.io/saplings/storybook/web/)
 - [Murph App UI Storybook](https://snrakshith.github.io/saplings/storybook/app/)

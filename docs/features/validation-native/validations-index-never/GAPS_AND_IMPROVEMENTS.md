@@ -1,4 +1,4 @@
-# validations-index-never — never (validations/index)
+# validations-index-never — never (uikit/src/validation/native)
 
 Release: 0.17.0 · Engineering backlog · **OPEN until evidence proves closure**
 
@@ -6,7 +6,7 @@ Release: 0.17.0 · Engineering backlog · **OPEN until evidence proves closure**
 Source declaration retained; individual exhaustive production/conformance verification not established. Independent native parser, not upstream Zod API parity.
 
 ## P0 — correctness and security (implementation + verification)
-- [ ] Cover valid, invalid, edge and nested input, error path and transformations; compare native behavior only to its documented contract. For never, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration below.
+- [ ] Cover valid, invalid, edge and nested input, error path and transformations; compare native behavior only to its documented contract. For never, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration.
 - [ ] Treat untrusted input as bounded; reject unsafe object keys and never confuse validation with authorization; redact sensitive error data.
 - [ ] Exercise the invalid-input, permission/scope and failure branches of the exact public contract; remove any unguarded side-effect path.
 
@@ -21,7 +21,7 @@ Source declaration retained; individual exhaustive production/conformance verifi
 - [ ] Run against a representative staging environment when browser, DB, broker, external provider or engine behavior is required; retain redacted evidence and reviewed source hash.
 
 ## P2 — operability and release
-- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. Native export: @saplings/validations/native.
+- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Use the matching @saplings/uikit/validations/native export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 - [ ] Define and approve relevant SLO/limits and alert owner with a representative workload; verify resource ceilings, error rates and recovery before production.
 - [ ] Obtain code owner review and required independent security/operations approval. No feature is approved merely because its ID exists.
 

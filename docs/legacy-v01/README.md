@@ -1,5 +1,7 @@
 # Sapling Unified SDK — TypeScript monorepo
 
+> Historical v0.1.0 archive. Commands, versions and package paths below describe the original snapshot; do not execute them as current setup instructions. Use the [maintained quickstart](../sites/quickstart.mdx), [architecture](../sites/architecture.mdx) and [repository setup](../../SETUP.md). Retained until unique requirements and inbound references are reconciled.
+
 **Version 0.1.0 — working reference foundation, not production-certified.** One SDK, one configuration, modular packages for reusable SaaS features and security scanning/defense.
 
 ## Scope at a glance

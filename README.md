@@ -14,7 +14,7 @@ Saplings is a modular toolkit for building, securing, testing and operating appl
 | Build a new React and Express application | [Starter](platforms/podium/templates/starter/README.md), [scaffolds](platforms/podium/templates/starter/scaffolds/README.md), [MCP](packages/mcp/README.md) |
 | Route traffic and enforce ingress policy | [Harbor](packages/harbor/README.md) |
 | Manage identity, sessions and OAuth/OIDC flows | [Kingsman](packages/kingsman/README.md) |
-| Configure a project and tenant | [Developer Console](console/README.md) |
+| Configure a project and tenant | [Developer Console](platforms/podium/README.md) |
 | Adopt UI components or shared utilities | [Package directory](#package-directory), [web Storybook](https://snrakshith.github.io/saplings/storybook/web/), [native Storybook](https://snrakshith.github.io/saplings/storybook/app/) |
 | Run application quality checks | [CLI](packages/cli/README.md), [quality guide](docs/sites/quality.mdx) |
 | Contribute to Saplings | [SETUP.md](SETUP.md) |
@@ -116,7 +116,7 @@ For the complete local application, durable PostgreSQL stack, developer console,
 | `packages/` | Reusable TypeScript libraries and npm package references |
 | `platforms/podium/templates/starter/` | Runnable full-stack integration reference, scaffold profiles and examples |
 | `platforms/podium/templates/` | Canonical starter, shared runtime and three category-specific pnpm monorepo profiles |
-| `console/` | Local developer onboarding and operations console |
+| `platforms/podium/` | Local developer onboarding and operations console |
 | `docs/sites/` | Published developer guides, architecture and generated package pages |
 | `docs/` | Engineering records, feature inventory and release evidence |
 | `tests/`, `scripts/` | Automated verification and build tooling |

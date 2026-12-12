@@ -1,25 +1,27 @@
-# utils-fp-sortby — sortBy (utils/fp)
+# utils-fp-sortby — sortBy (uikit/src/utils/fp)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/utils/src/fp.ts:48`
-- `packages/utils/package.json`
+- `packages/uikit/src/utils/fp.ts:101`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/utils/fp.ts#L101).
+
 ```typescript
-sortBy = <T, K extends string | number>(keyOf: (item: T) => K, direction: "asc" | "desc" = "asc") =>
-  (items: readonly T[]): T[] => [...items].sort((a, b) => {
-    const result = keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0;
-    return direction === "asc" ? result : -result;
-  })
+export const sortBy =
+  <T, K extends string | number>(keyOf: (item: T) => K, direction: 'asc' | 'desc' = 'asc') =>
+  (items: readonly T[]): T[] =>
+    [...items].sort((a, b) => {
+      const result = keyOf(a) < keyOf(b) ? -1 : keyOf(a) > keyOf(b) ? 1 : 0;
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/uikit/utils/fp export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Pure helpers should not mutate inputs unless explicitly documented; stateful/async utilities must bound resources, cancel/clean up, and preserve documented errors.

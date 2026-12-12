@@ -1,18 +1,18 @@
-# hooks-state-useevent — useEvent (hooks/state)
+# hooks-state-useevent — useEvent (uikit/src/hooks/state)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable public implementation exported by hooks/state.ts.
+Reusable public implementation declared in packages/uikit/src/hooks/state.ts.
 
 **Primary consumer:** React frontend developer.
 
 ## Functional contract
-Use useEvent through its public package entry point. The declaration in the technical specification is the current contract.
+Use useEvent through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
-- Exercise React 18 and 19 real renderer with state changes, unmount, dependency changes and server rendering; assert no stale update or resource leak. For useEvent, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration below.
+- Exercise React 18 and 19 real renderer with state changes, unmount, dependency changes and server rendering; assert no stale update or resource leak. For useEvent, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration.
 - Preserve existing public API compatibility unless a documented migration is required.
 
 ## User journey and outcomes
@@ -25,7 +25,7 @@ Use useEvent through its public package entry point. The declaration in the tech
 Add a focused fixture for useEvent using its actual declaration, then assert success, edge/error cases and the applicable react-hooks acceptance requirements. Exercise React 18 and 19 real renderer with state changes, unmount, dependency changes and server rendering; assert no stale update or resource leak.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Source implementation exists; dedicated parity proof pending. This is a specification for the current and target behavior, not a production certification.

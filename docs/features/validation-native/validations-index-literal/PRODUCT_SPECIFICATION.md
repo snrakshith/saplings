@@ -1,18 +1,18 @@
-# validations-index-literal — literal (validations/index)
+# validations-index-literal — literal (uikit/src/validation/native)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable public implementation exported by validations/index.ts.
+Reusable public implementation declared in packages/uikit/src/validation/native.ts.
 
 **Primary consumer:** TypeScript API developer.
 
 ## Functional contract
-Use literal through its public package entry point. The declaration in the technical specification is the current contract.
+Use literal through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
-- Cover valid, invalid, edge and nested input, error path and transformations; compare native behavior only to its documented contract. For literal, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration below.
+- Cover valid, invalid, edge and nested input, error path and transformations; compare native behavior only to its documented contract. For literal, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration.
 - Preserve existing public API compatibility unless a documented migration is required.
 
 ## User journey and outcomes

@@ -1,14 +1,14 @@
-# realtime-journal-eventjournal — EventJournal (realtime/journal)
+# realtime-journal-eventjournal — EventJournal (sdk/src/realtime/journal)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable type-level contract exported by realtime/journal.ts.
+Reusable type-level contract declared in packages/sdk/src/realtime/journal.ts.
 
 **Primary consumer:** Realtime application developer / platform engineer.
 
 ## Functional contract
-Use EventJournal through its public package entry point. The declaration in the technical specification is the current contract.
+Use EventJournal through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
@@ -25,7 +25,7 @@ Use EventJournal through its public package entry point. The declaration in the 
 Typecheck valid and invalid uses of EventJournal; verify declaration resolution and assignability in an actual consuming package.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Exported type contract. This is a specification for the current and target behavior, not a production certification.

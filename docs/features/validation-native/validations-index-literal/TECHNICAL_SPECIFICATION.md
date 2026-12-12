@@ -1,4 +1,4 @@
-# validations-index-literal — literal (validations/index)
+# validations-index-literal — literal (uikit/src/validation/native)
 
 Release: 0.17.0 · Technical specification
 
@@ -6,16 +6,23 @@ Release: 0.17.0 · Technical specification
 Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. Independent native parser, not upstream Zod API parity.
 
 ## Source of truth
-- `packages/validations/src/index.ts:66`
-- `packages/validations/package.json`
+- `packages/uikit/src/validation/native.ts:475`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/validation/native.ts#L475).
+
 ```typescript
-literal=<const T extends string|number|boolean|bigint|null|undefined>(x:T)=>new Schema<T>((v,c)=>Object.is(v,x)?x:issue(c,'invalid_literal','Unexpected literal'))
+export const literal = <const T extends string | number | boolean | bigint | null | undefined>(
+  x: T,
+) =>
+  new Schema<T>((v, c) =>
+    Object.is(v, x) ? x : issue(c, 'invalid_literal', 'Unexpected literal'),
+  );
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. Native export: @saplings/validations/native.
+Use the matching @saplings/uikit/validations/native export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Preserve input/output types, parse/safeParse/async semantics and nested issue path; complexity and issue limits; conformance to native contract, not claimed Zod parity.

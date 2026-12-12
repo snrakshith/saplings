@@ -1,25 +1,27 @@
-# utils-es-toolkit-pick — pick (utils/es-toolkit)
+# utils-es-toolkit-pick — pick (uikit/src/utils/es-toolkit)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/utils/src/es-toolkit.ts:175`
-- `packages/utils/package.json`
+- `packages/uikit/src/utils/es-toolkit.ts:269`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/utils/es-toolkit.ts#L269).
+
 ```typescript
-pick = <T extends object, K extends keyof T>(object: T, keys: readonly K[]): Pick<T, K> => {
+export const pick = <T extends object, K extends keyof T>(
+  object: T,
+  keys: readonly K[],
+): Pick<T, K> => {
   const result = {} as Pick<T, K>;
-  for (const key of keys) if (Object.hasOwn(object, key)) Object.defineProperty(result,key,{value:object[key],enumerable:true,writable:true,configurable:true});
-  return result;
-}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/uikit/utils/es-toolkit export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Pure helpers should not mutate inputs unless explicitly documented; stateful/async utilities must bound resources, cancel/clean up, and preserve documented errors.

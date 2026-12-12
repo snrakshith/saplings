@@ -1,14 +1,14 @@
-# hooks-storage-storagecodec — StorageCodec (hooks/storage)
+# hooks-storage-storagecodec — StorageCodec (types/src/hooks)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable type-level contract exported by hooks/storage.ts.
+Reusable type-level contract declared in packages/types/src/hooks.ts.
 
 **Primary consumer:** React frontend developer.
 
 ## Functional contract
-Use StorageCodec through its public package entry point. The declaration in the technical specification is the current contract.
+Use StorageCodec through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
@@ -25,7 +25,7 @@ Use StorageCodec through its public package entry point. The declaration in the 
 Typecheck valid and invalid uses of StorageCodec; verify declaration resolution and assignability in an actual consuming package.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Exported type contract. This is a specification for the current and target behavior, not a production certification.

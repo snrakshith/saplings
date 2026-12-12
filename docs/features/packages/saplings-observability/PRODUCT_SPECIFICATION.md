@@ -8,7 +8,7 @@ Maintain @saplings/observability as an independently consumable workspace packag
 **Primary consumer:** SDK/platform maintainer.
 
 ## Functional contract
-Package entry points: ..
+Package entry points: ., ./native.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.

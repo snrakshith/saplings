@@ -1,25 +1,26 @@
-# utils-server-resolvewithin — resolveWithin (utils/server)
+# utils-server-resolvewithin — resolveWithin (uikit/src/utils/server)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/utils/src/server.ts:20`
-- `packages/utils/package.json`
+- `packages/uikit/src/utils/server.ts:23`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/utils/server.ts#L23).
+
 ```typescript
-resolveWithin = (root: string, candidate: string): string => {
-  const base = resolve(root), target = resolve(base, candidate), rel = relative(base, target);
-  if (rel.startsWith("..") || isAbsolute(rel)) throw new Error("Path escapes configured root");
-  return target;
-}
+export const resolveWithin = (root: string, candidate: string): string => {
+  const base = resolve(root),
+    target = resolve(base, candidate),
+    rel = relative(base, target);
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/uikit/utils/server export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Pure helpers should not mutate inputs unless explicitly documented; stateful/async utilities must bound resources, cancel/clean up, and preserve documented errors.

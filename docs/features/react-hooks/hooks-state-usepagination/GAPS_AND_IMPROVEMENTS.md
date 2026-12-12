@@ -1,12 +1,12 @@
-# hooks-state-usepagination — usePagination (hooks/state)
+# hooks-state-usepagination — usePagination (uikit/src/hooks/state)
 
 Release: 0.17.0 · Engineering backlog · **OPEN until evidence proves closure**
 
 ## Current limitations
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## P0 — correctness and security (implementation + verification)
-- [ ] Exercise React 18 and 19 real renderer with state changes, unmount, dependency changes and server rendering; assert no stale update or resource leak. For usePagination, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration below.
+- [ ] Exercise React 18 and 19 real renderer with state changes, unmount, dependency changes and server rendering; assert no stale update or resource leak. For usePagination, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration.
 - [ ] Do not persist credentials in local/session storage; avoid server rendering access to browser globals and clean up subscriptions.
 - [ ] Exercise the invalid-input, permission/scope and failure branches of the exact public contract; remove any unguarded side-effect path.
 
@@ -21,7 +21,7 @@ Source declaration retained; individual exhaustive production/conformance verifi
 - [ ] Run against a representative staging environment when browser, DB, broker, external provider or engine behavior is required; retain redacted evidence and reviewed source hash.
 
 ## P2 — operability and release
-- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Use the matching @saplings/uikit/hooks export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 - [ ] Define and approve relevant SLO/limits and alert owner with a representative workload; verify resource ceilings, error rates and recovery before production.
 - [ ] Obtain code owner review and required independent security/operations approval. No feature is approved merely because its ID exists.
 

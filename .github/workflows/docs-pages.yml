@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -33,6 +33,9 @@ jobs:
         id: pages
         if: github.ref == 'refs/heads/main'
       - run: pnpm install --frozen-lockfile
+      - name: Qualify documentation cleanup (manual non-main run)
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: bash scripts/qualify-documentation-cleanup.sh
       - name: Build and validate documentation and Storybooks
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}

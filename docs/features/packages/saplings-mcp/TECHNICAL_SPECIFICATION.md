@@ -13,7 +13,7 @@ Workspace package retained; full installed-workspace release gate open. Package-
 ```json
 {
   "name": "@saplings/mcp",
-  "version": "0.3.0",
+  "version": "0.5.3",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -25,6 +25,7 @@ Workspace package retained; full installed-workspace release gate open. Package-
     "@modelcontextprotocol/node": "^2.0.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "@saplings/catalog": "workspace:*",
+    "@saplings/infra": "workspace:*",
     "express": "^5.1.0",
     "zod": "4.6.7"
   }
@@ -32,7 +33,7 @@ Workspace package retained; full installed-workspace release gate open. Package-
 ```
 
 ## Configuration and dependencies
-Dependencies: @modelcontextprotocol/express, @modelcontextprotocol/node, @modelcontextprotocol/server, @saplings/catalog, express, zod. Peer dependencies: none.
+Dependencies: @modelcontextprotocol/express, @modelcontextprotocol/node, @modelcontextprotocol/server, @saplings/catalog, @saplings/infra, express, zod. Peer dependencies: none.
 
 ## Execution, persistence and consistency
 Compile types and code, enforce package export map, verify dependency graph and clean consuming application; keep dev-only quality out of runtime.
@@ -50,6 +51,6 @@ Build/typecheck results, package/bundle size, dependency audit, consumer test re
 Build and pack @saplings/mcp from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
 
 ## Deployment and compatibility
-The root workspace version is 0.17.0; this package declares version 0.3.0. Use its actual manifest and published release metadata to resolve compatibility. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
+Use pnpm workspace builds and the matching package manifest versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
 
 [Product specification](PRODUCT_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)

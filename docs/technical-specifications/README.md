@@ -1,6 +1,6 @@
 # Technical specifications
 
-Use the [documentation guide](../README.md) as the current entry point. The root workspace version is 0.17.0; package versions are independently maintained in [package-inventory.json](package-inventory.json). This directory includes historical engineering assessments, not a claim that their release evidence applies to current source.
+Use the [documentation guide](../README.md) as the current entry point. The versioned 0.17.0 records are historical; [package-inventory.json](package-inventory.json) is a derived snapshot, not the live package inventory. Current versions are defined by workspace manifests. This directory includes historical engineering assessments, not a claim that their release evidence applies to current source.
 
 ## Current contract references
 
@@ -9,8 +9,8 @@ Use the [documentation guide](../README.md) as the current entry point. The root
 | SDK / platform architecture | [PRD](../sites/architecture/prd.mdx), [HLD](../sites/architecture/hld.mdx), [LLD](../sites/architecture/lld.mdx), [SDK APIs](../../packages/sdk/README.md) |
 | Identity and ingress | [Kingsman](../platforms/kingsman/TECHNICAL_SPECIFICATION.md), [Harbor](../platforms/harbor/TECHNICAL_SPECIFICATION.md), [ownership](../architecture/FEATURE_OWNERSHIP_V017.md), [migration](../architecture/HARBOR_KINGSMAN_MIGRATION.md) |
 | Configuration | [Platform configuration coverage](../platforms/CONFIG_COVERAGE.md), [SDK configuration](../sites/sdk/configuration.mdx) |
-| Application development | [MCP](../../packages/mcp/README.md), [scaffolds](../../starter/scaffolds/README.md), [Starter](../../starter/README.md), [Console capabilities](../sites/console.mdx), [engineering history](../CONSOLE_CAPABILITY_ROADMAP.md) |
-| Package and feature contracts | [Inventory](package-inventory.json), [dossiers](../features/README.md), [utilities migration](../../packages/utils/ADAPTER_APP_README.md) |
+| Application development | [MCP](../../packages/mcp/README.md), [scaffolds](../../platforms/podium/templates/starter/scaffolds/README.md), [Starter](../../platforms/podium/templates/starter/README.md), [Console capabilities](../sites/console.mdx), [engineering history](../CONSOLE_CAPABILITY_ROADMAP.md) |
+| Package and feature contracts | [Inventory](package-inventory.json), [dossiers](../features/README.md), [utilities migration](../../packages/uikit/docs/modules/utils/ADAPTER_APP_README.md) |
 | Quality and release acceptance | [Testing and release acceptance](../sites/testing.mdx), [release validation](../RELEASE_VALIDATION.md), [release blockers](RELEASE_BLOCKERS.md) |
 
 ## Detailed design and historical engineering records

@@ -1,18 +1,18 @@
-# utils-permissions-hasanyrole — hasAnyRole (utils/permissions)
+# utils-permissions-hasanyrole — hasAnyRole (uikit/src/utils/permissions)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable public implementation exported by utils/permissions.ts.
+Reusable public implementation declared in packages/uikit/src/utils/permissions.ts.
 
 **Primary consumer:** Frontend or backend TypeScript developer.
 
 ## Functional contract
-Use hasAnyRole through its public package entry point. The declaration in the technical specification is the current contract.
+Use hasAnyRole through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
-- Define exact behavior at empty/invalid inputs, null/undefined, mutation, overflow, Unicode and large input boundaries as relevant; test TypeScript inference and JS runtime behavior. For hasAnyRole, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration below.
+- Define exact behavior at empty/invalid inputs, null/undefined, mutation, overflow, Unicode and large input boundaries as relevant; test TypeScript inference and JS runtime behavior. For hasAnyRole, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration.
 - Preserve existing public API compatibility unless a documented migration is required.
 
 ## User journey and outcomes
@@ -25,7 +25,7 @@ Use hasAnyRole through its public package entry point. The declaration in the te
 Add a focused fixture for hasAnyRole using its actual declaration, then assert success, edge/error cases and the applicable utilities acceptance requirements. Define exact behavior at empty/invalid inputs, null/undefined, mutation, overflow, Unicode and large input boundaries as relevant; test TypeScript inference and JS runtime behavior.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Source implementation exists; dedicated parity proof pending. This is a specification for the current and target behavior, not a production certification.
