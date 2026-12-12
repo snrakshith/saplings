@@ -862,3 +862,16 @@ test('active MCP server rejects unconfirmed execution and enforces operation bud
     await allowed.close();
   }
 });
+
+test('delivery MCP reads are opt-in, argument-free and host scoped',async()=>{
+ const defaultSession=await connect();
+ assert.equal((await defaultSession.listTools()).tools.some(t=>t.name==='read_delivery_dashboard'),false);
+ const session=await connect({readDeliveryDashboard:async()=>({basis:'operation-journal',counts:[]}),readDeliveryInventory:async()=>({operations:[],nextCursor:null})});
+ const tools=(await session.listTools()).tools;
+ assert.equal(tools.find(t=>t.name==='read_delivery_dashboard').annotations.readOnlyHint,true);
+ const dashboard=await invoke(session,1,'read_delivery_dashboard');
+ assert.equal(JSON.parse(dashboard.content[0].text).basis,'operation-journal');
+ await expectToolError(session,'read_delivery_dashboard',{tenantId:'foreign'});
+ const inventory=await invoke(session,2,'read_delivery_inventory');
+ assert.deepEqual(JSON.parse(inventory.content[0].text).operations,[]);
+});

@@ -42,7 +42,8 @@ export function createDeliveryNotificationRelay(config:{
   const recipient=await config.resolve(scope,event,signal);
   if(!recipient||recipient.context.tenantId!==tenant||!safe.test(recipient.context.actorId)||!safe.test(recipient.recipientId)||signal.aborted||
     !await config.authorize(scope,event,recipient,signal)||signal.aborted)throw Error('Notification recipient denied.');
-  const eventKey='podium-delivery:'+createHash('sha256').update(JSON.stringify([key(scope),event.key,recipient.recipientId])).digest('hex');
+  // One event identity even if a host mapping changes during replay: SDK rejects conflicting recipients.
+  const eventKey='podium-delivery:'+createHash('sha256').update(JSON.stringify([key(scope),event.key])).digest('hex');
   await sendInAppNotification(config.store,recipient.context,{to:recipient.recipientId,body:messages[messageKey]!,eventKey});
  };
 }

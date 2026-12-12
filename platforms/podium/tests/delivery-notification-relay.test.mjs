@@ -30,3 +30,20 @@ test('notification rejects unbound, unauthorized and malformed events; ignores i
  assert.equal((await store.list('alpha-staging-one','inapp-notifications')).length,0);
  assert.throws(()=>createDeliveryNotificationRelay({...config,bindings:[...config.bindings,{scope:{...scope,tenantId:'two'},inboxTenantId:'alpha-staging-one'}]}));
 });
+
+test('requester-bound notification composition checks the journal and blocks recipient changes on replay',async()=>{
+ const {createNotificationWorkerOutbox}=await import('../dist/server/delivery/notification-host.js');
+ const {InputError}=await import('../dist/server/input.js');
+ const {store,config}=fixture();
+ let recipient='user-1';
+ const runtime={get(s,domain,id){if(s.tenantId!=='one'||domain!=='flow'||id!==resourceId)throw new InputError('Not found.',404);return {id,requestedBy:'editor',revision:3};},history(){return [{revision:3,status:'unknown',at:1}];}};
+ const worker=createNotificationWorkerOutbox({store,bindings:config.bindings,runtime,outbox:{},async resolve(s,requester){assert.equal(requester,'editor');return {context:{tenantId:s.environment==='staging'?'alpha-staging-one':'alpha-production-one',actorId:'delivery-worker'},recipientId:recipient};},async authorize(){return true;}});
+ const handler=worker.bindings[0].handler;
+ await handler(scope,event,signal);
+ await handler(scope,event,signal);
+ recipient='user-2';
+ await assert.rejects(handler(scope,event,signal));
+ await assert.rejects(handler(scope,{...event,at:2},signal));
+ await assert.rejects(handler(scope,{...event,resourceId:'00000000-0000-0000-0000-000000000002',key:'runtime:00000000-0000-0000-0000-000000000002:3'},signal));
+ const rows=await store.list('alpha-staging-one','inapp-notifications');assert.equal(rows.length,1);assert.equal(rows[0].to,'user-1');
+});
