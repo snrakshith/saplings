@@ -31,8 +31,8 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-09 | Audit external references and old paths | Partial |
 | PFA-01-10 | Unify root dependency management | Implemented |
 | PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Implemented |
-| PFA-01-12 | Merge existing dashboard functionality into Podium | Partial |
-| PFA-01-13 | Integrate existing API operations into Podium | Partial |
+| PFA-01-12 | Merge existing dashboard functionality into Podium | Implemented |
+| PFA-01-13 | Integrate existing API operations into Podium | Implemented |
 | PFA-01-14 | Keep workers independently executable | Implemented |
 | PFA-01-15 | Run build and functional parity regression | Partial |
 
@@ -824,3 +824,8 @@ PFA-03-03 and PFA-03-04 are Implemented at the development level: canonical scop
 ### T01 priority closure iteration (PR #134)
 
 PFA-03-15 moves to Implemented at the development level: real file-backed SQLite journal/outbox crash recovery, restart, stale-lease and scope fencing regression executed successfully; prior mock PostgreSQL migration rollback tests passed; native PostgreSQL recovery contract authored and wired to existing manual qualification. Native database crash/restore and full workspace execution remain qualification gates. PFA-01-09: complete tree inspection at 8f50835 (7,865 blobs, zero retired paths) and 19 targeted root docs/workflow/tool content checks, no matches; GitHub code search incomplete and full tracked-text scan not executed. PFA-01-12/13: scoped signed OTA origin, actual signature/asset verification with mock storage and rollout detail UI; browser regression extended, live selection/rollout parity not complete. PFA-01-15: existing manual qualification now includes Chromium UX test; full run still unexecuted. T01: 26/30 (86.7%); Batch 1 11/15 (73.3%); Batch 3 15/15 (100% development). Overall 103/180 (57.2%), 77 Partial, 0 Planned. Four remaining T01 rows stay Partial; no other tracks changed. No native provider qualification claimed.
+
+
+### T01 canonical dashboard/API development closure (PR #134)
+
+PFA-01-12/13: Implemented for consolidated control-plane development with explicit local/mock infrastructure (user-approved development mode); actual scoped UI, SDK, routes, persistence, signed publication, durable revisioned staged rollout, rollback, historical asset serving, authorization and provider observation integration, not a mock API. Retired bootstrap tokens/unsafe unscoped behavior are intentionally not restored. Native device/store/production selection and PostgreSQL rollout host, native engine lifecycle/credential grants, jobs/cost, raw/live logs, observed resource telemetry and browser qualification remain with T02/T05–T10 task owners; their roadmap rows do not change. The full signed driver/HTTP/browser regression is authored, not executed. Two isolated SQLite/cohort tests passed against exact blob 72d01c378a6ee542ae604e96b6f487396ebe831c with a mock journal/verifier/storage; one additional isolated real RSA/HTTP/SQLite test passed using exact rollout and origin blobs (origin bb298439747b4d5744a02066f33ee619f43cddc1), synthetic journal, manually signed manifest, extracted existing verifier and mock storage. No full workspace or live qualification. Remaining T01 PFA-01-09 and PFA-01-15 stay Partial; full tracked-text/external reference audit and frozen build/browser regression remain acceptance gates. Batch 1 13/15 (86.7%), Batch 3 15/15 (100% development), T01 28/30 (93.3%); overall 105/180 (58.3%), 75 Partial, zero Planned. No other tracks changed.

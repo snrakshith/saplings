@@ -89,3 +89,17 @@ The product owner confirmed there are no downstream standalone consumers. Histor
 ## T01 priority development iteration (PR #134)
 
 Altair service registration now persists scoped application metadata and validates database/job service linkage. Flow has a separate opt-in signed manifest/asset origin using the canonical OTA signature verifier and SDK storage contract. The UI distinguishes requested rollout from observed distribution. Browser assertions exercise registration, proposal linkage, tenant isolation and requested rollout metadata. The existing manual delivery qualification runs these browser assertions after the build. Current origin serves selected manifests and only their signed assets; durable selection, historical asset retention, staged rollout mutation and Expo device compatibility remain open. No legacy bearer token or raw logs exposed. Full tracked text audit remains pending; the 19 inspected operational files have no retired references. Four Batch 1 rows remain Partial; no false parity claim.
+
+
+## T01 canonical integration acceptance (development/mock infrastructure)
+
+| Behavior | Canonical control-plane implementation | Deferred owning track |
+| --- | --- | --- |
+| Identity and team registration | Podium project/tenant/environment, Kingsman and native grants; no standalone bootstrap credentials | T02 identity qualification |
+| Flow mobile profiles/release management | Scoped mobile profiles, typed request, approval, journal details/history, diagnostic projections | T05 device/store publication, T09 live logs |
+| OTA staged rollout and rollback | Signed publication receipt, independent revisioned operator selection, deterministic fixture cohort, fallback/rollback, retained signed assets, read-only origin; real SQLite, SDK and UI | T05 native protocol, production selection backend/host and device tests |
+| Altair services/resources/jobs | Scoped immutable service metadata, typed database/job requests, provider observation, lifecycle and direct journal lookup | T06/T07 native provisioning/credentials/lifecycle, T08 job execution/cost |
+| Dashboards and audit | Authoritative journal counts/activity, diagnostics, observations, lifecycle UI and rollout selection | T09 native inventory, live logs, usage, accessible browser E2E |
+| Website/container | Existing scoped release/build/deployment management and worker ports | T03/T04 native hosts and qualification |
+
+T01 dashboard/API integration rows close at development level with external mocks, not complete historical API compatibility. Full build and external-reference audit are still separate T01 tasks. Other track statuses remain unchanged. See T01 foundation checkpoint for evidence and limitations.

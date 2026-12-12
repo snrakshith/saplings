@@ -70,3 +70,21 @@ T01 development increment: explicit fixture-only SQLite publication/selection re
 Explicit development composition now uses ConsoleStore's own SQLite connection. The existing HTTP regression drives the actual SDK, role policy, scoped router, signed OTA driver and read-only origin using mock object storage, and the browser harness exercises actual rollout mutation. Both are authored, not executed. Isolated verification in Node 22.16.0: exact Git blob 693a1ee8b03d567287b349456bdfe650a3229edf (ota-fixture-rollout.ts) transpiled with tsc --noCheck; 2/2 local tests passed with actual file-backed SQLite selection tables, a minimal mock journal and mocked manifest verifier/storage. Tested stable nested cohorts, missing identity, wrong fence, idempotency, pre-settlement denial, independent actor, stale revision, reopen, cross-scope denial, rollback, historical asset retention and corrupt bytes. This is not integrated signature/HTTP/browser execution, full typecheck or production PostgreSQL qualification.
 
 Follow-up review: the fixture route itself refuses mutation outside development/test; the publication receipt can independently reconcile an uncertain journal settlement without serving or selecting the unknown release. Added regression for that recovery path and fail-closed signature errors. No default production composition.
+
+## T01 development closure checkpoint — 28/30
+
+### Evidence on latest code
+
+Node 22.16.0: re-executed isolated 2/2 SQLite/cohort tests on exact Git blob 72d01c378a6ee542ae604e96b6f487396ebe831c at b01f7d4. Local TypeScript noCheck transpilation; mock runtime journal, manifest verifier, storage, scope utility and port default. One additional isolated test passed using the same exact rollout blob and exact origin blob bb298439747b4d5744a02066f33ee619f43cddc1, real RSA signature verification (copied existing verifier function), loopback HTTP and actual SQLite, synthetic journal and manually signed manifest, mock storage. Covered invalid signature rejection, stable cohort fallback/candidate, signed manifest serving, asset read-back, rollback, retained assets, corrupt asset denial and wrong host/platform denial. These three isolated checks are not a full workspace typecheck or integrated SDK/Express/driver/browser run; the committed integrated tests include the actual driver and runtime store and are awaiting execution.
+
+### Scope and status
+
+| Task | Status | Remaining acceptance |
+| --- | --- | --- |
+| PFA-01-09 | Partial | Full tracked-content and external reference audit; prior tree/19-file checks are not exhaustive. |
+| PFA-01-12 | Implemented | Canonical dashboard/application management development, OTA rollout controls and service metadata integrated; browser execution and native provider UI features are separate. |
+| PFA-01-13 | Implemented | Canonical API/SDK and signed rollout control-plane integration using opt-in local mock infrastructure; no legacy bearer-token compatibility or production OTA host claimed. |
+| PFA-01-15 | Partial | Run frozen install, full build, integrated regressions, browser and manual CI evidence. |
+| PFA-03-15 | Implemented | Local persistence/recovery development; native PostgreSQL qualification separate. |
+
+The development definition distinguishes real control-plane implementation with mock external dependencies from mock-only application stubs. PFA-01-12/13 close only the former, as requested. Production OTA selection store/host, Expo device/store compatibility and staged rollout qualification remain PFA-07-09/10/12/14/15 (T05); engine credential/application binding and lifecycle provider work remains T06/T07; native scheduled workloads and cost remain T08; raw/live logs, live inventories/usage and browser E2E remain T09; native security/release qualification remains T10. No other track metrics changed. The synthetic client cohort header is not a real device identity/security boundary; do not enable in production. Retired unscoped API behavior is intentionally excluded, and canonical team identity replaces the old team registry (T02 owns identity qualification). Full build/audit still blocked locally by DNS and absent pnpm; no workflow dispatch connector. Latest native/manual workflow evidence unavailable. Batch 1 13/15, Batch 3 15/15, T01 28/30 (93.3%), global 105/180 (58.3%). The target of 100% is not yet reached.

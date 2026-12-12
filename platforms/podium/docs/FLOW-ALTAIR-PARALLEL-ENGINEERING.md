@@ -41,7 +41,7 @@ The ranges are inclusive; each ID belongs to exactly one track. Counts derive fr
 
 | Track | Domain | Roadmap ownership | Tasks | Implemented | Open |
 |---|---|---|---:|---:|---:|
-| T01 | Foundation and persistence | PFA-01-01…15, PFA-03-01…15 | 30 | 26 | 4 |
+| T01 | Foundation and persistence | PFA-01-01…15, PFA-03-01…15 | 30 | 28 | 2 |
 | T02 | Identity and isolation | PFA-02-01…15 | 15 | 13 | 2 |
 | T03 | Static websites and domains | PFA-04-01…15, PFA-05-01…15 | 30 | 22 | 8 |
 | T04 | Container deployment | PFA-06-01…15 | 15 | 9 | 6 |
@@ -51,7 +51,7 @@ The ranges are inclusive; each ID belongs to exactly one track. Counts derive fr
 | T08 | Scheduled workloads and costs | PFA-10-01…15 | 15 | 9 | 6 |
 | T09 | Experience and observability | PFA-11-01…15 | 15 | 8 | 7 |
 | T10 | Qualification and release evidence | PFA-12-01…15 | 15 | 3 | 12 |
-| Total | | | 180 | 103 | 77 |
+| Total | | | 180 | 105 | 75 |
 
 ### T01 — Foundation and persistence
 
@@ -220,3 +220,8 @@ T01 development scope now 25/30 (Batch 1 11/15, Batch 3 14/15). Three developmen
 ### T01 priority checkpoint (PR #134)
 
 Supersedes earlier checkpoints: Batch 1 11/15; Batch 3 15/15 development (native PostgreSQL qualification still outstanding); T01 26/30, four Partial (PFA-01-09/12/13/15); global 103/180 Implemented, 77 Partial, 0 Planned. OTA serving origin and recovery regressions advanced remaining work; full build, browser, external selection/rollout and tracked-text audit remain unverified.
+
+
+### T01 canonical integration checkpoint (PR #134)
+
+T01: 28/30 development; Batch 1 13/15 and Batch 3 15/15. PFA-01-12/13 close as consolidated control-plane integration with real application logic and external mock infrastructure, as requested; native provider-specific features and qualification stay open in their assigned tracks. This is not a waiver for unfinished T05–T10 provider adapters and not a claim of complete legacy API compatibility. Only 01-09 (complete reference audit) and 01-15 (build and parity regression execution) remain Partial in T01. Global 105 Implemented, 75 Partial, 0 Planned. Previous checkpoints are historical.
