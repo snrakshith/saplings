@@ -368,6 +368,8 @@ jobs:
       - run: pnpm run build
       - run: pnpm run build:console
       - run: pnpm --filter @saplings/console run test:delivery-qualification
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node platforms/podium/tests/ux-browser.mjs
       - run: node --test tests/podium-delivery-audit.test.mjs tests/podium-delivery-sbom.test.mjs
       - run: pnpm run audit:podium-delivery
       - run: pnpm run sbom:podium-delivery

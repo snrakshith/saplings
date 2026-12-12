@@ -215,3 +215,8 @@ Development-only SDK consolidation closure PFA-03-07; fixture infrastructure rem
 ### T01 mock-backed development checkpoint (PR #134)
 
 T01 development scope now 25/30 (Batch 1 11/15, Batch 3 14/15). Three development closures on PFA-03-03/04/07. Native PostgreSQL, full workspace, browser and provider qualification remain independent gates. Five tasks remain Partial: PFA-01-09/12/13/15 and PFA-03-15. The fixture infrastructure is opt-in test/development only and does not replace real product behavior. Overall 102/180 implemented, 78 Partial, zero Planned. Prior checkpoint counts are historical.
+
+
+### T01 priority checkpoint (PR #134)
+
+Supersedes earlier checkpoints: Batch 1 11/15; Batch 3 15/15 development (native PostgreSQL qualification still outstanding); T01 26/30, four Partial (PFA-01-09/12/13/15); global 103/180 Implemented, 77 Partial, 0 Planned. OTA serving origin and recovery regressions advanced remaining work; full build, browser, external selection/rollout and tracked-text audit remain unverified.

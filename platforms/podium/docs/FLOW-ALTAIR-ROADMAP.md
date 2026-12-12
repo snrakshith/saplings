@@ -74,7 +74,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-03-12 | Dead-letter policy | Implemented |
 | PFA-03-13 | Artifact store bindings | Implemented |
 | PFA-03-14 | Secret references | Implemented |
-| PFA-03-15 | Persistence and recovery tests | Partial |
+| PFA-03-15 | Persistence and recovery tests | Implemented |
 
 ## Batch 4 — Flow static website deployment
 
@@ -819,3 +819,8 @@ PFA-03-07 moves to Implemented at the development level: one SDK export, canonic
 ### T01 mock-backed foundation development closure
 
 PFA-03-03 and PFA-03-04 are Implemented at the development level: canonical scoped domain schema design, additive migration 21 (journal integrity) and migration 22 (Altair service metadata), previous migration registry 1–20 unchanged, source review and mocked transactional migration runner regression. Five isolated tests passed on exact Git-blob-matched sources; the SQLite schema tests execute native SQLite, whereas migration ledger tests use a simulated PostgreSQL transaction and do not execute PostgreSQL DDL. Native PostgreSQL install/upgrade/recovery and full workspace/HTTP/browser verification remain outstanding. No live infrastructure is qualified. Provider-specific persistence remains with owning tracks. PFA-01-09/12/13/15 and PFA-03-15 remain Partial. Batch 1: 11/15, Batch 3: 14/15, T01: 25/30 (83.3%); overall 102/180 (56.7%), 78 Partial, 0 Planned. No other roadmap rows changed.
+
+
+### T01 priority closure iteration (PR #134)
+
+PFA-03-15 moves to Implemented at the development level: real file-backed SQLite journal/outbox crash recovery, restart, stale-lease and scope fencing regression executed successfully; prior mock PostgreSQL migration rollback tests passed; native PostgreSQL recovery contract authored and wired to existing manual qualification. Native database crash/restore and full workspace execution remain qualification gates. PFA-01-09: complete tree inspection at 8f50835 (7,865 blobs, zero retired paths) and 19 targeted root docs/workflow/tool content checks, no matches; GitHub code search incomplete and full tracked-text scan not executed. PFA-01-12/13: scoped signed OTA origin, actual signature/asset verification with mock storage and rollout detail UI; browser regression extended, live selection/rollout parity not complete. PFA-01-15: existing manual qualification now includes Chromium UX test; full run still unexecuted. T01: 26/30 (86.7%); Batch 1 11/15 (73.3%); Batch 3 15/15 (100% development). Overall 103/180 (57.2%), 77 Partial, 0 Planned. Four remaining T01 rows stay Partial; no other tracks changed. No native provider qualification claimed.
