@@ -1,5 +1,7 @@
+const { Types } = require('mongoose');
 const GeoBlockRule = require('../models/GeoBlockRule');
 const logger = require('../utils/logger');
+const { ruleUpdate } = require('../utils/ruleUpdate');
 
 class GeoRuleController {
   async getGeoRules(req, res) {
@@ -7,10 +9,12 @@ class GeoRuleController {
       const { routeId, type, active } = req.query;
       const query = {};
 
-      if (routeId !== undefined && typeof routeId !== 'string') return res.status(400).json({ error: 'Invalid route ID' });
-      if (routeId) query.routeId = routeId;
+      if (routeId !== undefined && (typeof routeId !== 'string' || !/^[a-f0-9]{24}$/i.test(routeId))) return res.status(400).json({ error: 'Invalid route ID' });
+      if (routeId) query.routeId = new Types.ObjectId(routeId);
       if (type !== undefined && typeof type !== 'string') return res.status(400).json({ error: 'Invalid rule type' });
-      if (type) query.type = type;
+      if (type === 'whitelist') query.type = 'whitelist';
+      else if (type === 'blacklist') query.type = 'blacklist';
+      else if (type) return res.status(400).json({ error: 'Invalid rule type' });
       if (active !== undefined) query.active = active === 'true';
 
       const rules = await GeoBlockRule.find(query)
@@ -46,7 +50,9 @@ class GeoRuleController {
   async updateGeoRule(req, res) {
     try {
       const { id } = req.params;
-      const rule = await GeoBlockRule.findByIdAndUpdate(id, req.body, {
+      const update = ruleUpdate(req.body, ["routeId","action","countries","type","active","reason"]);
+      if (!update) return res.status(400).json({ error: 'Invalid rule update' });
+      const rule = await GeoBlockRule.findByIdAndUpdate(id, { $set: update }, {
         new: true,
         runValidators: true,
       });

@@ -60,7 +60,12 @@ export const createTask = async (req, res, next) => {
 
 export const updateTask = async (req, res, next) => {
   try {
-    const task = await Task.findByIdAndUpdate(req.params.id, req.body, {
+    const fields = ['title', 'description', 'category', 'isFavorite', 'status', 'dueDate', 'reminders', 'repeat', 'notes', 'attachments', 'subtasks'];
+    const body = req.body;
+    if (!body || Object.getPrototypeOf(body) !== Object.prototype || !Object.keys(body).length || Object.keys(body).some(key => !fields.includes(key))) {
+      return res.status(400).json({ message: 'Invalid task update' });
+    }
+    const task = await Task.findByIdAndUpdate(req.params.id, { $set: body }, {
       new: true,
       runValidators: true,
     });

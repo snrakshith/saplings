@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message } from '../../api.js';
-import type { Request } from '../RemoteConfig.js';
+import type { Request } from '../configuration/RemoteConfig.js';
 
 type State = 'draft' | 'running' | 'paused' | 'archived';
 type Policy = {

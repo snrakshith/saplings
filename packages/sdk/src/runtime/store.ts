@@ -50,7 +50,8 @@ export class InMemoryStore implements Store {
       list,
       delete: async (t, c, id) => {
         guard(t);
-        if ((c === 'audit' || c === 'audit-evidence')) throw new SaplingError('FORBIDDEN', 'Audit is append-only', 403);
+        if (c === 'audit' || c === 'audit-evidence')
+          throw new SaplingError('FORBIDDEN', 'Audit is append-only', 403);
         return staged.delete(this.key(t, c, id));
       },
       page: async <T>(t: string, c: string, l: number, a?: string) => {

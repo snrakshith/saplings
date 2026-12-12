@@ -33,7 +33,7 @@ Set `security.scanner.threatIntelligence` to `{path, sha256, indicators, maxAgeM
 
 - Core and dependency-free quality builds passed; 92/92 local tests, including 18 new tests in `tests/v082.test.mjs`.
 - Local loopback HTTP benchmark: 2,000 requests, 32 concurrency, 16 tenants, 100/100 cross-tenant denials, zero unexpected errors, P95 23.14 ms. This is not a production benchmark.
-- Re-generated feature and technical inventories. All 18 workspace packages are v0.8.2. The prior v0.8.1 evidence is archived under `docs/evidence/history-v0.8.1/`.
+- Re-generated feature and technical inventories. All 18 workspace packages are v0.8.2. The prior v0.8.1 evidence is archived under [pinned historical snapshot](https://github.com/snrakshith/saplings/tree/dbe413a7ff87a627745a485fd46559558f1cbe91/docs/evidence/history-v0.8.1).
 - Source scan: 445 eligible files, 36 categories executed, 5 categories not executed (HTTP/DNS/feed inputs not configured); 26 heuristic findings, 23 high/critical. The scanner gate stays open; no false-positive disposition is assumed.
 - Four direct local checks pass. The aggregate execution runner was interrupted, so the report explicitly records the direct local runs and preflight separately. The source-bound gate still blocks release (19 outstanding). No live sandbox, PostgreSQL, Valkey, browser engine or independent audit was performed.
 

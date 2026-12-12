@@ -10,8 +10,8 @@ import { isEnvironment, type Environment } from '../../../environments.js';
 import { InputError } from '../../input.js';
 import { validatePair } from '../../tenants/platform-config.js';
 import { setupValues } from '../../setup/values.js';
-import { createPostgresPlatformRepository } from '../../postgres-platform-repository.js';
-import { pgTransaction, type PgPool, type PgQuery } from '../../postgres-repository.js';
+import { createPostgresPlatformRepository } from './postgres-platform-repository.js';
+import { pgTransaction, type PgPool, type PgQuery } from './postgres-repository.js';
 const key = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 const id = (v: string) => {
   if (!key.test(v)) throw new InputError('Invalid project or tenant key.');

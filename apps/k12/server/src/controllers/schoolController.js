@@ -1,3 +1,4 @@
+import { isSafeUpdateDocument } from '../utils/safeUpdateDocument.js';
 import { School } from "../models/schoolModel.js";
 
 // Middleware to verify super admin password
@@ -185,12 +186,13 @@ export const updateSchoolById = async (req, res) => {
     }
 
     // Remove super_admin_password from update data
+    if (!isSafeUpdateDocument(req.body)) return res.status(400).json({ success: false, message: 'Invalid update document' });
     const updateData = { ...req.body };
     delete updateData.super_admin_password;
 
     const school = await School.findByIdAndUpdate(
       id,
-      updateData,
+      { $set: updateData },
       { new: true, runValidators: true }
     );
 
@@ -240,12 +242,13 @@ export const updateSchoolByCode = async (req, res) => {
     }
 
     // Remove super_admin_password from update data
+    if (!isSafeUpdateDocument(req.body)) return res.status(400).json({ success: false, message: 'Invalid update document' });
     const updateData = { ...req.body };
     delete updateData.super_admin_password;
 
     const school = await School.findOneAndUpdate(
       { school_code },
-      updateData,
+      { $set: updateData },
       { new: true, runValidators: true }
     );
 

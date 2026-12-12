@@ -1,3 +1,4 @@
+import {Types} from 'mongoose';
 import rateLimit from 'express-rate-limit';
 import express from 'express';
 import Form from '../models/Form';
@@ -7,11 +8,11 @@ import {requireForms} from '../workspace-auth';
 import {draftSchema,available} from '../form-rules';
 const router=express.Router();
 router.use(rateLimit({windowMs:60000,limit:300,standardHeaders:'draft-7',legacyHeaders:false}));
-const scope=(res:any,id?:string)=>({organizationId:res.locals.organizationId,archived:{$ne:true},...(id?{_id:id}:{})});
+const scope=(res:any,id?:string)=>({organizationId:res.locals.organizationId,archived:{$ne:true},...(id?{_id:new Types.ObjectId(id)}:{})});
 const parse=(body:unknown)=>draftSchema.parse(body);
 router.get('/',requireForms('read'),async(_req,res)=>{try{res.json(await Form.find(scope(res)).sort({createdAt:-1}).limit(100));}catch{res.status(500).json({error:'forms_unavailable'});}});
 router.get('/public/:id',async(req,res)=>{
- try{const form=await Form.findOne({_id:req.params.id,'settings.isPublished':true,archived:{$ne:true}});if(!form?.publication)return res.status(404).json({error:'not_found'});const draft=parse(form.publication.draft);if(!available(draft.settings))return res.status(404).json({error:'not_found'});
+ try{const form=await Form.findOne({_id:new Types.ObjectId(req.params.id),'settings.isPublished':true,archived:{$ne:true}});if(!form?.publication)return res.status(404).json({error:'not_found'});const draft=parse(form.publication.draft);if(!available(draft.settings))return res.status(404).json({error:'not_found'});
  if(draft.settings.accessMode==='private'){const actor=await resolveWorkspaceActor(req.get('authorization'),'forms','read');if(actor.org!==form.organizationId)return res.status(404).json({error:'not_found'});}
  res.set('Cache-Control','no-store').json({_id:form.id,...draft,version:form.publication.version,settings:{...draft.settings,isPublished:true}});
  }catch{return res.status(404).json({error:'not_found'});}

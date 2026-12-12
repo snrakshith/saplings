@@ -84,7 +84,9 @@ export class SQLiteStore implements Store {
           'INSERT INTO sapling_records (tenant_id, collection, id, body) VALUES (?, ?, ?, ?)';
         const update = ' ON CONFLICT(tenant_id, collection, id) DO UPDATE SET body = excluded.body';
         this.db
-          .prepare(insert + ((collection === 'audit' || collection === 'audit-evidence') ? '' : update))
+          .prepare(
+            insert + (collection === 'audit' || collection === 'audit-evidence' ? '' : update),
+          )
           .run(t, collection, record.id, body);
       },
       get: async <T>(t: string, collection: string, id: string) => {
@@ -120,7 +122,8 @@ export class SQLiteStore implements Store {
       },
       delete: async (t, collection, id) => {
         check(t, collection, id);
-        if ((collection === 'audit' || collection === 'audit-evidence')) throw new Error('Audit is append-only');
+        if (collection === 'audit' || collection === 'audit-evidence')
+          throw new Error('Audit is append-only');
         const result = this.db
           .prepare('DELETE FROM sapling_records WHERE tenant_id = ? AND collection = ? AND id = ?')
           .run(t, collection, id);

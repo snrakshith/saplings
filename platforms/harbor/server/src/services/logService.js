@@ -1,4 +1,5 @@
 const Log = require('../models/Log');
+const { Types } = require('mongoose');
 const logger = require('../utils/logger');
 
 class LogService {
@@ -55,7 +56,15 @@ class LogService {
   async getLogs(filters = {}) {
     try {
       const query = {};
-
+      for (const field of ['correlationId', 'ip', 'route', 'consumer', 'startDate', 'endDate']) {
+        if (filters[field] != null && typeof filters[field] !== 'string') throw new TypeError('Invalid log filter');
+      }
+      for (const field of ['route', 'consumer']) {
+        if (filters[field] && !/^[a-f0-9]{24}$/i.test(filters[field])) throw new TypeError('Invalid log identifier');
+      }
+      for (const field of ['botDetected', 'terminated']) {
+        if (filters[field] !== undefined && typeof filters[field] !== 'boolean') throw new TypeError('Invalid log flag');
+      }
       if (filters.correlationId) {
         query.correlationId = filters.correlationId;
       }
@@ -65,15 +74,17 @@ class LogService {
       }
 
       if (filters.statusCode) {
-        query.statusCode = filters.statusCode;
+        const code = Number(filters.statusCode);
+        if (!Number.isInteger(code) || code < 100 || code > 599) throw new TypeError('Invalid status code');
+        query.statusCode = code;
       }
 
       if (filters.route) {
-        query.route = filters.route;
+        query.route = new Types.ObjectId(filters.route);
       }
 
       if (filters.consumer) {
-        query.consumer = filters.consumer;
+        query.consumer = new Types.ObjectId(filters.consumer);
       }
 
       if (filters.botDetected !== undefined) {

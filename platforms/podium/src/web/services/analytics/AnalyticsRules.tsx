@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import { message } from '../../api.js';
 import type { Inventory } from '../miner-model.js';
-import type { Request } from '../RemoteConfig.js';
+import type { Request } from '../configuration/RemoteConfig.js';
 import { downloadAnalytics } from '../download-analytics.js';
 
 type Status = { at: number; status: string; value?: number; from?: number; to?: number };

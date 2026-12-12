@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Card } from '@saplings/murphi-ui';
 import { message } from '../../api.js';
-import type { Request } from '../RemoteConfig.js';
+import type { Request } from '../configuration/RemoteConfig.js';
 import type { Inventory } from '../miner-model.js';
 import { MinerResults, type Result } from './MinerResults.js';
 import { downloadAnalytics, downloadInsightCsv } from '../download-analytics.js';

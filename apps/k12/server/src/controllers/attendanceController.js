@@ -1,3 +1,4 @@
+import { isSafeUpdateDocument } from '../utils/safeUpdateDocument.js';
 import { Attendance } from "../models/attendanceModel.js";
 import { AttendanceConfig } from "../models/attendanceConfigModel.js";
 import { Student } from "../models/studentModel.js";
@@ -76,12 +77,15 @@ export const updateAttendanceConfig = async (req, res) => {
   try {
     const school_id = req.params.school_id || req.query.school_id;
     if (typeof school_id !== 'string' || !school_id.trim()) return res.status(400).json({ success: false, message: 'Invalid school ID' });
-    const updateData = req.body;
+    if (!isSafeUpdateDocument(req.body)) return res.status(400).json({ success: false, message: 'Invalid update document' });
+    const updateData = { ...req.body };
+    if (updateData.school_id !== undefined && updateData.school_id !== school_id) return res.status(400).json({ success: false, message: 'School ID cannot be changed' });
+    delete updateData.school_id;
     
     const config = await AttendanceConfig.findOneAndUpdate(
       { school_id },
-      updateData,
-      { new: true, upsert: true }
+      { $set: updateData, $setOnInsert: { school_id } },
+      { new: true, upsert: true, runValidators: true }
     );
     
     res.status(200).json({

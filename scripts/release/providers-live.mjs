@@ -1,7 +1,7 @@
 // Runs an explicitly supplied, trusted sandbox validation module. No default live actions.
 import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const file = process.env.SAPLING_PROVIDER_TEST_MODULE;
 if (!file || process.env.SAPLING_SANDBOX_CONFIRM !== 'yes')
   throw Error(
@@ -53,6 +53,9 @@ const evidence = {
   checks: results,
 };
 console.log(JSON.stringify(evidence, null, 2));
-if (process.env.SAPLING_PROVIDER_OUTPUT)
-  writeFileSync(process.env.SAPLING_PROVIDER_OUTPUT, JSON.stringify(evidence, null, 2) + '\n');
+if (process.env.SAPLING_PROVIDER_OUTPUT) {
+  const output = resolve(process.env.SAPLING_PROVIDER_OUTPUT);
+  mkdirSync(dirname(output), { recursive: true });
+  writeFileSync(output, JSON.stringify(evidence, null, 2) + '\n');
+}
 if (results.some((x) => x.status !== 'passed')) process.exitCode = 1;

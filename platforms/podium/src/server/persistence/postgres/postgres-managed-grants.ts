@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { issueManagedCredential, managedCredentialDigest } from '@saplings/kingsman';
 import type { ManagedConsoleGrant, ManagedConsoleGrantInput } from '@saplings/types/console';
 import type { ConsoleGrant } from '../../middleware/operator-policy.js';
-import type { ManagedGrantRepository } from '../../managed-grant-repository.js';
+import type { ManagedGrantRepository } from '../../governance/managed-grant-repository.js';
 import { pgTransaction, type PgPool, type PgQuery } from './postgres-repository.js';
 import { InputError } from '../../input.js';
 import { environments } from '../../../environments.js';

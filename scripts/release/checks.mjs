@@ -112,7 +112,7 @@ const mode = process.argv.includes('--execute') ? 'execute' : 'preflight';
 const selected = process.argv.includes('--local-only')
   ? plans.slice(0, 4)
   : [['workspace-install', [], [], [], ['pnpm-lock.yaml']], ...plans];
-const dir = resolve(process.env.SAPLING_CHECK_OUTPUT ?? 'docs/evidence/checks');
+const dir = resolve(process.env.SAPLING_CHECK_OUTPUT ?? 'quality-results/evidence/checks');
 mkdirSync(dir, { recursive: true });
 const results = [];
 for (const [id, commands, modules = [], variables = [], files = []] of selected) {

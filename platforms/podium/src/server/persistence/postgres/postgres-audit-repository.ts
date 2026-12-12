@@ -4,7 +4,7 @@ import type {
   AuditInput,
   AuditDeliveryRepository,
 } from '../../audit-repository.js';
-import { pgTransaction, type PgPool } from '../../postgres-repository.js';
+import { pgTransaction, type PgPool } from './postgres-repository.js';
 const cols =
   'id,at,actor,method,action,project,tenant,environment,status,request_id AS "requestId"';
 const key = /^[a-zA-Z0-9_.:@-]{1,200}$/;

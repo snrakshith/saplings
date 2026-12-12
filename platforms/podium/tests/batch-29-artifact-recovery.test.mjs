@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { recoverArtifactUpload } from '../../scripts/recover-console-artifact-upload.mjs';
+import { recoverArtifactUpload } from '../../../scripts/recover-console-artifact-upload.mjs';
 
 async function fixture(run) {
   const root = await mkdtemp(join(tmpdir(), 'batch29-upload-test-'));
@@ -90,8 +90,8 @@ test('upload with missing artifacts cannot certify a passing gate', () =>
 test('complete recovered artifact set preserves a passing gate', () =>
   fixture(async (root) => {
     await writeFile(join(root, 'scan.sarif'), 'fixture');
-    await mkdir(join(root, 'docs/evidence/checks'), { recursive: true });
-    await writeFile(join(root, 'docs/evidence/checks/report.json'), 'fixture');
+    await mkdir(join(root, 'quality-results/evidence/checks'), { recursive: true });
+    await writeFile(join(root, 'quality-results/evidence/checks/report.json'), 'fixture');
     const client = {
       listArtifacts: async () => ({ artifacts: [] }),
       uploadArtifact: async () => ({ id: 44 }),

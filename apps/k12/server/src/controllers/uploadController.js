@@ -1,3 +1,4 @@
+import { isSafeUpdateDocument } from '../utils/safeUpdateDocument.js';
 import XLSX from "xlsx";
 import { Student } from "../models/studentModel.js";
 import { parseExcelSheet } from "../utils/excelParser.js";
@@ -202,7 +203,8 @@ export const getAllStudentData = async (req, res) => {
 export const updateStudent = async (req, res) => {
   try {
     const { id } = req.params;
-    const updateData = req.body;
+    if (!isSafeUpdateDocument(req.body)) return res.status(400).json({ success: false, message: 'Invalid update document' });
+    const updateData = { ...req.body };
     
     
     // Remove fields that shouldn't be updated directly

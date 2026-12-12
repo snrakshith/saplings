@@ -4,11 +4,17 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { DatabaseSync } from 'node:sqlite';
+import { sqliteRateLimit } from '../dist/server/shared-rate-limit.js';
 import { createConsoleApp } from '../dist/server/app.js';
 import { browserAuthentication } from '../dist/server/browser-auth.js';
 import { ConsoleStore } from '../dist/server/store.js';
 
 const store = new ConsoleStore(':memory:');
+const rateDb = new DatabaseSync(':memory:');
+rateDb.exec('CREATE TABLE console_rate_windows(scope TEXT, subject TEXT, window INTEGER, hits INTEGER, PRIMARY KEY(scope,subject,window))');
+let rateClock = 0;
+const loginRateLimit = sqliteRateLimit(rateDb, 'browser-identity', () => rateClock);
 const token = randomBytes(32).toString('base64url');
 const bearer = randomBytes(32).toString('base64url');
 let app;
@@ -86,6 +92,11 @@ const authentication = browserAuthentication(
       id_token: signedIdentity(),
     });
   },
+  Date.now,
+  undefined,
+  undefined,
+  undefined,
+  loginRateLimit,
 );
 store.addProject({ id: 'north', name: 'North workspace' });
 store.addProject({ id: 'south', name: 'South workspace' });
@@ -191,6 +202,8 @@ try {
   assert.match((await nonMfa.json()).error,/Fresh MFA/);
   assert.equal((await page.request.post(origin+preview,{headers:{authorization:'Bearer '+bearer},data:plan})).status(),403);
 
+  // Start the next scenario in a fresh rate-limit window without changing the OIDC clock.
+  rateClock += 60000;
   // Renew through a new signed browser session with explicit fresh MFA.
   await page.context().clearCookies();
   await page.goto(origin);
@@ -206,6 +219,7 @@ try {
   fixtureRole='admin';
   assert.equal((await page.request.post(origin+preview.replace('/delivery-platform/','/Delivery-Platform/'),{headers:mfaHeaders,data:plan})).status(),403);
   fixtureRole='editor';
+  rateClock += 60000;
   // A valid signed ID token with stale MFA must not authorize delivery mutations.
   await page.context().clearCookies();
   await page.goto(origin);
@@ -218,4 +232,5 @@ try {
   await browser?.close();
   await new Promise((resolve) => server.close(resolve));
   store.close();
+  rateDb.close();
 }

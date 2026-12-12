@@ -15,7 +15,7 @@ import { AnalyticsRules } from './AnalyticsRules.js';
 import { SubjectExplorer } from './SubjectExplorer.js';
 import { downloadInsightCsv } from '../download-analytics.js';
 import { text, type Inventory } from '../miner-model.js';
-import type { Request } from '../RemoteConfig.js';
+import type { Request } from '../configuration/RemoteConfig.js';
 
 const day = 86_400_000;
 const readDate = (time: number) => new Date(time).toISOString().slice(0, 10);

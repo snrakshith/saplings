@@ -141,9 +141,15 @@ test('imports native documents and an exported pair without dropping advanced se
   await createProject();
   await createProject('another');
   const kingsman = JSON.parse(
-    await readFile('templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
+    await readFile(
+      'platforms/podium/templates/starter/examples/platform/RealmConfig-full.json',
+      'utf8',
+    ),
   );
-  const harbor = await readFile('templates/starter/examples/platform/GatewayConfig.yaml', 'utf8');
+  const harbor = await readFile(
+    'platforms/podium/templates/starter/examples/platform/GatewayConfig.yaml',
+    'utf8',
+  );
   const response = await request('/projects/portal/tenants', {
     id: 'north',
     name: 'North',

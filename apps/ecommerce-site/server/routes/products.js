@@ -1,6 +1,7 @@
 const rateLimit = require('express-rate-limit');
 const express = require('express');
 const Product = require('../models/Product');
+const { Types } = require('mongoose');
 const router = express.Router();
 router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
@@ -21,7 +22,9 @@ router.get('/', async (req, res) => {
       isOnSale
     } = req.query;
 
-    if ([category, gender, minPrice, maxPrice, search, isFeatured, isOnSale].some(value => value !== undefined && typeof value !== 'string') ||
+    if ((typeof page !== 'string' && typeof page !== 'number') ||
+        (typeof limit !== 'string' && typeof limit !== 'number') ||
+        [category, gender, minPrice, maxPrice, search, isFeatured, isOnSale].some(value => value !== undefined && typeof value !== 'string') ||
         typeof sortBy !== 'string' || typeof sortOrder !== 'string' ||
         Object.values(req.query).some(value => typeof value !== 'string') ||
         (category && !/^[a-fA-F0-9]{24}$/.test(category)) ||
@@ -38,8 +41,11 @@ router.get('/', async (req, res) => {
     // Build filter object
     const filter = { isActive: true };
 
-    if (category) filter.category = category;
-    if (gender) filter.gender = gender;
+    if (category) filter.category = new Types.ObjectId(category);
+    if (gender === 'men') filter.gender = 'men';
+    else if (gender === 'women') filter.gender = 'women';
+    else if (gender === 'kids') filter.gender = 'kids';
+    else if (gender === 'unisex') filter.gender = 'unisex';
     if (isFeatured) filter.isFeatured = isFeatured === 'true';
     if (isOnSale) filter.isOnSale = isOnSale === 'true';
     if (minPrice || maxPrice) {
@@ -52,8 +58,16 @@ router.get('/', async (req, res) => {
     }
 
     // Build sort object
-    const sort = {};
-    sort[sortBy] = sortOrder === 'desc' ? -1 : 1;
+    const direction = sortOrder === 'desc' ? -1 : 1;
+    const sort = {
+      createdAt: { createdAt: direction },
+      updatedAt: { updatedAt: direction },
+      name: { name: direction },
+      price: { price: direction },
+      rating: { rating: direction },
+      reviewCount: { reviewCount: direction },
+      discountPercentage: { discountPercentage: direction },
+    }[sortBy];
 
     const skip = (Number(page) - 1) * Number(limit);
 
@@ -83,7 +97,10 @@ router.get('/', async (req, res) => {
 // GET /api/products/:id - Get single product
 router.get('/:id', async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id)
+    if (typeof req.params.id !== 'string' || !/^[a-fA-F0-9]{24}$/.test(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid product ID' });
+    }
+    const product = await Product.findById(new Types.ObjectId(req.params.id))
       .populate('category', 'name slug');
 
     if (!product || !product.isActive) {

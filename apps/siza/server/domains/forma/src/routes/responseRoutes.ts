@@ -1,3 +1,4 @@
+import {Types} from 'mongoose';
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {draftSchema,available,validateAnswers} from '../form-rules';
@@ -16,7 +17,7 @@ router.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7',
 router.post('/',async(req,res)=>{
  try{
  const input=z.object({formId:z.string().regex(/^[a-f0-9]{24}$/i),version:z.number().int().positive(),requestId:z.string().uuid(),answers:z.unknown(),userEmail:z.string().email().max(254).optional()}).strict().parse(req.body);
- const form=await Form.findOne({_id:input.formId,'settings.isPublished':true,archived:{$ne:true}});if(!form?.publication)return res.status(404).json({error:'not_found'});
+ const form=await Form.findOne({_id:new Types.ObjectId(input.formId),'settings.isPublished':true,archived:{$ne:true}});if(!form?.publication)return res.status(404).json({error:'not_found'});
  const draft=draftSchema.parse(form.publication.draft);
  if(!available(draft.settings)||form.publication.version!==input.version)return res.status(409).json({error:'publication_changed'});
  let actorId:string|undefined;
@@ -35,7 +36,7 @@ router.get('/integration/:id',requireForms('read'),async(req,res)=>{
  try{
  const a=res.locals.workspaceActor;if(a.role!=='admin')return res.status(403).json({error:'admin_required'});
  const input=z.object({kind:z.enum(['lead','ticket']),nameQuestion:z.string().max(100),bodyQuestion:z.string().max(100).optional()}).strict().parse(req.query);
- const response=await Response.findOne({_id:req.params.id,organizationId:a.org}).lean();if(!response)return res.status(404).json({error:'not_found'});
+ const response=await Response.findOne({_id:new Types.ObjectId(req.params.id),organizationId:a.org}).lean();if(!response)return res.status(404).json({error:'not_found'});
  const form=await Form.findOne({_id:response.formId,organizationId:a.org,archived:{$ne:true}}).select('+publicationHistory');const snapshot=form?.publication?.version===response.version?form.publication:form?.publicationHistory?.find(s=>s.version===response.version);if(!snapshot)return res.status(409).json({error:'publication_history_unavailable'});
  const draft=draftSchema.parse(snapshot.draft),answers=new Map(response.answers.map(x=>[x.questionId,x.value]));
  const name=z.string().trim().min(1).max(256).parse(answers.get(input.nameQuestion));

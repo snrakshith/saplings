@@ -1,6 +1,8 @@
+const { Types } = require('mongoose');
 const BotDetectionRule = require('../models/BotDetectionRule');
 const Log = require('../models/Log');
 const logger = require('../utils/logger');
+const { ruleUpdate } = require('../utils/ruleUpdate');
 
 class BotRuleController {
   async getBotRules(req, res) {
@@ -8,8 +10,8 @@ class BotRuleController {
       const { routeId, enabled, active } = req.query;
       const query = {};
 
-      if (routeId !== undefined && typeof routeId !== 'string') return res.status(400).json({ error: 'Invalid route ID' });
-      if (routeId) query.routeId = routeId;
+      if (routeId !== undefined && (typeof routeId !== 'string' || !/^[a-f0-9]{24}$/i.test(routeId))) return res.status(400).json({ error: 'Invalid route ID' });
+      if (routeId) query.routeId = new Types.ObjectId(routeId);
       if (enabled !== undefined) query.enabled = enabled === 'true';
       if (active !== undefined) query.active = active === 'true';
 
@@ -33,7 +35,8 @@ class BotRuleController {
       const { routeId, startDate, endDate } = req.query;
       const matchQuery = {};
 
-      if (routeId) matchQuery.route = routeId;
+      if (routeId !== undefined && (typeof routeId !== 'string' || !/^[a-f0-9]{24}$/i.test(routeId))) return res.status(400).json({ error: 'Invalid route ID' });
+      if (routeId) matchQuery.route = new Types.ObjectId(routeId);
       if (startDate && endDate) {
         matchQuery.timestamp = {
           $gte: new Date(startDate),
@@ -90,7 +93,9 @@ class BotRuleController {
   async updateBotRule(req, res) {
     try {
       const { id } = req.params;
-      const rule = await BotDetectionRule.findByIdAndUpdate(id, req.body, {
+      const update = ruleUpdate(req.body, ["routeId","enabled","sensitivity","patterns","whitelist","rateLimitThreshold","active"]);
+      if (!update) return res.status(400).json({ error: 'Invalid rule update' });
+      const rule = await BotDetectionRule.findByIdAndUpdate(id, { $set: update }, {
         new: true,
         runValidators: true,
       });

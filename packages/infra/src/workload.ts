@@ -69,10 +69,22 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
   let resources: WorkloadInput['resources'];
   if (value.resources !== undefined) {
     const r = value.resources as Record<string, unknown>;
-    if (!r || typeof r !== 'object' || Array.isArray(r) || Object.keys(r).sort().join(',') !== 'cpuMillis,memoryMiB' ||
-        typeof r.cpuMillis !== 'number' || !Number.isSafeInteger(r.cpuMillis) || r.cpuMillis < 100 || r.cpuMillis > 4000 ||
-        typeof r.memoryMiB !== 'number' || !Number.isSafeInteger(r.memoryMiB) || r.memoryMiB < 128 || r.memoryMiB > 16384) throw Error('Invalid workload resource sizing');
-    resources = {cpuMillis:r.cpuMillis,memoryMiB:r.memoryMiB};
+    if (
+      !r ||
+      typeof r !== 'object' ||
+      Array.isArray(r) ||
+      Object.keys(r).sort().join(',') !== 'cpuMillis,memoryMiB' ||
+      typeof r.cpuMillis !== 'number' ||
+      !Number.isSafeInteger(r.cpuMillis) ||
+      r.cpuMillis < 100 ||
+      r.cpuMillis > 4000 ||
+      typeof r.memoryMiB !== 'number' ||
+      !Number.isSafeInteger(r.memoryMiB) ||
+      r.memoryMiB < 128 ||
+      r.memoryMiB > 16384
+    )
+      throw Error('Invalid workload resource sizing');
+    resources = { cpuMillis: r.cpuMillis, memoryMiB: r.memoryMiB };
   }
   return {
     name,
@@ -85,14 +97,22 @@ export function validateWorkload(input: unknown): WorkloadInput & { replicas: nu
     existingSecret,
     restrictIngress,
     infisicalReload,
-    ...(resources && {resources}),
+    ...(resources && { resources }),
   };
 }
 
 /** Emit Kubernetes canonical quantities so provider read-back does not misclassify equivalent resources. */
-export function workloadResourceQuantities(resources:NonNullable<WorkloadInput['resources']>){
- return {cpu:resources.cpuMillis%1000===0?String(resources.cpuMillis/1000):String(resources.cpuMillis)+'m',
- memory:resources.memoryMiB%1024===0?String(resources.memoryMiB/1024)+'Gi':String(resources.memoryMiB)+'Mi'};
+export function workloadResourceQuantities(resources: NonNullable<WorkloadInput['resources']>) {
+  return {
+    cpu:
+      resources.cpuMillis % 1000 === 0
+        ? String(resources.cpuMillis / 1000)
+        : String(resources.cpuMillis) + 'm',
+    memory:
+      resources.memoryMiB % 1024 === 0
+        ? String(resources.memoryMiB / 1024) + 'Gi'
+        : String(resources.memoryMiB) + 'Mi',
+  };
 }
 /** Pure, deterministic render. No filesystem, cluster credentials or execution. */
 export function createWorkloadPlan(input: unknown): InfrastructurePlan {
@@ -102,10 +122,12 @@ export function createWorkloadPlan(input: unknown): InfrastructurePlan {
   const labels = { 'app.kubernetes.io/name': name, 'saplings.io/environment': environment };
   const metadata = { name, namespace, labels };
   const probe = { httpGet: { path: healthPath, port }, periodSeconds: 10, timeoutSeconds: 3 };
-  const resources = config.resources ? {
-    requests: workloadResourceQuantities(config.resources),
-    limits: workloadResourceQuantities(config.resources),
-  } : { requests: {cpu:'100m',memory:'128Mi'},limits:{cpu:'1',memory:'512Mi'} };
+  const resources = config.resources
+    ? {
+        requests: workloadResourceQuantities(config.resources),
+        limits: workloadResourceQuantities(config.resources),
+      }
+    : { requests: { cpu: '100m', memory: '128Mi' }, limits: { cpu: '1', memory: '512Mi' } };
   const objects: object[] = [
     {
       apiVersion: 'apps/v1',

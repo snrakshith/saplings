@@ -5,7 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { sourceAliases } from './podium-source-aliases.mjs';
 
 const podium = 'platforms/podium/';
-const templatePath = /^templates(?:\/(?:starter|_shared|mobile-saas|api-as-a-service|internal-enterprise-tools|manifest\.json|starter-assets\.json|README\.md)(?:\/|$)|\/$|$)/;
+const templatePath =
+  /^templates(?:\/(?:starter|_shared|mobile-saas|api-as-a-service|internal-enterprise-tools|manifest\.json|starter-assets\.json|README\.md)(?:\/|$)|\/$|$)/;
 const textDecoder = new TextDecoder('utf-8', { fatal: true });
 const legacyDirectories = ['ops', 'storage-broker', 'template-governance', 'test', 'fixtures'];
 const ignored = new Set([
@@ -30,7 +31,8 @@ const retiredPaths = {
   'ops/production-evidence/prepare.mjs': 'tools/acceptance/production-evidence/prepare.mjs',
   'ops/production-evidence/probes.mjs': 'tools/acceptance/production-evidence/probes.mjs',
   'ops/production-evidence/verify.mjs': 'tools/acceptance/production-evidence/verify.mjs',
-  'ops/production-evidence/verify.test.mjs': 'tools/acceptance/production-evidence/verify.suite.mjs',
+  'ops/production-evidence/verify.test.mjs':
+    'tools/acceptance/production-evidence/verify.suite.mjs',
   'storage-broker/native-broker.mjs': 'runtime/storage/native-broker.mjs',
   'storage-broker/native-broker.test.mjs': 'runtime/storage/native-broker.suite.mjs',
   'storage-broker/server.mjs': 'runtime/storage/server.mjs',
@@ -47,7 +49,8 @@ const retiredPaths = {
     'src/web/tenants/configuration/environment-comparison.ts',
   'src/server/application-lifecycle.ts': 'src/server/applications/application-lifecycle.ts',
   'src/server/native-aws-inventory.ts': 'src/server/infrastructure/native-aws-inventory.ts',
-  'src/server/native-deployment-preflight.ts': 'src/server/infrastructure/native-deployment-preflight.ts',
+  'src/server/native-deployment-preflight.ts':
+    'src/server/infrastructure/native-deployment-preflight.ts',
 };
 
 function retiredAliases() {
@@ -120,31 +123,42 @@ export function inspectFile(file, content, aliases) {
   const record = (index, path, kind) => {
     findings.push({ file, line: content.slice(0, index).split('\n').length, path, kind });
   };
-  const updated = content.replace(/(['"])((?:\.{1,2}\/)?[A-Za-z0-9_./@-]+)\1/g, (all, quote, value, offset) => {
-    const before = content.slice(Math.max(0, offset - 120), offset);
-    const after = content.slice(offset + all.length, offset + all.length + 100);
-    const isRelative = value.startsWith('./') || value.startsWith('../');
-    const resolved = isRelative ? posix.normalize(posix.join(posix.dirname(file), value)) : value;
-    const target = canonical(resolved, aliases);
-    if (target === resolved) return all;
-    const moduleRef = /\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)$/.test(before);
-    const fileUrl = /\bnew URL\(\s*$/.test(before) && /^\s*,\s*import\.meta\.url\b/.test(after);
-    const rootRead = /\b(?:readFileSync|readFile|lstatSync|existsSync|statSync|readdirSync|accessSync)\(\s*$/.test(before) || /\b(?:join|resolve)\(\s*root\s*,\s*$/.test(before);
-    // Template archive paths are a public generator contract, not checkout paths.
-    // Only rewrite bare paths when the call site establishes a repository filesystem read.
-    const safe = /\.[cm]?[jt]sx?$/.test(file) && (isRelative ? moduleRef || fileUrl : rootRead);
-    record(offset, value, safe ? 'rewrite' : 'review');
-    return safe ? quote + (isRelative ? relativeTo(file, target) : target) + quote : all;
-  });
+  const updated = content.replace(
+    /(['"])((?:\.{1,2}\/)?[A-Za-z0-9_./@-]+)\1/g,
+    (all, quote, value, offset) => {
+      const before = content.slice(Math.max(0, offset - 120), offset);
+      const after = content.slice(offset + all.length, offset + all.length + 100);
+      const isRelative = value.startsWith('./') || value.startsWith('../');
+      const resolved = isRelative ? posix.normalize(posix.join(posix.dirname(file), value)) : value;
+      const target = canonical(resolved, aliases);
+      if (target === resolved) return all;
+      const moduleRef = /\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)$/.test(before);
+      const fileUrl = /\bnew URL\(\s*$/.test(before) && /^\s*,\s*import\.meta\.url\b/.test(after);
+      const rootRead =
+        /\b(?:readFileSync|readFile|lstatSync|existsSync|statSync|readdirSync|accessSync)\(\s*$/.test(
+          before,
+        ) || /\b(?:join|resolve)\(\s*root\s*,\s*$/.test(before);
+      // Template archive paths are a public generator contract, not checkout paths.
+      // Only rewrite bare paths when the call site establishes a repository filesystem read.
+      const safe = /\.[cm]?[jt]sx?$/.test(file) && (isRelative ? moduleRef || fileUrl : rootRead);
+      record(offset, value, safe ? 'rewrite' : 'review');
+      return safe ? quote + (isRelative ? relativeTo(file, target) : target) + quote : all;
+    },
+  );
   // Report unquoted, historical, shell, YAML, escaped and constructed paths for review.
   // Do not change route names, archive keys, generated paths or historical patches blindly.
   const lines = content.split('\n');
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const pattern = /(?:^|[^\w./-])((?:\.\.\/)*templates\/(?:starter(?:-assets\.json)?|_shared|mobile-saas|api-as-a-service|internal-enterprise-tools|manifest\.json|README\.md)(?:[\w./-]*))|(?:^|[^\w./-])(platforms\/podium\/(?:ops|storage-broker|template-governance|test|fixtures)\/[\w./-]+)/g;
+    const pattern =
+      /(?:^|[^\w./-])((?:\.\.\/)*templates\/(?:starter(?:-assets\.json)?|_shared|mobile-saas|api-as-a-service|internal-enterprise-tools|manifest\.json|README\.md)(?:[\w./-]*))|(?:^|[^\w./-])(platforms\/podium\/(?:ops|storage-broker|template-governance|test|fixtures)\/[\w./-]+)/g;
     for (const match of line.matchAll(pattern)) {
       const path = match[1] ?? match[2];
-      if (!findings.some((entry) => entry.line === i + 1 && (entry.path === path || entry.path.endsWith(path))))
+      if (
+        !findings.some(
+          (entry) => entry.line === i + 1 && (entry.path === path || entry.path.endsWith(path)),
+        )
+      )
         findings.push({ file, line: i + 1, path, kind: 'review' });
     }
   }
@@ -193,12 +207,12 @@ export function audit(root, { rewrite = false } = {}) {
     scannedTextFiles: files.size,
     skipped,
     rootTemplateAlias: tracked.includes('templates'),
-    retiredSourceEntries: tracked.filter((file) =>
-      Object.hasOwn(sourceAliases, file.slice(podium.length)) && file.startsWith(podium),
+    retiredSourceEntries: tracked.filter(
+      (file) => Object.hasOwn(sourceAliases, file.slice(podium.length)) && file.startsWith(podium),
     ),
     legacyEntries: tracked.filter((file) =>
-      legacyDirectories.some((directory) =>
-        file === podium + directory || file.startsWith(podium + directory + '/'),
+      legacyDirectories.some(
+        (directory) => file === podium + directory || file.startsWith(podium + directory + '/'),
       ),
     ),
     wrappers,

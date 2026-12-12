@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { createPluginRegistry } from '@saplings/plugins';
 import { createSqliteSearch } from '@saplings/search';
 import { InputError, object } from './input.js';
-import type { AdapterGovernance } from './adapter-governance.js';
+import type { AdapterGovernance } from './adapters/adapter-governance.js';
 
 type Actor = {
   id: string;

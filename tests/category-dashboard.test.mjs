@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { categoryDashboard } from '../packages/mcp/src/generators/category-dashboard.ts';
-import { dashboardMetrics } from '../templates/_shared/packages/domain/dashboard.mjs';
+import { dashboardMetrics } from '../platforms/podium/templates/_shared/packages/domain/dashboard.mjs';
 
 test('category metrics use actual loaded records and reject unsafe aggregate values', () => {
   const profile = categoryDashboard('api-as-a-service');

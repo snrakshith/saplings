@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import multer from 'multer';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
@@ -20,7 +21,7 @@ export const upload = multer({
 export const uploadFile = async (req, res) => {
   try {
     const { parentFolderId } = req.body;
-    if (parentFolderId != null && parentFolderId !== '' && typeof parentFolderId !== 'string') return res.status(400).json({ success: false, message: 'Invalid parent folder ID' });
+    if (parentFolderId != null && parentFolderId !== '' && (typeof parentFolderId !== 'string' || !/^[a-f0-9]{24}$/i.test(parentFolderId))) return res.status(400).json({ success: false, message: 'Invalid parent folder ID' });
     const userId = req.user._id;
 
     // Check storage quota
@@ -40,7 +41,7 @@ export const uploadFile = async (req, res) => {
     
     if (parentFolderId) {
       parentFolder = await Folder.findOne({
-        _id: parentFolderId,
+        _id: new Types.ObjectId(parentFolderId),
         owner: userId,
         isDeleted: false
       });
@@ -77,7 +78,7 @@ export const uploadFile = async (req, res) => {
       path: uploadResult.path,
       url: uploadResult.url,
       owner: userId,
-      parentFolder: parentFolderId || null,
+      parentFolder: parentFolderId ? new Types.ObjectId(parentFolderId) : null,
       type: fileType
     });
 
@@ -237,7 +238,7 @@ export const copyFile = async (req, res) => {
   try {
     const { fileId } = req.params;
     const { destinationFolderId } = req.body;
-    if (destinationFolderId != null && destinationFolderId !== '' && typeof destinationFolderId !== 'string') return res.status(400).json({ success: false, message: 'Invalid destination folder ID' });
+    if (destinationFolderId != null && destinationFolderId !== '' && (typeof destinationFolderId !== 'string' || !/^[a-f0-9]{24}$/i.test(destinationFolderId))) return res.status(400).json({ success: false, message: 'Invalid destination folder ID' });
     const userId = req.user._id;
 
     const sourceFile = await File.findOne({
@@ -257,7 +258,7 @@ export const copyFile = async (req, res) => {
     let destinationFolder = null;
     if (destinationFolderId) {
       destinationFolder = await Folder.findOne({
-        _id: destinationFolderId,
+        _id: new Types.ObjectId(destinationFolderId),
         owner: userId,
         isDeleted: false
       });
@@ -273,7 +274,7 @@ export const copyFile = async (req, res) => {
     // Check if file with same name exists in destination
     const existingFile = await File.findOne({
       name: sourceFile.name,
-      parentFolder: destinationFolderId || null,
+      parentFolder: destinationFolderId ? new Types.ObjectId(destinationFolderId) : null,
       owner: userId,
       isDeleted: false
     });
@@ -298,7 +299,7 @@ export const copyFile = async (req, res) => {
       path: newPath,
       url: null, // Will be generated on demand for S3
       owner: userId,
-      parentFolder: destinationFolderId || null,
+      parentFolder: destinationFolderId ? new Types.ObjectId(destinationFolderId) : null,
       type: sourceFile.type
     });
 
@@ -327,7 +328,7 @@ export const moveFile = async (req, res) => {
   try {
     const { fileId } = req.params;
     const { destinationFolderId } = req.body;
-    if (destinationFolderId != null && destinationFolderId !== '' && typeof destinationFolderId !== 'string') return res.status(400).json({ success: false, message: 'Invalid destination folder ID' });
+    if (destinationFolderId != null && destinationFolderId !== '' && (typeof destinationFolderId !== 'string' || !/^[a-f0-9]{24}$/i.test(destinationFolderId))) return res.status(400).json({ success: false, message: 'Invalid destination folder ID' });
     const userId = req.user._id;
 
     const file = await File.findOne({
@@ -347,7 +348,7 @@ export const moveFile = async (req, res) => {
     let destinationFolder = null;
     if (destinationFolderId) {
       destinationFolder = await Folder.findOne({
-        _id: destinationFolderId,
+        _id: new Types.ObjectId(destinationFolderId),
         owner: userId,
         isDeleted: false
       });
@@ -363,7 +364,7 @@ export const moveFile = async (req, res) => {
     // Check if file with same name exists in destination
     const existingFile = await File.findOne({
       name: file.name,
-      parentFolder: destinationFolderId || null,
+      parentFolder: destinationFolderId ? new Types.ObjectId(destinationFolderId) : null,
       owner: userId,
       isDeleted: false,
       _id: { $ne: fileId }

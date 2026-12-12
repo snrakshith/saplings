@@ -7,16 +7,16 @@ import {
   checkPackageRange,
   checkPackageManager,
   capabilityProjection,
-} from '../../../../template-governance/compatibility-matrix.mjs';
-import type { ReviewEvidence } from '../../../../template-governance/review-evidence.mjs';
-import type { Template, Plan, Version } from '../../../../template-governance/core.mjs';
+} from '../../../../shared/templates/compatibility-matrix.mjs';
+import type { ReviewEvidence } from '../../../../shared/templates/review-evidence.mjs';
+import type { Template, Plan, Version } from '../../../../shared/templates/core.mjs';
 import type {
   schemaForTemplate,
   documentation,
   compatibility,
   dependencyGraph,
   migrationGuidance,
-} from '../../../../template-governance/core.mjs';
+} from '../../../../shared/templates/core.mjs';
 
 type Api = ReturnType<typeof consoleApi>;
 type Item = Template & { schema: ReturnType<typeof schemaForTemplate> };
@@ -568,7 +568,7 @@ export function Batch9Workspace({ api, admin }: { api: Api; admin: boolean }) {
                 !v.evidence?.sourceCommit ||
                 selectedVersion?.id !== v.id ||
                 selectedVersion?.version !== v.version ||
-                selectedVersion.revision !== v.revision
+                selectedVersion?.revision !== v.revision
               }
               onClick={() =>
                 void action(async () => {

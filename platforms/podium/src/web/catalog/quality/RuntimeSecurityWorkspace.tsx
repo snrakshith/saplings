@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ProjectSummary } from '../../../contracts.js';
 import { tenantPath, message, type consoleApi } from '../../api.js';
-import { FindingHistory } from '../../services/FindingHistory.js';
-import { TicketTransitions } from '../../services/TicketTransitions.js';
+import { FindingHistory } from '../../services/operations/FindingHistory.js';
+import { TicketTransitions } from '../../services/support/TicketTransitions.js';
 
 type Snapshot = { items?: Record<string, unknown>[]; canWrite?: boolean; next?: string };
 /** Uses the canonical tenant operations endpoints; never copies runtime status into the scanner inventory. */

@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const artifacts = [
   'coverage/coverage-summary.json',
   'scan.sarif',
-  'docs/evidence/checks/report.json',
+  'quality-results/evidence/checks/report.json',
 ];
 export function buildEvidenceManifest(root, commit, runId, attempt) {
   if (!/^[a-f0-9]{40}$/.test(commit) || !/^\d{1,24}$/.test(runId) || !/^\d{1,8}$/.test(attempt))

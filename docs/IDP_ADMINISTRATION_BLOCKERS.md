@@ -56,7 +56,7 @@ No existing application consumers or production data need migration. Remove lega
 
 ### B-06 — Qualified engineering intelligence evidence (P1/P2)
 - **Dependency:** authoritative repository, deployment, incident, component ownership and billing/usage inputs with time windows and verified attribution. Real provider data and team allocation rules are not provided.
-- **Observed:** project scorecard evidence/assessment and owned component inventory exist. Project metrics cannot be represented as team metrics without attribution. No synthetic DORA/cost/AI numbers are evidence.
+- **Observed:** project scorecard evidence and assessment and owned component inventory exist. Project metrics cannot be represented as team metrics without attribution. No synthetic DORA/cost/AI numbers are evidence.
 - **Unblock:** qualify ownership/release mapping and missing/stale evidence semantics; expose scoped scorecard rollups; compute deployment frequency, change lead time, change failure rate and failed deployment recovery time from defined events; attach verified billing allocation; implement campaign state/owners/deadlines and recommendation provenance, privacy, evaluation and human review. Separate fixture tests from provider acceptance.
 - **Proposed owner:** Engineering intelligence, observability and FinOps. Affects ADM-021/022.
 

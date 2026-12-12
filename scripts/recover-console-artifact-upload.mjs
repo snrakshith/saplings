@@ -5,7 +5,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const paths = ['coverage/coverage-summary.json', 'scan.sarif', 'docs/evidence/checks/report.json'];
+const paths = [
+  'coverage/coverage-summary.json',
+  'scan.sarif',
+  'quality-results/evidence/checks/report.json',
+];
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const retryable = (error) =>
   [408, 429, 500, 502, 503, 504].includes(Number(error?.statusCode ?? error?.status)) ||

@@ -228,7 +228,10 @@ export const cases = [
     name: 'Kingsman realm config uses new property and SDK legacy getter views same realm',
     run: async () => {
       const realm = JSON.parse(
-        readFileSync('platforms/podium/templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
+        readFileSync(
+          'platforms/podium/templates/starter/examples/platform/RealmConfig-full.json',
+          'utf8',
+        ),
       );
       realm.metadata.environment = 'test';
       const s = createSapling({ app, platforms: { kingsman: { config: realm } } });
@@ -248,7 +251,10 @@ export const cases = [
     name: 'SAAS-007 verifies a real Kingsman-issued authorization-code JWT and tenant binding',
     run: async () => {
       const realm = JSON.parse(
-        readFileSync('platforms/podium/templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
+        readFileSync(
+          'platforms/podium/templates/starter/examples/platform/RealmConfig-full.json',
+          'utf8',
+        ),
       );
       realm.metadata.environment = 'test';
       const origin = 'https://projects.school.com';

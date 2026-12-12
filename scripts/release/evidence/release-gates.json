@@ -1,0 +1,230 @@
+{
+  "version": "0.17.0",
+  "gates": [
+    {
+      "id": "core-build",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "regression",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "catalog",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "adapter-build",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "postgres-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "valkey-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "provider-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "staging-load",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "staging-soak",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "restore-drill",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "dependency-audit",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "scanner-triage",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "independent-security-audit",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "application-authorization",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "operations-review",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "quality-build",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "backend-quality-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "frontend-quality-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "foundation-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "validation-compat",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "technical-evaluation",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "recurring-payment-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "tenant-offboarding-drill",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "workspace-install",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "react-hooks",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "cashfree-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "saas-gap-audit",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "saas-feature-acceptance-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "platform-config",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "gateway-integration-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "identity-oidc-conformance",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "ui-core-build",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "ui-web-build",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "ui-native-build",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "ui-native-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "ui-accessibility-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "sdk-root-refactor",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "gateway-security-local",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "identity-security-local",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "tenant-export-local",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "vitest-migration",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "vitest-runtime",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "vitest-coverage",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "architecture-consolidation-local",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    },
+    {
+      "id": "architecture-consolidation-live",
+      "status": "pending",
+      "reason": "Evidence must be freshly collected and reviewed against the current source revision after migration."
+    }
+  ]
+}

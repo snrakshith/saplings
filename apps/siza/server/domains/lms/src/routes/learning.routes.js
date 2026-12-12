@@ -1,3 +1,4 @@
+import {Types} from 'mongoose';
 import {Router} from 'express';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
@@ -13,10 +14,13 @@ const objectId=z.string().regex(/^[a-f0-9]{24}$/i);
 const uuid=z.string().uuid();
 const quiz=z.object({title:z.string().trim().min(1).max(150),maxAttempts:z.number().int().min(1).max(20),passPercent:z.number().int().min(1).max(100),questions:z.array(z.object({prompt:z.string().trim().min(1).max(1000),options:z.array(z.string().trim().min(1).max(500)).min(2).max(8),correct:z.number().int().nonnegative()}).strict().refine(q=>q.correct<q.options.length)).min(1).max(100)}).strict();
 const fail=(res,status,message)=>res.status(status).json({message});
-const filter=req=>({_id:objectId.parse(req.params.id),organizationId:req.workspaceActor.org,deletedAt:{$exists:false}});
+const filter=req=>({_id:new Types.ObjectId(objectId.parse(req.params.id)),organizationId:req.workspaceActor.org,deletedAt:{$exists:false}});
 const wrap=fn=>async(req,res,next)=>{try{await fn(req,res);}catch(e){if(e instanceof z.ZodError)return fail(res,400,'Invalid learning request');if(e.name==='VersionError'||e.code===11000)return fail(res,409,'Concurrent update; refresh and retry');next(e);}};
 async function activeMember(req,id){
- const response=await fetch('http://127.0.0.1:5108/api/workspace/member-check/'+id,{headers:{authorization:req.get('authorization')},signal:AbortSignal.timeout(3000),redirect:'error'});
+ const memberId=uuid.parse(id);
+ const endpoint=new URL('http://127.0.0.1:5108/api/workspace/member-check/');
+ endpoint.pathname+=encodeURIComponent(memberId);
+ const response=await fetch(endpoint,{headers:{authorization:req.get('authorization')},signal:AbortSignal.timeout(3000),redirect:'error'});
  if(!response.ok)return false;const a=await response.json();return a.id===id&&a.organizationId===req.workspaceActor.org;
 }
 async function enrolled(req,res){
@@ -57,8 +61,8 @@ router.post('/:id/integration/assign/:learner',workspaceAuthor,wrap(async(req,re
 router.get('/:id/integration/completion/:learner',workspaceAuthor,wrap(async(req,res)=>{
  if(req.workspaceActor.role!=='admin')return fail(res,403,'Administrator required');
  const learner=uuid.parse(req.params.learner),revision=z.coerce.number().int().positive().parse(req.query.revision);
- const course=await Course.findOne({...filter(req),status:'published',contentRevision:revision,students:learner});if(!course||!await activeMember(req,learner))return fail(res,404,'Active enrollment not found');
- const row=await Learning.findOne({organizationId:req.workspaceActor.org,courseId:course._id,learnerId:learner,revision});
+ const course=await Course.findOne({...filter(req),status:'published',contentRevision:revision,students:{$eq:learner}});if(!course||!await activeMember(req,learner))return fail(res,404,'Active enrollment not found');
+ const row=await Learning.findOne({organizationId:req.workspaceActor.org,courseId:course._id,learnerId:{$eq:learner},revision});
  if(!row?.certificate||row.certificate.revokedAt||+new Date(row.certificate.expiresAt)<=Date.now()||!learningComplete(course,row))return fail(res,409,'Verified certificate required');
  res.set('Cache-Control','no-store').json({organizationId:req.workspaceActor.org,courseId:course.id,learnerId:learner,revision,certificateId:row.certificate.id,completedAt:row.certificate.issuedAt});
 }));
@@ -141,7 +145,7 @@ router.post('/:id/question-banks',workspaceAuthor,wrap(async(req,res)=>{
 }));
 router.put('/:id/attendance',workspaceAuthor,wrap(async(req,res)=>{
  const input=z.object({learnerId:uuid,session:z.string().trim().min(1).max(100),present:z.boolean()}).strict().parse(req.body);
- const course=await Course.findOne({...filter(req),students:input.learnerId});if(!course||!await activeMember(req,input.learnerId))return fail(res,404,'Enrolled member not found');
+ const course=await Course.findOne({...filter(req),students:{$eq:input.learnerId}});if(!course||!await activeMember(req,input.learnerId))return fail(res,404,'Enrolled member not found');
  const key={organizationId:req.workspaceActor.org,courseId:course._id,learnerId:input.learnerId,session:input.session};
  res.json(await Attendance.findOneAndUpdate(key,{$set:{present:input.present,recordedBy:req.workspaceActor.sub}},{upsert:true,new:true}));
 }));

@@ -6,8 +6,12 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
-import { Batch11, reviewSummary, targetKey } from '../platforms/podium/src/server/applications/batch-11.ts';
-import { ApplicationLifecycle } from '../platforms/podium/src/server/application-lifecycle.ts';
+import {
+  Batch11,
+  reviewSummary,
+  targetKey,
+} from '../platforms/podium/src/server/applications/batch-11.ts';
+import { ApplicationLifecycle } from '../platforms/podium/src/server/applications/application-lifecycle.ts';
 const admin = { id: 'admin', role: 'admin', projects: [] };
 const alice = {
   id: 'alice',

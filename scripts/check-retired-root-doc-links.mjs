@@ -22,13 +22,22 @@ export function classifyRootReferences(file, content) {
       const value = raw.split('#')[0].split('?')[0];
       if (!names.some((name) => value.endsWith(name))) continue;
       const remote =
-        value.match(/^https:\/\/github\.com\/snrakshith\/saplings\/(?:blob|tree)\/(.+?)\/(docs\/[^/]+)$/) ??
-        value.match(/^https:\/\/raw\.githubusercontent\.com\/snrakshith\/saplings\/(.+?)\/(docs\/[^/]+)$/);
+        value.match(
+          /^https:\/\/github\.com\/snrakshith\/saplings\/(?:blob|tree)\/(.+?)\/(docs\/[^/]+)$/,
+        ) ??
+        value.match(
+          /^https:\/\/raw\.githubusercontent\.com\/snrakshith\/saplings\/(.+?)\/(docs\/[^/]+)$/,
+        );
       if (/^https?:\/\//.test(value) && !remote) continue;
-      const explicit = remote || value.includes('/') || destinations.has(raw) || destinations.has(token[0]);
-      const path = remote ? remote[2] : value.startsWith('docs/') ? posix.normalize(value) :
-        value.startsWith('/docs/') ? posix.normalize(value.slice(1)) :
-        posix.normalize(posix.join(posix.dirname(file), value));
+      const explicit =
+        remote || value.includes('/') || destinations.has(raw) || destinations.has(token[0]);
+      const path = remote
+        ? remote[2]
+        : value.startsWith('docs/')
+          ? posix.normalize(value)
+          : value.startsWith('/docs/')
+            ? posix.normalize(value.slice(1))
+            : posix.normalize(posix.join(posix.dirname(file), value));
       if (!retired.has(path) && !(names.includes(value) && !explicit)) continue;
       const pinned = remote && /^[a-f0-9]{40}$/i.test(remote[1]);
       const kind = pinned ? 'pinned-history' : explicit ? 'active-path' : 'plain-mention';
@@ -41,9 +50,14 @@ export function classifyRootReferences(file, content) {
 export function verifyRetiredRootReferences() {
   let raw;
   try {
-    raw = execFileSync('git', ['grep', '-I', '-l', '-z', '-F', '-e', names[0], '-e', names[1], '--', '.'], {
-      encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
-    });
+    raw = execFileSync(
+      'git',
+      ['grep', '-I', '-l', '-z', '-F', '-e', names[0], '-e', names[1], '--', '.'],
+      {
+        encoding: 'utf8',
+        maxBuffer: 32 * 1024 * 1024,
+      },
+    );
   } catch (error) {
     if (error.status !== 1) throw error;
     raw = '';
@@ -55,12 +69,18 @@ export function verifyRetiredRootReferences() {
   // Print all raw grep hits as evidence for reviewing non-link and dynamic references.
   for (const file of files) {
     for (const [index, line] of readFileSync(file, 'utf8').split('\n').entries()) {
-      if (names.some((name) => line.includes(name))) console.log(JSON.stringify({ file, line: index + 1, raw: line }));
+      if (names.some((name) => line.includes(name)))
+        console.log(JSON.stringify({ file, line: index + 1, raw: line }));
     }
   }
-  console.log(JSON.stringify({ candidateFiles: files.length, activePaths: active.length,
-    pinnedHistory: matches.filter((match) => match.kind === 'pinned-history').length,
-    plainMentions: matches.filter((match) => match.kind === 'plain-mention').length }));
+  console.log(
+    JSON.stringify({
+      candidateFiles: files.length,
+      activePaths: active.length,
+      pinnedHistory: matches.filter((match) => match.kind === 'pinned-history').length,
+      plainMentions: matches.filter((match) => match.kind === 'plain-mention').length,
+    }),
+  );
   if (active.length) throw Error('Active references to retired root records must be repaired');
 }
 

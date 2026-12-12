@@ -16,11 +16,20 @@ const results = [];
 mkdirSync('quality-results', { recursive: true });
 for (const [name, file] of suites) {
   const start = performance.now();
+  console.log('Starting browser acceptance suite: ' + name);
   const result = spawnSync(process.execPath, [file], { stdio: 'inherit', timeout: 180000 });
+  if (result.status !== 0 || result.error)
+    console.error(
+      'Browser suite failed:',
+      name,
+      result.error?.message ?? result.signal ?? result.status,
+    );
   results.push({
     name,
     status: result.status === 0 && !result.error ? 'passed' : 'failed',
     durationMs: Math.round(performance.now() - start),
+    exitCode: result.status,
+    signal: result.signal ?? null,
   });
   writeFileSync(
     'quality-results/console-browser-acceptance.json',

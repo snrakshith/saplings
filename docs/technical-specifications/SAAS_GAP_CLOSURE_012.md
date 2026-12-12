@@ -2,7 +2,7 @@
 
 ## Objective and evidence boundary
 
-All **182** SaaS feature dossiers were reopened from the supplied original v0.11.0 archive, reviewed against the corresponding TypeScript source, and updated in place. This is an **implementation increment** and feature gap audit, not a claim that 182 separate fully validated products now exist. The original product/technical/gaps documents remain under `docs/features/saas/SAAS-001` through `SAAS-182` and contain the current v0.12 source review and unchanged open P0/P1/P2 requirements. See [`docs/evidence/SAAS_182_GAP_AUDIT.md`](../evidence/SAAS_182_GAP_AUDIT.md) for the exact 182-row matrix and `saas-gap-audit.json` for machine-readable status, source paths and test references.
+All **182** SaaS feature dossiers were reopened from the supplied original v0.11.0 archive, reviewed against the corresponding TypeScript source, and updated in place. This is an **implementation increment** and feature gap audit, not a claim that 182 separate fully validated products now exist. The original product/technical/gaps documents remain under `docs/features/saas/SAAS-001` through `SAAS-182` and contain the current v0.12 source review and unchanged open P0/P1/P2 requirements. See [182-feature audit matrix](SAAS_182_GAP_AUDIT.md) for the exact 182-row matrix and [machine-readable audit](saas-gap-audit.json) for status, source paths and test references.
 
 ## What was implemented
 

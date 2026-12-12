@@ -1,5 +1,5 @@
-import { CatalogComponentStore } from '../../catalog-components.js';
-import { DeveloperTeams } from '../../developer-teams.js';
+import { CatalogComponentStore } from '../../catalog/catalog-components.js';
+import { DeveloperTeams } from '../../teams/developer-teams.js';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { GeneratedFile } from '@saplings/mcp';

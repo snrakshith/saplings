@@ -24,7 +24,8 @@ export function readScaffoldAssets(root, profiles) {
             throw Error('Invalid scaffold file');
           const path = 'starter/scaffolds/' + profile.id + '/' + file;
           const content = readFileSync(join(root, templateRoot, path), 'utf8');
-          if (Buffer.byteLength(content) > 65536) throw Error('Scaffold asset exceeds limit: ' + path);
+          if (Buffer.byteLength(content) > 65536)
+            throw Error('Scaffold asset exceeds limit: ' + path);
           return { path, content };
         }),
       ];

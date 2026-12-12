@@ -1,4 +1,8 @@
-import { deliverCommunication, communicationDriver, type CommunicationDeliveryDriver } from '../communications/index.js';
+import {
+  deliverCommunication,
+  communicationDriver,
+  type CommunicationDeliveryDriver,
+} from '../communications/index.js';
 import type { SaplingSDK } from '../index.js';
 import { executeSupportEscalation } from '../platform/support-operations.js';
 import type { ActorContext, JsonRecord } from '../types.js';
@@ -67,8 +71,14 @@ export class WorkerRuntime {
         await sdk.store.put(c.tenantId, 'worker-deliveries', { id, at: new Date().toISOString() });
       }
     });
-    w.register('communication.deliver', async (c,i,signal) => {
-      return deliverCommunication(sdk.store,c,text(i.intentId,'intent',200),communicationDriver(sdk.store,c,this.settings.communicationDelivery),signal);
+    w.register('communication.deliver', async (c, i, signal) => {
+      return deliverCommunication(
+        sdk.store,
+        c,
+        text(i.intentId, 'intent', 200),
+        communicationDriver(sdk.store, c, this.settings.communicationDelivery),
+        signal,
+      );
     });
     w.register('notification.retry', async (c, i, signal) =>
       new NotificationRetry(sdk.store, this.settings.notificationRetry).execute(

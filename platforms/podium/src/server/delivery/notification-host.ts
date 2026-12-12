@@ -58,16 +58,19 @@ export function createHostedNotificationOutbox(config:{
  bindings:readonly (Binding & {actorId:string;recipients:Readonly<Record<string,string>>})[];
  membershipEndpoint:string;membershipToken:string;
  alertEndpoint?:string;alertToken?:string;
-},send=fetch){
+},send=fetch):NonNullable<DeliveryWorkerConfiguration['outbox']>{
  const safe=/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,199}$/;
  const key=(scope:RuntimeScope)=>JSON.stringify([scope.projectId,scope.tenantId,scope.environment]);
  const configured=new Map<string,{inboxTenantId:string;actorId:string;recipients:Map<string,string>}>();
  if(!Array.isArray(config.bindings)||!config.bindings.length||config.bindings.length>100||Boolean(config.alertEndpoint)!==Boolean(config.alertToken))throw Error('Invalid hosted notification configuration.');
  for(const b of config.bindings){
   if(!safe.test(b.actorId)||!b.recipients||typeof b.recipients!=='object'||Array.isArray(b.recipients)||configured.has(key(b.scope)))throw Error('Invalid hosted recipient binding.');
-  const entries=Object.entries(b.recipients);
+  const entries: [string, unknown][] = Object.entries(b.recipients);
   if(!entries.length||entries.length>1000||entries.some(([actor,recipient])=>!safe.test(actor)||typeof recipient!=='string'||!safe.test(recipient)))throw Error('Invalid hosted recipient map.');
-  configured.set(key(b.scope),{inboxTenantId:b.inboxTenantId,actorId:b.actorId,recipients:new Map(entries)});
+  configured.set(key(b.scope),{inboxTenantId:b.inboxTenantId,actorId:b.actorId,recipients:new Map(entries.map(([actor, recipient]) => {
+    if (typeof recipient !== 'string') throw Error('Invalid hosted recipient map.');
+    return [actor, recipient];
+  }))});
  }
  const membership=hostJson(config.membershipEndpoint,config.membershipToken,send);
  const alerts=config.alertEndpoint&&config.alertToken?hostJson(config.alertEndpoint,config.alertToken,send):undefined;
@@ -87,7 +90,7 @@ export function createHostedNotificationOutbox(config:{
  if(!alerts)return worker;
  // Existing transactional inbox is replay-safe. Alert sink must deduplicate the stable
  // event identity and echo the receipt; no blind retry with a new id or raw provider logs.
- return {...worker,bindings:worker.bindings.map(b=>({...b,async handler(scope,event,signal){
+ return {...worker,bindings:worker.bindings.map(b=>({...b,async handler(scope:RuntimeScope,event:DeliveryEvent,signal:AbortSignal){
   await b.handler(scope,event,signal);
   if(!((event.kind==='runtime'&&['failed','unknown'].includes(event.status))||(event.kind==='website'&&event.status==='dead')))return;
   if(signal.aborted)throw Error('Alert cancelled.');

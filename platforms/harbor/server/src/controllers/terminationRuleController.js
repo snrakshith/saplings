@@ -1,6 +1,8 @@
+const { Types } = require('mongoose');
 const TerminationRule = require('../models/TerminationRule');
 const terminationService = require('../services/terminationService');
 const logger = require('../utils/logger');
+const { ruleUpdate } = require('../utils/ruleUpdate');
 
 class TerminationRuleController {
   async getTerminationRules(req, res) {
@@ -8,8 +10,8 @@ class TerminationRuleController {
       const { routeId, active } = req.query;
       const query = {};
 
-      if (routeId !== undefined && typeof routeId !== 'string') return res.status(400).json({ error: 'Invalid route ID' });
-      if (routeId) query.routeId = routeId;
+      if (routeId !== undefined && (typeof routeId !== 'string' || !/^[a-f0-9]{24}$/i.test(routeId))) return res.status(400).json({ error: 'Invalid route ID' });
+      if (routeId) query.routeId = new Types.ObjectId(routeId);
       if (active !== undefined) query.active = active === 'true';
 
       const rules = await TerminationRule.find(query)
@@ -45,7 +47,9 @@ class TerminationRuleController {
   async updateTerminationRule(req, res) {
     try {
       const { id } = req.params;
-      const rule = await TerminationRule.findByIdAndUpdate(id, req.body, {
+      const update = ruleUpdate(req.body, ["routeId","priority","conditions","action","responseCode","responseBody","redirectUrl","logReason","active"]);
+      if (!update) return res.status(400).json({ error: 'Invalid rule update' });
+      const rule = await TerminationRule.findByIdAndUpdate(id, { $set: update }, {
         new: true,
         runValidators: true,
       });

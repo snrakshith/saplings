@@ -29,7 +29,7 @@ The two tasks below are explicitly deferred while local development continues. T
 
 ## Dependency and resumption rules
 
-- B05-010 live portion and B10-010 release evidence/sign-off depend on the parked tasks. Source-level implementation readiness does not remove these dependencies.
+- B05-010 live portion and B10-010 release evidence and sign-off depend on the parked tasks. Source-level implementation readiness does not remove these dependencies.
 - Native live activation remains off until independent signed scanner evidence, host credentials, live sandbox approval and review are provided. Actual external scan reports, OTLP deployment verification and complete regression execution are outstanding; these are not silently treated as completed.
 - Review this register at the next release-readiness review or when the sandbox and signed qualification evidence become available. The accountable roles above are role assignments, not confirmed named owners.
 - Resume by updating both documents in the same PR (or its successor), adding commit/test evidence and redacted receipts. Keep the historical decision; change state only after the prerequisite is supplied.
