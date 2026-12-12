@@ -373,6 +373,7 @@ jobs:
       - run: node --test tests/podium-delivery-audit.test.mjs tests/podium-delivery-sbom.test.mjs
       - run: pnpm run audit:podium-delivery
       - run: pnpm run sbom:podium-delivery
+      - run: node platforms/podium/tools/acceptance/flow-altair/sbom-gate.mjs
       - run: node scripts/qualify-podium-delivery-postgres.mjs
         env:
           SAPLINGS_DISPOSABLE_DELIVERY_POSTGRES: 'yes'
