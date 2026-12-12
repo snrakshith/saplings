@@ -23,12 +23,34 @@ CREATE TABLE IF NOT EXISTS podium_runtime_operations (
  FOREIGN KEY(project_id,tenant_id) REFERENCES tenants(project_id,id)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS podium_runtime_queue ON podium_runtime_operations(status,created_at,id);
+CREATE INDEX IF NOT EXISTS podium_runtime_inventory_scope ON podium_runtime_operations(project_id,tenant_id,environment,domain,created_at DESC,id DESC);
+CREATE TRIGGER IF NOT EXISTS podium_runtime_integrity_insert BEFORE INSERT ON podium_runtime_operations
+WHEN COALESCE((NEW.domain='flow' AND json_extract(NEW.plan,'$.kind') IN ('mobile','container')) OR
+ (NEW.domain='altair' AND json_extract(NEW.plan,'$.kind') IN ('database','scheduled-job','backup','restore','resize','rotate','delete')),0)=0
+ OR NOT ((NEW.status='running' AND NEW.lease_token IS NOT NULL AND NEW.lease_token<>'' AND NEW.lease_until IS NOT NULL)
+ OR (NEW.status<>'running' AND NEW.lease_token IS NULL AND NEW.lease_until IS NULL))
+ OR (NEW.approved_by IS NOT NULL AND NEW.approved_by=NEW.requested_by)
+BEGIN SELECT RAISE(ABORT,'Invalid runtime journal invariant'); END;
+CREATE TRIGGER IF NOT EXISTS podium_runtime_integrity_update BEFORE UPDATE ON podium_runtime_operations
+WHEN COALESCE((NEW.domain='flow' AND json_extract(NEW.plan,'$.kind') IN ('mobile','container')) OR
+ (NEW.domain='altair' AND json_extract(NEW.plan,'$.kind') IN ('database','scheduled-job','backup','restore','resize','rotate','delete')),0)=0
+ OR NOT ((NEW.status='running' AND NEW.lease_token IS NOT NULL AND NEW.lease_token<>'' AND NEW.lease_until IS NOT NULL)
+ OR (NEW.status<>'running' AND NEW.lease_token IS NULL AND NEW.lease_until IS NULL))
+ OR (NEW.approved_by IS NOT NULL AND NEW.approved_by=NEW.requested_by)
+BEGIN SELECT RAISE(ABORT,'Invalid runtime journal invariant'); END;
 CREATE TABLE IF NOT EXISTS podium_runtime_events (
  project_id TEXT NOT NULL,tenant_id TEXT NOT NULL,environment TEXT NOT NULL,id TEXT NOT NULL,
  revision INTEGER NOT NULL,status TEXT NOT NULL,actor TEXT NOT NULL,at INTEGER NOT NULL,
  PRIMARY KEY(project_id,tenant_id,environment,id,revision),
  FOREIGN KEY(project_id,tenant_id,environment,id) REFERENCES podium_runtime_operations(project_id,tenant_id,environment,id)
 ) STRICT;
+CREATE INDEX IF NOT EXISTS podium_runtime_events_scope_activity ON podium_runtime_events(project_id,tenant_id,environment,at DESC,id DESC,revision DESC);
+CREATE TRIGGER IF NOT EXISTS podium_runtime_event_integrity_insert BEFORE INSERT ON podium_runtime_events
+WHEN NEW.revision<=0 OR NEW.status NOT IN ('proposed','approved','cancelled','running','succeeded','failed','unknown')
+BEGIN SELECT RAISE(ABORT,'Invalid runtime event invariant'); END;
+CREATE TRIGGER IF NOT EXISTS podium_runtime_event_integrity_update BEFORE UPDATE ON podium_runtime_events
+WHEN NEW.revision<=0 OR NEW.status NOT IN ('proposed','approved','cancelled','running','succeeded','failed','unknown')
+BEGIN SELECT RAISE(ABORT,'Invalid runtime event invariant'); END;
 CREATE TRIGGER IF NOT EXISTS podium_runtime_outbox AFTER INSERT ON podium_runtime_events
 BEGIN
  INSERT INTO podium_delivery_outbox(project_id,tenant_id,environment,event_key,kind,resource_id,status,revision,at)

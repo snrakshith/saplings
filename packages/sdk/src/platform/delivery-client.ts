@@ -9,6 +9,7 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
  const base='/projects/'+segment(scope.projectId)+'/tenants/'+segment(scope.tenantId)+'/environments/'+segment(scope.environment)+'/delivery-platform';
  const domainPath=(domain:RuntimeDomain)=>{if(domain!=='flow'&&domain!=='altair')throw Error('Invalid delivery domain.');return base+'/runtime/'+domain;};
  const sites=base+'/websites',id=(v:string)=>{if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v))throw Error('Invalid operation ID.');return v;};
+ const reconcile=(domain:RuntimeDomain,operationId:string,revision:number)=>{if(!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid revision.');return send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId)+'/reconcile','POST',{revision});};
  return {
   discover:(signal?:AbortSignal)=>send<DeliveryPlatform>(base,'GET',undefined,signal),
   websitesPage:(query:WebsiteInventoryQuery={},signal?:AbortSignal)=>{const params=new URLSearchParams();if(query.status!==undefined)params.set('status',query.status);if(query.cursor!==undefined)params.set('cursor',query.cursor);return send<WebsiteInventory>(sites+(params.size?'?'+params.toString():''),'GET',undefined,signal);},
@@ -42,10 +43,11 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
   request:(domain:RuntimeDomain,plan:unknown,idempotencyKey:string)=>send<RuntimeOperation>(domainPath(domain),'POST',{plan,idempotencyKey}),
   transition:(domain:RuntimeDomain,operationId:string,action:'approve'|'cancel',revision:number)=>{
    if(action!=='approve'&&action!=='cancel')throw Error('Invalid transition.');
+   if(!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid revision.');
    return send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId)+'/'+action,'POST',{revision});
   },
-  reconcile:(domain:RuntimeDomain,operationId:string,revision:number)=>{if(!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid revision.');return send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId)+'/reconcile','POST',{revision});},
-  reconcilePostgres:(operationId:string,revision:number)=>{if(!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid revision.');return send<RuntimeOperation>(domainPath('altair')+'/'+id(operationId)+'/reconcile','POST',{revision});},
+  reconcile,
+  reconcilePostgres:(operationId:string,expectedRevision:number)=>reconcile('altair',operationId,expectedRevision),
   postgresHealth:(operationId:string,signal?:AbortSignal)=>send<PostgresHealthView>(domainPath('altair')+'/'+id(operationId)+'/health','GET',undefined,signal),
   history:(domain:RuntimeDomain,operationId:string,signal?:AbortSignal)=>send<RuntimeEvent[]>(domainPath(domain)+'/'+id(operationId)+'/history','GET',undefined,signal),
  };

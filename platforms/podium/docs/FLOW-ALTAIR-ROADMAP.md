@@ -799,3 +799,8 @@ See [parallel engineering execution plan](FLOW-ALTAIR-PARALLEL-ENGINEERING.md) f
 ### Isolated starter verification
 
 Node 22.16.0: 3/3 tests passed in `parallel-qualification-start.test.mjs` after type-stripping exact Git blob copies of `cost-attribution.ts` (687363cf04b834349ab3e3b6481346c5723d441e), `qualification-evidence.ts` (2cad10dee826c49f74c1369351c98743afdc7f1b) and `capacity-probe.ts` (65fb5162864f7baf7d111b38d29e43d2ce9a8eb3). Test blob 60950bbdf3ca2309e8e1aabc4b17350facfae4d9 matched as well. This is isolated cost/qualification logic and a synthetic local workload, not a workspace build, real OIDC/sandbox/backup qualification or measured production capacity. The other eight starter tests and full integration suite remain unexecuted. GitHub reported the draft PR nonmergeable at 998dae3; resolve/recheck before integration. No task status changes.
+
+
+## T01 foundation increment (post-PR #131)
+
+See [T01 foundation checkpoint](FLOW-ALTAIR-T01-FOUNDATION.md). Runtime journal integrity constraints, additive PostgreSQL migration 21, SQLite guards, scoped SDK reconciliation consolidation, path audit expansion and recovery contract coverage are authored. All eight T01 tasks remain Partial pending their remaining acceptance gates; T01 22/30 and overall 99/180 remain unchanged. No other task rows modified.

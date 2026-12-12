@@ -55,3 +55,15 @@ test('website release paging uses canonical scoped API',async()=>{
  await client.websitesPage({status:'ready',cursor:'100:00000000-0000-0000-0000-000000000001'});
  assert.deepEqual(calls,[{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/websites?status=ready&cursor=100%3A00000000-0000-0000-0000-000000000001',method:'GET'}]);
 });
+
+test('canonical reconciliation alias and transition guards share a single scoped transport',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method,body)=>{calls.push({path,method,body});return {};});
+ const id='00000000-0000-0000-0000-000000000001';
+ await client.reconcile('altair',id,3);await client.reconcilePostgres(id,3);
+ assert.deepEqual(calls[0],calls[1]);
+ for(const rev of [0,-1,1.5,NaN,Infinity]){
+  assert.throws(()=>client.reconcilePostgres(id,rev),/Invalid revision/);
+  assert.throws(()=>client.transition('altair',id,'approve',rev),/Invalid revision/);
+ }
+ assert.equal(calls.length,2);
+});

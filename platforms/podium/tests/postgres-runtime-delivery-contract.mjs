@@ -4,7 +4,7 @@ import {migratePostgres} from '../dist/server/persistence/postgres/postgres-repo
 import {PostgresDeliveryOutbox} from '../dist/server/persistence/postgres/postgres-delivery-outbox.js';
 import {PostgresRuntimeRepository} from '../dist/server/persistence/postgres/postgres-runtime-repository.js';
 export async function runRuntimePostgresContract(pool,peerPool=pool){
- await migratePostgres(pool);
+ await Promise.all([migratePostgres(pool),migratePostgres(peerPool)]);
  const project='runtime-'+randomUUID(),s={projectId:project,tenantId:'one',environment:'staging'},other={...s,tenantId:'two'};
  const a=new PostgresRuntimeRepository(pool),b=new PostgresRuntimeRepository(peerPool);
  try{
@@ -17,6 +17,10 @@ export async function runRuntimePostgresContract(pool,peerPool=pool){
   const plan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}};
   const [x,y]=await Promise.all([a.request(s,'altair','editor','idempotency-key-12345',plan),b.request(s,'altair','editor','idempotency-key-12345',plan)]);
   assert.equal(x.id,y.id);
+  await assert.rejects(pool.query("UPDATE console_pg_runtime_operations SET lease_token='invalid' WHERE project_id=$1 AND id=$2",[project,x.id]),/console_pg_runtime_lease_shape/);
+  await assert.rejects(pool.query("UPDATE console_pg_runtime_operations SET approved_by=requested_by WHERE project_id=$1 AND id=$2",[project,x.id]),/console_pg_runtime_independent_approval/);
+  await assert.rejects(pool.query("INSERT INTO console_pg_runtime_events(project_id,tenant_id,environment,id,revision,status,actor,at) VALUES($1,'one','staging',$2,99,'invalid','editor',1)",[project,x.id]),/console_pg_runtime_event_shape/);
+  assert.equal((await a.history(s,'altair',x.id)).length,1);
   const outboxA=new PostgresDeliveryOutbox(pool),outboxB=new PostgresDeliveryOutbox(peerPool);
   const events=await Promise.all([outboxA.claim(s),outboxB.claim(s)]);assert.equal(events.filter(Boolean).length,1);const event=events.find(Boolean);assert.equal(event.event.status,'proposed');assert.equal(await outboxA.settle(other,event.event.key,event.token,true),false);assert.equal(await outboxB.settle(s,event.event.key,event.token,true),true);assert.equal((await a.list(other,'altair')).length,0);
   await assert.rejects(b.transition(other,'altair',x.id,1,'operator','approve'));
@@ -27,6 +31,11 @@ export async function runRuntimePostgresContract(pool,peerPool=pool){
   assert.equal(await a.claim(s,'altair','a'),null);
   await assert.rejects(b.settle(s,'altair',x.id,claims.find(Boolean).token,'b','succeeded'));
   assert.equal((await b.summary(s,'altair')).unknown,1);
+  const restarted=new PostgresRuntimeRepository(peerPool);
+  assert.equal((await restarted.get(s,'altair',x.id)).status,'unknown');
+  assert.equal(await restarted.heartbeat(s,'altair',x.id,claims.find(Boolean).token),false);
+  assert.equal((await restarted.request(s,'altair','editor','idempotency-key-12345',plan)).id,x.id);
+  await assert.rejects(restarted.get({...s,environment:'production'},'altair',x.id));
   await assert.rejects(a.request(s,'altair','editor','other-request-key-12345',plan));
   assert.equal((await b.history(s,'altair',x.id)).length,4);
   assert.equal((await b.page(s,'altair',{kind:'database',status:'unknown'})).operations[0].id,x.id);

@@ -5,20 +5,20 @@ import {resolve} from 'node:path';
 const retired=['martin/flow','platforms/altair','platforms/podium/runtime/flow','platforms/podium/runtime/altair'];
 const current=['platforms/podium/src/server/flow','platforms/podium/src/server/altair'];
 const historical=/^(?:platforms\/podium\/docs\/(?:FLOW-ALTAIR-[^/]+\.md|reference\/.*\.md)|scripts\/podium-delivery-audit\.mjs|tests\/podium-delivery-audit\.test\.mjs)$/;
-const isText=/\.(?:[cm]?[jt]sx?|json|ya?ml|toml|md|mdx|sh|bash|txt|xml|html|css|scss|tf|hcl|lock|properties|ini|conf|dockerfile)$/i;
+const isText=/\.(?:[cm]?[jt]sx?|json|ya?ml|toml|md|mdx|sh|bash|txt|xml|html|css|scss|tf|hcl|lock|properties|ini|conf|dockerfile|sql|graphql|gql|ps1|bat|cmd|py|rb|go|rs|java|kt|kts|gradle|swift|vue|svelte|jsonc|json5|csv|svg)$/i;
 export function auditDeliveryPaths(files,read){
  const oldPaths=[],references=[],unreadable=[],counts=Object.fromEntries(current.map(p=>[p,0]));
  for(const file of files){
   if(retired.some(p=>file===p||file.startsWith(p+'/')))oldPaths.push(file);
   for(const root of current)if(file.startsWith(root+'/'))counts[root]++;
-  if(historical.test(file)||(!isText.test(file)&&!/(?:^|\/)(?:Dockerfile|Makefile|\.gitignore|\.dockerignore|\.npmrc)$/.test(file)))continue;
+  if(historical.test(file)||(!isText.test(file)&&!/(?:^|\/)(?:Dockerfile(?:\.[^/]+)?|Makefile|Jenkinsfile|Procfile|Gemfile|Brewfile|\.gitignore|\.dockerignore|\.npmrc)$/.test(file)))continue;
   let content;
   try{content=read(file);}catch{unreadable.push(file);continue;}
   if(content===null){unreadable.push(file);continue;}
   const lines=content.split('\n');
   for(let i=0;i<lines.length;i++)for(const old of retired){
    const escaped=old.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-   if(new RegExp('(^|[^a-zA-Z0-9_-])'+escaped+'(?=$|[^a-zA-Z0-9_-])').test(lines[i]))references.push({file,line:i+1,retired:old});
+   if(new RegExp('(^|[^a-zA-Z0-9_-])'+escaped+'(?=$|[^a-zA-Z0-9_-])').test(lines[i].replace(/\\/g,'/')))references.push({file,line:i+1,retired:old});
   }
  }
  return {trackedFiles:files.length,canonicalFiles:counts,oldPaths,references,unreadable,ok:!oldPaths.length&&!references.length&&!unreadable.length&&Object.values(counts).every(n=>n>0)};
