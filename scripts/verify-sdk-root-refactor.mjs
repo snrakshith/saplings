@@ -40,7 +40,14 @@ const rootFiles = entries
   .sort();
 const failures = [];
 if (existsSync('capabilities')) failures.push('Retired root capabilities package exists');
-Object.assign(domains, { accessibility: 'index.ts', 'ai-governance': 'index.ts', communications: 'index.ts', finops: 'index.ts', globalization: 'index.ts', search: 'index.ts' });
+Object.assign(domains, {
+  accessibility: 'index.ts',
+  'ai-governance': 'index.ts',
+  communications: 'index.ts',
+  finops: 'index.ts',
+  globalization: 'index.ts',
+  search: 'index.ts',
+});
 for (const name of [
   'siza-core',
   'authorization',
@@ -70,19 +77,41 @@ for (const [domain, entry] of Object.entries(domains)) {
   if (!existsSync(join(root, domain, entry)))
     failures.push('Missing SDK module ' + domain + '/' + entry);
 }
-const sdk = JSON.parse(readFileSync('packages/sdk/package.json','utf8'));
-const capabilities = JSON.parse(readFileSync('packages/sdk/docs/capabilities/capabilities.json','utf8'));
+const sdk = JSON.parse(readFileSync('packages/sdk/package.json', 'utf8'));
+const capabilities = JSON.parse(
+  readFileSync('packages/sdk/docs/capabilities/capabilities.json', 'utf8'),
+);
 for (const item of capabilities) {
-  const target = sdk.exports['./'+item.package];
-  if (!target || !existsSync(join('packages/sdk',target.default.replace(/^\.\/dist\//,'src/').replace(/\.js$/,'.ts')))) failures.push('Missing capability export: '+item.package);
-  for (const name of ['README','HLD','LLD','ONBOARDING','GAPS-AND-IMPROVEMENTS']) if (!existsSync(join('packages/sdk/docs/capabilities',item.package,name+'.md'))) failures.push('Missing capability documentation: '+item.package+'/'+name);
-  if (!existsSync(join('packages/sdk/docs/capabilities',item.source))) failures.push('Missing architecture brief: '+item.source);
+  const target = sdk.exports['./' + item.package];
+  if (
+    !target ||
+    !existsSync(
+      join('packages/sdk', target.default.replace(/^\.\/dist\//, 'src/').replace(/\.js$/, '.ts')),
+    )
+  )
+    failures.push('Missing capability export: ' + item.package);
+  for (const name of ['README', 'HLD', 'LLD', 'ONBOARDING', 'GAPS-AND-IMPROVEMENTS'])
+    if (!existsSync(join('packages/sdk/docs/capabilities', item.package, name + '.md')))
+      failures.push('Missing capability documentation: ' + item.package + '/' + name);
+  if (!existsSync(join('packages/sdk/docs/capabilities', item.source)))
+    failures.push('Missing architecture brief: ' + item.source);
 }
-const retired = /@saplings\/capabilities(?:[/"'\s]|$)|(?:build|typecheck):capabilities|(?:^|[/"'\s])capabilities\/tsconfig\.json/;
-const tracked = execFileSync('git',['ls-files','-z'],{encoding:'utf8',maxBuffer:16*1024*1024}).split('\0');
-for(const file of tracked) {
-  if(!/\.(?:[cm]?[jt]sx?|json|ya?ml|sh)$/.test(file)||file=== 'scripts/verify-sdk-root-refactor.mjs'||file.startsWith('packages/sdk/docs/')||file.startsWith('docs/'))continue;
-  if(retired.test(readFileSync(file,'utf8')))failures.push('Retired capability runtime reference: '+file);
+const retired =
+  /@saplings\/capabilities(?:[/"'\s]|$)|(?:build|typecheck):capabilities|(?:^|[/"'\s])capabilities\/tsconfig\.json/;
+const tracked = execFileSync('git', ['ls-files', '-z'], {
+  encoding: 'utf8',
+  maxBuffer: 16 * 1024 * 1024,
+}).split('\0');
+for (const file of tracked) {
+  if (
+    !/\.(?:[cm]?[jt]sx?|json|ya?ml|sh)$/.test(file) ||
+    file === 'scripts/verify-sdk-root-refactor.mjs' ||
+    file.startsWith('packages/sdk/docs/') ||
+    file.startsWith('docs/')
+  )
+    continue;
+  if (retired.test(readFileSync(file, 'utf8')))
+    failures.push('Retired capability runtime reference: ' + file);
 }
 console.log(JSON.stringify({ domains: Object.keys(domains), failures }, null, 2));
 if (failures.length) process.exitCode = 1;

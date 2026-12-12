@@ -18,7 +18,9 @@ test(
     const list = tools.find((tool) => tool.name === 'list_category_templates');
     const create = tools.find((tool) => tool.name === 'create_category_application');
     const categories = await list.run({});
-    const manifest = JSON.parse(readFileSync(join(root, 'platforms/podium/templates/manifest.json'), 'utf8'));
+    const manifest = JSON.parse(
+      readFileSync(join(root, 'platforms/podium/templates/manifest.json'), 'utf8'),
+    );
     assert.deepEqual(
       categories.map(({ id }) => id).sort(),
       manifest.categories.map(({ id }) => id).sort(),
@@ -329,7 +331,10 @@ test(
         },
       );
       assert.equal(runtime.status, 0, runtime.stdout + runtime.stderr);
-      const vite = join(root, 'platforms/podium/templates/starter/frontend/node_modules/vite/bin/vite.js');
+      const vite = join(
+        root,
+        'platforms/podium/templates/starter/frontend/node_modules/vite/bin/vite.js',
+      );
       const build = spawnSync(process.execPath, [vite, 'build'], {
         cwd: join(dest, 'apps/web'),
         encoding: 'utf8',

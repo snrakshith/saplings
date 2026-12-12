@@ -13,7 +13,16 @@ function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = resolve(dir, e.name);
     return e.isSymbolicLink() ||
-      ['node_modules', 'dist', '.git', 'evidence', '.starter', '.data', 'coverage', 'quality-results'].includes(e.name)
+      [
+        'node_modules',
+        'dist',
+        '.git',
+        'evidence',
+        '.starter',
+        '.data',
+        'coverage',
+        'quality-results',
+      ].includes(e.name)
       ? []
       : e.isDirectory()
         ? files(p)
@@ -52,7 +61,8 @@ if (process.argv.includes('--print-source-hash')) {
   console.log(sourceHash);
   process.exit(0);
 }
-const manifestPath = process.env.SAPLING_RELEASE_EVIDENCE ?? 'scripts/release/evidence/release-gates.json';
+const manifestPath =
+  process.env.SAPLING_RELEASE_EVIDENCE ?? 'scripts/release/evidence/release-gates.json';
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const failures = [];
 const seen = new Set();

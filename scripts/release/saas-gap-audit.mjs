@@ -7,8 +7,16 @@ const features = JSON.parse(read('docs/technical-specifications/saas-evaluation.
 if (features.length !== 182) throw Error('Expected exactly 182 SaaS features');
 const version = JSON.parse(read('package.json')).version;
 const priorAudit = JSON.parse(read('docs/technical-specifications/saas-gap-audit.json'));
-const previousById = new Map(priorAudit.results.map(record => [record.id, record]));
-const tasksById = new Map(read('scripts/spec-data/saas-tasks.txt').trim().split('\n').map(line => { const [id, requirement, acceptance] = line.split('|'); return ['SAAS-' + id, { requirement, acceptance }]; }));
+const previousById = new Map(priorAudit.results.map((record) => [record.id, record]));
+const tasksById = new Map(
+  read('scripts/spec-data/saas-tasks.txt')
+    .trim()
+    .split('\n')
+    .map((line) => {
+      const [id, requirement, acceptance] = line.split('|');
+      return ['SAAS-' + id, { requirement, acceptance }];
+    }),
+);
 
 const targets = {
   accounts: {
@@ -97,7 +105,8 @@ const checks = features.map((f) => {
     implemented = target.some(([k, t]) => t.newIds.includes(number));
   const prior = previousById.get(f.id);
   const task = tasksById.get(f.id);
-  if (!prior || !task?.requirement || !task?.acceptance || prior.openChecklistItems < 8) throw Error('Missing feature acceptance history ' + f.id);
+  if (!prior || !task?.requirement || !task?.acceptance || prior.openChecklistItems < 8)
+    throw Error('Missing feature acceptance history ' + f.id);
   const active = target.flatMap(([k, t]) => t.files),
     modules = target.map(([k]) => k);
   const record = {
