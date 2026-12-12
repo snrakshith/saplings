@@ -125,3 +125,16 @@ test('CLI materializes a category template without overwriting an existing direc
     rmSync(parent, { recursive: true, force: true });
   }
 });
+
+test('delivery reader uses only canonical scoped GETs and denies invalid hosts or views',async()=>{
+ const {deliveryReader}=await import('../packages/cli/dist/delivery-read.js');
+ const env={PODIUM_URL:'https://podium.example.test',PODIUM_TOKEN:'fixture-token',PODIUM_PROJECT:'alpha',PODIUM_TENANT:'one',PODIUM_ENVIRONMENT:'staging'};
+ const calls=[],read=deliveryReader(env,'flow',async(url,init)=>{calls.push({url:String(url),init});return Response.json({counts:[],activity:[]});});
+ await read('dashboard');await read('inventory');
+ assert.equal(calls.length,2);assert.equal(calls[0].url,'https://podium.example.test/api/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/flow/dashboard');
+ assert.equal(calls[1].url,'https://podium.example.test/api/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/flow');
+ assert.equal(calls[0].init.method,'GET');assert.equal(calls[0].init.redirect,'error');
+ assert.throws(()=>read('approve'));assert.throws(()=>deliveryReader({...env,PODIUM_URL:'http://remote.test'},'flow'));assert.throws(()=>deliveryReader({...env,PODIUM_TENANT:'../foreign'},'flow'));
+ const denied=deliveryReader(env,'flow',async()=>new Response(null,{status:403}));await assert.rejects(denied('dashboard'),/denied/);
+ const large=deliveryReader(env,'flow',async()=>Response.json({data:'x'.repeat(1024*1024)}));await assert.rejects(large('dashboard'),/limit/);
+});

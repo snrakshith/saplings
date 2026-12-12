@@ -9,6 +9,10 @@ on:
         description: Run the Podium layout closure qualification on the selected branch
         type: boolean
         default: false
+      podium_delivery:
+        description: Run Flow and Altair delivery regression qualification
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -338,3 +342,42 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs.*.result) }}
         run: jq -e 'length > 0 and all(.[]; . == "success")' <<< "$RESULTS"
+
+  podium-delivery-qualification:
+    if: github.event_name == 'workflow_dispatch' && inputs.podium_delivery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: saplings_delivery_ci_only
+          POSTGRES_DB: saplings_delivery_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: pnpm run build:console
+      - run: pnpm --filter @saplings/console run test:delivery-qualification
+      - run: node --test tests/podium-delivery-audit.test.mjs tests/podium-delivery-sbom.test.mjs
+      - run: pnpm run audit:podium-delivery
+      - run: pnpm run sbom:podium-delivery
+      - run: node scripts/qualify-podium-delivery-postgres.mjs
+        env:
+          SAPLINGS_DISPOSABLE_DELIVERY_POSTGRES: 'yes'
+          SAPLINGS_DELIVERY_POSTGRES_URL: postgres://postgres:saplings_delivery_ci_only@127.0.0.1:5432/saplings_delivery_test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: podium-delivery-sbom
+          path: quality-results/podium-delivery-sbom.json*
+          if-no-files-found: warn

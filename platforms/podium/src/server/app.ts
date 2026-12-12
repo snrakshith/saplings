@@ -38,6 +38,7 @@ import { scorecardRoutes } from './routes/scorecards.js';
 import { adapterGovernanceRoutes } from './routes/adapter-governance.js';
 import type { ApplicationDriver } from './applications/application-lifecycle.js';
 import { projectRoutes } from './routes/projects.js';
+import { deliveryPlatformRoutes } from './routes/delivery-platform.js';
 import { sqliteDraftRepository } from './draft-repository.js';
 import { infrastructureOperationsRoutes } from './routes/infrastructure-operations.js';
 import type { InfrastructureOperations } from './infrastructure/infrastructure-operations.js';
@@ -101,6 +102,10 @@ export function createConsoleApp({
   identityProvisioning,
   harborRuntime,
   runtimeInspection,
+  postgresDeliveryHealth,
+  deliveryReconciliation,
+  deliveryObservation,
+  deliveryDiagnostics,
   writer,
   ingressMaximum = 600,
   hosting,
@@ -147,6 +152,10 @@ export function createConsoleApp({
   identityProvisioning?: IdentityProvisioning;
   harborRuntime?: HarborRuntimeProvider;
   runtimeInspection?: ReturnType<typeof import('./runtime-inspection.js').runtimeInspectionHost>;
+  postgresDeliveryHealth?: import('./altair/postgres-health-view.js').PostgresHealthReader;
+  deliveryReconciliation?: import('./delivery/reconciliation-router.js').ReconciliationRouter;
+  deliveryObservation?: import('./delivery/provider-observation.js').DeliveryObservationReader;
+  deliveryDiagnostics?: import('./delivery/provider-diagnostics.js').DeliveryDiagnosticsReader;
   applicationDriver?: ApplicationDriver;
   applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
 }) {
@@ -774,6 +783,7 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants, browser, emergencyApprovers),
     projectRoutes(drafts, discover),
+    deliveryPlatformRoutes(drafts, store.websites, store.runtimeOperations,postgresDeliveryHealth,deliveryReconciliation,deliveryObservation,deliveryDiagnostics),
     projectProvisioningRoutes(
       store.projectProvisioning,
       configuredOwners(projectProvisioningOwners),

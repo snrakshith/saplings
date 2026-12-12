@@ -1,3 +1,4 @@
+import { DeliveryWorkspace } from '../../services/delivery/DeliveryWorkspace.js';
 import { FeatureOverview } from '../../components/FeatureOverview.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
@@ -22,7 +23,7 @@ import { RuntimeInspection } from '../runtime/RuntimeInspection.js';
 import { KingsmanRuntimeAdmin } from '../../identity/runtime/KingsmanRuntimeAdmin.js';
 import { AdapterGovernanceWorkspace } from '../../catalog/adapters/AdapterGovernanceWorkspace.js';
 
-import { tenantTabs as tabs, type TenantTab as Tab } from './workspace-navigation.js';
+import { tenantToolGroups, type TenantTab as Tab } from './workspace-navigation.js';
 
 export function TenantWorkspace({
   api,
@@ -92,19 +93,17 @@ export function TenantWorkspace({
           shared native draft; use Environment platform for environment-specific native drafts.
         </span>
       </section>
-      <nav className="tabs tenant-tabs" aria-label="Tenant settings">
-        {tabs.map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-current={tab === name ? 'page' : undefined}
-            onClick={() => {
-              setTab(name);
-              setNotice('');
-            }}
-          >
-            {name}
-          </button>
+      <nav aria-label="Tenant settings">
+        {tenantToolGroups.map(group=>(
+          <section key={group.label} aria-label={group.label}>
+            <h3>{group.label}</h3>
+            <div className="tabs tenant-tabs">
+              {group.tools.map(name=>(
+                <button key={name} type="button" aria-current={tab===name?'page':undefined}
+                  onClick={()=>{setTab(name);setNotice('');}}>{name}</button>
+              ))}
+            </div>
+          </section>
         ))}
       </nav>
       <div className="notice" role="status">
@@ -343,6 +342,24 @@ export function TenantWorkspace({
           initialEnvironment={draftEnvironment}
           fixedScope
         />
+      )}
+      {(tab === 'Flow' || tab === 'Altair') && (
+        draftEnvironment ? (
+          <DeliveryWorkspace
+            key={JSON.stringify([project.id, tenant.id, draftEnvironment, tab])}
+            api={api}
+            path={path + '/environments/' + draftEnvironment + '/delivery-platform'}
+            projectId={project.id}
+            tenantId={tenant.id}
+            environment={draftEnvironment}
+            domain={tab === 'Flow' ? 'flow' : 'altair'}
+          />
+        ) : (
+          <section className="panel empty">
+            <h2>Choose a runtime environment</h2>
+            <p>Delivery and data capabilities require a specific environment.</p>
+          </section>
+        )
       )}
       {tab === 'Configuration' && (
         <ConfigEditor key={tenant.revision} config={{ kingsman, harbor }} save={save} />

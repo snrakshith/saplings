@@ -450,3 +450,7 @@ For local simulation only, set `SAPLINGS_CONSOLE_ADAPTER_FIXTURES` to a JSON arr
 Allowed fixture statuses: healthy, unavailable, unauthorized, timeout. Fixtures enforce exact scope/reference match, perform no network calls and access no credentials. Omit the setting outside simulation. The local Console CLI does not install a live probe provider; trusted host integration is an injection seam. Audit entries record draft, approval and revocation decisions with scope, actor and revision; the existing API audit records request intent/outcome without bodies. Audit export is one bounded page at a time.
 
 Local acceptance: 16 isolated Node 22 SQLite scenarios passed against the exact canonical adapter runtime and equivalent Node test runner with InputError shim; strict standalone TypeScript compilation passed. An HTTP test and the UI are added but not executed. Broader runtime revocation enforcement, replacement and rollback, retry/failover, plugin lifecycle, search/AI administration and live provider verification remain open. No CI investigation or workflow modifications were made.
+
+## Flow and Altair
+
+See the [12-batch engineering roadmap](docs/FLOW-ALTAIR-ROADMAP.md). Flow and Altair use only the canonical Podium UI, API, workers and shared SDK. The original design documents are preserved as [historical references](docs/reference/README.md), not runnable applications. The integrated tenant tabs distinguish scoped operation records from live provider evidence.

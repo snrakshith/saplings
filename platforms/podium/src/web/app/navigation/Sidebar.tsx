@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession, ProjectSummary } from '../../../contracts.js';
-import { tenantToolGroups, type TenantTab } from '../../tenants/workspace/workspace-navigation.js';
+import { searchTenantTools, type TenantTab } from '../../tenants/workspace/workspace-navigation.js';
 import { Brand } from './Brand.js';
 
 type NavigationItem = { label: string; active: boolean; open: () => void };
@@ -89,6 +89,8 @@ export function Sidebar({
 }) {
   const [expanded, setExpanded] = useState(true);
   const [query, setQuery] = useState('');
+  const [toolQuery,setToolQuery]=useState('');
+  const toolGroups=searchTenantTools(toolQuery,activeTab);
   const term = query.trim().toLowerCase();
   const matches = (...values: string[]) =>
     values.some((value) => value.toLowerCase().includes(term));
@@ -202,7 +204,9 @@ export function Sidebar({
           <nav aria-label="Project tools" className="sidebar-group sidebar-tools">
             <h2>Project tools</h2>
             <p className="sidebar-scope">{selectedTenant.name}</p>
-            {tenantToolGroups.map((group) => (
+            <label className="sidebar-search"><span>Find project tools</span><input type="search" value={toolQuery} onChange={event=>setToolQuery(event.target.value)} placeholder="Flow, Altair, analytics…"/></label>
+            {!toolGroups.length&&<p role="status">No matching tools</p>}
+            {toolGroups.map((group) => (
               <details key={group.label} open>
                 <summary>{group.label}</summary>
                 {group.tools.map((tab) => (

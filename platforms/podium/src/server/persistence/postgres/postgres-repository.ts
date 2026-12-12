@@ -25,6 +25,17 @@ import {
   validatePersonalSettings,
   type PersonalSettingsRepository,
 } from '../../personal-settings.js';
+import {postgresMobileProfileMigration} from './postgres-mobile-profile-migration.js';
+import {postgresWebsiteDiagnosticsMigration} from './postgres-website-diagnostics-migration.js';
+import {postgresPreviewLifecycleMigration} from './postgres-preview-lifecycle-migration.js';
+import {postgresRuntimeScopeMigration} from './postgres-runtime-scope-migration.js';
+import {postgresWebsiteAwsMigration} from './postgres-website-aws-migration.js';
+import {postgresDeliveryOutboxMigration} from './postgres-delivery-outbox-migration.js';
+import { postgresWebsiteLogsMigration } from './postgres-website-logs-migration.js';
+import { postgresWebsitePreviewMigration } from './postgres-website-preview-migration.js';
+import { postgresWebsiteEventsMigration } from './postgres-website-events-migration.js';
+import { postgresRuntimeMigration } from './postgres-runtime-migration.js';
+import { postgresWebsiteMigration } from './postgres-website-migration.js';
 import { postgresReleaseRepository } from './postgres-release-repository.js';
 
 export interface PgQuery {
@@ -154,6 +165,17 @@ CREATE TRIGGER console_pg_audit_immutable BEFORE UPDATE OR DELETE ON console_pg_
 CREATE TABLE console_pg_personal_settings(identity_key text PRIMARY KEY,revision bigint NOT NULL CHECK(revision>0),settings jsonb NOT NULL CHECK(jsonb_typeof(settings)='object'));
 `,
   },
+  { version: 10, sql: postgresWebsiteMigration },
+  { version: 11, sql: postgresRuntimeMigration },
+  { version: 12, sql: postgresWebsiteEventsMigration },
+  { version: 13, sql: postgresWebsitePreviewMigration },
+  { version: 14, sql: postgresWebsiteLogsMigration },
+  { version: 15, sql: postgresDeliveryOutboxMigration },
+  { version: 16, sql: postgresWebsiteAwsMigration },
+  { version: 17, sql: postgresRuntimeScopeMigration },
+  { version: 18, sql: postgresPreviewLifecycleMigration },
+  { version: 19, sql: postgresWebsiteDiagnosticsMigration },
+  { version: 20, sql: postgresMobileProfileMigration },
 ];
 export async function migratePostgres(pool: PgPool, migrations = postgresMigrations) {
   await pgTransaction(pool, async (c) => {

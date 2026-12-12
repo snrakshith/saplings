@@ -3,6 +3,10 @@ import { environmentAllowed, scopeForProject } from './operator-policy.js';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 
 export function resourcePermission(method: string, path: string) {
+  const runtime = /^\/projects\/([a-z0-9][a-z0-9-]{0,39})\/tenants\/[^/]+\/environments\/(?:development|staging|production|test)\/delivery-platform\/runtime\/(?:flow|altair)(?:\/(?:profiles|dashboard|observations|preview|[a-f0-9-]{36}(?:\/(?:history|diagnostics|approve|cancel|health|reconcile))?))?\/?$/.exec(path);
+  if(runtime)return {project:runtime[1]!,permission:method==='GET'||method==='HEAD'?'applications:read':'applications:write'};
+  const delivery = /^\/projects\/([a-z0-9][a-z0-9-]{0,39})\/tenants\/[^/]+\/environments\/(?:development|staging|production|test)\/delivery-platform(?:\/websites(?:\/(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}(?:\/(?:approve|history|select))?|previews\/pr-[1-9][0-9]{0,9}(?:\/retire)?|domains(?:\/verify)?))?)?\/?$/.exec(path);
+  if (delivery) return { project: delivery[1]!, permission: method === 'GET' || method === 'HEAD' ? 'applications:read' : 'applications:write' };
   const releaseScorecard =
     /^\/projects\/([a-z0-9][a-z0-9-]{0,39})\/scorecards\/(?:development|staging|production)\/release\/[^/]+\/?$/.exec(
       path,
@@ -40,6 +44,9 @@ export async function nativeResourceAllowed(
   path: string,
 ) {
   const target = resourcePermission(method, path);
+  const deliveryEnvironment=/^\/projects\/[^/]+\/tenants\/[^/]+\/environments\/(development|staging|production|test)\/delivery-platform(?:\/|$)/.exec(path)?.[1];
+  if(deliveryEnvironment&&(actor.machinePrincipal||actor.id.startsWith('emergency:')))return false;
+  const accessEnvironment=deliveryEnvironment??'shared';
   if (
     !target ||
     actor.role === 'admin' ||
@@ -52,7 +59,7 @@ export async function nativeResourceAllowed(
   if (
     !org ||
     !authorization ||
-    !environmentAllowed(scopeForProject(actor, target.project), 'shared')
+    !environmentAllowed(scopeForProject(actor, target.project), accessEnvironment)
   )
     return false;
   try {
@@ -66,7 +73,7 @@ export async function nativeResourceAllowed(
     )
       permissions.push('releases:read');
     const allowedProjects = org.projects.filter((project) =>
-      environmentAllowed(scopeForProject(actor, project), 'shared'),
+      environmentAllowed(scopeForProject(actor, project), accessEnvironment),
     );
     for (const permission of permissions) {
       const result = await enterprise.organizationOperation(

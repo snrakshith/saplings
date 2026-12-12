@@ -98,6 +98,8 @@ export function operatorMayAccess(
   path: string,
   targetEnvironment = 'default',
 ) {
+  // Integrated delivery never grants machine or emergency bypass, even for admin-shaped principals.
+  if (/^\/projects\/[^/]+\/tenants\/[^/]+\/environments\/[^/]+\/delivery-platform(?:\/|$)/.test(path) && (grant.machinePrincipal || grant.id.startsWith('emergency:'))) return false;
   if (grant.role === 'admin') return true;
   grant = scopeForPath(grant, path);
   // Global emergency redemption can create a credential outside the live membership ceiling.
@@ -350,6 +352,27 @@ export function operatorMayAccess(
   if (parts[0] !== 'projects' || !grant.projects.includes(parts[1]) || parts[2] !== 'tenants')
     return false;
   if (parts[4] === 'environments' && !environmentAllowed(grant, parts[5])) return false;
+  if (parts[4] === 'environments' && parts[6] === 'delivery-platform') {
+    if (!environments.some((item) => item === parts[5]) || grant.machinePrincipal || grant.id.startsWith('emergency:')) return false;
+    if (parts.length === 7) return read;
+    if(parts[7]==='runtime'){
+      if(!['flow','altair'].includes(parts[8]??''))return false;
+      if(parts.length===9)return read||(method==='POST'&&grant.role==='editor');
+      if(parts.length===10&&['dashboard','observations'].includes(parts[9]??''))return read;
+      if(parts.length===10&&parts[9]==='profiles')return parts[8]==='flow'&&(read||(method==='POST'&&grant.role==='editor'));
+      if(parts.length===10&&parts[9]==='preview')return method==='POST'&&grant.role==='editor';
+      if(parts.length===10)return read&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[9]??'');
+      if(parts.length!==11||!/^[a-f0-9-]{36}$/.test(parts[9]??''))return false;
+      return (read&&(['history','diagnostics'].includes(parts[10]??'')||(parts[8]==='altair'&&parts[10]==='health')))||(method==='POST'&&grant.role==='operator'&&['approve','cancel','reconcile'].includes(parts[10]??''));
+    }
+    if (parts[7] !== 'websites') return false;
+    if (parts.length === 8) return read || (method === 'POST' && grant.role === 'editor');
+    if(parts[8]==='previews')return /^pr-[1-9][0-9]{0,9}$/.test(parts[9]??'')&&((read&&parts.length===10)||(method==='POST'&&grant.role==='operator'&&parts.length===11&&parts[10]==='retire'));
+    if (parts[8] === 'domains') return method === 'POST' && ((parts.length === 9 && grant.role === 'editor') || (parts.length === 10 && parts[9] === 'verify' && grant.role === 'operator'));
+    if(parts.length===9)return read&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[8]??'');
+    return parts.length === 10 && /^[a-f0-9-]{36}$/.test(parts[8] ?? '') &&
+      ((read && parts[9] === 'history') || (method === 'POST' && grant.role === 'operator' && ['approve','select'].includes(parts[9]??'')));
+  }
   if (parts[4] === 'environments' && parts[6] === 'kingsman-admin')
     return (
       parts.length === 7 &&

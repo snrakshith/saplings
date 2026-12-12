@@ -6,6 +6,9 @@ import {
 } from '../isolated-host-operation.js';
 
 export interface LocalOptions {
+  /** Explicit host-bound read-only delivery operations. Agent cannot choose origin, credentials or scope. */
+  readDeliveryDashboard?: (signal?: AbortSignal) => Promise<unknown>;
+  readDeliveryInventory?: (signal?: AbortSignal) => Promise<unknown>;
   /** Host-only process-isolated alternative to in-process executing callbacks. */
   isolatedHost?: {
     scanWorkspace?: IsolatedHostOptions;
@@ -66,6 +69,8 @@ export function createLocalTools(options: LocalOptions): ToolDefinition[] {
     'Run the quality checks explicitly selected by the local host.',
     quality ? (signal) => quality(null, signal) : options.runQualityChecks,
   );
+  register('read_delivery_dashboard','Read the host-selected Podium delivery journal dashboard; not live cloud health.',options.readDeliveryDashboard);
+  register('read_delivery_inventory','Read the first page of host-selected Podium delivery operations; not live resource inventory.',options.readDeliveryInventory);
   if (options.organizationTemplates) {
     const templates = new Map(Object.entries(options.organizationTemplates));
     tools.push({
@@ -107,5 +112,5 @@ export function createLocalTools(options: LocalOptions): ToolDefinition[] {
 
 export function toolAnnotations(name: string) {
   const executing = ['scan_security', 'run_quality_checks', 'invoke_host_plugin'].includes(name);
-  return { readOnlyHint: !executing, destructiveHint: executing, openWorldHint: executing };
+  return { readOnlyHint: !executing, destructiveHint: executing, openWorldHint: executing || name === 'read_delivery_dashboard' || name === 'read_delivery_inventory' };
 }
