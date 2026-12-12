@@ -6,3 +6,5 @@ export class SaplingCloudClient {constructor(private readonly options:{baseUrl:s
  operations(){return this.request('/operations')}
  audit(){return this.request('/audit')}
 }
+
+export {SaplingClient} from './services.js';

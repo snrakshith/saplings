@@ -8,8 +8,8 @@ See [Quick Start](docs/QUICKSTART.md), [PRD](docs/PRD.md), [HLD](docs/HLD.md), [
 
 ## Layout
 - `apps/console`: unified React UI with 12 capability navigation sections
-- `apps/api`: Node.js Express control plane with Drizzle ORM
-- `packages/sdk`: TypeScript consumer SDK
+- `apps/api`: one Express control plane with Drizzle ORM, including IdentityOS, DocumentOS, AuditOS and GatewayOS
+- `packages/sdk`: one TypeScript consumer SDK exporting both `SaplingCloudClient` and `SaplingClient`
 - `packages/catalog`: typed capability catalog
 - `infra`: future infrastructure execution adapters
 - `docs`: detailed scope and next steps
@@ -17,3 +17,8 @@ See [Quick Start](docs/QUICKSTART.md), [PRD](docs/PRD.md), [HLD](docs/HLD.md), [
 ## Quick commands
 `cp .env.example .env && docker compose up -d && npm install && npm run db:push && npm run dev`
 Then `npm run dev:console` in another terminal.
+
+## Platform services
+The former nested backend is now part of the main API on port 4100. See [service documentation](docs/platform-services/README.md), [getting started](docs/platform-services/GETTING_STARTED.md) and [release gaps](docs/platform-services/IMPROVEMENTS.md). Existing infrastructure endpoints retain bootstrap-token auth; service endpoints retain their JWT/API-key auth. The shared backend remains a development foundation, not a production deployment.
+
+Run `npm run build`, `npm run typecheck` and `npm test` from this directory.

@@ -21,3 +21,6 @@ curl -X POST http://localhost:4100/v1/resources -H "Authorization: Bearer $ADMIN
 ```
 
 The resource will remain `requested` until a future reconciler is installed.
+
+## Platform services
+The same API serves IdentityOS, DocumentOS, AuditOS and GatewayOS. Configure JWT/bootstrap and S3 settings in the root `.env`, and create the MinIO bucket as described in [service setup](platform-services/GETTING_STARTED.md). `npm run db:push` applies the unified schema; for a migration-managed fresh database use `npm run db:generate && npm run db:migrate` instead.
