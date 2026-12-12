@@ -6,7 +6,7 @@ import {z} from 'zod';
 import {previewImport} from '@saplings/sdk/data-exchange';
 import {reportingWindow} from '@saplings/sdk/reporting';
 import {WebhookService} from '@saplings/sdk/webhooks';
-import {validateContent,canPublish,publicEntry} from './content-rules.mjs';
+import {validateContent,canPublish,publicEntry,validateSeo} from './content-rules.mjs';
 import {drizzle} from 'drizzle-orm/node-postgres'; import {Pool} from 'pg'; import {eq,and,desc,ne,lt,lte,sql,isNotNull,ilike,gte} from 'drizzle-orm';
 import {S3Client,PutObjectCommand,GetObjectCommand,HeadObjectCommand} from '@aws-sdk/client-s3'; import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import * as s from './schema.js';
@@ -60,6 +60,8 @@ const fieldSet=z.record(fieldName,z.union([field,z.object({type:z.literal('compo
 const modelInput=z.object({slug:z.string().max(100).regex(/^[a-z][a-z0-9-]*$/),name:z.string().min(1).max(255),kind:z.enum(['single','collection']),fields:fieldSet,componentRefs:z.record(fieldName,z.object({slug:z.string().max(100).regex(/^[a-z][a-z0-9-]*$/),required:z.boolean().optional()}).strict()).optional()}).strict();
 const localeInput=z.string().regex(/^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8}){0,2}$/).max(20);
 const contentInput=z.record(z.string(),z.unknown());
+const seoInput=z.object({title:z.string().trim().max(70).optional(),description:z.string().trim().max(200).optional(),canonical:z.string().trim().max(2048).optional(),noIndex:z.boolean().optional()}).strict().superRefine((v,ctx)=>{try{validateSeo(v);}catch{ctx.addIssue({code:z.ZodIssueCode.custom,message:'invalid_seo'});}});
+const translationKeyInput=z.string().uuid().optional();
 const fault=(status:number,message:string)=>Object.assign(Error(message),{status});
 async function validate(fields:Record<string,any>,data:Record<string,unknown>,organizationId:string,tx:any){
  if(!previewImport([data],row=>row,1).canCommit)throw fault(400,'invalid_content');
@@ -78,7 +80,7 @@ async function validate(fields:Record<string,any>,data:Record<string,unknown>,or
  }
 }
 const entryScope=(organizationId:string,model:string,id:string)=>and(eq(s.entries.organizationId,organizationId),eq(s.entries.model,model),eq(s.entries.id,id),eq(s.entries.archived,false));
-const pagination=z.object({limit:z.coerce.number().int().min(1).max(100).default(50),offset:z.coerce.number().int().min(0).max(10000).default(0),locale:localeInput.optional(),status:z.enum(['draft','review','approved','scheduled','published']).optional(),q:z.string().max(120).optional(),folder:z.string().max(120).optional(),tag:z.string().max(40).optional(),fallbackLocale:localeInput.optional()});
+const pagination=z.object({limit:z.coerce.number().int().min(1).max(100).default(50),offset:z.coerce.number().int().min(0).max(10000).default(0),locale:localeInput.optional(),status:z.enum(['draft','review','approved','scheduled','published']).optional(),q:z.string().max(120).optional(),folder:z.string().max(120).optional(),tag:z.string().max(40).optional(),fallbackLocale:localeInput.optional(),translationKey:translationKeyInput});
 app.get('/health',async(_req,res)=>{try{await pool.query('SELECT 1 FROM cms_models LIMIT 1');res.set('Cache-Control','no-store').json({ok:true});}catch{res.status(503).json({ok:false});}});
 app.post('/api/auth/bootstrap',(_req,res)=>res.status(410).json({error:'use_workspace_identity'}));
 app.post('/api/auth/login',(_req,res)=>res.status(410).json({error:'use_workspace_identity'}));
@@ -105,43 +107,44 @@ app.get('/api/workspace/knowledge/:id',auth,allow('admin'),wrap(async(req,res)=>
 app.get('/api/content/:model',auth,wrap(async(req,res)=>{
  await getModel(req.params.model,org(req));const q=pagination.parse(req.query);
  const conditions=[eq(s.entries.model,req.params.model),eq(s.entries.organizationId,org(req)),eq(s.entries.archived,false)];
- if(q.locale)conditions.push(eq(s.entries.locale,q.locale));if(q.status)conditions.push(eq(s.entries.status,q.status));if(q.q)conditions.push(ilike(sql`${s.entries.data}::text`,'%'+q.q+'%'));if(q.folder!==undefined)conditions.push(eq(s.entries.folder,q.folder));if(q.tag)conditions.push(sql`${s.entries.tags} @> ${JSON.stringify([q.tag.toLowerCase()])}::jsonb`);
+ if(q.locale)conditions.push(eq(s.entries.locale,q.locale));if(q.status)conditions.push(eq(s.entries.status,q.status));if(q.q)conditions.push(ilike(sql`${s.entries.data}::text`,'%'+q.q+'%'));if(q.folder!==undefined)conditions.push(eq(s.entries.folder,q.folder));if(q.tag)conditions.push(sql`${s.entries.tags} @> ${JSON.stringify([q.tag.toLowerCase()])}::jsonb`);if(q.translationKey)conditions.push(eq(s.entries.translationKey,q.translationKey));
  res.json(await db.select().from(s.entries).where(and(...conditions)).orderBy(desc(s.entries.updatedAt),desc(s.entries.id)).limit(q.limit).offset(q.offset));
 }));
 app.get('/api/delivery/:model',wrap(async(req,res)=>{
- const organizationId=z.string().uuid().parse(req.query.organizationId);const m=await getModel(req.params.model,organizationId);const q=pagination.parse(req.query);if(q.fallbackLocale&&(!q.locale||m.kind!=='single'))throw fault(400,'fallback_requires_singleton_locale');
+ const organizationId=z.string().uuid().parse(req.query.organizationId);const m=await getModel(req.params.model,organizationId);const q=pagination.parse(req.query);if(q.fallbackLocale&&(!q.locale||(m.kind!=='single'&&!q.translationKey)))throw fault(400,'fallback_requires_locale_and_translation_group');
  const conditions=[eq(s.entries.model,req.params.model),eq(s.entries.organizationId,organizationId),isNotNull(s.entries.publishedVersion),eq(s.entries.archived,false)];
- if(q.locale)conditions.push(eq(s.entries.locale,q.locale));
+ if(q.locale)conditions.push(eq(s.entries.locale,q.locale));if(q.translationKey)conditions.push(eq(s.entries.translationKey,q.translationKey));
  res.setHeader('Cache-Control','no-store');
  const rows=await db.select().from(s.entries).where(and(...conditions)).orderBy(desc(s.entries.publishedAt),desc(s.entries.id)).limit(q.limit).offset(q.offset);
- if(rows.length===0&&q.locale&&q.fallbackLocale&&q.offset===0){const fallback=await db.select().from(s.entries).where(and(eq(s.entries.model,req.params.model),eq(s.entries.organizationId,organizationId),isNotNull(s.entries.publishedVersion),eq(s.entries.archived,false),eq(s.entries.locale,q.fallbackLocale))).limit(1);return res.json(fallback.map(publicEntry));}res.json(rows.map(publicEntry));
+ if(rows.length===0&&q.locale&&q.fallbackLocale&&q.offset===0){const fallback=await db.select().from(s.entries).where(and(eq(s.entries.model,req.params.model),eq(s.entries.organizationId,organizationId),isNotNull(s.entries.publishedVersion),eq(s.entries.archived,false),eq(s.entries.locale,q.fallbackLocale),...(q.translationKey?[eq(s.entries.translationKey,q.translationKey)]:[]))).limit(1);return res.json(fallback.map(publicEntry));}res.json(rows.map(publicEntry));
 }));
 app.get('/api/templates/:model',auth,wrap(async(req,res)=>{await getModel(req.params.model,org(req));res.json(await db.select().from(s.templates).where(and(eq(s.templates.organizationId,org(req)),eq(s.templates.model,req.params.model))).orderBy(s.templates.name).limit(100));}));
 app.post('/api/templates/:model',auth,allow('admin','editor'),wrap(async(req,res)=>{const m=await getModel(req.params.model,org(req));const input=z.object({name:z.string().trim().min(1).max(255),data:contentInput}).strict().parse(req.body);const row=await db.transaction(async tx=>{await validate(m.fields,input.data,org(req),tx);const [v]=await tx.insert(s.templates).values({...input,organizationId:org(req),model:m.slug}).returning();await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'template.created',entity:v.id});return v;});res.status(201).json(row);}));
 app.put('/api/content/:model/organization/bulk',auth,allow('admin','editor'),wrap(async(req,res)=>{const input=z.object({ids:z.array(z.string().uuid()).min(1).max(50),folder:z.string().trim().max(120).regex(/^(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?$/),tags:z.array(z.string().max(40)).max(20)}).strict().parse(req.body);let tags:string[];try{tags=normalizeTags(input.tags);}catch{throw fault(400,'invalid_tags');}const ids=[...new Set(input.ids)].sort();await db.transaction(async tx=>{for(const id of ids){const [row]=await tx.update(s.entries).set({folder:input.folder,tags,updatedAt:new Date()}).where(entryScope(org(req),req.params.model,id)).returning({id:s.entries.id});if(!row)throw fault(404,'entry_not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.organization_updated',entity:id,payload:{folder:input.folder,tags}});}});res.json({updated:ids.length});}));
 app.post('/api/content/:model',auth,allow('admin','editor'),wrap(async(req,res)=>{
- const m=await getModel(req.params.model,org(req));const input=z.object({data:contentInput.optional(),templateId:z.string().uuid().optional(),locale:localeInput.default('en')}).strict().refine(v=>!!v.data!==!!v.templateId).parse(req.body);
+ const m=await getModel(req.params.model,org(req));const input=z.object({data:contentInput.optional(),templateId:z.string().uuid().optional(),locale:localeInput.default('en'),seo:seoInput.default({}),translationOf:z.string().uuid().optional()}).strict().refine(v=>!!v.data!==!!v.templateId).parse(req.body);
  const entry=await db.transaction(async tx=>{
   let data=input.data;if(input.templateId){const [template]=await tx.select().from(s.templates).where(and(eq(s.templates.organizationId,org(req)),eq(s.templates.model,m.slug),eq(s.templates.id,input.templateId)));if(!template)throw fault(404,'template_not_found');data=template.data;}if(!data)throw fault(400,'content_required');
   await validate(m.fields,data,org(req),tx);
-  const [row]=await tx.insert(s.entries).values({organizationId:org(req),model:m.slug,data,locale:input.locale,singleKey:m.kind==='single'?m.slug:null}).returning();
+  let translationKey=crypto.randomUUID();if(input.translationOf){const [source]=await tx.select().from(s.entries).where(entryScope(org(req),m.slug,input.translationOf)).for('update');if(!source)throw fault(404,'translation_source_not_found');translationKey=source.translationKey??source.id;if(!source.translationKey)await tx.update(s.entries).set({translationKey}).where(entryScope(org(req),m.slug,source.id));}
+  const [row]=await tx.insert(s.entries).values({organizationId:org(req),model:m.slug,data,locale:input.locale,seo:input.seo,translationKey,singleKey:m.kind==='single'?m.slug:null}).returning();
   await tx.insert(s.revisions).values({organizationId:org(req),entryId:row.id,version:row.version,snapshot:row});
   await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.created',entity:row.id});await enqueueWebhook(tx,org(req),'entry.created',row);await enqueueWorkspace(tx,org(req),req.actor!.id,row.id,'entry.created');return row;
  });res.status(201).json(entry);
 }));
-async function saveDraft(req:AuthRequest,model:string,id:string,input:Record<string,unknown>,replace=false){
+async function saveDraft(req:AuthRequest,model:string,id:string,input:Record<string,unknown>,replace=false,seo?:Record<string,unknown>,expectedVersion?:number){
  const m=await getModel(model,org(req));
  return db.transaction(async tx=>{
   const [old]=await tx.select().from(s.entries).where(entryScope(org(req),model,id)).for('update');
-  if(!old)throw fault(404,'not_found');
+  if(!old)throw fault(404,'not_found');if(expectedVersion!==undefined&&old.version!==expectedVersion)throw fault(409,'stale_revision');
   const data=replace?input:{...old.data,...input};await validate(m.fields,data,org(req),tx);
-  const [row]=await tx.update(s.entries).set({data,status:'draft',version:old.version+1,approvedVersion:null,approvedBy:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),model,id)).returning();
+  const [row]=await tx.update(s.entries).set({data,seo:seo??old.seo,status:'draft',version:old.version+1,approvedVersion:null,approvedBy:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),model,id)).returning();
   await tx.insert(s.revisions).values({organizationId:org(req),entryId:id,version:row.version,snapshot:row});
   await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:replace?'entry.restored':'entry.updated',entity:id});await enqueueWebhook(tx,org(req),'entry.updated',row);await enqueueWorkspace(tx,org(req),req.actor!.id,row.id,'entry.updated');return row;
  });
 }
 app.patch('/api/content/:model/:id',auth,allow('admin','editor'),wrap(async(req,res)=>{
- const input=z.object({data:contentInput}).strict().parse(req.body);const row=await saveDraft(req,req.params.model,req.params.id,input.data);res.json(row);
+ const input=z.object({data:contentInput,seo:seoInput.optional(),version:z.number().int().positive().optional()}).strict().parse(req.body);const row=await saveDraft(req,req.params.model,req.params.id,input.data,false,input.seo,input.version);res.json(row);
 }));
 app.post('/api/content/:model/:id/review',auth,allow('admin','editor'),wrap(async(req,res)=>{
  const [row]=await db.update(s.entries).set({status:'review',approvedVersion:null,approvedBy:null,publishAt:null,updatedAt:new Date()}).where(and(entryScope(org(req),req.params.model,req.params.id),eq(s.entries.status,'draft'))).returning();
@@ -183,7 +186,7 @@ async function publish(organizationId:string,model:string,id:string,actorId:stri
   }
   const [m]=await tx.select().from(s.models).where(and(eq(s.models.organizationId,organizationId),eq(s.models.slug,model)));if(!m)throw fault(404,'model_not_found');
   await validate(m.fields,old.data,organizationId,tx);
-  const [row]=await tx.update(s.entries).set({status:'published',publishedData:old.data,publishedVersion:old.version,publishedAt:new Date(),publishAt:null,updatedAt:new Date()}).where(entryScope(organizationId,model,id)).returning();
+  const [row]=await tx.update(s.entries).set({status:'published',publishedData:old.data,publishedSeo:old.seo,publishedVersion:old.version,publishedAt:new Date(),publishAt:null,updatedAt:new Date()}).where(entryScope(organizationId,model,id)).returning();
   const e=event('cms',organizationId,actorId,row.id,'entry.published');
   await tx.insert(s.workspaceEvents).values({id:e.id,organizationId:e.organizationId,actorId:e.actorId,resourceId:e.resourceId,type:e.type});
   await tx.insert(s.audit).values({organizationId,actor:actorId,action:'entry.published',entity:row.id});await enqueueWebhook(tx,organizationId,'entry.published',publicEntry(row));return row;
@@ -194,16 +197,16 @@ app.post('/api/content/:model/:id/publish',auth,allow('admin'),wrap(async(req,re
  res.json(row);
 }));
 app.post('/api/content/:model/:id/unpublish',auth,allow('admin','editor'),wrap(async(req,res)=>{
- const row=await db.transaction(async tx=>{const [v]=await tx.update(s.entries).set({status:'draft',publishedData:null,publishedVersion:null,publishedAt:null,approvedBy:null,approvedVersion:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!v)throw fault(404,'not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.unpublished',entity:v.id});await enqueueWebhook(tx,org(req),'entry.unpublished',{id:v.id,model:v.model,locale:v.locale});await enqueueWorkspace(tx,org(req),req.actor!.id,v.id,'entry.unpublished');return v;});res.json(row);
+ const row=await db.transaction(async tx=>{const [v]=await tx.update(s.entries).set({status:'draft',publishedData:null,publishedSeo:null,publishedVersion:null,publishedAt:null,approvedBy:null,approvedVersion:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!v)throw fault(404,'not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.unpublished',entity:v.id});await enqueueWebhook(tx,org(req),'entry.unpublished',{id:v.id,model:v.model,locale:v.locale});await enqueueWorkspace(tx,org(req),req.actor!.id,v.id,'entry.unpublished');return v;});res.json(row);
 }));
 app.delete('/api/content/:model/:id',auth,allow('admin','editor'),wrap(async(req,res)=>{
- await db.transaction(async tx=>{const [v]=await tx.update(s.entries).set({archived:true,status:'draft',publishedData:null,publishedVersion:null,publishedAt:null,publishAt:null,approvedVersion:null,approvedBy:null}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!v)throw fault(404,'not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.archived',entity:v.id});await enqueueWebhook(tx,org(req),'entry.archived',{id:v.id,model:v.model,locale:v.locale});await enqueueWorkspace(tx,org(req),req.actor!.id,v.id,'entry.archived');});res.status(204).end();
+ await db.transaction(async tx=>{const [v]=await tx.update(s.entries).set({archived:true,status:'draft',publishedData:null,publishedSeo:null,publishedVersion:null,publishedAt:null,publishAt:null,approvedVersion:null,approvedBy:null}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!v)throw fault(404,'not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.archived',entity:v.id});await enqueueWebhook(tx,org(req),'entry.archived',{id:v.id,model:v.model,locale:v.locale});await enqueueWorkspace(tx,org(req),req.actor!.id,v.id,'entry.archived');});res.status(204).end();
 }));
 app.get('/api/revisions/:id',auth,wrap(async(req,res)=>res.json(await db.select().from(s.revisions).where(and(eq(s.revisions.entryId,req.params.id),eq(s.revisions.organizationId,org(req)))).orderBy(desc(s.revisions.version)).limit(100))));
 app.post('/api/revisions/:id/restore/:version',auth,allow('admin','editor'),wrap(async(req,res)=>{
  const [rev]=await db.select().from(s.revisions).where(and(eq(s.revisions.entryId,req.params.id),eq(s.revisions.version,Number(req.params.version)),eq(s.revisions.organizationId,org(req))));
  if(!rev)return res.status(404).json({error:'revision_not_found'});
- const snapshot=rev.snapshot as {model:string;data:Record<string,unknown>};res.json(await saveDraft(req,snapshot.model,req.params.id,snapshot.data,true));
+ const snapshot=rev.snapshot as {model:string;data:Record<string,unknown>;seo?:Record<string,unknown>};res.json(await saveDraft(req,snapshot.model,req.params.id,snapshot.data,true,seoInput.parse(snapshot.seo??{})));
 }));
 app.get('/api/operations/calendar',auth,wrap(async(req,res)=>{
  const end=Date.now()+30*86400000,w=reportingWindow(Number(req.query.start??Date.now()),Number(req.query.end??end),90);
@@ -242,7 +245,7 @@ app.post('/api/webhooks',auth,allow('admin'),wrap(async(req,res)=>{const input=z
 app.post('/api/webhooks/deliveries/prune',auth,allow('admin'),wrap(async(req,res)=>{const cutoff=new Date(Date.now()-30*86400000);const {rows}=await pool.query("WITH expired AS (SELECT id FROM cms_webhook_deliveries WHERE organization_id=$1 AND delivered_at<$2 ORDER BY delivered_at,id LIMIT 500 FOR UPDATE SKIP LOCKED) DELETE FROM cms_webhook_deliveries d USING expired e WHERE d.id=e.id AND d.organization_id=$1 RETURNING d.id",[org(req),cutoff]);res.json({removed:rows.length});}));
 app.get('/api/webhooks/deliveries',auth,allow('admin'),wrap(async(req,res)=>{const rows=await db.select({id:s.webhookDeliveries.id,event:s.webhookDeliveries.event,hookId:s.webhookDeliveries.hookId,attempts:s.webhookDeliveries.attempts,availableAt:s.webhookDeliveries.availableAt,deliveredAt:s.webhookDeliveries.deliveredAt,deadAt:s.webhookDeliveries.deadAt}).from(s.webhookDeliveries).where(eq(s.webhookDeliveries.organizationId,org(req))).orderBy(desc(s.webhookDeliveries.createdAt)).limit(100);res.json(rows);}));
 app.post('/api/webhooks/deliveries/:id/replay',auth,allow('admin'),wrap(async(req,res)=>{const id=z.string().uuid().parse(req.params.id);const rows=await db.update(s.webhookDeliveries).set({attempts:0,deadAt:null,availableAt:new Date()}).where(and(eq(s.webhookDeliveries.id,id),eq(s.webhookDeliveries.organizationId,org(req)),isNotNull(s.webhookDeliveries.deadAt),sql`${s.webhookDeliveries.deliveredAt} IS NULL`)).returning({id:s.webhookDeliveries.id});res.status(rows.length?202:404).json({queued:!!rows.length});}));
-app.get('/api/content/:model/:id/preview',auth,wrap(async(req,res)=>{const [entry]=await db.select().from(s.entries).where(entryScope(org(req),req.params.model,req.params.id)).limit(1);if(!entry)throw fault(404,'not_found');res.set('Cache-Control','no-store').json({id:entry.id,model:entry.model,locale:entry.locale,version:entry.version,status:entry.status,data:entry.data});}));
+app.get('/api/content/:model/:id/preview',auth,wrap(async(req,res)=>{const [entry]=await db.select().from(s.entries).where(entryScope(org(req),req.params.model,req.params.id)).limit(1);if(!entry)throw fault(404,'not_found');res.set('Cache-Control','no-store').json({id:entry.id,model:entry.model,locale:entry.locale,version:entry.version,status:entry.status,data:entry.data,seo:entry.seo,translationKey:entry.translationKey});}));
 app.get('/api/workspace/outbox',auth,allow('admin'),wrap(async(req,res)=>{
  res.json(await db.select().from(s.workspaceEvents).where(and(eq(s.workspaceEvents.organizationId,org(req)),gte(s.workspaceEvents.attempts,8))).limit(100));
 }));
