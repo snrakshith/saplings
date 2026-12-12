@@ -2,10 +2,11 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { WebsitePreview, WebsiteHistory, WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget, WebsiteDomain } from '../../shared/website-delivery.js';
 import { websiteBuildStages,type WebsiteBuildStage } from '../../shared/website-delivery.js';
+import {deliveryOutboxSchema} from '../delivery/outbox.js';
 import { InputError } from '../input.js';
 import { artifactManifest, sha256, websitePlan, domainChallenge, validDomain } from './website-plan.js';
 
-export const websiteSchema = `
+export const websiteSchema = deliveryOutboxSchema+`
 CREATE TABLE IF NOT EXISTS podium_website_releases (
  project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL CHECK(environment IN ('development','staging','production','test')),
  id TEXT NOT NULL, idem TEXT NOT NULL, request_hash TEXT NOT NULL, plan TEXT NOT NULL CHECK(json_valid(plan)),
@@ -66,6 +67,11 @@ CREATE TABLE IF NOT EXISTS podium_website_build_logs (
  FOREIGN KEY(project_id,tenant_id,environment,release_id) REFERENCES podium_website_releases(project_id,tenant_id,environment,id) ON DELETE CASCADE,
  UNIQUE(project_id,tenant_id,environment,release_id,attempt,stage)
 ) STRICT;
+CREATE TRIGGER IF NOT EXISTS podium_website_outbox AFTER INSERT ON podium_website_events
+BEGIN
+ INSERT INTO podium_delivery_outbox(project_id,tenant_id,environment,event_key,kind,resource_id,status,revision,at)
+ VALUES(NEW.project_id,NEW.tenant_id,NEW.environment,'website:'||NEW.sequence,'website',NEW.release_id,NEW.status,NEW.sequence,NEW.at);
+END;
 `;
 const scopeWhere = 'project_id=? AND tenant_id=? AND environment=?';
 const keys = (scope: WebsiteScope) => [scope.projectId,scope.tenantId,scope.environment] as const;

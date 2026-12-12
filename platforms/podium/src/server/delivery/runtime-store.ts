@@ -1,11 +1,12 @@
 import { randomUUID, createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import {deliveryOutboxSchema} from './outbox.js';
 import { InputError } from '../input.js';
 import { admitRuntimePlan } from './runtime-admission.js';
 import { runtimePlan } from './runtime-plans.js';
 import { runtimeDomain, type RuntimeScope, type RuntimePlan, type RuntimeOperation, type RuntimeDomain, type RuntimeStatus } from '../../shared/runtime-operations.js';
 
-export const runtimeSchema = `
+export const runtimeSchema = deliveryOutboxSchema+`
 CREATE TABLE IF NOT EXISTS podium_runtime_operations (
  project_id TEXT NOT NULL, tenant_id TEXT NOT NULL, environment TEXT NOT NULL CHECK(environment IN ('development','staging','production','test')),
  id TEXT NOT NULL, domain TEXT NOT NULL CHECK(domain IN ('flow','altair')), idem TEXT NOT NULL, digest TEXT NOT NULL,
@@ -22,6 +23,11 @@ CREATE TABLE IF NOT EXISTS podium_runtime_events (
  PRIMARY KEY(project_id,tenant_id,environment,id,revision),
  FOREIGN KEY(project_id,tenant_id,environment,id) REFERENCES podium_runtime_operations(project_id,tenant_id,environment,id)
 ) STRICT;
+CREATE TRIGGER IF NOT EXISTS podium_runtime_outbox AFTER INSERT ON podium_runtime_events
+BEGIN
+ INSERT INTO podium_delivery_outbox(project_id,tenant_id,environment,event_key,kind,resource_id,status,revision,at)
+ VALUES(NEW.project_id,NEW.tenant_id,NEW.environment,'runtime:'||NEW.id||':'||NEW.revision,'runtime',NEW.id,NEW.status,NEW.revision,NEW.at);
+END;
 `;
 const where='project_id=? AND tenant_id=? AND environment=?';
 const keys=(s:RuntimeScope)=>[s.projectId,s.tenantId,s.environment] as const;

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {migratePostgres} from '../dist/server/persistence/postgres/postgres-repository.js';
+import {PostgresDeliveryOutbox} from '../dist/server/persistence/postgres/postgres-delivery-outbox.js';
 import {PostgresRuntimeRepository} from '../dist/server/persistence/postgres/postgres-runtime-repository.js';
 export async function runRuntimePostgresContract(pool,peerPool=pool){
  await migratePostgres(pool);
@@ -11,7 +12,9 @@ export async function runRuntimePostgresContract(pool,peerPool=pool){
   for(const tenant of ['one','two'])await pool.query("INSERT INTO console_pg_tenants(project_id,id,name,config) VALUES($1,$2,$2,'{}'::jsonb)",[project,tenant]);
   const plan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}};
   const [x,y]=await Promise.all([a.request(s,'altair','editor','idempotency-key-12345',plan),b.request(s,'altair','editor','idempotency-key-12345',plan)]);
-  assert.equal(x.id,y.id);assert.equal((await a.list(other,'altair')).length,0);
+  assert.equal(x.id,y.id);
+  const outboxA=new PostgresDeliveryOutbox(pool),outboxB=new PostgresDeliveryOutbox(peerPool);
+  const events=await Promise.all([outboxA.claim(s),outboxB.claim(s)]);assert.equal(events.filter(Boolean).length,1);const event=events.find(Boolean);assert.equal(event.event.status,'proposed');assert.equal(await outboxA.settle(other,event.event.key,event.token,true),false);assert.equal(await outboxB.settle(s,event.event.key,event.token,true),true);assert.equal((await a.list(other,'altair')).length,0);
   await assert.rejects(b.transition(other,'altair',x.id,1,'operator','approve'));
   await assert.rejects(a.transition(s,'altair',x.id,1,'editor','approve'));
   await a.transition(s,'altair',x.id,1,'operator','approve');
@@ -23,7 +26,7 @@ export async function runRuntimePostgresContract(pool,peerPool=pool){
   await assert.rejects(a.request(s,'altair','editor','other-request-key-12345',plan));
   assert.equal((await b.history(s,'altair',x.id)).length,4);
  }finally{
-  for(const table of ['console_pg_runtime_events','console_pg_runtime_operations','console_pg_tenants'])await pool.query('DELETE FROM '+table+' WHERE project_id=$1',[project]);
+  for(const table of ['console_pg_delivery_outbox','console_pg_runtime_events','console_pg_runtime_operations','console_pg_tenants'])await pool.query('DELETE FROM '+table+' WHERE project_id=$1',[project]);
   await pool.query('DELETE FROM console_pg_projects WHERE id=$1',[project]);
  }
 }

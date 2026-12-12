@@ -68,7 +68,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-03-06 | Consolidate domain contracts | Implemented |
 | PFA-03-07 | Consolidate SDK clients | Partial |
 | PFA-03-08 | Select durable queue backend | Implemented |
-| PFA-03-09 | Transactional outbox | Partial |
+| PFA-03-09 | Transactional outbox | Implemented |
 | PFA-03-10 | Operation idempotency | Implemented |
 | PFA-03-11 | Leases and heartbeat | Implemented |
 | PFA-03-12 | Dead-letter policy | Implemented |
@@ -391,3 +391,7 @@ Focus scope: 75 tasks, baseline 38 implemented / 28 partial / 9 planned. Current
 ### Batches 1–5: shared delivery contracts and SDK adoption
 
 Moved integrated Flow/Altair website/runtime contracts into the existing dependency-free @saplings/types/delivery subpath and the scoped transport client into @saplings/sdk/delivery. Podium shared modules re-export canonical definitions and all integrated delivery views now use the same typed client. The old standalone runtime contracts and clients are retained for parity analysis and are not the integrated authority. PFA-03-06 closes for the integrated runtime; PFA-01-11 and PFA-03-07 remain open until the standalone contract/client parity is reconciled. No dependency added or lockfile change required. Full build not yet qualified.
+
+### Batches 1–5: transactional delivery outbox
+
+Website and runtime status-event inserts now enqueue redacted delivery events atomically through SQLite and PostgreSQL triggers (migration 15). Both repositories expose scoped claims, exclusive leases, fenced acknowledgements, delayed retry and dead-letter state; the independent worker optionally relays to a trusted configured idempotent handler. No arbitrary external destinations, secrets, or provider credentials are exposed. Historical events are not replayed on installation. At-least-once delivery, not exactly-once; downstream notification integration is separate. Added transaction rollback, idempotency, tenant isolation, crash recovery and two-pool contract regression code. PFA-03-09 closes at implementation level, with full test execution outstanding.
