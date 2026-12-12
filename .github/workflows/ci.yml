@@ -368,6 +368,8 @@ jobs:
       - run: pnpm run build
       - run: pnpm run build:console
       - run: pnpm --filter @saplings/console run test:delivery-qualification
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: node platforms/podium/tools/acceptance/flow-altair/development-gate.mjs --confirm-local-fixtures
       - run: node --test tests/podium-delivery-audit.test.mjs tests/podium-delivery-sbom.test.mjs
       - run: pnpm run audit:podium-delivery
       - run: pnpm run sbom:podium-delivery
@@ -380,4 +382,10 @@ jobs:
         with:
           name: podium-delivery-sbom
           path: quality-results/podium-delivery-sbom.json*
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: podium-t10-development
+          path: quality-results/podium-t10-development.json*
           if-no-files-found: warn
