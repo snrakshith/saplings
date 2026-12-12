@@ -165,8 +165,8 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-08-03 | Provisioner identity | Implemented |
 | PFA-08-04 | PostgreSQL operator adapter | Partial |
 | PFA-08-05 | PostgreSQL readiness | Implemented |
-| PFA-08-06 | MongoDB operator adapter | Partial |
-| PFA-08-07 | MongoDB readiness | Planned |
+| PFA-08-06 | MongoDB operator adapter | Implemented |
+| PFA-08-07 | MongoDB readiness | Implemented |
 | PFA-08-08 | Valkey operator selection and adapter | Planned |
 | PFA-08-09 | Kafka topic and principal provisioning | Partial |
 | PFA-08-10 | Network isolation | Partial |
@@ -552,3 +552,10 @@ Seven isolated Node tests passed on exact Git-blob-matched source/test copies (f
 PFA-10-12 implemented for the runtime admission control plane: both SQLite BEGIN IMMEDIATE and PostgreSQL tenant-row-locked transactions now enforce a shared reservation budget after idempotency and lifecycle validation. Caps per project/tenant/environment: 80 vCPU, 320 GiB memory, 2,000 GiB replicated database storage, 120 Kafka replica-partitions, 20 scheduled jobs and 10 active mobile builds. Unknown and successful resource reservations are retained; cancellation/definitive failure frees unallocated capacity. Container revisions conservatively reserve maximum historical sizing per target/name; restore reserves up to 600 GiB, and successful delete does not yet reclaim reservation (qualified lifecycle cleanup pending). These are conservative policy defaults selected for this greenfield control plane, not measured usage, billing, or provider account quotas. Provider-side quotas remain independent. Tests added for budget accounting, SQLite scoped admission and PostgreSQL concurrent admission. No live provider calls.
 
 77/180 implemented (42.8%), 74 partial, 29 planned; batch 10 now 8/15; 40 additional closures required to reach the per-batch floor. This is a development closure, not full workspace qualification.
+
+
+### 60% milestone execution — MongoDB operator profile
+
+PFA-08-06 and PFA-08-07 implemented for an opt-in MongoDBCommunity create-only profile. The adapter reuses the scoped namespace UID/operation identity registry, accepts only reviewed host version/storage/credential references, renders TLS/SCRAM and least-privilege app database roles, dry-runs then fenced creates, reads back exact declared resources, and requires observed member counts plus native hello, authenticated role and ping commands. Uses the reviewed MongoDBCommunity API described at https://www.mongodb.com/docs/kubernetes/current/reference/k8s-operator-community-specification/ . Dev/standard use one member and critical three; actual TLS, CNI enforcement, CRD compatibility, secret issuance, native driver transport and real operator qualification remain independent host requirements. Logs PVC overhead is separate from data storage budget. No live provider operations. Three mock contract regressions added; full integration qualification pending.
+
+79/180 implemented (43.9%), 73 partial, 28 planned; batch 8 now 6/15, batch 10 8/15. 38 additional closures needed for the per-batch floor.

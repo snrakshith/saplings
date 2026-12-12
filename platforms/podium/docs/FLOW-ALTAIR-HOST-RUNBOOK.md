@@ -84,3 +84,8 @@ Use `provisionerBindings` and `verifyProvisionerNamespace` for all future Altair
 
 
 Runtime admission applies conservative capacity reservations within the authoritative transaction. Caps are scope-local; do not infer actual usage or release successful/unknown resource reservations until qualified lifecycle reclamation is implemented. Review these defaults before production onboarding.
+
+
+### MongoDBCommunity host profile
+
+Register `createMongoProvisioner` under `database:mongodb` in `runtimeDriverRouter`. Use a reviewed version of MongoDB Controllers for Kubernetes, encrypted storage class, namespace-bound TLS certificate and CA ConfigMap, dedicated SCRAM password reference per resource, and a driver factory with mandatory verified TLS (hostname validation, no insecure flags), scope-bound credentials and bounded command timeouts. `qualify` must independently check isolation and operator compatibility. The adapter performs no default cluster access and does not issue credentials. Confirm server dry-run, actual PVCs (data and log volumes), CNI and native connectivity in a disposable environment before enabling a live host.

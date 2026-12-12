@@ -9,6 +9,7 @@ export function provisionerScopeKey(scope:RuntimeScope){
  if(!scope||!project.test(scope.projectId)||!tenant.test(scope.tenantId)||!['development','staging','production','test'].includes(scope.environment))throw Error('Invalid provisioner scope.');
  return JSON.stringify([scope.projectId,scope.tenantId,scope.environment]);
 }
+export function provisionerNamespace(scope:RuntimeScope){return 'pd-'+createHash('sha256').update(provisionerScopeKey(scope)).digest('hex').slice(0,32);}
 export function provisionerOperationIdentity(scope:RuntimeScope,id:string){
  if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(id))throw Error('Invalid provisioner operation identity.');
  return createHash('sha256').update(JSON.stringify([provisionerScopeKey(scope),id])).digest('hex').slice(0,32);
@@ -27,7 +28,7 @@ export function provisionerBindings(input:readonly ProvisionerBinding[]){
 }
 /** Exact live identity check; no browser-supplied Kubernetes context. */
 export async function verifyProvisionerNamespace(runner:KubernetesRunner,binding:ProvisionerBinding,namespace:string){
- const expected='pd-'+createHash('sha256').update(provisionerScopeKey(binding.scope)).digest('hex').slice(0,32);
+ const expected=provisionerNamespace(binding.scope);
  if(namespace!==expected)return false;
  const result=await runner(['--context',binding.context,'--namespace',namespace,'get','namespace',namespace,'-o','jsonpath={.metadata.uid}']);
  return result.stdout.trim()===binding.namespaceUid;
