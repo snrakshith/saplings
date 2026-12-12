@@ -58,7 +58,7 @@ export function createHostedNotificationOutbox(config:{
  bindings:readonly (Binding & {actorId:string;recipients:Readonly<Record<string,string>>})[];
  membershipEndpoint:string;membershipToken:string;
  alertEndpoint?:string;alertToken?:string;
-},send=fetch){
+},send=fetch):NonNullable<DeliveryWorkerConfiguration['outbox']>{
  const safe=/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,199}$/;
  const key=(scope:RuntimeScope)=>JSON.stringify([scope.projectId,scope.tenantId,scope.environment]);
  const configured=new Map<string,{inboxTenantId:string;actorId:string;recipients:Map<string,string>}>();
@@ -90,7 +90,7 @@ export function createHostedNotificationOutbox(config:{
  if(!alerts)return worker;
  // Existing transactional inbox is replay-safe. Alert sink must deduplicate the stable
  // event identity and echo the receipt; no blind retry with a new id or raw provider logs.
- return {...worker,bindings:worker.bindings.map(b=>({...b,async handler(scope,event,signal){
+ return {...worker,bindings:worker.bindings.map(b=>({...b,async handler(scope:RuntimeScope,event:DeliveryEvent,signal:AbortSignal){
   await b.handler(scope,event,signal);
   if(!((event.kind==='runtime'&&['failed','unknown'].includes(event.status))||(event.kind==='website'&&event.status==='dead')))return;
   if(signal.aborted)throw Error('Alert cancelled.');
