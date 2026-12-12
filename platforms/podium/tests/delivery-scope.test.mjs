@@ -169,3 +169,32 @@ test('operation diagnostics require canonical scope and read privilege',()=>{
  assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',diagnostics),false);
  assert.deepEqual(resourcePermission('GET',diagnostics),{project:'alpha',permission:'applications:read'});
 });
+
+test('T02 canonical delivery paths cannot skip identity or step-up checks',async()=>{
+ const {isDeliveryPath,canonicalDeliveryPath,deliveryMutationRequiresMfa}=await import('../dist/server/middleware/delivery-access-policy.js');
+ const admin={...grant,id:'sso:admin',role:'admin'};
+ for(const variant of [path.replace('/projects/','/Projects/'),path.replace('/tenants/','/Tenants/'),path.replace('/delivery-platform','/Delivery-Platform'),path.replace('/one/','/%6fne/'),path+'/Websites']){
+  assert.equal(isDeliveryPath(variant),true);
+  assert.equal(canonicalDeliveryPath(variant),false);
+  assert.equal(deliveryMutationRequiresMfa('POST',variant),true);
+  assert.equal(operatorMayAccess(admin,'POST',variant),false);
+  assert.equal(await nativeResourceAllowed(undefined,admin,undefined,'POST',variant),false);
+ }
+ assert.equal(canonicalDeliveryPath(path+'/websites/'),true);
+ assert.equal(operatorMayAccess(admin,'GET',path),true);
+ assert.equal(await nativeResourceAllowed(undefined,admin,undefined,'GET',path),true);
+});
+test('T02 organization-enforced delivery denies missing membership service, credentials and decisions',async()=>{
+ const actor={...grant,id:'sso:fixture',organizationEnforced:true,platformOrganizations:[{id:'org',name:'Org',role:'member',projects:['alpha']}]};
+ const allow={organizationAdminEnabled:true,async organizationOperation(){return {status:200,data:{allowed:true}};}};
+ assert.equal(await nativeResourceAllowed(allow,actor,'Bearer fixture','GET',path),true);
+ assert.equal(await nativeResourceAllowed(undefined,actor,'Bearer fixture','GET',path),false);
+ assert.equal(await nativeResourceAllowed({...allow,organizationAdminEnabled:false},actor,'Bearer fixture','GET',path),false);
+ assert.equal(await nativeResourceAllowed(allow,actor,undefined,'GET',path),false);
+ assert.equal(await nativeResourceAllowed(allow,actor,'Bearer fixture','GET',path+'/unexpected'),false);
+ for(const response of [{status:503,data:{allowed:true}},{status:200,data:{allowed:'true'}},{status:200,data:null}]){
+  assert.equal(await nativeResourceAllowed({...allow,async organizationOperation(){return response;}},actor,'Bearer fixture','GET',path),false);
+ }
+ assert.equal(await nativeResourceAllowed({...allow,async organizationOperation(){throw Error('fixture unavailable');}},actor,'Bearer fixture','GET',path),false);
+ assert.equal(await nativeResourceAllowed(undefined,grant,undefined,'GET',path),true);
+});

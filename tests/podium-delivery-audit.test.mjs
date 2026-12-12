@@ -46,3 +46,15 @@ test('root lock importer requires exact manifest specifiers, real workspace targ
  assert.equal(auditPodiumLock(lock,manifest,[]).ok,false);
  assert.equal(auditPodiumLock(lock,{dependencies:manifest.dependencies},files).ok,false);
 });
+
+test('audit covers SQL, Docker variants, extensionless build files and Windows paths',()=>{
+ const files=['platforms/podium/src/server/flow/a.ts','platforms/podium/src/server/altair/a.ts','db/schema.sql','Dockerfile.dev','Jenkinsfile','scripts/setup.ps1'];
+ const refs=new Map(files.map(p=>[p,'']));
+ refs.set('db/schema.sql','-- platforms/altair');
+ refs.set('Dockerfile.dev','COPY martin/flow /app');
+ refs.set('Jenkinsfile','dir("platforms/podium/runtime/flow")');
+ refs.set('scripts/setup.ps1',['platforms','podium','runtime','altair'].join(String.fromCharCode(92)));
+ const result=auditDeliveryPaths(files,p=>refs.get(p));
+ assert.equal(result.ok,false);
+ assert.deepEqual(result.references.map(r=>r.file),files.slice(2));
+});

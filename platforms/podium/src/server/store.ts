@@ -1,3 +1,4 @@
+import {createFixtureOtaRollout} from './flow/ota-fixture-rollout.js';
 import { RuntimeOperationStore } from './delivery/runtime-store.js';
 import { WebsiteStore } from './flow/website-store.js';
 import { ProjectProvisioningStore } from './projects/provisioning/store.js';
@@ -694,6 +695,10 @@ export class ConsoleStore {
     reconcileStarter(this.db, this, manifest);
   }
 
+  /** Explicit local fixture composition; never enabled automatically. */
+  createDevelopmentOtaRollout(storage:Parameters<typeof createFixtureOtaRollout>[1],bindings:Parameters<typeof createFixtureOtaRollout>[2]){
+    return createFixtureOtaRollout(this.db,storage,bindings);
+  }
   close() {
     this.db.close();
   }

@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { ConsoleRole, ConsoleSession } from '../../contracts.js';
 import { environments } from '../../environments.js';
+import { isDeliveryPath, canonicalDeliveryPath } from './delivery-access-policy.js';
 
 export type ConsoleGrant = ConsoleSession & {
   projects: readonly string[];
@@ -99,7 +100,7 @@ export function operatorMayAccess(
   targetEnvironment = 'default',
 ) {
   // Integrated delivery never grants machine or emergency bypass, even for admin-shaped principals.
-  if (/^\/projects\/[^/]+\/tenants\/[^/]+\/environments\/[^/]+\/delivery-platform(?:\/|$)/.test(path) && (grant.machinePrincipal || grant.id.startsWith('emergency:'))) return false;
+  if (isDeliveryPath(path) && (!canonicalDeliveryPath(path) || grant.machinePrincipal || grant.id.startsWith('emergency:'))) return false;
   if (grant.role === 'admin') return true;
   grant = scopeForPath(grant, path);
   // Global emergency redemption can create a credential outside the live membership ceiling.
@@ -359,10 +360,12 @@ export function operatorMayAccess(
       if(!['flow','altair'].includes(parts[8]??''))return false;
       if(parts.length===9)return read||(method==='POST'&&grant.role==='editor');
       if(parts.length===10&&['dashboard','observations'].includes(parts[9]??''))return read;
+      if(parts.length===10&&parts[9]==='services')return parts[8]==='altair'&&(read||(method==='POST'&&grant.role==='editor'));
       if(parts.length===10&&parts[9]==='profiles')return parts[8]==='flow'&&(read||(method==='POST'&&grant.role==='editor'));
       if(parts.length===10&&parts[9]==='preview')return method==='POST'&&grant.role==='editor';
       if(parts.length===10)return read&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[9]??'');
       if(parts.length!==11||!/^[a-f0-9-]{36}$/.test(parts[9]??''))return false;
+      if(parts[10]==='rollout')return parts[8]==='flow'&&(read||(method==='POST'&&grant.role==='operator'));
       return (read&&(['history','diagnostics'].includes(parts[10]??'')||(parts[8]==='altair'&&parts[10]==='health')))||(method==='POST'&&grant.role==='operator'&&['approve','cancel','reconcile'].includes(parts[10]??''));
     }
     if (parts[7] !== 'websites') return false;

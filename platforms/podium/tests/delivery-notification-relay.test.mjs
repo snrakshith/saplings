@@ -68,3 +68,26 @@ test('durable runtime events reach SDK inbox through actual SQLite outbox compos
  assert.deepEqual(await store.list('alpha-production-one','inapp-notifications'),[]);
  }finally{db.close();}
 });
+
+test('hosted notification binds exact requester, rechecks membership and uses replay-stable alert receipt',async()=>{
+ const {createHostedNotificationOutbox}=await import('../dist/server/delivery/notification-host.js');
+ const {InputError}=await import('../dist/server/input.js');
+ const {store}=fixture(),calls=[];
+ const runtime={get(s,domain,id){if(domain!=='flow'||id!==resourceId)throw new InputError('Not found.',404);return {id,requestedBy:'editor',revision:3};},history(){return [{revision:3,status:'unknown',at:1}];}};
+ let allowed=true,receipt=true;
+ const settings={store,outbox:{},runtime,bindings:[{scope,inboxTenantId:'alpha-staging-one',actorId:'delivery-worker',recipients:{editor:'user-1'}}],membershipEndpoint:'https://identity.example.invalid/check',membershipToken:'x'.repeat(40),alertEndpoint:'https://alerts.example.invalid/events',alertToken:'y'.repeat(40)};
+ const worker=createHostedNotificationOutbox(settings,async(url,init)=>{
+  const body=JSON.parse(init.body);calls.push({url:url.href,body});
+  return new Response(JSON.stringify(url.hostname.startsWith('identity')?{...body,allowed}:{accepted:receipt,eventId:body.eventId}),{headers:{'content-type':'application/json'}});
+ });
+ const handler=worker.bindings[0].handler;
+ await handler(scope,event,signal);
+ await handler(scope,event,signal);
+ const alerts=calls.filter(c=>c.url===settings.alertEndpoint);
+ assert.equal(alerts.length,2);assert.equal(alerts[0].body.eventId,alerts[1].body.eventId);
+ assert.equal((await store.list('alpha-staging-one','inapp-notifications')).length,1);
+ allowed=false;await assert.rejects(handler(scope,event,signal));
+ assert.equal(calls.filter(c=>c.url===settings.alertEndpoint).length,2);
+ allowed=true;receipt=false;await assert.rejects(handler(scope,event,signal));
+ assert.equal((await store.list('alpha-staging-one','inapp-notifications')).length,1);
+});

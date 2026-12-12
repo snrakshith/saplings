@@ -1,9 +1,10 @@
 import type { ConsoleGrant } from './operator-policy.js';
 import { environmentAllowed, scopeForProject } from './operator-policy.js';
+import { isDeliveryPath, canonicalDeliveryPath } from './delivery-access-policy.js';
 import type { enterpriseAuthenticator } from './enterprise-auth.js';
 
 export function resourcePermission(method: string, path: string) {
-  const runtime = /^\/projects\/([a-z0-9][a-z0-9-]{0,39})\/tenants\/[^/]+\/environments\/(?:development|staging|production|test)\/delivery-platform\/runtime\/(?:flow|altair)(?:\/(?:profiles|dashboard|observations|preview|[a-f0-9-]{36}(?:\/(?:history|diagnostics|approve|cancel|health|reconcile))?))?\/?$/.exec(path);
+  const runtime = /^\/projects\/([a-z0-9][a-z0-9-]{0,39})\/tenants\/[^/]+\/environments\/(?:development|staging|production|test)\/delivery-platform\/runtime\/(?:flow|altair)(?:\/(?:profiles|services|dashboard|observations|preview|[a-f0-9-]{36}(?:\/(?:history|diagnostics|approve|cancel|health|reconcile|rollout))?))?\/?$/.exec(path);
   if(runtime)return {project:runtime[1]!,permission:method==='GET'||method==='HEAD'?'applications:read':'applications:write'};
   const delivery = /^\/projects\/([a-z0-9][a-z0-9-]{0,39})\/tenants\/[^/]+\/environments\/(?:development|staging|production|test)\/delivery-platform(?:\/websites(?:\/(?:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}(?:\/(?:approve|history|select))?|previews\/pr-[1-9][0-9]{0,9}(?:\/retire)?|domains(?:\/verify)?))?)?\/?$/.exec(path);
   if (delivery) return { project: delivery[1]!, permission: method === 'GET' || method === 'HEAD' ? 'applications:read' : 'applications:write' };
@@ -45,7 +46,12 @@ export async function nativeResourceAllowed(
 ) {
   const target = resourcePermission(method, path);
   const deliveryEnvironment=/^\/projects\/[^/]+\/tenants\/[^/]+\/environments\/(development|staging|production|test)\/delivery-platform(?:\/|$)/.exec(path)?.[1];
-  if(deliveryEnvironment&&(actor.machinePrincipal||actor.id.startsWith('emergency:')))return false;
+  if(isDeliveryPath(path)) {
+    if(!canonicalDeliveryPath(path)||!deliveryEnvironment||!target||actor.machinePrincipal||actor.id.startsWith('emergency:'))return false;
+    // Do not silently turn a live organization-enforced delivery request into
+    // a claim-only grant when the membership service is unavailable.
+    if(actor.role!=='admin'&&actor.organizationEnforced&&!enterprise?.organizationAdminEnabled)return false;
+  }
   const accessEnvironment=deliveryEnvironment??'shared';
   if (
     !target ||

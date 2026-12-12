@@ -1,8 +1,7 @@
-import {provisionerBindings,provisionerOperationIdentity,verifyProvisionerNamespace,type ProvisionerBinding} from './provisioner-identity.js';
+import {provisionerBindings,provisionerNamespace,provisionerOperationIdentity,verifyProvisionerNamespace,type ProvisionerBinding} from './provisioner-identity.js';
 import type {KubernetesRunner} from '@saplings/infra';
 import type {RuntimeDriver} from '../delivery/runtime-worker.js';
 import type {RuntimeScope,RuntimeOperation} from '../../shared/runtime-operations.js';
-import {scopedNamespace} from '../delivery/runtime-plans.js';
 import {object} from '../input.js';
 
 type Binding=ProvisionerBinding;
@@ -19,8 +18,8 @@ export function createPostgresProvisioner(config:{
  const bindings=provisionerBindings(config.bindings);
  const supported=(op:RuntimeOperation)=>op.plan.kind==='database'&&op.plan.spec.engine==='postgres';
  function target(s:RuntimeScope,op:RuntimeOperation){
-  const b=bindings.get(s);if(!b||!supported(op))return null;
-  const ns=scopedNamespace(s),name=op.plan.name;
+  const b=bindings.get(s),spec=op.plan.spec;if(!b||!supported(op)||!['dev','standard','critical'].includes(String(spec.plan))||!/^[a-z][a-z0-9-]{0,39}$/.test(op.plan.name)||typeof spec.storageGiB!=='number'||!Number.isSafeInteger(spec.storageGiB)||spec.storageGiB<1||spec.storageGiB>200)return null;
+  const ns=provisionerNamespace(s),name=op.plan.name;
   const identity=provisionerOperationIdentity(s,op.id);
   const instances=op.plan.spec.plan==='critical'?3:op.plan.spec.plan==='standard'?2:1;
   const size=String(op.plan.spec.storageGiB)+'Gi';
@@ -36,7 +35,7 @@ export function createPostgresProvisioner(config:{
  }
  function matches(t:NonNullable<ReturnType<typeof target>>,v:Record<string,unknown>){
   const m=object(v.metadata),spec=object(v.spec),labels=object(m.labels??{});
-  return v.kind==='Cluster'&&m.name===t.name&&m.namespace===t.ns&&labels['saplings.io/operation']===t.identity&&labels['app.kubernetes.io/managed-by']==='podium'&&spec.instances===t.instances&&object(spec.storage).size===t.size;
+  return v.apiVersion==='postgresql.cnpg.io/v1'&&v.kind==='Cluster'&&m.name===t.name&&m.namespace===t.ns&&labels['saplings.io/operation']===t.identity&&labels['app.kubernetes.io/managed-by']==='podium'&&spec.instances===t.instances&&object(spec.storage).size===t.size;
  }
  return {
   async authorize(s,op){return !!target(s,op)&&await config.authorize(s,op);},
@@ -48,7 +47,7 @@ export function createPostgresProvisioner(config:{
    await config.runner([...t.args,'create','--dry-run=server','-f','-'],JSON.stringify(t.manifest));
    if(signal.aborted||!await config.authorize(scope,operation)||!await identity(t))return 'rejected-before-write';
    return config.dispatch(input,async()=>{
-    if(signal.aborted||!await config.authorize(scope,operation)||!await identity(t)||await get(t))throw Error('Provisioning identity changed.');
+    if(signal.aborted||!await config.authorize(scope,operation)||!await identity(t)||await get(t)||signal.aborted)throw Error('Provisioning identity changed.');
     await config.runner([...t.args,'create','-f','-'],JSON.stringify(t.manifest));
    });
   },
@@ -59,7 +58,10 @@ export function createPostgresProvisioner(config:{
    const status=object(v.status??{});
    // Operator readiness is not native client connectivity; host must separately qualify TLS, network and credentials.
    const conditions=Array.isArray(status.conditions)?status.conditions.map(object):[];
-   return status.readyInstances===t.instances&&conditions.some(c=>c.type==='Ready'&&c.status==='True')&&!signal.aborted&&await config.verifyConnectivity(scope,operation,signal)&&!signal.aborted?'verified':'unknown';
+   if(status.readyInstances!==t.instances||!conditions.some(c=>c.type==='Ready'&&c.status==='True')||signal.aborted||!await config.verifyConnectivity(scope,operation,signal)||signal.aborted||!await config.authorize(scope,operation)||!await identity(t)||signal.aborted)return 'unknown';
+   const after=await get(t);if(!after||!matches(t,after)||object(after.metadata).uid!==object(v.metadata).uid||typeof object(v.metadata).uid!=='string'||!object(v.metadata).uid)return 'unknown';
+   const finalStatus=object(after.status??{}),finalConditions=Array.isArray(finalStatus.conditions)?finalStatus.conditions.map(object):[];
+   return finalStatus.readyInstances===t.instances&&finalConditions.some(c=>c.type==='Ready'&&c.status==='True')&&!signal.aborted?'verified':'unknown';
   }
  };
 }

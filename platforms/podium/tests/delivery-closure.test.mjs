@@ -166,12 +166,12 @@ test('AWS website provider refuses unrelated DNS records and verifies exact HTTP
  const {createAwsWebsiteProvider}=await import('../dist/server/flow/aws-website.js');
  const account='123456789012',domain='site.example.org',certificate='arn:aws:acm:us-east-1:'+account+':certificate/00000000-0000-0000-0000-000000000000';
  const b={scope:s,account,region:'us-east-1',domain,zoneId:'Z1234567890',distributionId:'E1234567890',distributionDomain:'dabc123.cloudfront.net'};
- let dns=null,caller=account,writes=0;
+ let dns=null,caller=account,writes=0,viewerProtocol='redirect-to-https',deployment='Deployed',certificateState='ISSUED',beforeDnsDispatch=()=>{};
  const run=async args=>{
  const [service,action]=args;
  if(service==='sts')return {Account:caller};
- if(action==='get-distribution')return {Distribution:{Id:b.distributionId,ARN:'arn:aws:cloudfront::'+account+':distribution/'+b.distributionId,DomainName:b.distributionDomain,Status:'Deployed',DistributionConfig:{Enabled:true,Aliases:{Items:[domain]},DefaultCacheBehavior:{ViewerProtocolPolicy:'redirect-to-https'},ViewerCertificate:{ACMCertificateArn:certificate,SSLSupportMethod:'sni-only'}}}};
- if(action==='describe-certificate')return {Certificate:{CertificateArn:certificate,DomainName:domain,SubjectAlternativeNames:[domain],Status:'ISSUED'}};
+ if(action==='get-distribution')return {Distribution:{Id:b.distributionId,ARN:'arn:aws:cloudfront::'+account+':distribution/'+b.distributionId,DomainName:b.distributionDomain,Status:deployment,DistributionConfig:{Enabled:true,Aliases:{Items:[domain]},DefaultCacheBehavior:{ViewerProtocolPolicy:viewerProtocol},ViewerCertificate:{ACMCertificateArn:certificate,SSLSupportMethod:'sni-only'}}}};
+ if(action==='describe-certificate')return {Certificate:{CertificateArn:certificate,DomainName:domain,SubjectAlternativeNames:[domain],Status:certificateState}};
  if(action==='get-hosted-zone')return {HostedZone:{Id:'/hostedzone/'+b.zoneId,Name:'example.org.',Config:{PrivateZone:false}}};
  if(action==='list-resource-record-sets')return {ResourceRecordSets:dns?[dns]:[]};
  if(action==='change-resource-record-sets'){writes++;dns=JSON.parse(args[args.indexOf('--change-batch')+1]).Changes[0].ResourceRecordSet;return {ChangeInfo:{Id:'/change/C123'}};}
@@ -179,10 +179,21 @@ test('AWS website provider refuses unrelated DNS records and verifies exact HTTP
  if(action==='create-invalidation')return {Invalidation:{Id:'I1234567890',Status:'InProgress'}};
  throw Error('Unexpected AWS command');
  };
- const provider=createAwsWebsiteProvider({bindings:[b],run,authorize:async()=>true,verifyOwnership:async()=>true,dispatch:async(_input,_kind,write)=>write()});
+ const provider=createAwsWebsiteProvider({bindings:[b],run,authorize:async()=>true,verifyOwnership:async()=>true,dispatch:async(_input,kind,write)=>{if(kind==='dns')beforeDnsDispatch();return write();}});
  const input={scope:s,domain,operationId:'operation-fixture-12345',signal:new AbortController().signal};
  assert.equal((await provider.requestCertificate(input)).arn,certificate);
  assert.equal((await provider.verifyRouting(input)).dnsConfigured,false);
+ for(const [change,restore] of [
+  [()=>{viewerProtocol='allow-all';},()=>{viewerProtocol='redirect-to-https';}],
+  [()=>{deployment='InProgress';},()=>{deployment='Deployed';}],
+  [()=>{certificateState='PENDING_VALIDATION';},()=>{certificateState='ISSUED';}]
+ ]){
+  beforeDnsDispatch=change;
+  await assert.rejects(provider.createAlias(input),/HTTPS/);
+  assert.equal(writes,0);
+  restore();
+ }
+ beforeDnsDispatch=()=>{};
  assert.equal((await provider.createAlias(input)).existing,false);
  assert.equal((await provider.createAlias(input)).existing,true);
  assert.equal(writes,1);
@@ -214,4 +225,44 @@ test('CNPG health distinguishes missing, degraded, ready and mismatched identiti
  valid=false;assert.equal((await health(s,op,signal)).state,'unknown');
  present=false;assert.equal((await health(s,op,signal)).state,'missing');
  await assert.rejects(health(other,op,signal));
+});
+
+test('T02 populated scope isolation for website releases and runtime operations',()=>{
+ const db=dbFixture();
+ try{
+  db.exec("INSERT INTO tenants VALUES('beta','one');");
+  const website=new WebsiteStore(db),runtime=new RuntimeOperationStore(db);
+  const scopes=[s,other,{...s,projectId:'beta'},{...s,environment:'production'}];
+  const webPlan={repository:'owner/repo',commit:'a'.repeat(40),framework:'vite'};
+  const dbPlan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}};
+  const rows=scopes.map(scope=>({
+   scope,website:website.request(scope,'editor','t02-website-key-12345',webPlan),
+   runtime:runtime.request(scope,'altair','editor','t02-runtime-key-12345',dbPlan)
+  }));
+  assert.equal(new Set(rows.map(r=>r.website.id)).size,scopes.length);
+  assert.equal(new Set(rows.map(r=>r.runtime.id)).size,scopes.length);
+  for(const row of rows){
+   assert.deepEqual(website.inventory(row.scope).releases.map(r=>r.id),[row.website.id]);
+   assert.equal(website.getRelease(row.scope,row.website.id).id,row.website.id);
+   assert.equal(website.history(row.scope,row.website.id).events.length,1);
+   assert.deepEqual(runtime.list(row.scope,'altair').map(r=>r.id),[row.runtime.id]);
+   assert.deepEqual(runtime.page(row.scope,'altair',{}).operations.map(r=>r.id),[row.runtime.id]);
+   assert.equal(runtime.get(row.scope,'altair',row.runtime.id).id,row.runtime.id);
+   assert.equal(runtime.history(row.scope,'altair',row.runtime.id).length,1);
+   assert.equal(runtime.summary(row.scope,'altair').proposed,1);
+   assert.equal(runtime.dashboard(row.scope,'altair').activity[0].operationId,row.runtime.id);
+   for(const foreign of rows.filter(r=>r!==row)){
+    assert.throws(()=>website.getRelease(row.scope,foreign.website.id));
+    assert.throws(()=>website.history(row.scope,foreign.website.id));
+    assert.throws(()=>website.approve(row.scope,foreign.website.id,'operator'));
+    assert.throws(()=>runtime.get(row.scope,'altair',foreign.runtime.id));
+    assert.throws(()=>runtime.history(row.scope,'altair',foreign.runtime.id));
+    assert.throws(()=>runtime.transition(row.scope,'altair',foreign.runtime.id,1,'operator','approve'));
+   }
+  }
+  for(const row of rows){
+   assert.equal(website.getRelease(row.scope,row.website.id).status,'awaiting-approval');
+   assert.equal(runtime.get(row.scope,'altair',row.runtime.id).status,'proposed');
+  }
+ }finally{db.close();}
 });

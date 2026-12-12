@@ -61,3 +61,7 @@ Schedule and leave guards serialize typed writes using the organization row; thi
 ## Verification
 
 The new TypeScript tests cover Forms branching/validation and business lifecycle/data contracts. They are committed but not executed: the local environment cannot resolve github.com, so a fresh clone/install/build and database/browser integration were unavailable. Automatic CI, DevSecOps and Documentation Pages triggers remain paused; restore before release. Verify fresh PostgreSQL/MongoDB schema installation, TypeScript builds, all UI actions, authorization and concurrency, replay, mock budget caps, and calendar/time-zone boundaries before marking any work package closed. Existing Batches 01–04 acceptance gaps are unchanged.
+
+## Targeted closure iteration
+
+See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md) for SIZA-05-02 bounded publication history and SIZA-05-06 response filtering. These are incremental changes; full acceptance remains pending and status counts are unchanged.

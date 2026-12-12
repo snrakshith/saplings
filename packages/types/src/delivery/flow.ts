@@ -54,3 +54,7 @@ export type FlowRequest={kind:'mobile';name:string;spec:MobileReleaseRequest}|{k
 /** Scope comes exclusively from the authenticated Podium route. */
 export type MobileProjectProfileInput={id:string;name:string;repository:string;framework:MobileFramework;androidApplicationId?:string;iosBundleId?:string};
 export type MobileProjectProfile=MobileProjectProfileInput&{createdAt:number;createdBy:string};
+
+/** Configured publication/selection evidence, not device installation statistics. */
+export type OtaRolloutSelection={revision:number;operationId:string;baselineId:string|null;percent:number;actor:string;at:number};
+export type OtaRolloutView={state:'available'|'unavailable';mode:'fixture'|null;published:boolean;selection:OtaRolloutSelection|null};

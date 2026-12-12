@@ -34,3 +34,23 @@ Batch 02 implementation now uses these contracts in a development environment, b
 ## Batches 01–04 iteration
 
 Implemented tenant-scoped source dead-letter listing and replay for Business Suite, LMS, CMS and Forms, with an administrator recovery screen. Added support queue membership and assignment checks, and retained pending events on archived Forms records. Full integration verification, generalized teams, live subscription synchronization, multi-organization membership and shared governed storage remain pending.
+
+## Targeted closure iteration
+
+See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md) for SIZA-01-01 / 01-02 membership claim validation. These are incremental changes; full acceptance remains pending and status counts are unchanged.
+
+## Targeted closure iteration 2
+
+See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md#iteration-2--foundation-support-and-cms-only). Remaining acceptance and development stay open.
+
+## Targeted closure iteration 3
+
+See [closure tracker](CLOSURE_BATCHES_01_03_04_05.md#iteration-3--additional-functional-closure) for implementation increments and residual requirements. Work package acceptance remains open.
+
+## Targeted closure iteration 4
+
+See [closure tracker](CLOSURE_BATCHES_01_03_04_05.md#iteration-4--verification-and-residual-closure) for verified test evidence and outstanding development. Original acceptance criteria remain unchanged.
+
+## Targeted closure iteration 5
+
+See [closure gates and acceptance evidence](CLOSURE_BATCHES_01_03_04_05.md#iteration-5--remaining-closure-gates). The tracker distinguishes implementation from verified closure; original criteria are unchanged.

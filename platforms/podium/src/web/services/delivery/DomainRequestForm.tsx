@@ -1,10 +1,10 @@
 import {useState} from 'react';
 import type {FormEvent} from 'react';
 import {Button} from '@saplings/murphi-ui';
-import {databaseEngines,databaseTiers,mobileFrameworks,mobilePlatforms,type DomainRequest,type RuntimeDomain,type MobileProjectProfile,type DatabaseEngine,type DatabaseTier,type MobileFramework,type MobilePlatform} from '@saplings/types/delivery';
+import {databaseEngines,databaseTiers,mobileFrameworks,mobilePlatforms,type DomainRequest,type RuntimeDomain,type MobileProjectProfile,type AltairServiceProfile,type DatabaseEngine,type DatabaseTier,type MobileFramework,type MobilePlatform} from '@saplings/types/delivery';
 /** Structured requests use the same canonical validator as the advanced JSON editor.
  * No local tokens, provider credentials, arbitrary API URL or legacy project ID. */
-export function DomainRequestForm({domain,profile,disabled,onPlan,environment}:{domain:RuntimeDomain;environment:string;profile?:MobileProjectProfile|undefined;disabled:boolean;onPlan(plan:DomainRequest):void}){
+export function DomainRequestForm({domain,profile,service,disabled,onPlan,environment}:{domain:RuntimeDomain;environment:string;profile?:MobileProjectProfile|undefined;service?:AltairServiceProfile|undefined;disabled:boolean;onPlan(plan:DomainRequest):void}){
  const [kind,setKind]=useState<'mobile'|'container'|'database'|'scheduled-job'>(domain==='flow'?'mobile':'database');
  const [engine,setEngine]=useState<DatabaseEngine>('postgres'),[releaseKind,setReleaseKind]=useState<'native'|'ota'>('native');
  function submit(event:FormEvent<HTMLFormElement>){
@@ -16,10 +16,10 @@ export function DomainRequestForm({domain,profile,disabled,onPlan,environment}:{
   }else if(kind==='container'){
    onPlan({kind,name,spec:{image:str('image'),port:num('port'),target:str('target')==='ecs'?'ecs':'eks',runtime:str('runtime')==='ssr'?'ssr':str('runtime')==='container'?'container':'node',healthPath:str('healthPath'),replicas:num('replicas'),maxReplicas:num('maxReplicas'),cpu:num('cpu'),memoryMiB:num('memoryMiB')}});
   }else if(kind==='database'){
-   const plan=str('plan') as DatabaseTier;
-   onPlan({kind,name,spec:engine==='kafka'?{engine,plan,partitions:num('partitions'),replicas:num('replicas'),retentionHours:num('retentionHours')}:{engine,plan,storageGiB:num('storageGiB')}});
+   const plan=str('plan') as DatabaseTier,binding=service?{serviceId:service.id}:{};
+   onPlan({kind,name,spec:engine==='kafka'?{...binding,engine,plan,partitions:num('partitions'),replicas:num('replicas'),retentionHours:num('retentionHours')}:{...binding,engine,plan,storageGiB:num('storageGiB')}});
   }else{
-   onPlan({kind,name,spec:{image:str('image'),schedule:str('schedule'),timeZone:str('timeZone'),overlap:str('overlap')==='Replace'?'Replace':'Forbid',timeoutSeconds:num('timeoutSeconds')}});
+   onPlan({kind,name,spec:{...(service?{serviceId:service.id}:{}),image:str('image'),schedule:str('schedule'),timeZone:str('timeZone'),overlap:str('overlap')==='Replace'?'Replace':'Forbid',timeoutSeconds:num('timeoutSeconds')}});
   }
  }
  return <section aria-label="Structured operation request"><h4>{domain==='flow'?'Application delivery request':'Data service request'}</h4>

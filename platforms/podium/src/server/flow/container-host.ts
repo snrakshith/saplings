@@ -15,3 +15,19 @@ export function createContainerDeliveryDriver(config:{
   ...(config.eks?{'container:eks':withSignedContainerImages(createQualifiedEksRuntimeDriver(config.eks),config.images)}:{})
  });
 }
+
+/** Supply this reader to the existing Podium deliveryDiagnostics application option.
+ * Provider bindings are trusted host configuration, never browser request data. */
+export function createContainerDeliveryDiagnostics(config:{
+ ecs?:EcsContainerHost;
+ eks?:Parameters<typeof createQualifiedEksRuntimeDriver>[0];
+}):import('../delivery/provider-diagnostics.js').DeliveryDiagnosticsReader{
+ const ecs=config.ecs?createEcsRuntimeDriver(config.ecs):null;
+ const eks=config.eks?createQualifiedEksRuntimeDriver(config.eks):null;
+ return async(scope,operation,signal)=>{
+  if(operation.plan.kind!=='container')throw Error('Container diagnostics unavailable.');
+  const driver=operation.plan.spec.target==='ecs'?ecs:operation.plan.spec.target==='eks'?eks:null;
+  if(!driver||signal.aborted)throw Error('Container diagnostics unavailable.');
+  return driver.readDiagnostics(scope,operation,signal);
+ };
+}

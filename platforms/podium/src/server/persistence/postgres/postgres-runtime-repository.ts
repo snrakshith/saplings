@@ -6,6 +6,7 @@ import {inventoryQuery,inventoryPage} from '../../delivery/runtime-inventory.js'
 import {outboxSummary} from '../../delivery/outbox-summary.js';
 import {activityWindow,dailyActivity} from '../../delivery/runtime-activity.js';
 import {runtimeDashboard} from '../../delivery/runtime-dashboard.js';
+import {altairServiceInput,decodeAltairService,sameAltairService} from '../../altair/service-profile.js';
 import {mobileProfileInput,decodeMobileProfile,sameMobileProfile,requireMobileProfile} from '../../flow/mobile-project-profile.js';
 import {admitRuntimePlan} from '../../delivery/runtime-admission.js';
 import {enforceRuntimeQuota} from '../../delivery/runtime-quota.js';
@@ -42,6 +43,19 @@ export class PostgresRuntimeRepository implements RuntimeRepository {
   const counts:Record<RuntimeStatus,number>={proposed:0,approved:0,cancelled:0,running:0,succeeded:0,failed:0,unknown:0};
   for(const r of (await this.pool.query('SELECT status,count(*) AS count FROM '+t+' WHERE '+w+' AND domain=$4 GROUP BY status',[...k(s),d])).rows)if(Object.hasOwn(counts,String(r.status)))counts[r.status as RuntimeStatus]=Number(r.count);
   return counts;
+ }
+ private async altairService(c:PgQuery,s:RuntimeScope,id:string){const row=(await c.query('SELECT profile,created_at,created_by FROM console_pg_altair_services WHERE '+w+' AND id=$4',[...k(s),id])).rows[0];return row?decodeAltairService(row):null;}
+ async altairServices(s:RuntimeScope){return (await this.pool.query('SELECT profile,created_at,created_by FROM console_pg_altair_services WHERE '+w+' ORDER BY id LIMIT 100',k(s))).rows.map(decodeAltairService);}
+ async createAltairService(s:RuntimeScope,actor:string,raw:unknown){
+  const profile=altairServiceInput(raw);
+  return pgTransaction(this.pool,async c=>{
+   await lock(c,s);
+   const existing=await this.altairService(c,s,profile.id);
+   if(existing){if(!sameAltairService(existing,profile))throw new InputError('Altair service identity already exists.',409);return existing;}
+   if(Number((await c.query('SELECT count(*) AS n FROM console_pg_altair_services WHERE '+w,k(s))).rows[0]?.n)>=100)throw new InputError('Altair service limit exceeded.',409);
+   const row=(await c.query('INSERT INTO console_pg_altair_services(project_id,tenant_id,environment,id,profile,created_at,created_by) VALUES($1,$2,$3,$4,$5::jsonb,'+clock+',$6) RETURNING profile,created_at,created_by',[...k(s),profile.id,JSON.stringify(profile),actor])).rows[0];
+   if(!row)throw new InputError('Altair service unavailable.',503);return decodeAltairService(row);
+  });
  }
  private async mobileProfile(c:PgQuery,s:RuntimeScope,id:string){
   const row=(await c.query('SELECT profile,created_at,created_by FROM console_pg_mobile_profiles WHERE '+w+' AND id=$4',[...k(s),id])).rows[0];
@@ -84,6 +98,7 @@ export class PostgresRuntimeRepository implements RuntimeRepository {
     ?await c.query("SELECT * FROM "+t+" WHERE "+w+" AND domain=$4 AND status IN ('proposed','approved','running','unknown','succeeded') AND (id=$5 OR plan->'spec'->>'resourceId'=$5 OR id=$6 OR (plan->>'kind'='database' AND plan->>'name'=$7) OR (plan->>'kind'='restore' AND plan->'spec'->>'targetName'=$7))",[...k(s),d,plan.spec.resourceId,plan.spec.backupId??'',plan.spec.targetName??''])
     :await c.query("SELECT * FROM "+t+" WHERE "+w+" AND domain=$4 AND status IN ('proposed','approved','running','unknown','succeeded') AND ((plan->>'kind'=$5 AND plan->>'name'=$6) OR ($5='database' AND plan->>'kind'='restore' AND plan->'spec'->>'targetName'=$6))",[...k(s),d,plan.kind,plan.name]);
    if(plan.kind==='mobile'&&typeof plan.spec.profileId==='string')requireMobileProfile(plan,await this.mobileProfile(c,s,plan.spec.profileId));
+   if(typeof plan.spec.serviceId==='string'&&!await this.altairService(c,s,plan.spec.serviceId))throw new InputError('Scoped Altair service required.',409);
    const existing=relevant.rows.map(decode);
    admitRuntimePlan(plan,existing,active);
    const reservations=(await c.query("SELECT * FROM "+t+" WHERE "+w+" AND status IN ('proposed','approved','running','unknown','succeeded') AND plan->>'kind' IN ('container','database','resize','restore','scheduled-job','mobile')",k(s))).rows.map(decode);

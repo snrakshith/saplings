@@ -456,10 +456,12 @@ export const domainFor = (resource:string):string|undefined => {
   if(application==='PeopleOS')return capability==='WorkforceOS'?'wfm':'hrms';
   return application;
 };
+export const knownAuthorizationDomains=new Set([...Object.keys(registry).map(domainFor).filter((d):d is string=>!!d),'lms','cms','forms','hrms-private','crm-all','presales-all','support-all','support-portal','export']);
 export const actorClaims=z.object({sub:z.string().uuid(),org:z.string().uuid(),exp:z.number().int().positive()});
 export type Actor={sub:string;org:string;role:string;grants:Record<string,string>;enabledDomains?:string[];planKey?:string};
 export function can(actor:Actor,domain:string|undefined,action:'read'|'write'):boolean {
-  if(!domain||!actor)return false;
+  if(!domain||!actor||!['read','write'].includes(action)||!['admin','editor','viewer'].includes(actor.role)||!actor.grants||typeof actor.grants!=='object'||Array.isArray(actor.grants))return false;
+  if(!knownAuthorizationDomains.has(domain))return false;
   const base=domain==='hrms-private'?'hrms':domain==='crm-all'?'crm':domain==='presales-all'?'presales':['support-all','support-portal'].includes(domain)?'support':domain;
   if(actor.enabledDomains!==undefined&&base!=='export'&&(!Array.isArray(actor.enabledDomains)||!actor.enabledDomains.includes(base)))return false;
   if(actor.role==='admin')return true;
@@ -469,11 +471,12 @@ export function can(actor:Actor,domain:string|undefined,action:'read'|'write'):b
 }
 export const businessInput=z.object({name:z.string().trim().min(1).max(256),status:z.string().min(1).max(64).optional(),data:z.record(z.string(),z.unknown()).optional()}).strict();
 export const businessPatch=businessInput.partial().refine(v=>Object.keys(v).length>0);
-export const referenceFields:Record<string,string>={contactId:'contacts',leadId:'leads',opportunityId:'opportunities',customerId:'customers',employeeId:'employees',campaignId:'campaigns',jobId:'jobs',candidateId:'candidates',subscriptionId:'subscriptions',planId:'plans',invoiceId:'invoices',projectId:'projects',vendorId:'vendors',courseId:'training_courses',managerId:'employees',targetEmployeeId:'employees',companyId:'companies',advertiserAccountId:'advertiser_accounts',adGroupId:'ad_groups',creativeId:'creatives',audienceId:'audiences',shiftId:'workforce_shifts',productId:'products'};
+export const referenceFields:Record<string,string>={contactId:'contacts',leadId:'leads',opportunityId:'opportunities',customerId:'customers',employeeId:'employees',campaignId:'campaigns',jobId:'jobs',candidateId:'candidates',subscriptionId:'subscriptions',planId:'plans',invoiceId:'invoices',projectId:'projects',vendorId:'vendors',courseId:'training_courses',managerId:'employees',targetEmployeeId:'employees',companyId:'companies',advertiserAccountId:'advertiser_accounts',adGroupId:'ad_groups',creativeId:'creatives',audienceId:'audiences',shiftId:'workforce_shifts',productId:'products',categoryId:'knowledge_categories'};
 export function extractReferences(resource:string,data:Record<string,unknown>){
   return Object.entries(data).flatMap(([key,value])=>{
     if(!Object.hasOwn(referenceFields,key)||value===undefined||value===null||value==='')return [];
     if(key==='courseId'&&resource!=='training_enrollments')return [];
+    if(key==='categoryId'&&resource!=='knowledge_articles')return [];
     return [{resource:referenceFields[key],id:z.string().uuid().parse(value)}];
   });
 }

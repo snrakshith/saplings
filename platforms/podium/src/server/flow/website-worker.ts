@@ -45,9 +45,9 @@ export async function publishStaticArtifacts(
     const data = byPath.get(file.path)!;
     const key = prefix + file.path;
     const receipt = await storage.put(namespace,key,data,{sha256:file.sha256});
-    if (receipt.key !== key || receipt.size !== file.bytes) throw Error('Invalid artifact storage receipt.');
+    if (!alive() || receipt.key !== key || receipt.size !== file.bytes) throw Error('Invalid artifact storage receipt.');
     const stored = await storage.get(namespace,key,receipt.version);
-    if (!stored || sha256(stored.data) !== file.sha256 || stored.data.byteLength !== file.bytes)
+    if (!alive() || !stored || sha256(stored.data) !== file.sha256 || stored.data.byteLength !== file.bytes)
       throw Error('Artifact storage read-back mismatch.');
   }
   return {manifest, namespace, prefix};
@@ -80,6 +80,7 @@ export async function runWebsiteJob(store: WebsiteWorkerRepository, scope: Websi
     if(!alive())throw Error('Cancelled.');await stage('build-started');
     const result = await runner.build({scope,release,signal:controller.signal,report});
     if (!alive() || result.checkedOutCommit !== release.plan.commit) throw Error('Unverified build commit.');
+    if(!await store.heartbeat(scope,release.id,token)||!alive())throw Error('Lease lost.');
     await stage('build-completed');failure='upload-failed';await stage('upload-started');
     const published = await publishStaticArtifacts(storage,scope,release,token,result.files,alive);
     if (!alive() || !await store.heartbeat(scope,release.id,token)) throw Error('Lease lost.');

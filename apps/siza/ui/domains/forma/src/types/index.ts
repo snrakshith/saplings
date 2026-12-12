@@ -39,6 +39,8 @@ export interface Answer {
 export interface Response {
   _id: string;
   formId: string;
+  version?:number;
+  questionLabels?:Record<string,string>;
   answers: Answer[];
   submittedAt: string;
   userEmail?: string;

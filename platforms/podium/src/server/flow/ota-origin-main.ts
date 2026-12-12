@@ -1,0 +1,13 @@
+import {isAbsolute} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createOtaOrigin} from './ota-origin.js';
+const path=process.env.SAPLINGS_OTA_ORIGIN_MODULE??'';
+if(!isAbsolute(path))throw Error('Absolute trusted OTA origin module required.');
+const host=await import(pathToFileURL(path).href);
+if(typeof host.createOtaOriginConfiguration!=='function')throw Error('OTA origin module must export createOtaOriginConfiguration.');
+const config=await host.createOtaOriginConfiguration();
+const port=Number(process.env.SAPLINGS_OTA_ORIGIN_PORT??'4181');
+if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('Invalid OTA origin port.');
+const server=createOtaOrigin(config.source,config.storage,config.bindings);
+server.listen(port,'127.0.0.1');
+for(const signal of ['SIGTERM','SIGINT'] as const)process.once(signal,()=>server.close(()=>{void Promise.resolve(config.close?.()).catch(()=>{process.exitCode=1;});}));

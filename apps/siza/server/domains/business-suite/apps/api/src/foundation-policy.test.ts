@@ -39,3 +39,5 @@ test('plan entitlement gates even administrators and private subgrants',()=>{
  assert.equal(can(member,'lms','read'),true);assert.equal(can(member,'crm','read'),false);assert.equal(can(member,'hrms-private','write'),true);
  assert.equal(canResource(member,'tickets','read'),false);
 });
+
+test('administrators cannot authorize unknown domains and malformed grants fail closed',()=>{assert.equal(can({...actor,role:'admin'},'unknown','read'),false);assert.equal(can({...actor,role:'admin'},'__proto__','write'),false);assert.equal(can({...actor,grants:null as any},'crm','read'),false);});

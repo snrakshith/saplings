@@ -31,8 +31,8 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-09 | Audit external references and old paths | Partial |
 | PFA-01-10 | Unify root dependency management | Implemented |
 | PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Implemented |
-| PFA-01-12 | Merge existing dashboard functionality into Podium | Partial |
-| PFA-01-13 | Integrate existing API operations into Podium | Partial |
+| PFA-01-12 | Merge existing dashboard functionality into Podium | Implemented |
+| PFA-01-13 | Integrate existing API operations into Podium | Implemented |
 | PFA-01-14 | Keep workers independently executable | Implemented |
 | PFA-01-15 | Run build and functional parity regression | Partial |
 
@@ -62,11 +62,11 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | --- | --- | --- |
 | PFA-03-01 | Map Flow metadata schema | Implemented |
 | PFA-03-02 | Map Altair metadata schema | Implemented |
-| PFA-03-03 | Design PostgreSQL domain schemas | Partial |
-| PFA-03-04 | Commit reviewed migrations | Partial |
+| PFA-03-03 | Design PostgreSQL domain schemas | Implemented |
+| PFA-03-04 | Commit reviewed migrations | Implemented |
 | PFA-03-05 | Define canonical project/tenant foreign keys | Implemented |
 | PFA-03-06 | Consolidate domain contracts | Implemented |
-| PFA-03-07 | Consolidate SDK clients | Partial |
+| PFA-03-07 | Consolidate SDK clients | Implemented |
 | PFA-03-08 | Select durable queue backend | Implemented |
 | PFA-03-09 | Transactional outbox | Implemented |
 | PFA-03-10 | Operation idempotency | Implemented |
@@ -74,7 +74,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-03-12 | Dead-letter policy | Implemented |
 | PFA-03-13 | Artifact store bindings | Implemented |
 | PFA-03-14 | Secret references | Implemented |
-| PFA-03-15 | Persistence and recovery tests | Partial |
+| PFA-03-15 | Persistence and recovery tests | Implemented |
 
 ## Batch 4 — Flow static website deployment
 
@@ -799,3 +799,33 @@ See [parallel engineering execution plan](FLOW-ALTAIR-PARALLEL-ENGINEERING.md) f
 ### Isolated starter verification
 
 Node 22.16.0: 3/3 tests passed in `parallel-qualification-start.test.mjs` after type-stripping exact Git blob copies of `cost-attribution.ts` (687363cf04b834349ab3e3b6481346c5723d441e), `qualification-evidence.ts` (2cad10dee826c49f74c1369351c98743afdc7f1b) and `capacity-probe.ts` (65fb5162864f7baf7d111b38d29e43d2ce9a8eb3). Test blob 60950bbdf3ca2309e8e1aabc4b17350facfae4d9 matched as well. This is isolated cost/qualification logic and a synthetic local workload, not a workspace build, real OIDC/sandbox/backup qualification or measured production capacity. The other eight starter tests and full integration suite remain unexecuted. GitHub reported the draft PR nonmergeable at 998dae3; resolve/recheck before integration. No task status changes.
+
+
+## T01 foundation increment (post-PR #131)
+
+See [T01 foundation checkpoint](FLOW-ALTAIR-T01-FOUNDATION.md). Runtime journal integrity constraints, additive PostgreSQL migration 21, SQLite guards, scoped SDK reconciliation consolidation, path audit expansion and recovery contract coverage are authored. All eight T01 tasks remain Partial pending their remaining acceptance gates; T01 22/30 and overall 99/180 remain unchanged. No other task rows modified.
+
+
+### T01 mock-infrastructure development checkpoint
+
+Test-only durable mock provider and canonical SDK-to-HTTP-to-worker integration regression added for all nine runtime request kinds. Simulated receipts and fixture observations do not constitute native provider qualification. See [T01 foundation checkpoint](FLOW-ALTAIR-T01-FOUNDATION.md). Eight rows remain Partial pending acceptance; no other tracks changed.
+
+
+### T01 canonical SDK closure
+
+PFA-03-07 moves to Implemented at the development level: one SDK export, canonical typed/untyped request path, shared inventory aliases and reconciliation method, browser and CLI transport consumers retained, and no retired standalone SDK trees. Alias and wrong-kind regression authored. Existing fixture provider unit test passed against exact blobs; integrated HTTP test (including website worker and SDK storage) not executed. Batch 3: 12/15; Batch 1: 11/15; T01: 23/30; global: 100 Implemented / 80 Partial / 0 Planned of 180 (55.6%). The seven other T01 tasks stay Partial. No other task rows changed.
+
+
+### T01 mock-backed foundation development closure
+
+PFA-03-03 and PFA-03-04 are Implemented at the development level: canonical scoped domain schema design, additive migration 21 (journal integrity) and migration 22 (Altair service metadata), previous migration registry 1–20 unchanged, source review and mocked transactional migration runner regression. Five isolated tests passed on exact Git-blob-matched sources; the SQLite schema tests execute native SQLite, whereas migration ledger tests use a simulated PostgreSQL transaction and do not execute PostgreSQL DDL. Native PostgreSQL install/upgrade/recovery and full workspace/HTTP/browser verification remain outstanding. No live infrastructure is qualified. Provider-specific persistence remains with owning tracks. PFA-01-09/12/13/15 and PFA-03-15 remain Partial. Batch 1: 11/15, Batch 3: 14/15, T01: 25/30 (83.3%); overall 102/180 (56.7%), 78 Partial, 0 Planned. No other roadmap rows changed.
+
+
+### T01 priority closure iteration (PR #134)
+
+PFA-03-15 moves to Implemented at the development level: real file-backed SQLite journal/outbox crash recovery, restart, stale-lease and scope fencing regression executed successfully; prior mock PostgreSQL migration rollback tests passed; native PostgreSQL recovery contract authored and wired to existing manual qualification. Native database crash/restore and full workspace execution remain qualification gates. PFA-01-09: complete tree inspection at 8f50835 (7,865 blobs, zero retired paths) and 19 targeted root docs/workflow/tool content checks, no matches; GitHub code search incomplete and full tracked-text scan not executed. PFA-01-12/13: scoped signed OTA origin, actual signature/asset verification with mock storage and rollout detail UI; browser regression extended, live selection/rollout parity not complete. PFA-01-15: existing manual qualification now includes Chromium UX test; full run still unexecuted. T01: 26/30 (86.7%); Batch 1 11/15 (73.3%); Batch 3 15/15 (100% development). Overall 103/180 (57.2%), 77 Partial, 0 Planned. Four remaining T01 rows stay Partial; no other tracks changed. No native provider qualification claimed.
+
+
+### T01 canonical dashboard/API development closure (PR #134)
+
+PFA-01-12/13: Implemented for consolidated control-plane development with explicit local/mock infrastructure (user-approved development mode); actual scoped UI, SDK, routes, persistence, signed publication, durable revisioned staged rollout, rollback, historical asset serving, authorization and provider observation integration, not a mock API. Retired bootstrap tokens/unsafe unscoped behavior are intentionally not restored. Native device/store/production selection and PostgreSQL rollout host, native engine lifecycle/credential grants, jobs/cost, raw/live logs, observed resource telemetry and browser qualification remain with T02/T05–T10 task owners; their roadmap rows do not change. The full signed driver/HTTP/browser regression is authored, not executed. Two isolated SQLite/cohort tests passed against exact blob 72d01c378a6ee542ae604e96b6f487396ebe831c with a mock journal/verifier/storage; one additional isolated real RSA/HTTP/SQLite test passed using exact rollout and origin blobs (origin bb298439747b4d5744a02066f33ee619f43cddc1), synthetic journal, manually signed manifest, extracted existing verifier and mock storage. No full workspace or live qualification. Remaining T01 PFA-01-09 and PFA-01-15 stay Partial; full tracked-text/external reference audit and frozen build/browser regression remain acceptance gates. Batch 1 13/15 (86.7%), Batch 3 15/15 (100% development), T01 28/30 (93.3%); overall 105/180 (58.3%), 75 Partial, zero Planned. No other tracks changed.

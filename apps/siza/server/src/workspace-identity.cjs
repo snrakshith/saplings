@@ -1,6 +1,10 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const roles=new Set(['admin','editor','viewer']);
 const domains=new Set(['cms','forms','lms']);
+const plainRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&[Object.prototype,null].includes(Object.getPrototypeOf(value));
+function validMembership(actor){
+ return plainRecord(actor)&&typeof actor.sub==='string'&&typeof actor.org==='string'&&UUID.test(actor.sub)&&UUID.test(actor.org)&&roles.has(actor.role)&&plainRecord(actor.grants)&&Object.values(actor.grants).every(value=>['read','write','none'].includes(value))&&(actor.enabledDomains===undefined||Array.isArray(actor.enabledDomains)&&actor.enabledDomains.every(value=>typeof value==='string'&&value.length>0&&value.length<=100));
+}
 class WorkspaceIdentityError extends Error {
  constructor(status){super('Workspace identity unavailable or denied');this.status=status;}
 }
@@ -19,9 +23,10 @@ async function resolveWorkspaceActor(token,domain,action,request=fetch){
   if(response.ok)actor=await response.json();
  }catch{throw new WorkspaceIdentityError(503);}
  if(!response.ok)throw new WorkspaceIdentityError([401,403].includes(response.status)?response.status:503);
- if(!actor||typeof actor.sub!=='string'||typeof actor.org!=='string'||!UUID.test(actor.sub)||!UUID.test(actor.org)||!mayAccess(actor,domain,action))throw new WorkspaceIdentityError(403);
+ if(!validMembership(actor)||!mayAccess(actor,domain,action))throw new WorkspaceIdentityError(403);
  return actor;
 }
 exports.WorkspaceIdentityError=WorkspaceIdentityError;
 exports.mayAccess=mayAccess;
+exports.validMembership=validMembership;
 exports.resolveWorkspaceActor=resolveWorkspaceActor;

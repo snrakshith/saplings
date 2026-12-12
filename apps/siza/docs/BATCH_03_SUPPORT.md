@@ -16,3 +16,23 @@ Support uses the SDK supportDeadline and reportingWindow primitives and the shar
 UI: /business-suite/CareOS/CareOS/tickets and /business-suite/support-portal. The API is under /business-suite/api/support. Ticket mutations use the dedicated support workflow; generic ticket mutation routes no longer bypass it.
 
 Verification: copied the committed dependency-free support rules and test into a local Node 22 environment. One test passed. HTTP, datastore, authorization and browser integration are not verified. All automatic workflows remain paused.
+
+## Targeted closure iteration
+
+See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md) for SIZA-03-02 ticket pagination and filters. These are incremental changes; full acceptance remains pending and status counts are unchanged.
+
+## Targeted closure iteration 2
+
+See [closure evidence](CLOSURE_BATCHES_01_03_04_05.md#iteration-2--foundation-support-and-cms-only). Remaining acceptance and development stay open.
+
+## Targeted closure iteration 3
+
+See [closure tracker](CLOSURE_BATCHES_01_03_04_05.md#iteration-3--additional-functional-closure) for implementation increments and residual requirements. Work package acceptance remains open.
+
+## Targeted closure iteration 4
+
+See [closure tracker](CLOSURE_BATCHES_01_03_04_05.md#iteration-4--verification-and-residual-closure) for verified test evidence and outstanding development. Original acceptance criteria remain unchanged.
+
+## Targeted closure iteration 5
+
+See [closure gates and acceptance evidence](CLOSURE_BATCHES_01_03_04_05.md#iteration-5--remaining-closure-gates). The tracker distinguishes implementation from verified closure; original criteria are unchanged.

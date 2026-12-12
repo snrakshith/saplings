@@ -23,6 +23,7 @@ export const formAPI = {
     return response.data;
   },
 
+  getPublications: async (id:string):Promise<{version:number}[]> => (await api.get('/forms/'+encodeURIComponent(id)+'/publications')).data,
   getById: async (id: string): Promise<Form> => {
     const response = await api.get(`/forms/${id}`);
     return response.data;
@@ -64,8 +65,8 @@ export const responseAPI = {
     return response.data;
   },
 
-  getByFormId: async (formId: string): Promise<Response[]> => {
-    const response = await api.get(`/responses/form/${formId}`);
+  getByFormId: async (formId: string, filters?:{version?:number;limit?:number;offset?:number}): Promise<Response[]> => {
+    const response = await api.get(`/responses/form/${formId}`,{params:filters});
     return response.data;
   },
 

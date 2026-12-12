@@ -6,6 +6,8 @@ import type {DeliveryEvent,DeliveryOutbox} from './outbox.js';
 import type {DeliveryWorkerConfiguration} from './worker-host.js';
 import {InputError} from '../input.js';
 import {createDeliveryNotificationRelay} from './notification-relay.js';
+import {hostJson} from '../host-json.js';
+import {createHash} from 'node:crypto';
 type Recipient={context:ActorContext;recipientId:string};
 type Binding={scope:RuntimeScope;inboxTenantId:string};
 type RuntimeSource=Pick<RuntimeRepository,'get'|'history'>;
@@ -46,4 +48,51 @@ export function createNotificationWorkerOutbox(config:{
    return config.resolve(scope,requester,signal);
   },authorize:config.authorize});
  return {store:config.outbox,bindings:config.bindings.map(b=>({scope:{...b.scope},handler:relay}))};
+}
+
+/** Opt-in concrete host configuration. No inference of inbox tenants or recipients.
+ * Membership authority is queried again after resolution; it must be independent
+ * of the outbox and verify current membership for the exact scope and recipient. */
+export function createHostedNotificationOutbox(config:{
+ store:Store;outbox:DeliveryOutbox;runtime:RuntimeSource;websites?:WebsiteSource;
+ bindings:readonly (Binding & {actorId:string;recipients:Readonly<Record<string,string>>})[];
+ membershipEndpoint:string;membershipToken:string;
+ alertEndpoint?:string;alertToken?:string;
+},send=fetch){
+ const safe=/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,199}$/;
+ const key=(scope:RuntimeScope)=>JSON.stringify([scope.projectId,scope.tenantId,scope.environment]);
+ const configured=new Map<string,{inboxTenantId:string;actorId:string;recipients:Map<string,string>}>();
+ if(!Array.isArray(config.bindings)||!config.bindings.length||config.bindings.length>100||Boolean(config.alertEndpoint)!==Boolean(config.alertToken))throw Error('Invalid hosted notification configuration.');
+ for(const b of config.bindings){
+  if(!safe.test(b.actorId)||!b.recipients||typeof b.recipients!=='object'||Array.isArray(b.recipients)||configured.has(key(b.scope)))throw Error('Invalid hosted recipient binding.');
+  const entries=Object.entries(b.recipients);
+  if(!entries.length||entries.length>1000||entries.some(([actor,recipient])=>!safe.test(actor)||typeof recipient!=='string'||!safe.test(recipient)))throw Error('Invalid hosted recipient map.');
+  configured.set(key(b.scope),{inboxTenantId:b.inboxTenantId,actorId:b.actorId,recipients:new Map(entries)});
+ }
+ const membership=hostJson(config.membershipEndpoint,config.membershipToken,send);
+ const alerts=config.alertEndpoint&&config.alertToken?hostJson(config.alertEndpoint,config.alertToken,send):undefined;
+ const worker=createNotificationWorkerOutbox({...config,async resolve(scope,requester,signal){
+  const bound=configured.get(key(scope)),recipientId=bound?.recipients.get(requester);
+  if(!bound||!recipientId||signal.aborted)throw Error('Notification recipient unavailable.');
+  return {context:{tenantId:bound.inboxTenantId,actorId:bound.actorId},recipientId};
+ },async authorize(scope,event,recipient,signal){
+  const bound=configured.get(key(scope));
+  if(!bound||signal.aborted)return false;
+  const requester=await notificationRequester(config.runtime,config.websites,scope,event,signal);
+  if(bound.recipients.get(requester)!==recipient.recipientId)return false;
+  const request={scope,inboxTenantId:bound.inboxTenantId,requester,recipientId:recipient.recipientId,actorId:bound.actorId};
+  const value=await membership(request,signal) as Record<string,unknown>|null;
+  return !signal.aborted&&value?.allowed===true&&value.inboxTenantId===request.inboxTenantId&&value.requester===request.requester&&value.recipientId===request.recipientId&&value.actorId===request.actorId&&!!value.scope&&typeof value.scope==='object'&&['projectId','tenantId','environment'].every(k=>(value.scope as Record<string,unknown>)[k]===scope[k as keyof RuntimeScope]);
+ }});
+ if(!alerts)return worker;
+ // Existing transactional inbox is replay-safe. Alert sink must deduplicate the stable
+ // event identity and echo the receipt; no blind retry with a new id or raw provider logs.
+ return {...worker,bindings:worker.bindings.map(b=>({...b,async handler(scope,event,signal){
+  await b.handler(scope,event,signal);
+  if(!((event.kind==='runtime'&&['failed','unknown'].includes(event.status))||(event.kind==='website'&&event.status==='dead')))return;
+  if(signal.aborted)throw Error('Alert cancelled.');
+  const eventId='podium-alert:'+createHash('sha256').update(JSON.stringify([key(scope),event.key])).digest('hex');
+  const receipt=await alerts({scope,eventId,kind:event.kind,status:event.status,operationId:event.resourceId,revision:event.revision,at:event.at},signal) as Record<string,unknown>|null;
+  if(signal.aborted||receipt?.accepted!==true||receipt.eventId!==eventId)throw Error('Alert receipt unavailable.');
+ }}))};
 }

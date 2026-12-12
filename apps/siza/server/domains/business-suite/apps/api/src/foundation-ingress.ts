@@ -2,7 +2,7 @@ import {Router} from 'express';
 import {z} from 'zod';
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import type {Pool} from 'pg';
-const types={lms:['course.enrolled','course.published','learning.completed'],cms:['entry.published'],forms:['form.published','response.submitted']} as const;
+const types={lms:['course.enrolled','course.published','learning.completed'],cms:['entry.published','entry.created','entry.updated','entry.unpublished','entry.archived'],forms:['form.published','response.submitted']} as const;
 const event=z.object({id:z.string().uuid(),source:z.enum(['lms','cms','forms']),organizationId:z.string().uuid(),actorId:z.string().uuid(),resourceId:z.string().regex(/^(?:[a-f0-9]{24}|[a-f0-9-]{36})$/i),type:z.string(),version:z.literal(1)}).strict();
 export function createEventIngress(pool:Pool){
  const router=Router();
