@@ -1,8 +1,7 @@
 name: CI
 on:
-  # Temporarily paused to conserve Actions usage; restore automatic triggers before release.
-  # pull_request:
-  #   branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       podium_layout:

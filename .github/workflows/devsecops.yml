@@ -1,10 +1,9 @@
 name: DevSecOps
 on:
-  # Temporarily paused to conserve Actions usage; restore automatic triggers before release.
-  # pull_request:
-  #   branches: [main]
-  # schedule:
-  #   - cron: '30 4 * * 1'
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '30 4 * * 1'
   workflow_dispatch:
     inputs:
       publish:

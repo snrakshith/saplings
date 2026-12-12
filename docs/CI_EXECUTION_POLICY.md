@@ -1,8 +1,8 @@
 # CI execution policy
 
-## Intended automatic execution (currently paused in part)
+## Automatic execution
 
-**Current source state (12 December 2026):** [CI](../.github/workflows/ci.yml), [Documentation Pages](../.github/workflows/docs-pages.yml), and [DevSecOps](../.github/workflows/devsecops.yml) have their pull-request triggers commented out to conserve Actions usage; DevSecOps also has its scheduled trigger commented out. All three retain manual dispatch. [Scheduled Quality](../.github/workflows/quality-scheduled.yml) still has its Monday 04:30 UTC schedule and uses the [fortnightly gate](../.github/workflows/fortnightly-gate.yml). [npm Release](../.github/workflows/npm-release.yml) is manual-only on main. No push-triggered workflow is declared in the reviewed YAML. The following bullets describe the target policy to restore, not checks currently running automatically. Restore and validate the paused triggers before release; do not interpret missing checks as passing.
+**Restored source policy (12 December 2026):** CI, Documentation Pages and DevSecOps trigger on pull requests targeting main. DevSecOps and Scheduled Quality use the Monday 04:30 UTC schedule with the shared fortnightly gate. Manual dispatch remains available; npm Release and Pages deployment remain manual-only on main. No push-triggered workflows are declared. Actual check execution must be confirmed on the PR.
 
 - All automatic change-triggered checks run only on pull requests targeting `main`. A PR may originate from `develop` or a feature branch, but its checks execute on the PR merge ref. No push-triggered workflows exist on `main`, `develop` or feature branches. PRs targeting `develop` do not run these checks.
 - CI, Documentation Pages (build and validation only), DevSecOps (SAST, supply chain and IaC), and Gitleaks within CI run on every PR targeting `main`, with no workflow path filters that could leave required checks pending.
@@ -24,7 +24,7 @@ Workflow YAML cannot enable repository rules. A repository administrator must im
 
 Require a pull request before merging, require the four checks listed above, require the branch to be up to date, prevent force pushes and deletion, and use no bypass actors (including administrators). The template requires zero approving reviews because this policy is about passing pipelines; review requirements can be added separately. Keep any existing stronger rules. If GitHub offers a source for the required checks, select GitHub Actions.
 
-Do not activate the required checks while the PR triggers remain paused. Before activating the ruleset, verify that each named check appears on a PR and that a failing check blocks merge. Do not delete existing required checks until the replacement checks have been observed and configured. A PR to develop cannot have the same required checks because workflows intentionally do not target develop.
+Before activating or modifying the ruleset, verify that each named check appears on a PR and that a failing check blocks merge. Do not delete existing required checks until the replacement checks have been observed and configured. A PR to develop cannot have the same required checks because workflows intentionally do not target develop.
 
 ## Historical policy and documentation generation
 
