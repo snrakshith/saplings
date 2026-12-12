@@ -14,14 +14,14 @@ CREATE TABLE IF NOT EXISTS podium_container_traffic_selection(
  CHECK(previous_operation_id IS NULL OR previous_operation_id<>operation_id)
 ) STRICT;
 `;
-const key=(scope:RuntimeScope,service:string)=>{
+export const trafficSelectionKey=(scope:RuntimeScope,service:string)=>{
  if(!/^[a-z0-9][a-z0-9-]{0,39}$/.test(scope.projectId)||
  !/^[a-zA-Z0-9_.:-]{1,128}$/.test(scope.tenantId)||
  !['development','staging','production','test'].includes(scope.environment)||
  !/^[a-z][a-z0-9-]{0,39}$/.test(service))throw Error('Invalid traffic selection scope.');
  return [scope.projectId,scope.tenantId,scope.environment,service] as const;
 };
-const validId=(id:string)=>typeof id==='string'&&/^[a-zA-Z0-9_.:-]{1,128}$/.test(id);
+export const validTrafficOperationId=(id:string)=>typeof id==='string'&&/^[a-zA-Z0-9_.:-]{1,128}$/.test(id);
 const where='project_id=? AND tenant_id=? AND environment=? AND service=?';
 
 /** Durable desired selection only. This does not configure or attest provider traffic.
@@ -30,13 +30,13 @@ const where='project_id=? AND tenant_id=? AND environment=? AND service=?';
 export class SqliteContainerTrafficSelection{
  constructor(private readonly db:DatabaseSync){db.exec('PRAGMA foreign_keys=ON');db.exec(schema);}
  get(scope:RuntimeScope,service:string):TrafficSelection|null{
-  const row=this.db.prepare('SELECT revision,operation_id,previous_operation_id FROM podium_container_traffic_selection WHERE '+where).get(...key(scope,service));
+  const row=this.db.prepare('SELECT revision,operation_id,previous_operation_id FROM podium_container_traffic_selection WHERE '+where).get(...trafficSelectionKey(scope,service));
   return row?{revision:Number(row.revision),operationId:String(row.operation_id),previousOperationId:row.previous_operation_id===null?null:String(row.previous_operation_id)}:null;
  }
  select(scope:RuntimeScope,service:string,expected:number,target:string,previous:string|null):boolean{
-  const keys=key(scope,service);
-  if(!Number.isSafeInteger(expected)||expected<0||expected>=Number.MAX_SAFE_INTEGER||!validId(target)||
-   (previous!==null&&(!validId(previous)||previous===target)))return false;
+  const keys=trafficSelectionKey(scope,service);
+  if(!Number.isSafeInteger(expected)||expected<0||expected>=Number.MAX_SAFE_INTEGER||!validTrafficOperationId(target)||
+   (previous!==null&&(!validTrafficOperationId(previous)||previous===target)))return false;
   if(expected===0){
    if(previous!==null)return false;
    return this.db.prepare('INSERT INTO podium_container_traffic_selection(project_id,tenant_id,environment,service,revision,operation_id,previous_operation_id) VALUES(?,?,?,?,1,?,NULL) ON CONFLICT DO NOTHING').run(...keys,target).changes===1;
@@ -48,8 +48,12 @@ export class SqliteContainerTrafficSelection{
 
 /** Compose existing promotion checks with the durable desired-selection CAS.
  * Deliberately opt-in; provider dispatch, reconciliation and Postgres parity remain separate. */
+export type TrafficSelectionStore={
+ get(scope:RuntimeScope,service:string):TrafficSelection|null|Promise<TrafficSelection|null>;
+ select(scope:RuntimeScope,service:string,expected:number,target:string,previous:string|null):boolean|Promise<boolean>;
+};
 export function journaledTrafficPromotionPort(
- journal:SqliteContainerTrafficSelection,
+ journal:TrafficSelectionStore,
  host:Pick<TrafficPromotionPort,'authorize'|'observeHealthy'>
 ):TrafficPromotionPort{
  return {
