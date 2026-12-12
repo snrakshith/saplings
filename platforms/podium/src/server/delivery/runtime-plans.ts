@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto';
 import { createWorkloadPlan } from '@saplings/infra';
 import { InputError, object } from '../input.js';
+import {validSecretReference} from './secret-bindings.js';
 import { runtimeKinds, type RuntimePlan, type RuntimeScope } from '../../shared/runtime-operations.js';
 
 const dns = /^[a-z][a-z0-9-]{0,39}$/;
 const image = /^[a-z0-9][a-z0-9._:/-]{0,450}@sha256:[a-f0-9]{64}$/;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const commit = /^[a-f0-9]{40}$/;
-const secret = /^secret:[a-zA-Z0-9][a-zA-Z0-9/_.-]{0,200}$/;
+function secretRef(v:unknown,label:string){if(!validSecretReference(v))throw new InputError('Invalid '+label+'.');return v;}
 function only(v:Record<string,unknown>, keys:string[]) {
  if(Object.keys(v).some(k=>!keys.includes(k))) throw new InputError('Unknown configuration field.');
 }
@@ -72,7 +73,7 @@ export function runtimePlan(raw:unknown,scope:RuntimeScope):RuntimePlan {
   const repo=string(s.repository,/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,99}$/,'repository').toLowerCase();
   spec={repository:repo,commit:string(s.commit,commit,'commit SHA'),platform,runner:platform==='ios'?'macos':'linux',
    framework:choice(s.framework,['expo','bare'] as const,'framework'),channel:string(s.channel,dns,'channel'),releaseKind,
-   signingRef:string(s.signingRef,secret,'signing secret reference'),rolloutPercent:number(s.rolloutPercent??0,0,100,'rollout')};
+   signingRef:secretRef(s.signingRef,'signing secret reference'),rolloutPercent:number(s.rolloutPercent??0,0,100,'rollout')};
   if(releaseKind==='ota')spec.runtimeVersion=string(s.runtimeVersion,/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/,'runtime version');
   else if(s.runtimeVersion!==undefined)throw new InputError('Runtime version is only used for OTA.');
   break;
@@ -91,7 +92,7 @@ export function runtimePlan(raw:unknown,scope:RuntimeScope):RuntimePlan {
  }
  case 'backup': {
   only(s,['resourceId','retentionDays','schedule','encryptionRef']);
-  spec={resourceId:string(s.resourceId,uuid,'resource ID'),retentionDays:number(s.retentionDays??7,1,90,'retention days'),encryptionRef:string(s.encryptionRef,secret,'encryption reference')};
+  spec={resourceId:string(s.resourceId,uuid,'resource ID'),retentionDays:number(s.retentionDays??7,1,90,'retention days'),encryptionRef:secretRef(s.encryptionRef,'encryption reference')};
   if(s.schedule!==undefined)spec.schedule=validateSchedule(s.schedule);
   break;
  }

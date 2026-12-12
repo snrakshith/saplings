@@ -73,7 +73,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-03-11 | Leases and heartbeat | Implemented |
 | PFA-03-12 | Dead-letter policy | Implemented |
 | PFA-03-13 | Artifact store bindings | Implemented |
-| PFA-03-14 | Secret references | Partial |
+| PFA-03-14 | Secret references | Implemented |
 | PFA-03-15 | Persistence and recovery tests | Partial |
 
 ## Batch 4 — Flow static website deployment
@@ -435,3 +435,7 @@ The npm profile now validates bounded registry-only npm v2/v3 lockfiles with SHA
 ### Mock provider lifecycle acceptance
 
 Added a dedicated mock qualification suite using signed real HTTP webhook, real scoped SQLite repository, real GitHub source adapter with a fake transport, real worker and SDK in-memory storage, real loopback read-only origin and health orchestration with a fake DNS/transport. Covers independent approval, replay, cross-tenant denial, release integrity, promotion, rollback, preview retirement, retries/dead-letter and storage tampering. Mock tests are separate from live qualification; code added but not executed in the full workspace. No status promotion for the end-to-end test until execution evidence is available.
+
+### Scoped host secret references
+
+Added a reusable scope/purpose/logical-reference resolver wrapping existing read-only Secrets Manager/Vault adapters or a host file reader. It performs authorization before and after reading, returns bounded temporary bytes only to a trusted callback, clears its buffer and redacts errors. GitHub App JWT signing is wired to this port in the S3 worker example; runtime signing and encryption plans validate canonical references. Provider-specific mobile/backup credential consumption remains later-batch work. Static site secrets remain forbidden rather than simulated as public variables. Live secret-provider qualification pending.

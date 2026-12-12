@@ -18,8 +18,8 @@ function validBinding(b:GithubSourceBinding){
  if(plan.repository!==b.repository||[plan.root,plan.output].every(v=>v==='.'))throw Error('Canonical repository required.');
  return structuredClone(b);
 }
-export function githubSource(config:{appId:string;privateKey:string;bindings:readonly GithubSourceBinding[]},send=fetch,now=Date.now){
- if(!/^\d{1,20}$/.test(config.appId)||!config.privateKey||!Array.isArray(config.bindings)||!config.bindings.length||config.bindings.length>100)throw Error('Invalid GitHub App source configuration.');
+export function githubSource(config:{appId:string;privateKey?:string;signAppJwt?:(scope:WebsiteScope,body:string,signal:AbortSignal)=>Promise<string>;bindings:readonly GithubSourceBinding[]},send=fetch,now=Date.now){
+ if(!/^\d{1,20}$/.test(config.appId)||(!config.privateKey&&!config.signAppJwt)||(!!config.privateKey&&!!config.signAppJwt)||!Array.isArray(config.bindings)||!config.bindings.length||config.bindings.length>100)throw Error('Invalid GitHub App source configuration.');
  const bindings=config.bindings.map(validBinding);
  if(new Set(bindings.map(b=>scopeKey(b.scope))).size!==bindings.length)throw Error('Duplicate GitHub source binding.');
  function binding(scope:WebsiteScope,plan:WebsitePlan){
@@ -27,10 +27,12 @@ export function githubSource(config:{appId:string;privateKey:string;bindings:rea
   if(!b||plan.repository!==b.repository||plan.root!==b.root||plan.output!==b.output||plan.framework!==(b.framework??'static')||Object.keys(plan.secrets).length)throw new InputError('Unbound static repository or unsupported build plan.',403);
   return b;
  }
- function jwt(){
+ async function jwt(scope:WebsiteScope,signal:AbortSignal){
   const enc=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url');
   const iat=Math.floor(now()/1000)-30,body=enc({alg:'RS256',typ:'JWT'})+'.'+enc({iat,exp:iat+300,iss:config.appId});
-  return body+'.'+createSign('RSA-SHA256').update(body).sign(config.privateKey).toString('base64url');
+  const signature=config.signAppJwt?await config.signAppJwt(scope,body,signal):createSign('RSA-SHA256').update(body).sign(config.privateKey!).toString('base64url');
+  if(signal.aborted||! /^[A-Za-z0-9_-]{128,2048}$/.test(signature))throw Error('GitHub signing unavailable.');
+  return body+'.'+signature;
  }
  async function request(path:string,token:string,signal:AbortSignal,body?:unknown,limit=8*1024*1024){
   const res=await send('https://api.github.com'+path,{method:body===undefined?'GET':'POST',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(30000)]),headers:{authorization:'Bearer '+token,accept:'application/vnd.github+json','x-github-api-version':'2022-11-28',...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
@@ -45,7 +47,7 @@ export function githubSource(config:{appId:string;privateKey:string;bindings:rea
  const blocked=/(?:^|\/)(?:node_modules|src|server|config|package(?:-lock)?\.json|tsconfig\.json|credentials\.json|secrets\.json)(?:\/|$)/i;
  async function source({scope,release,signal}:Parameters<StaticBuildRunner['build']>[0]){
    const b=binding(scope,release.plan),base='/repos/'+b.repository;
-   const issued=await request('/app/installations/'+b.installationId+'/access_tokens',jwt(),signal,{repository_ids:[b.repositoryId],permissions:{contents:'read'}});
+   const issued=await request('/app/installations/'+b.installationId+'/access_tokens',await jwt(scope,signal),signal,{repository_ids:[b.repositoryId],permissions:{contents:'read'}});
    if(typeof issued.token!=='string'||!issued.token||object(issued.permissions).contents!=='read')throw Error('GitHub read token unavailable.');
    const token=issued.token;
    const repo=await request(base,token,signal);
