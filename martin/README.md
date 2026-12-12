@@ -7,6 +7,7 @@
 See [Quick Start](docs/QUICKSTART.md), [PRD](docs/PRD.md), [HLD](docs/HLD.md), [LLD](docs/LLD.md), [Capability Matrix](docs/CAPABILITY_MATRIX.md), [Security](docs/SECURITY.md) and [Gaps](docs/GAPS_IMPROVEMENTS.md).
 
 ## Layout
+The cloud control plane lives directly under `martin/`. The existing `workflows/` and `k8s-helm-starter-kit/` remain independent projects.
 - `apps/console`: unified React UI with 12 capability navigation sections
 - `apps/api`: one Express control plane with Drizzle ORM, including IdentityOS, DocumentOS, AuditOS and GatewayOS
 - `packages/sdk`: one TypeScript consumer SDK exporting both `SaplingCloudClient` and `SaplingClient`
@@ -15,6 +16,8 @@ See [Quick Start](docs/QUICKSTART.md), [PRD](docs/PRD.md), [HLD](docs/HLD.md), [
 - `docs`: detailed scope and next steps
 
 ## Quick commands
+From the repository root, run `cd martin`. If upgrading an existing checkout, follow the [directory relocation notes](docs/CONSOLIDATION.md#directory-relocation) before starting Compose.
+
 `cp .env.example .env && docker compose up -d && npm install && npm run db:push && npm run dev`
 Then `npm run dev:console` in another terminal.
 

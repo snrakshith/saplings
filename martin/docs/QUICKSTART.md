@@ -1,6 +1,6 @@
 # Quick Start
 
-Requires Node.js 22+, npm 10+, Docker.
+Requires Node.js 22+, npm 10+, Docker. Run these commands from `martin/` (repository root: `cd martin`). For an existing checkout see [directory relocation](CONSOLIDATION.md#directory-relocation) before starting services.
 
 ```bash
 cp .env.example .env

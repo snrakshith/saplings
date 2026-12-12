@@ -1,6 +1,6 @@
 # Getting started
 
-1. Install Node 22+, Docker, npm. From the Sapling Cloud root, run `cp .env.example .env` and change `JWT_SECRET`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` to strong values. Development compose credentials are NOT production-safe.
+1. Install Node 22+, Docker, npm. From the Sapling Cloud root (`martin/`), run `cp .env.example .env` and change `JWT_SECRET`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` to strong values. Development compose credentials are NOT production-safe.
 2. `docker compose up -d` then `npm install`.
 3. `npm run db:generate && npm run db:migrate` (or `npm run db:push` for a disposable development database; do not mix the workflows). The schema includes both infrastructure and platform services.
 4. Create MinIO bucket `sapling-documents` in the MinIO console at http://localhost:9001 (development credentials are in compose).
