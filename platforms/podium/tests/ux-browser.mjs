@@ -14,9 +14,14 @@ for (const project of ['alpha', 'beta']) {
     name: project === 'alpha' ? 'Alpha workspace' : 'Beta workspace',
   });
 }
+let fixtureOperation;
+const fixtureScope={projectId:'alpha',tenantId:'north',environment:'test'};
+const sameScope=s=>s.projectId===fixtureScope.projectId&&s.tenantId===fixtureScope.tenantId&&s.environment===fixtureScope.environment;
 const server = createConsoleApp({
   store,
   token,
+  async deliveryObservation(scope,domain){if(scope.environment!=='test')throw Error('Fixture unavailable');return {scope,domain,mode:'fixture',observedAt:Date.now(),resources:sameScope(scope)&&domain==='altair'&&fixtureOperation?[{operationId:fixtureOperation.id,kind:'database',state:'degraded',cpuPercent:25,memoryMiB:512,storageGiB:3}]:[]};},
+  async deliveryDiagnostics(scope,operation){if(!sameScope(scope)||operation.id!==fixtureOperation?.id)throw Error('Fixture unavailable');return {scope,operationId:operation.id,revision:operation.revision,mode:'fixture',observedAt:Date.now(),events:[{sequence:1,at:operation.createdAt,code:'health-check-failed'}]};},
   webRoot: fileURLToPath(new URL('../dist/web/', import.meta.url)),
 }).listen(0, '127.0.0.1');
 let browser;
@@ -139,14 +144,23 @@ try {
   const altair=page.getByRole('region',{name:'Altair data services'});
   await altair.getByText('No matching operations.',{exact:true}).waitFor();
   await overflow('Altair');
-  const scope={projectId:'alpha',tenantId:'north',environment:'staging'};
+  await environment.selectOption('test');
+  await tools.getByRole('button',{name:'Open Altair in workspace'}).click();
+  await altair.getByText('No matching operations.',{exact:true}).waitFor();
+  const scope=fixtureScope;
   const operation=store.runtimeOperations.request(scope,'altair','fixture-editor','browser-database-key-001',{kind:'database',name:'fixture-database',spec:{engine:'postgres',plan:'dev',storageGiB:10}});
   store.runtimeOperations.transition(scope,'altair',operation.id,1,'fixture-operator','approve');
   const claimed=store.runtimeOperations.claim(scope,'altair','fixture-worker');
   assert.equal(claimed.operation.id,operation.id);
-  store.runtimeOperations.settle(scope,'altair',operation.id,claimed.token,'fixture-worker','succeeded');
+  fixtureOperation=store.runtimeOperations.settle(scope,'altair',operation.id,claimed.token,'fixture-worker','succeeded');
   await altair.getByRole('button',{name:'Refresh operations',exact:true}).click();
+  const observed=altair.getByRole('region',{name:'Provider resource inventory'});
+  await observed.getByRole('table',{name:'Observed resources (up to 100)'}).getByText('fixture-database',{exact:false}).waitFor();
+  await observed.getByLabel('Observed metric').selectOption('memoryMiB');
+  await observed.getByRole('img',{name:'Observed Memory usage (MiB)'}).waitFor();
   await altair.getByRole('button',{name:'View details',exact:true}).click();
+  await altair.getByRole('button',{name:'Show runtime diagnostics'}).click();
+  await altair.getByRole('table',{name:'Provider diagnostic events (up to 200)'}).getByText('health-check-failed').waitFor();
   const lifecycle=altair.getByRole('region',{name:'Database lifecycle'});
   await lifecycle.getByRole('table',{name:'Scoped database lifecycle journal'}).waitFor();
   await lifecycle.getByLabel('Backup name').fill('fixture-backup');
@@ -154,13 +168,25 @@ try {
   await lifecycle.getByRole('button',{name:'Prepare backup',exact:true}).click();
   const prepared=JSON.parse(await altair.getByLabel('Operation plan').inputValue());
   assert.equal(prepared.kind,'backup');assert.equal(prepared.spec.resourceId,operation.id);
+  await lifecycle.getByLabel('Action',{exact:true}).selectOption('resize');
+  await lifecycle.getByLabel('Operation name').fill('resize-fixture');
+  await lifecycle.getByLabel('Requested storage GiB').fill('20');
+  await lifecycle.getByRole('button',{name:'Prepare lifecycle operation'}).click();
+  assert.equal(JSON.parse(await altair.getByLabel('Operation plan').inputValue()).spec.storageGiB,20);
   await tenant.selectOption('south');
   await tools.getByRole('button',{name:'Open Altair in workspace'}).click();
   await altair.getByText('No matching operations.',{exact:true}).waitFor();
   assert.equal(await altair.getByText('fixture-database',{exact:false}).count(),0);
   await tenant.selectOption('north');
+  await environment.selectOption('staging');
   await tools.getByRole('button',{name:'Open Flow in workspace'}).click();
   await page.getByRole('heading',{name:'Flow — application delivery'}).waitFor();
+  const flow=page.getByRole('region',{name:'Flow delivery'});
+  await flow.getByLabel('Application type').selectOption('container');
+  await flow.getByLabel('Resource name').fill('fixture-api');
+  await flow.getByLabel('Digest-pinned image').fill('registry.example.org/app@sha256:'+'a'.repeat(64));
+  await flow.getByRole('button',{name:'Prepare operation plan',exact:true}).click();
+  assert.equal(JSON.parse(await flow.getByLabel('Operation plan').inputValue()).kind,'container');
   await overflow('Flow');
   await page.getByLabel('Find project tools').clear();
   await button('Guardian').click();
