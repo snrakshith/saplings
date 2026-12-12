@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readPostgresHealth} from '../dist/server/altair/postgres-health-view.js';
 const scope={projectId:'alpha',tenantId:'one',environment:'staging'};
 const operation={id:'op',status:'succeeded',plan:{kind:'database',spec:{engine:'postgres'}}};
-const good={state:'ready',instances:3,readyInstances:3,primary:'private-name',replicas:2,streamingReplicas:2,maxReplayLagBytes:0,tls:true,writable:true,secret:'never expose'};
+const good={state:'ready',instances:3,readyInstances:3,primary:'private-name',nativeObserved:true,replicas:2,streamingReplicas:2,maxReplayLagBytes:0,tls:true,writable:true,secret:'never expose'};
 test('scoped PostgreSQL health projects only verified public counts and zero lag',async()=>{
  const view=await readPostgresHealth(async(s,o)=>{assert.deepEqual(s,scope);assert.equal(o,operation);return good;},scope,operation);
  assert.equal(view.state,'ready');assert.equal(view.maxReplayLagBytes,0);assert.ok(view.observedAt>0);
@@ -19,6 +19,9 @@ test('unconfigured and non-ready observations cannot fabricate readiness',async(
   assert.equal(view.state,'unknown');assert.equal(view.replicas,null);
  }
  assert.equal((await readPostgresHealth(async()=>({...good,state:'degraded',writable:false}),scope,operation)).state,'degraded');
+ const unprobed=await readPostgresHealth(async()=>({...good,state:'degraded',nativeObserved:false,replicas:0,tls:false,writable:false}),scope,operation);
+ assert.equal(unprobed.state,'degraded');assert.equal(unprobed.readyInstances,3);assert.equal(unprobed.replicas,null);assert.equal(unprobed.tls,null);
+ assert.equal((await readPostgresHealth(async()=>({...good,nativeObserved:false}),scope,operation)).state,'unknown');
 });
 test('timeout aborts reader and errors return no raw provider details',async()=>{
  let aborted=false;

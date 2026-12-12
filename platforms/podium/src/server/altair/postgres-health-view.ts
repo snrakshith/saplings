@@ -8,8 +8,9 @@ const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v
 function project(value:PgHealth):PostgresHealthView{
  if(value.state==='missing')return {...emptyPostgresHealth('missing'),observedAt:Date.now()};
  if(value.state!=='ready'&&value.state!=='degraded')return emptyPostgresHealth('unknown');
- if(!count(value.instances)||value.instances<1||value.instances>20||!count(value.readyInstances)||value.readyInstances>value.instances||
- !count(value.replicas)||!count(value.streamingReplicas)||value.streamingReplicas>value.replicas||
+ if(!count(value.instances)||value.instances<1||value.instances>20||!count(value.readyInstances)||value.readyInstances>value.instances||typeof value.nativeObserved!=='boolean')return emptyPostgresHealth('unknown');
+ if(!value.nativeObserved)return value.state==='ready'?emptyPostgresHealth('unknown'):{...emptyPostgresHealth('unknown'),state:'degraded',observedAt:Date.now(),instances:value.instances,readyInstances:value.readyInstances};
+ if(!count(value.replicas)||!count(value.streamingReplicas)||value.streamingReplicas>value.replicas||
  value.maxReplayLagBytes!==null&&!count(value.maxReplayLagBytes)||typeof value.tls!=='boolean'||typeof value.writable!=='boolean')return emptyPostgresHealth('unknown');
  // A provider cannot claim readiness without the minimum observed native evidence.
  if(value.state==='ready'&&(!value.tls||!value.writable||value.readyInstances!==value.instances||value.streamingReplicas<value.instances-1))return emptyPostgresHealth('unknown');

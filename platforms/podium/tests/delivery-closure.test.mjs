@@ -207,7 +207,7 @@ test('CNPG health distinguishes missing, degraded, ready and mismatched identiti
  };
  const health=createPostgresHealthReader({bindings:[{scope:s,context:'fixture',namespaceUid:uid}],runner,authorize:async()=>true,nativeProbe:async input=>{assert.equal(input.hostname,'db-rw.'+ns+'.svc');return {database:'app',user:'app',tls,writable:true,replicas:1,streamingReplicas:streaming,maxReplayLagBytes:0};}});
  const signal=new AbortController().signal;
- assert.equal((await health(s,op,signal)).state,'ready');
+ const ready=await health(s,op,signal);assert.equal(ready.state,'ready');assert.equal(ready.nativeObserved,true);
  streaming=0;assert.equal((await health(s,op,signal)).state,'degraded');
  streaming=1;tls=false;assert.equal((await health(s,op,signal)).state,'degraded');
  valid=false;assert.equal((await health(s,op,signal)).state,'unknown');

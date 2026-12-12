@@ -3,11 +3,11 @@ import type {KubernetesRunner} from '@saplings/infra';
 import {object} from '../input.js';
 import type {RuntimeScope,RuntimeOperation} from '../../shared/runtime-operations.js';
 import {scopedNamespace} from '../delivery/runtime-plans.js';
-export type PgHealth={state:'ready'|'degraded'|'missing'|'unknown';instances:number;readyInstances:number;primary:string|null;replicas:number;streamingReplicas:number;maxReplayLagBytes:number|null;tls:boolean;writable:boolean};
+export type PgHealth={state:'ready'|'degraded'|'missing'|'unknown';instances:number;readyInstances:number;primary:string|null;nativeObserved:boolean;replicas:number;streamingReplicas:number;maxReplayLagBytes:number|null;tls:boolean;writable:boolean};
 type Binding={scope:RuntimeScope;context:string;namespaceUid:string};
 type NativeResult={database:string;user:string;tls:boolean;writable:boolean;replicas:number;streamingReplicas:number;maxReplayLagBytes:number|null};
 const key=(s:RuntimeScope)=>JSON.stringify([s.projectId,s.tenantId,s.environment]);
-const empty=(state:PgHealth['state']):PgHealth=>({state,instances:0,readyInstances:0,primary:null,replicas:0,streamingReplicas:0,maxReplayLagBytes:null,tls:false,writable:false});
+const empty=(state:PgHealth['state']):PgHealth=>({state,instances:0,readyInstances:0,primary:null,nativeObserved:false,replicas:0,streamingReplicas:0,maxReplayLagBytes:null,tls:false,writable:false});
 /** Read-only, exact CNPG identity and native SQL check; no failover mutation. */
 export function createPostgresHealthReader(config:{
  bindings:readonly Binding[];runner:KubernetesRunner;
@@ -26,6 +26,7 @@ export function createPostgresHealthReader(config:{
    const namespace=await config.runner([...args,'get','namespace',ns,'-o','jsonpath={.metadata.uid}']);
    if(namespace.stdout.trim()!==b.namespaceUid)return empty('unknown');
    const result=await config.runner([...args,'get','clusters.postgresql.cnpg.io',name,'--ignore-not-found','-o','json']);
+   if(signal.aborted||!await config.authorize(scope,operation)||signal.aborted)return empty('unknown');
    if(!result.stdout.trim())return empty('missing');
    const c=object(JSON.parse(result.stdout)),m=object(c.metadata),labels=object(m.labels??{}),spec=object(c.spec),status=object(c.status??{});
    if(c.kind!=='Cluster'||m.name!==name||m.namespace!==ns||labels['saplings.io/operation']!==identity||labels['app.kubernetes.io/managed-by']!=='podium')return empty('unknown');
@@ -35,14 +36,16 @@ export function createPostgresHealthReader(config:{
    const ready=Array.isArray(status.conditions)&&status.conditions.map(object).some(c=>c.type==='Ready'&&c.status==='True');
    const primaryName=typeof primary==='string'&&primary.startsWith(name+'-')&&/^[-a-z0-9]+$/.test(primary)?primary:null;
    const resultBase={...empty('degraded'),instances:expected,readyInstances:count,primary:primaryName};
-   if(!ready||count!==expected||!primaryName||signal.aborted)return resultBase;
+   if(signal.aborted)return empty('unknown');
+   if(!ready||count!==expected||!primaryName)return resultBase;
    const service=object(JSON.parse((await config.runner([...args,'get','service',name+'-rw','-o','json'])).stdout));
    const sm=object(service.metadata),ss=object(service.spec);
    if(sm.name!==name+'-rw'||sm.namespace!==ns||ss.type!=='ClusterIP'||ss.clusterIP==='None')return resultBase;
+   if(signal.aborted||!await config.authorize(scope,operation)||signal.aborted)return empty('unknown');
    const native=await config.nativeProbe({scope,operation,hostname:name+'-rw.'+ns+'.svc',signal});
-   if(signal.aborted||native.database!=='app'||native.user!=='app'||!Number.isSafeInteger(native.replicas)||native.replicas<0||!Number.isSafeInteger(native.streamingReplicas)||native.streamingReplicas<0||native.streamingReplicas>native.replicas||native.maxReplayLagBytes!==null&&(!Number.isSafeInteger(native.maxReplayLagBytes)||native.maxReplayLagBytes<0))return empty('unknown');
+   if(signal.aborted||!await config.authorize(scope,operation)||signal.aborted||native.database!=='app'||native.user!=='app'||!Number.isSafeInteger(native.replicas)||native.replicas<0||!Number.isSafeInteger(native.streamingReplicas)||native.streamingReplicas<0||native.streamingReplicas>native.replicas||native.maxReplayLagBytes!==null&&(!Number.isSafeInteger(native.maxReplayLagBytes)||native.maxReplayLagBytes<0))return empty('unknown');
    const healthy=native.tls&&native.writable&&native.streamingReplicas>=expected-1;
-   return {...resultBase,state:healthy?'ready':'degraded',replicas:native.replicas,streamingReplicas:native.streamingReplicas,maxReplayLagBytes:native.maxReplayLagBytes,tls:native.tls,writable:native.writable};
+   return {...resultBase,state:healthy?'ready':'degraded',nativeObserved:true,replicas:native.replicas,streamingReplicas:native.streamingReplicas,maxReplayLagBytes:native.maxReplayLagBytes,tls:native.tls,writable:native.writable};
   }catch{return empty('unknown');}
  };
 }
