@@ -3,12 +3,14 @@
   "private": true,
   "packageManager": "npm@10.9.0",
   "workspaces": [
-    "apps/*",
+    "api",
+    "ui",
     "packages/*"
   ],
   "scripts": {
     "dev": "npm run dev -w @sapling/api",
-    "dev:console": "npm run dev -w @sapling/console",
+    "dev:ui": "npm run dev -w @sapling/console",
+    "dev:console": "npm run dev:ui",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "db:push": "npm run db:push -w @sapling/api",

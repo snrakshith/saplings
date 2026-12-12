@@ -8,8 +8,8 @@ See [Quick Start](docs/QUICKSTART.md), [PRD](docs/PRD.md), [HLD](docs/HLD.md), [
 
 ## Layout
 The cloud control plane lives directly under `martin/`. The existing `workflows/` and `k8s-helm-starter-kit/` remain independent projects.
-- `apps/console`: unified React UI with 12 capability navigation sections
-- `apps/api`: one Express control plane with Drizzle ORM, including IdentityOS, DocumentOS, AuditOS and GatewayOS
+- `ui`: unified React UI with 12 capability navigation sections
+- `api`: one Express control plane with Drizzle ORM, including IdentityOS, DocumentOS, AuditOS and GatewayOS
 - `packages/sdk`: one TypeScript consumer SDK exporting both `SaplingCloudClient` and `SaplingClient`
 - `packages/catalog`: typed capability catalog
 - `infra`: future infrastructure execution adapters
@@ -19,7 +19,7 @@ The cloud control plane lives directly under `martin/`. The existing `workflows/
 From the repository root, run `cd martin`. If upgrading an existing checkout, follow the [directory relocation notes](docs/CONSOLIDATION.md#directory-relocation) before starting Compose.
 
 `cp .env.example .env && docker compose up -d && npm install && npm run db:push && npm run dev`
-Then `npm run dev:console` in another terminal.
+Then `npm run dev:ui` in another terminal.
 
 ## Platform services
 The former nested backend is now part of the main API on port 4100. See [service documentation](docs/platform-services/README.md), [getting started](docs/platform-services/GETTING_STARTED.md) and [release gaps](docs/platform-services/IMPROVEMENTS.md). Existing infrastructure endpoints retain bootstrap-token auth; service endpoints retain their JWT/API-key auth. The shared backend remains a development foundation, not a production deployment.

@@ -19,7 +19,7 @@ Verification: npm install, npm run build, npm run typecheck, npm test. Smoke tes
 
 ## Directory relocation
 
-The cloud workspace formerly at `martin/sapling-cloud/` now lives directly at `martin/`. Its npm workspace globs, package names, API/SDK contracts, ports, environment loading, database schema and internal relative paths remain unchanged. The existing `martin/workflows/` and `martin/k8s-helm-starter-kit/` directories are independent and unchanged.
+The cloud workspace formerly at `martin/sapling-cloud/` now lives directly at `martin/`. Its package names, API/SDK contracts, ports, database schema and environment-file location remain unchanged. The API and UI are direct children of the product root (`api/`, `ui/`); npm workspace entries and relative environment/test paths were adjusted for the new directory depth. The existing `martin/workflows/` and `martin/k8s-helm-starter-kit/` directories are independent and unchanged.
 
 For existing local installations:
 
@@ -29,3 +29,7 @@ For existing local installations:
 4. From the repository root use `cd martin`, then `npm install`, `npm run build`, `npm run typecheck`, and `npm test`. Follow the existing schema setup instructions for a disposable database; do not blindly push schema changes to an existing database.
 
 The product still uses the Sapling Cloud package and SDK names; the folder relocation is not a product rename. There are no new infrastructure provisioning capabilities.
+
+## API and UI layout
+
+The `apps/` wrapper is removed: former `apps/api/` is now `api/`, and former `apps/console/` is now `ui/`. The existing npm package identities remain unchanged to preserve workspace references. Run `npm run dev:ui` from `martin/`; `npm run dev:console` remains a compatibility alias. API source and compiled output resolve `martin/.env`; Drizzle and Vite resolve the same product root from their new locations. Route tests import the relocated API build. Neither the workflow project nor Helm starter kit participates in these workspace entries. Existing Docker Compose project name is unchanged.
