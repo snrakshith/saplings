@@ -5,7 +5,7 @@ import {object} from '../input.js';
 import {validDomain} from './website-plan.js';
 import type {WebsiteScope} from '../../shared/website-delivery.js';
 
-export type WebsiteAwsBinding={scope:WebsiteScope;account:string;region:string;domain:string;zoneId:string;distributionId:string;distributionDomain:string};
+export type WebsiteAwsBinding={scope:WebsiteScope;account:string;region:string;domain:string;zoneId:string;distributionId:string;distributionDomain:string;originDomain?:string;originId?:string;cachePolicyId?:string;originRequestPolicyId?:string};
 type Binding=WebsiteAwsBinding;
 type Run=(args:string[],signal:AbortSignal)=>Promise<unknown>;
 export type WebsiteAwsInput={scope:WebsiteScope;domain:string;operationId:string;signal:AbortSignal};
@@ -39,9 +39,11 @@ export function createAwsWebsiteProvider(config:{
  for(const b of config.bindings){
   const k=scopeKey(b.scope)+'|'+b.domain;
   if(!/^\d{12}$/.test(b.account)||!/^[a-z]{2}(?:-[a-z]+)+-\d+$/.test(b.region)||!validDomain(b.domain)||!zone.test(b.zoneId)||!dist.test(b.distributionId)||!/^d[a-z0-9]+\.cloudfront\.net$/.test(b.distributionDomain)||map.has(k)||domains.has(b.domain)||distributions.has(b.distributionId))throw Error('Invalid or duplicate AWS website binding.');
+  const originFields=[b.originDomain,b.originId,b.cachePolicyId,b.originRequestPolicyId];
+  if(originFields.some(v=>v!==undefined)&&(!b.originDomain||!validDomain(b.originDomain)||!b.originId||! /^[a-zA-Z0-9_-]{1,100}$/.test(b.originId)||!b.cachePolicyId||! /^[a-f0-9-]{36}$/.test(b.cachePolicyId)||!b.originRequestPolicyId||! /^[a-f0-9-]{36}$/.test(b.originRequestPolicyId)))throw Error('Invalid dedicated origin configuration.');
   map.set(k,structuredClone(b));domains.add(b.domain);distributions.add(b.distributionId);
  }
- function fingerprint(b:Binding,action:WebsiteAwsAction,detail:unknown=null){return createHash('sha256').update(JSON.stringify([scopeKey(b.scope),b.account,b.region,b.domain,b.zoneId,b.distributionId,b.distributionDomain,action,detail])).digest('hex');}
+ function fingerprint(b:Binding,action:WebsiteAwsAction,detail:unknown=null){return createHash('sha256').update(JSON.stringify([scopeKey(b.scope),b.account,b.region,b.domain,b.zoneId,b.distributionId,b.distributionDomain,b.originDomain??null,b.originId??null,b.cachePolicyId??null,b.originRequestPolicyId??null,action,detail])).digest('hex');}
  async function binding(input:Input,write=false){
   const b=map.get(scopeKey(input.scope)+'|'+input.domain);
   if(!b||!token.test(input.operationId)||input.signal.aborted||!await config.authorize(input))throw Error('Website AWS binding denied.');
@@ -83,7 +85,41 @@ export function createAwsWebsiteProvider(config:{
   const target=object(r.AliasTarget??{}),expected=expectedRecord(b).AliasTarget;
   return !r.SetIdentifier&&target.HostedZoneId===expected.HostedZoneId&&target.DNSName===expected.DNSName&&target.EvaluateTargetHealth===false;
  }
+ async function dedicatedConfig(b:Binding,signal:AbortSignal){
+  if(!b.originDomain||!b.originId||!b.cachePolicyId||!b.originRequestPolicyId)throw Error('Dedicated origin binding required.');
+  const response=object(await config.run(['cloudfront','get-distribution','--id',b.distributionId,'--region',b.region],signal)),d=object(response.Distribution);
+  if(d.Id!==b.distributionId||d.DomainName!==b.distributionDomain||d.ARN!=='arn:aws:cloudfront::'+b.account+':distribution/'+b.distributionId||typeof response.ETag!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(response.ETag))throw Error('Distribution identity mismatch.');
+  const c=object(d.DistributionConfig),origins=arr(object(c.Origins).Items),behavior=object(c.DefaultCacheBehavior),aliases=object(c.Aliases).Items??[];
+  if(origins.length!==1||origins[0]?.Id!==b.originId||origins[0]?.DomainName!==b.originDomain||object(origins[0]?.CustomOriginConfig).OriginProtocolPolicy!=='https-only'||behavior.TargetOriginId!==b.originId||!Array.isArray(aliases)||aliases.some(v=>v!==b.domain)||aliases.length>1||Number(object(c.CacheBehaviors??{}).Quantity??0)!==0||Number(object(c.OriginGroups??{}).Quantity??0)!==0||Number(object(c.CustomErrorResponses??{}).Quantity??0)!==0||Number(object(behavior.FunctionAssociations??{}).Quantity??0)!==0||Number(object(behavior.LambdaFunctionAssociations??{}).Quantity??0)!==0||behavior.CachePolicyId!==b.cachePolicyId||behavior.OriginRequestPolicyId!==b.originRequestPolicyId||behavior.Compress===true||c.IsIPV6Enabled===true||c.Enabled!==true)throw Error('Distribution is not the dedicated reviewed IPv4 website origin.');
+  const methods=object(behavior.AllowedMethods);
+  if(!Array.isArray(methods.Items)||methods.Items.length!==2||!methods.Items.includes('GET')||!methods.Items.includes('HEAD'))throw Error('Origin must be read-only.');
+  const cache=object(object(object(await config.run(['cloudfront','get-cache-policy','--id',b.cachePolicyId,'--region',b.region],signal)).CachePolicy).CachePolicyConfig);
+  if(cache.MinTTL!==0||cache.DefaultTTL!==0||cache.MaxTTL!==0)throw Error('Mutable origin requires disabled edge caching.');
+  const cacheKeys=object(cache.ParametersInCacheKeyAndForwardedToOrigin??{});
+  if(object(cacheKeys.CookiesConfig??{}).CookieBehavior!=='none'||object(cacheKeys.QueryStringsConfig??{}).QueryStringBehavior!=='none'||object(cacheKeys.HeadersConfig??{}).HeaderBehavior!=='none'||cacheKeys.EnableAcceptEncodingGzip===true||cacheKeys.EnableAcceptEncodingBrotli===true)throw Error('Cache policy forwards unexpected request data.');
+  const origin=object(object(object(await config.run(['cloudfront','get-origin-request-policy','--id',b.originRequestPolicyId,'--region',b.region],signal)).OriginRequestPolicy).OriginRequestPolicyConfig);
+  const headers=object(origin.HeadersConfig),items=object(headers.Headers??{}).Items;
+  if(headers.HeaderBehavior!=='whitelist'||!Array.isArray(items)||items.length!==1||String(items[0]).toLowerCase()!=='host'||object(origin.CookiesConfig).CookieBehavior!=='none'||object(origin.QueryStringsConfig).QueryStringBehavior!=='none')throw Error('Origin request policy must forward only viewer Host.');
+  return {config:c,etag:response.ETag,deployed:d.Status==='Deployed'};
+ }
  return {
+  async configureDistribution(input:Input,arn:string){
+   const b=await binding(input,true);
+   if(!(await certificateStatus(b,arn,input.signal)).issued)throw Error('Issued certificate required.');
+   const current=await dedicatedConfig(b,input.signal),c=current.config,aliases=object(c.Aliases),viewer=object(c.ViewerCertificate),behavior=object(c.DefaultCacheBehavior);
+   if(Array.isArray(aliases.Items)&&aliases.Items.length===1&&aliases.Items[0]===b.domain&&viewer.ACMCertificateArn===arn&&viewer.SSLSupportMethod==='sni-only'&&viewer.MinimumProtocolVersion==='TLSv1.2_2021'&&behavior.ViewerProtocolPolicy==='redirect-to-https')return {configured:true,deployed:current.deployed};
+   if(!current.deployed)return {configured:false,deployed:false};
+   const next={...c,Aliases:{Quantity:1,Items:[b.domain]},ViewerCertificate:{CloudFrontDefaultCertificate:false,ACMCertificateArn:arn,SSLSupportMethod:'sni-only',MinimumProtocolVersion:'TLSv1.2_2021'},DefaultCacheBehavior:{...behavior,ViewerProtocolPolicy:'redirect-to-https'}};
+   const receipt=object(await config.dispatch(input,'distribution',async()=>{
+    await binding(input,true);
+    if(!(await certificateStatus(b,arn,input.signal)).issued)throw Error('Certificate changed.');
+    const fresh=await dedicatedConfig(b,input.signal);
+    if(fresh.etag!==current.etag)throw Error('Distribution changed before dispatch.');
+    return config.run(['cloudfront','update-distribution','--id',b.distributionId,'--if-match',current.etag,'--distribution-config',JSON.stringify(next),'--region',b.region],input.signal);
+   },fingerprint(b,'distribution',arn)));
+   if(object(receipt.Distribution).Id!==b.distributionId)throw Error('Invalid distribution update receipt.');
+   return {configured:true,deployed:false};
+  },
   async requestCertificate(input:Input){
    const b=await binding(input,true);
    const idempotency=createHash('sha256').update(JSON.stringify([scopeKey(b.scope),b.domain,input.operationId])).digest('hex').slice(0,32);
@@ -120,6 +156,7 @@ export function createAwsWebsiteProvider(config:{
   },
   async verifyRouting(input:Input){
    const b=await binding(input),d=await distribution(b,input.signal),c=await certificateStatus(b,d.certificate,input.signal);
+   if(b.originDomain)await dedicatedConfig(b,input.signal);
    await assertZone(b,input.signal);const r=await record(b,input.signal);
    return {distributionReady:d.deployed,certificateIssued:c.issued,httpsEnforced:true,dnsConfigured:!!r&&sameRecord(r,b)};
   },

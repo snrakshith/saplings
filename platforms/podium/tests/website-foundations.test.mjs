@@ -123,3 +123,15 @@ test('AWS dispatch journal replays minimal receipts, denies cross-scope and neve
  assert.equal(journal.get(input,'dns').state,'unknown');
  }finally{db.close();}
 });
+
+test('domain activation resumes on certificate, distribution and DNS observations',async()=>{
+ const {activateWebsiteDomain,invalidateWebsiteDomain}=await import('../dist/server/flow/aws-website-workflow.js');
+ const input={scope,domain:'site.example.org',operationId:'workflow-123456789',signal:new AbortController().signal};
+ let issued=false,deployed=false,dns=false,validation=0,aliases=0;
+ const provider={async requestCertificate(){return {arn:'certificate'};},async certificate(){return {issued,validation:[{}]};},async createCertificateValidation(){validation++;},async configureDistribution(){return {configured:true,deployed};},async verifyRouting(){return {distributionReady:deployed,certificateIssued:issued,httpsEnforced:true,dnsConfigured:dns};},async createAlias(){aliases++;},async invalidate(){return {id:'I1234567890'};},async invalidationStatus(){return {id:'I1234567890',completed:true};}};
+ assert.equal((await activateWebsiteDomain(provider,input)).status,'certificate-pending');assert.equal(validation,1);
+ issued=true;assert.equal((await activateWebsiteDomain(provider,input)).status,'distribution-pending');
+ deployed=true;assert.equal((await activateWebsiteDomain(provider,input)).status,'dns-pending');assert.equal(aliases,1);
+ dns=true;assert.equal((await activateWebsiteDomain(provider,input)).status,'configured');
+ assert.equal((await invalidateWebsiteDomain(provider,input)).completed,true);
+});

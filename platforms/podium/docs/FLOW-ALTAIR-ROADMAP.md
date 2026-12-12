@@ -104,14 +104,14 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-05-02 | PR lifecycle cleanup | Partial |
 | PFA-05-03 | Generated subdomains | Implemented |
 | PFA-05-04 | Custom domain ownership validation | Implemented |
-| PFA-05-05 | Route 53 integration | Partial |
-| PFA-05-06 | ACM certificate issuance | Partial |
+| PFA-05-05 | Route 53 integration | Implemented |
+| PFA-05-06 | ACM certificate issuance | Implemented |
 | PFA-05-07 | HTTPS enforcement | Partial |
 | PFA-05-08 | Environment variables | Implemented |
 | PFA-05-09 | Secret injection | Planned |
 | PFA-05-10 | Immutable release promotion | Implemented |
 | PFA-05-11 | Atomic rollback | Implemented |
-| PFA-05-12 | CDN invalidation | Partial |
+| PFA-05-12 | CDN invalidation | Implemented |
 | PFA-05-13 | Deployment approval | Implemented |
 | PFA-05-14 | Domain and rollback UI | Partial |
 | PFA-05-15 | Preview and TLS integration tests | Partial |
@@ -407,3 +407,7 @@ Legacy Flow/Altair APIs now require explicit development/test fixture opt-in and
 ### Batches 1–5: AWS dispatch receipts
 
 Native AWS calls are now bound to exact scope/resource/action fingerprints, with SQLite/PostgreSQL claim-before-write journals and minimal validated receipt replay (migration 16). A committed ambiguous write is never automatically retried. The host must provide fresh authorization and ownership; no browser credentials or raw AWS responses are retained. Domain orchestration remains partial until composed with this journal and dedicated CloudFront configuration.
+
+### Batches 1–5: resumable AWS domain activation
+
+Added a native AWS host workflow for pre-provisioned dedicated CloudFront distributions. It requests/observes ACM certificates and creates validation CNAMEs; updates the existing distribution via ETag with a verified HTTPS-only custom origin, zero cache TTL, Host-only request forwarding, no cookies/query strings and viewer HTTPS redirect; creates a Route 53 alias after readiness; and submits/observes CDN invalidation with fixed operation IDs. Both dispatch journals persist minimal receipts and uncertainty. Host runs explicit reviewed operations via run:website-aws; repeat the same ID to observe pending phases. Route 53, ACM and invalidation reach code-level implementation for the prebound AWS profile. Initial CloudFront infrastructure provisioning, full HTTPS qualification, browser integration and external testing remain open; no live writes executed.
