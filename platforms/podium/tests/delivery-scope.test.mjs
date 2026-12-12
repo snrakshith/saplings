@@ -160,3 +160,12 @@ test('provider observation routes are scoped read-only and require native projec
  assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',observation),false);
  assert.deepEqual(resourcePermission('GET',observation),{project:'alpha',permission:'applications:read'});
 });
+
+test('operation diagnostics require canonical scope and read privilege',()=>{
+ const diagnostics=path+'/runtime/altair/00000000-0000-0000-0000-000000000001/diagnostics';
+ assert.equal(operatorMayAccess(grant,'GET',diagnostics),true);
+ assert.equal(operatorMayAccess(grant,'GET',diagnostics.replace('staging','production')),false);
+ assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',diagnostics),false);
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',diagnostics),false);
+ assert.deepEqual(resourcePermission('GET',diagnostics),{project:'alpha',permission:'applications:read'});
+});

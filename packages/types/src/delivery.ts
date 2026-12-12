@@ -29,3 +29,7 @@ export type DeliveryDashboard={dailyActivity?:DeliveryDailyActivity[];counts:{ki
 /** Bounded provider observation, independent of operation journal totals. */
 export type DeliveryObservedResource={name:string;kind:RuntimeKind;state:'ready'|'degraded'|'pending'|'missing'|'unknown';operationId:string;cpuPercent:number|null;memoryMiB:number|null;storageGiB:number|null};
 export type DeliveryObservation={basis:'provider-observation';state:'available'|'unavailable'|'unknown';mode:'live'|'fixture'|null;observedAt:number|null;resources:DeliveryObservedResource[];alerts:{operationId:string;code:'degraded'|'missing'|'unknown'}[]};
+
+export const deliveryDiagnosticCodes=['source-verified','build-started','build-completed','artifact-verified','deployment-submitted','health-check-passed','health-check-failed','job-started','job-completed','job-failed','timeout','cancelled','provider-rejected','provider-unknown'] as const;
+export type DeliveryDiagnosticCode=typeof deliveryDiagnosticCodes[number];
+export type DeliveryOperationDiagnostics={state:'available'|'unavailable'|'unknown';mode:'live'|'fixture'|null;observedAt:number|null;events:{sequence:number;at:number;code:DeliveryDiagnosticCode}[]};

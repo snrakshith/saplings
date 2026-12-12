@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import { publicRuntimeOperation,publicRuntimePlan,publicWebsiteInventory,publicWebsiteRelease } from '../delivery/public-views.js';
+import {readDeliveryDiagnostics,type DeliveryDiagnosticsReader} from '../delivery/provider-diagnostics.js';
 import {readDeliveryObservation,type DeliveryObservationReader} from '../delivery/provider-observation.js';
 import {inventoryQuery} from '../delivery/runtime-inventory.js';
 import type { RuntimeRepository } from '../delivery/runtime-repository.js';
@@ -20,7 +21,7 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed, scopeForProject } from '../middleware/operator-policy.js';
 
-export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteRepository, operations?: RuntimeRepository, postgresHealth?:PostgresHealthReader,reconciliation?:ReconciliationRouter,observation?:DeliveryObservationReader) {
+export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteRepository, operations?: RuntimeRepository, postgresHealth?:PostgresHealthReader,reconciliation?:ReconciliationRouter,observation?:DeliveryObservationReader,diagnostics?:DeliveryDiagnosticsReader) {
   async function authorize(scope: WebsiteScope, res: Response, roles?: string[]) {
     const actor = scopeForProject(currentOperator(res), scope.projectId);
     if (!isEnvironment(scope.environment)) throw new InputError('Unknown environment.',404);
@@ -185,6 +186,16 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     await authorize(req.params,res);
     const current=await repository.get(req.params,'altair',operation.id);
     res.json(current.revision===operation.revision&&current.status===operation.status?view:emptyPostgresHealth('unknown'));
+  }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id/diagnostics',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);
+    if(Object.keys(req.query).length)throw new InputError('No diagnostics query expected.');
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(req.params.id))throw new InputError('Operation not found.',404);
+    const selected=domain(req.params.domain),repository=runtimeRepository(),operation=await repository.get(req.params,selected,req.params.id);
+    const view=await readDeliveryDiagnostics(diagnostics,req.params,operation);
+    await authorize(req.params,res);
+    const latest=await repository.get(req.params,selected,operation.id);
+    res.json(latest.revision===operation.revision?view:{state:'unknown',mode:null,observedAt:null,events:[]});
   }));
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id/history',(req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);res.json(await runtimeRepository().history(req.params,domain(req.params.domain),req.params.id));

@@ -363,7 +363,7 @@ export function operatorMayAccess(
       if(parts.length===10&&parts[9]==='preview')return method==='POST'&&grant.role==='editor';
       if(parts.length===10)return read&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[9]??'');
       if(parts.length!==11||!/^[a-f0-9-]{36}$/.test(parts[9]??''))return false;
-      return (read&&(parts[10]==='history'||(parts[8]==='altair'&&parts[10]==='health')))||(method==='POST'&&grant.role==='operator'&&['approve','cancel','reconcile'].includes(parts[10]??''));
+      return (read&&(['history','diagnostics'].includes(parts[10]??'')||(parts[8]==='altair'&&parts[10]==='health')))||(method==='POST'&&grant.role==='operator'&&['approve','cancel','reconcile'].includes(parts[10]??''));
     }
     if (parts[7] !== 'websites') return false;
     if (parts.length === 8) return read || (method === 'POST' && grant.role === 'editor');

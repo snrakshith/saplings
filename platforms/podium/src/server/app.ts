@@ -105,6 +105,7 @@ export function createConsoleApp({
   postgresDeliveryHealth,
   deliveryReconciliation,
   deliveryObservation,
+  deliveryDiagnostics,
   writer,
   ingressMaximum = 600,
   hosting,
@@ -154,6 +155,7 @@ export function createConsoleApp({
   postgresDeliveryHealth?: import('./altair/postgres-health-view.js').PostgresHealthReader;
   deliveryReconciliation?: import('./delivery/reconciliation-router.js').ReconciliationRouter;
   deliveryObservation?: import('./delivery/provider-observation.js').DeliveryObservationReader;
+  deliveryDiagnostics?: import('./delivery/provider-diagnostics.js').DeliveryDiagnosticsReader;
   applicationDriver?: ApplicationDriver;
   applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
 }) {
@@ -781,7 +783,7 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants, browser, emergencyApprovers),
     projectRoutes(drafts, discover),
-    deliveryPlatformRoutes(drafts, store.websites, store.runtimeOperations,postgresDeliveryHealth,deliveryReconciliation,deliveryObservation),
+    deliveryPlatformRoutes(drafts, store.websites, store.runtimeOperations,postgresDeliveryHealth,deliveryReconciliation,deliveryObservation,deliveryDiagnostics),
     projectProvisioningRoutes(
       store.projectProvisioning,
       configuredOwners(projectProvisioningOwners),
