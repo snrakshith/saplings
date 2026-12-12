@@ -57,3 +57,30 @@ Use the existing PostgreSQL contract runner with a disposable database. Browser 
 - [ ] No unrelated functionality removal, CI trigger edits, production changes or new provider dependencies.
 
 This file records the work plan, not completed implementation or verified security qualification.
+
+
+## Implementation iteration — T02
+
+| Task | Development delivered in PR #133 | Remaining closure evidence | Status |
+|---|---|---|---|
+| PFA-02-14 | Canonical delivery path recognition before admin shortcut; deny encoded/case aliases; fail closed on unknown delivery route permissions; populated four-scope SQLite fixture; expanded PostgreSQL negative lookups, history, inventory, dashboard, and mutations | Execute repository and actual route contracts, finish full provider query audit | Partial |
+| PFA-02-15 | Organization-enforced non-admin delivery requests require available native membership policy; signed issuer/browser cases for wrong issuer, audience, nonce, expiry, signature, revocation, wrong project/environment, missing tenant, membership denial, raw bearer and missing/stale/fresh MFA | Execute actual Playwright browser and membership regression; full typecheck/build | Partial |
+
+The route-policy change deliberately requires canonical lowercase, unencoded delivery paths, matching the existing project/tenant/environment and operation identifiers. Non-delivery policy is unchanged. Native membership is required for organization-enforced non-admin delivery grants; deployments using claim-only organization mode must configure the native organization service before those grants access delivery. Existing local admin and non-enforced grant semantics are preserved. No new identity system or external calls have been introduced.
+
+### Source and test evidence
+
+- Middleware: commits `9dd5da4`, `b8fd6e8`, `c7bf809`.
+- Policy regression: `b52c4ed`; SQLite populated-scope regression: `13cbaff`; PostgreSQL contract extensions: `bab8c0b`, `c9195c1`.
+- Browser regression: `e403ad2`, `bbe617c`.
+- Isolated dependency-free regression: `4be1b22`.
+
+Node v22.16.0: **5/5 isolated delivery-access-policy tests passed**, using a local source copy whose Git blob hash matched `2a793b4badc2eccb303ab2b459925d83c066ea01`. The five assertions groups are retained in `tests/t02-delivery-access-isolated.test.mjs` (the local run used the same test bodies with a local import path). Reproduce in the repository:
+
+```sh
+node --experimental-strip-types --test platforms/podium/tests/t02-delivery-access-isolated.test.mjs
+```
+
+Full checkout is blocked in this execution environment by GitHub DNS resolution; pnpm is absent. The isolated result does not verify the complete operator/native middleware, actual routes, SQLite/PostgreSQL integrations, browser suite, or production qualification. Do not promote either roadmap row yet. No CI workflow edits and no live infrastructure or credentials used.
+
+Current verified roadmap: 13/15 Implemented (86.7%), 2 Partial, 0 Planned. Both pending items have additional implementation and executable regressions, but **100% is not yet verified**. Run the remaining gates in this document before updating canonical metrics.
