@@ -83,7 +83,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-04-01 | GitHub App integration | Partial |
 | PFA-04-02 | Signed webhook ingestion | Implemented |
 | PFA-04-03 | Commit SHA pinning | Implemented |
-| PFA-04-04 | Static framework detection | Partial |
+| PFA-04-04 | Static framework detection | Implemented |
 | PFA-04-05 | Build configuration validation | Implemented |
 | PFA-04-06 | Isolated Linux build runner | Partial |
 | PFA-04-07 | Dependency installation | Partial |
@@ -379,3 +379,7 @@ Explicit public Vite/Astro build variable validation, form and isolated runner p
 ### Batches 1–5: durable build-stage logging
 
 Added a structured, attempt-scoped build journal to SQLite and PostgreSQL migration 14, fenced writes and idempotent stages, worker logging and timeline UI. Raw subprocess stdout/stderr are deliberately not retained until an isolated redaction and log storage policy is implemented. Build logs advance to partial. Regression and two-pool contract code cover stale leases and repeated events.
+
+### Batches 1–5: verified framework source checkout
+
+Extended the existing GitHub App source adapter to download a bound, pinned framework tree, verify every Git blob, enforce bounded regular files and safe scratch paths, validate framework package/lockfile and clean scratch data. The composite website runner joins it to the offline Vite/Astro executor; push plans use the bound framework. Static framework detection closes at code level. GitHub App credential/branch qualification and rootless build/cache execution remain partial. No live GitHub builds or provider resources were created.

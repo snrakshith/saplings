@@ -53,3 +53,32 @@ test('build stage journal is bounded, replay-safe and lease fenced',async()=>{
  store.fail(scope,b.id,claim.token);assert.throws(()=>store.recordBuildStage(scope,b.id,claim.token,'attempt-failed'));
  }finally{db.close();}
 });
+
+test('GitHub framework checkout pins repository, commit and blob identity and removes scratch data',async()=>{
+ const {githubSource}=await import('../dist/server/flow/github-static-source.js');
+ const {generateKeyPairSync,createHash}=await import('node:crypto');
+ const {readFile,stat}=await import('node:fs/promises');
+ const {join}=await import('node:path');
+ const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const blobs=new Map(),tree=[];
+ for(const [path,content] of [['package.json','{"dependencies":{"vite":"1"}}'],['package-lock.json','{}'],['src/main.ts','export {};']]){
+ const data=Buffer.from(content),sha=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex');
+ blobs.set(sha,{sha,encoding:'base64',content:data.toString('base64'),size:data.length});tree.push({path,sha,size:data.length,type:'blob',mode:'100644'});
+ }
+ const binding={scope,repository:'owner/repo',repositoryId:123,installationId:456,branch:'refs/heads/main',root:'.',output:'dist',framework:'vite'};
+ const source=githubSource({appId:'123',privateKey:privateKey.export({format:'pem',type:'pkcs8'}).toString(),bindings:[binding]},async(url)=>{
+ const path=new URL(url).pathname;let value;
+ if(path.endsWith('/access_tokens'))value={token:'fixture',permissions:{contents:'read'}};
+ else if(path==='/repos/owner/repo')value={id:123,full_name:'owner/repo'};
+ else if(path.includes('/git/commits/'))value={sha:plan.commit,tree:{sha:'b'.repeat(40)}};
+ else if(path.includes('/git/trees/'))value={sha:'b'.repeat(40),truncated:false,tree};
+ else if(path.includes('/git/blobs/'))value=blobs.get(path.split('/').at(-1));
+ return new Response(JSON.stringify(value));
+ });
+ const input={scope,release:{plan:websitePlan(plan)},signal:new AbortController().signal};
+ const checkout=await source.checkout(input);
+ try{assert.equal(checkout.commit,plan.commit);assert.equal(await readFile(join(checkout.directory,'src/main.ts'),'utf8'),'export {};');}finally{await checkout.close();}
+ await assert.rejects(stat(checkout.directory));
+ await assert.rejects(source.checkout({...input,scope:{...scope,tenantId:'two'}}));
+ tree[2].mode='120000';await assert.rejects(source.checkout(input));
+});

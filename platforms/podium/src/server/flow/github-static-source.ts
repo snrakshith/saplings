@@ -1,27 +1,30 @@
 import {createHash,createSign} from 'node:crypto';
+import {mkdtemp,mkdir,writeFile,rm,realpath} from 'node:fs/promises';
+import {join,dirname} from 'node:path';
+import {tmpdir} from 'node:os';
 import {object,InputError} from '../input.js';
 import type {WebsiteScope,WebsiteRelease,WebsitePlan,WebsitePreview} from '../../shared/website-delivery.js';
 import type {StaticBuildRunner} from './website-worker.js';
-import {relativePath,sha256,verifyGithubSignature,websitePlan} from './website-plan.js';
+import {relativePath,sha256,verifyGithubSignature,websitePlan,detectStaticFramework} from './website-plan.js';
 
-export type GithubSourceBinding={scope:WebsiteScope;repository:string;repositoryId:number;installationId:number;branch:string;root:string;output:string};
+export type GithubSourceBinding={scope:WebsiteScope;repository:string;repositoryId:number;installationId:number;branch:string;root:string;output:string;framework?:WebsitePlan['framework']};
 const scopeKey=(s:WebsiteScope)=>JSON.stringify([s.projectId,s.tenantId,s.environment]);
 function validBinding(b:GithubSourceBinding){
  if(!b||!b.scope||!['development','staging','production','test'].includes(b.scope.environment)||
  !/^[a-z0-9][a-z0-9-]{0,39}$/.test(b.scope.projectId)||!b.scope.tenantId||!Number.isSafeInteger(b.repositoryId)||b.repositoryId<1||
  !Number.isSafeInteger(b.installationId)||b.installationId<1||!/^refs\/heads\/[a-zA-Z0-9][a-zA-Z0-9_./-]{0,150}$/.test(b.branch)||
  b.branch.includes('..'))throw Error('Invalid GitHub source binding.');
- const plan=websitePlan({repository:b.repository,commit:'a'.repeat(40),framework:'static',root:b.root,output:b.output});
+ const plan=websitePlan({repository:b.repository,commit:'a'.repeat(40),framework:b.framework??'static',root:b.root,output:b.output});
  if(plan.repository!==b.repository||[plan.root,plan.output].every(v=>v==='.'))throw Error('Canonical repository required.');
  return structuredClone(b);
 }
-export function githubStaticSource(config:{appId:string;privateKey:string;bindings:readonly GithubSourceBinding[]},send=fetch,now=Date.now){
+export function githubSource(config:{appId:string;privateKey:string;bindings:readonly GithubSourceBinding[]},send=fetch,now=Date.now){
  if(!/^\d{1,20}$/.test(config.appId)||!config.privateKey||!Array.isArray(config.bindings)||!config.bindings.length||config.bindings.length>100)throw Error('Invalid GitHub App source configuration.');
  const bindings=config.bindings.map(validBinding);
  if(new Set(bindings.map(b=>scopeKey(b.scope))).size!==bindings.length)throw Error('Duplicate GitHub source binding.');
  function binding(scope:WebsiteScope,plan:WebsitePlan){
   const b=bindings.find(b=>scopeKey(b.scope)===scopeKey(scope));
-  if(!b||plan.repository!==b.repository||plan.root!==b.root||plan.output!==b.output||plan.framework!=='static'||Object.keys(plan.secrets).length||Object.keys(plan.variables).length)throw new InputError('Unbound static repository or unsupported build plan.',403);
+  if(!b||plan.repository!==b.repository||plan.root!==b.root||plan.output!==b.output||plan.framework!==(b.framework??'static')||Object.keys(plan.secrets).length)throw new InputError('Unbound static repository or unsupported build plan.',403);
   return b;
  }
  function jwt(){
@@ -40,8 +43,7 @@ export function githubStaticSource(config:{appId:string;privateKey:string;bindin
  const sha=/^[a-f0-9]{40}$/;
  const publicFile=/\.(?:html|css|js|mjs|json|png|jpg|jpeg|gif|webp|svg|ico|woff2?|ttf|txt|xml|webmanifest)$/i;
  const blocked=/(?:^|\/)(?:node_modules|src|server|config|package(?:-lock)?\.json|tsconfig\.json|credentials\.json|secrets\.json)(?:\/|$)/i;
- const runner:StaticBuildRunner={
-  async build({scope,release,signal}){
+ async function source({scope,release,signal}:Parameters<StaticBuildRunner['build']>[0]){
    const b=binding(scope,release.plan),base='/repos/'+b.repository;
    const issued=await request('/app/installations/'+b.installationId+'/access_tokens',jwt(),signal,{repository_ids:[b.repositoryId],permissions:{contents:'read'}});
    if(typeof issued.token!=='string'||!issued.token||object(issued.permissions).contents!=='read')throw Error('GitHub read token unavailable.');
@@ -53,26 +55,64 @@ export function githubStaticSource(config:{appId:string;privateKey:string;bindin
    if(revision.sha!==release.plan.commit||typeof treeSha!=='string'||!sha.test(treeSha))throw Error('GitHub commit receipt mismatch.');
    const tree=await request(base+'/git/trees/'+treeSha+'?recursive=1',token,signal);
    if(tree.sha!==treeSha||tree.truncated!==false||!Array.isArray(tree.tree)||tree.tree.length>10000)throw Error('Incomplete GitHub tree.');
+   return {b,base,token,tree:tree.tree.map(object)};
+ }
+ async function readBlob(entry:Record<string,unknown>,base:string,token:string,signal:AbortSignal){
+    const blob=await request(base+'/git/blobs/'+entry.sha,token,signal,undefined,8*1024*1024);
+    if(blob.sha!==entry.sha||blob.encoding!=='base64'||typeof blob.content!=='string'||blob.size!==entry.size)throw Error('GitHub blob receipt mismatch.');
+    const data=Buffer.from(blob.content.replace(/\s/g,''),'base64');
+    if(data.length!==entry.size||createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')!==entry.sha)throw Error('Git blob integrity mismatch.');
+    return data;
+ }
+ const runner:StaticBuildRunner={
+  async build(input){
+   const {release,signal}=input;
+   if(release.plan.framework!=='static'||Object.keys(release.plan.variables).length)throw Error('Static source runner requires prebuilt public files.');
+   const {b,base,token,tree}=await source(input);
    const prefix=[b.root,b.output].filter(x=>x!=='.').join('/');
    // Only a dedicated public output directory is permitted; never publish a repository root.
    if(!prefix)throw Error('Dedicated static output directory required.');
-   const entries=tree.tree.map(object).filter(x=>typeof x.path==='string'&&x.path.startsWith(prefix+'/')&&x.type!=='tree');
+   const entries=tree.filter(x=>typeof x.path==='string'&&x.path.startsWith(prefix+'/')&&x.type!=='tree');
    if(!entries.length||entries.length>1000)throw Error('Static output file count exceeds limit.');
    const files:{path:string;data:Uint8Array}[]=[];let total=0;
    for(const entry of entries){
     const path=relativePath(String(entry.path).slice(prefix.length+1));
     if(entry.type!=='blob'||entry.mode!=='100644'||typeof entry.sha!=='string'||!sha.test(entry.sha)||!publicFile.test(path)||blocked.test(path)||typeof entry.size!=='number'||!Number.isSafeInteger(entry.size)||entry.size<0||entry.size>5*1024*1024||(total+=entry.size)>64*1024*1024)throw Error('Unsafe or oversized static output.');
-    const blob=await request(base+'/git/blobs/'+entry.sha,token,signal,undefined,8*1024*1024);
-    if(blob.sha!==entry.sha||blob.encoding!=='base64'||typeof blob.content!=='string'||blob.size!==entry.size)throw Error('GitHub blob receipt mismatch.');
-    const data=Buffer.from(blob.content.replace(/\s/g,''),'base64');
-    if(data.length!==entry.size||createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')!==entry.sha)throw Error('Git blob integrity mismatch.');
-    files.push({path,data});
+    files.push({path,data:await readBlob(entry,base,token,signal)});
    }
    return {checkedOutCommit:release.plan.commit,files};
   }
  };
- return runner;
+ async function checkout(input:Parameters<StaticBuildRunner['build']>[0]){
+  const {release,signal}=input,p=release.plan;
+  if(p.framework!=='vite'&&p.framework!=='astro')throw Error('Framework checkout required.');
+  const {b,base,token,tree}=await source(input),prefix=b.root==='.'?'':b.root+'/';
+  const entries=tree.filter(e=>typeof e.path==='string'&&e.path.startsWith(prefix)&&e.type!=='tree');
+  if(!entries.length||entries.length>2000)throw Error('Framework source count exceeds limit.');
+  const directory=await mkdtemp(join(await realpath(tmpdir()),'podium-source-'));
+  const seen=new Set<string>();let total=0;
+  try{
+   for(const entry of entries){
+    if(signal.aborted)throw Error('Checkout cancelled.');
+    const path=relativePath(String(entry.path));
+    const local=path.slice(prefix.length);
+    if(!local||entry.type!=='blob'||entry.mode!=='100644'||typeof entry.sha!=='string'||!sha.test(entry.sha)||typeof entry.size!=='number'||!Number.isSafeInteger(entry.size)||entry.size<0||entry.size>5*1024*1024||(total+=entry.size)>64*1024*1024||seen.has(path.toLowerCase())||local.split('/').some(s=>['node_modules','credentials.json','secrets.json'].includes(s.toLowerCase()))||local===p.output||local.startsWith(p.output+'/'))throw Error('Unsafe framework source tree.');
+    seen.add(path.toLowerCase());
+    const target=join(directory,path);await mkdir(dirname(target),{recursive:true,mode:0o700});
+    await writeFile(target,await readBlob(entry,base,token,signal),{flag:'wx',mode:0o600});
+   }
+   const pkg=join(directory,p.root,'package.json'),lock=join(directory,p.root,'package-lock.json');
+   if(!seen.has((prefix+'package.json').toLowerCase())||!seen.has((prefix+'package-lock.json').toLowerCase()))throw Error('Framework package and lockfile required.');
+   const {readFile}=await import('node:fs/promises');
+   if(detectStaticFramework(JSON.parse(await readFile(pkg,'utf8')))!==p.framework||!(await readFile(lock)).length)throw Error('Framework checkout mismatch.');
+   if(signal.aborted)throw Error('Checkout cancelled.');
+   return {directory,commit:p.commit,close:()=>rm(directory,{recursive:true,force:true})};
+  }catch(e){await rm(directory,{recursive:true,force:true});throw e;}
+ }
+ return {runner,checkout};
 }
+export function githubStaticSource(config:Parameters<typeof githubSource>[0],send=fetch,now=Date.now){return githubSource(config,send,now).runner;}
+
 /** Signed raw push ingestion. Body hash provides replay-stable idempotency even if a delivery header is changed.
  * Host chooses bindings and checks that a repository remains authorized. Never auto-approves. */
 export async function ingestGithubStaticPush(input:{body:Uint8Array;signature:string;secret:string;binding:GithubSourceBinding;authorize:(binding:GithubSourceBinding)=>Promise<boolean>;request:(scope:WebsiteScope,actor:string,idem:string,plan:WebsitePlan)=>WebsiteRelease|Promise<WebsiteRelease>}){
