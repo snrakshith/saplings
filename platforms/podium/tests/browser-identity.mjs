@@ -149,6 +149,8 @@ try {
 
   // T02: signed local issuer failures must not create a usable session.
   active = true;
+  await page.context().clearCookies();
+  await page.goto(origin);
   const scopePath = '/api/projects/north/tenants/one/environments/staging/delivery-platform';
   const headers = {'x-saplings-console-session':'1'};
   store.addTenant('north',{id:'one',name:'Fixture tenant'},{kingsman:{},harbor:{}});
