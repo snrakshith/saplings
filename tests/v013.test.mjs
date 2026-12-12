@@ -29,7 +29,10 @@ const gatewayFixture = JSON.parse(
   readFileSync('platforms/podium/templates/starter/examples/platform/GatewayConfig.json', 'utf8'),
 );
 const realmFixture = JSON.parse(
-  readFileSync('platforms/podium/templates/starter/examples/platform/RealmConfig-full.json', 'utf8'),
+  readFileSync(
+    'platforms/podium/templates/starter/examples/platform/RealmConfig-full.json',
+    'utf8',
+  ),
 );
 const gc = () => {
   const x = structuredClone(gatewayFixture);
@@ -103,13 +106,19 @@ test('uploaded JSON configs validate as authored with all major sections retaine
 });
 test('load original realm JSON, gateway JSON, and YAML only when the yaml dependency is installed', async () => {
   assert.equal(
-    (await loadRealmConfig('platforms/podium/templates/starter/examples/platform/RealmConfig-full.json')).metadata
-      .name,
+    (
+      await loadRealmConfig(
+        'platforms/podium/templates/starter/examples/platform/RealmConfig-full.json',
+      )
+    ).metadata.name,
     'school-platform',
   );
   assert.equal(
-    (await loadGatewayConfig('platforms/podium/templates/starter/examples/platform/GatewayConfig.json')).metadata
-      .name,
+    (
+      await loadGatewayConfig(
+        'platforms/podium/templates/starter/examples/platform/GatewayConfig.json',
+      )
+    ).metadata.name,
     'school-platform',
   );
   let installed = false;
@@ -119,8 +128,11 @@ test('load original realm JSON, gateway JSON, and YAML only when the yaml depend
   } catch {}
   if (installed)
     assert.equal(
-      (await loadGatewayConfig('platforms/podium/templates/starter/examples/platform/GatewayConfig.yaml')).spec
-        .services[0].name,
+      (
+        await loadGatewayConfig(
+          'platforms/podium/templates/starter/examples/platform/GatewayConfig.yaml',
+        )
+      ).spec.services[0].name,
       'orders',
     );
   else

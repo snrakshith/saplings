@@ -5,7 +5,10 @@ import { test } from 'vitest';
 import express from 'express';
 import { createSapling, InMemoryStore, StoreRateState } from '@saplings/sdk';
 import { categoryRoutes } from '../platforms/podium/templates/starter/backend/src/features/category.ts';
-import { serviceRoutes, serviceErrors } from '../platforms/podium/templates/starter/backend/src/services/routes.ts';
+import {
+  serviceRoutes,
+  serviceErrors,
+} from '../platforms/podium/templates/starter/backend/src/services/routes.ts';
 import { starterScope } from '../platforms/podium/templates/starter/backend/src/services/runtime.ts';
 
 test('starter category routes use verified session, private records and transactional replay', async () => {

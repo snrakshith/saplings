@@ -14,7 +14,10 @@ import { createSapling, InMemoryStore } from '@saplings/sdk';
 const root = new URL('../', import.meta.url);
 const config = JSON.parse(
   readFileSync(
-    new URL('../platforms/podium/templates/starter/examples/platform/RealmConfig-full.json', import.meta.url),
+    new URL(
+      '../platforms/podium/templates/starter/examples/platform/RealmConfig-full.json',
+      import.meta.url,
+    ),
     'utf8',
   ),
 );
