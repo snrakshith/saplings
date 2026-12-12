@@ -105,3 +105,21 @@ test('independent worker exits cooperatively and reconciliation finds older reco
  assert.throws(()=>store.get(other,'altair',op.id));
  }finally{db.close();}
 });
+
+test('raw webhook HTTP server checks signature, scoped binding and replay',async()=>{
+ const {createGithubWebhookServer}=await import('../dist/server/flow/github-webhook-server.js');
+ const db=dbFixture();let server;
+ try{
+ const store=new WebsiteStore(db),secret='w'.repeat(32),id='fixture-webhook-123456',source={scope:s,repository:'owner/repo',repositoryId:123,installationId:456,branch:'refs/heads/main',root:'.',output:'public'};
+ server=createGithubWebhookServer([{id,secret,source}],async()=>true,store.request.bind(store));
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const url='http://127.0.0.1:'+server.address().port+'/github/'+id;
+ const body=JSON.stringify({repository:{id:123,full_name:'owner/repo'},installation:{id:456},ref:'refs/heads/main',deleted:false,after:'a'.repeat(40)});
+ const signature='sha256='+createHmac('sha256',secret).update(body).digest('hex');
+ const post=(sig)=>fetch(url,{method:'POST',headers:{'content-type':'application/json','x-github-event':'push','x-hub-signature-256':sig},body});
+ const first=await post(signature),second=await post(signature);
+ assert.equal(first.status,202);assert.equal(second.status,202);assert.equal((await first.json()).id,(await second.json()).id);
+ assert.equal((await post('sha256='+'0'.repeat(64))).status,403);
+ assert.equal(store.inventory(other).releases.length,0);
+ }finally{if(server)await new Promise(resolve=>server.close(resolve));db.close();}
+});

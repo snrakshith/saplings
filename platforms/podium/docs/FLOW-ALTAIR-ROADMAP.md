@@ -81,12 +81,12 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | ID | Task | Development status |
 | --- | --- | --- |
 | PFA-04-01 | GitHub App integration | Partial |
-| PFA-04-02 | Signed webhook ingestion | Partial |
+| PFA-04-02 | Signed webhook ingestion | Implemented |
 | PFA-04-03 | Commit SHA pinning | Implemented |
 | PFA-04-04 | Static framework detection | Partial |
 | PFA-04-05 | Build configuration validation | Implemented |
 | PFA-04-06 | Isolated Linux build runner | Partial |
-| PFA-04-07 | Dependency installation | Planned |
+| PFA-04-07 | Dependency installation | Partial |
 | PFA-04-08 | Artifact manifest and checksums | Implemented |
 | PFA-04-09 | Artifact upload | Implemented |
 | PFA-04-10 | S3 hosting adapter | Partial |
@@ -339,3 +339,7 @@ Added a standalone read-only HTTP origin using the existing storage contract and
 ### Closure: independent executable delivery hosts
 
 Added start:delivery-worker and start:website-origin process entry points. They load only an explicit operator-controlled absolute host module; neither starts automatically nor silently changes persistence. Worker shutdown propagates abort through runtime and website execution; uncertain operations remain fenced. Reconciliation uses exact scoped lookup instead of the bounded inventory list. Telemetry failures no longer re-settle completed operations. Provider bindings, credentials, network isolation and process supervision must still be configured and qualified.
+
+### Closure: raw webhook and offline framework build execution
+
+Dedicated executable GitHub webhook listener now handles signed raw push payloads over bounded HTTP, exact host binding and replay-safe approval creation. Rootless Podman offline framework runner executes npm ci and Vite/Astro build inside a digest-pinned image with no network, read-only root/source, resource bounds, and dedicated output. Requires host-provided immutable checkout, prewarmed offline npm cache and reviewed isolation; no public ingress, actual runner/image qualification or package cache service is configured. npm lifecycle install scripts are disabled; projects requiring them need a separately approved runner profile.

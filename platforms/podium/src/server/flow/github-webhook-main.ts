@@ -1,0 +1,12 @@
+import {isAbsolute} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createGithubWebhookServer} from './github-webhook-server.js';
+const path=process.env.SAPLINGS_GITHUB_WEBHOOK_MODULE??'';
+if(!isAbsolute(path))throw Error('Absolute trusted webhook module required.');
+const host=await import(pathToFileURL(path).href);
+if(typeof host.createWebhookConfiguration!=='function')throw Error('Webhook module must export createWebhookConfiguration.');
+const config=await host.createWebhookConfiguration(),port=Number(process.env.SAPLINGS_GITHUB_WEBHOOK_PORT??'4181');
+if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('Invalid webhook port.');
+const server=createGithubWebhookServer(config.bindings,config.authorize,config.request);
+server.listen(port,'127.0.0.1');
+for(const signal of ['SIGTERM','SIGINT'] as const)process.once(signal,()=>server.close(()=>{void Promise.resolve(config.close?.()).catch(()=>{process.exitCode=1;});}));
