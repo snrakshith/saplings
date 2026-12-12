@@ -30,3 +30,9 @@ From a dependency-installed checkout: `pnpm --filter @saplings/console build`, t
 - PFA-05-09: reviewed scope/workload/reference-only backend mount host with independent identity verification and negative tests. EKS/ECS composition and live identity verification remain open.
 - PFA-04-11 / PFA-05-07: prior DNS dispatch hardening remains in this PR; actual CDN/DNS/TLS qualification pending.
 - No roadmap rows advanced. The full workspace cannot be cloned in the current environment (GitHub DNS failure, pnpm unavailable). New tests authored, not executed. No live provider calls.
+
+## Increment 3 — retirement recovery and HTTPS evidence
+- PFA-05-02: opt-in SQLite cleanup host with durable cursor and conservative retention clock, terminal-preview-only eligibility, exact manifest keys, scoped SDK logical deletion and read-back, bounded 50-file passes and restart/replay coverage. Not registered for automatic dispatch; PostgreSQL parity, provider version expiry and real host composition still open.
+- PFA-05-07 / PFA-05-15: opt-in pinned HTTP-to-HTTPS redirect proof for the reviewed dedicated host, no redirect following, same host/path only. Existing TLS asset verification remains; fixture tests now cover positive and negative redirect evidence. Real provider qualification still pending.
+- Mock lifecycle now exercises retained/unauthorized/cross-scope/restarted/replayed preview cleanup without affecting selected production-style releases. No live resource deletion was performed.
+- All eight remain Partial under the canonical definition of done. No workspace test result is claimed.
