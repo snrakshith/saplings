@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { ConsoleRole, ConsoleSession } from '../../contracts.js';
 import { environments } from '../../environments.js';
+import { isDeliveryPath, canonicalDeliveryPath } from './delivery-access-policy.js';
 
 export type ConsoleGrant = ConsoleSession & {
   projects: readonly string[];
@@ -99,7 +100,7 @@ export function operatorMayAccess(
   targetEnvironment = 'default',
 ) {
   // Integrated delivery never grants machine or emergency bypass, even for admin-shaped principals.
-  if (/^\/projects\/[^/]+\/tenants\/[^/]+\/environments\/[^/]+\/delivery-platform(?:\/|$)/.test(path) && (grant.machinePrincipal || grant.id.startsWith('emergency:'))) return false;
+  if (isDeliveryPath(path) && (!canonicalDeliveryPath(path) || grant.machinePrincipal || grant.id.startsWith('emergency:'))) return false;
   if (grant.role === 'admin') return true;
   grant = scopeForPath(grant, path);
   // Global emergency redemption can create a credential outside the live membership ceiling.
