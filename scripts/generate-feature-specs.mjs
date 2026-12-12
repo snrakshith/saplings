@@ -1,5 +1,6 @@
 /** Generates feature dossiers from curated acceptance backlog + actual inventories and TS declarations. */
 import fs from 'node:fs';
+import { buildSaasHandbook, featureDocumentCount, saasDocument } from './saas-handbook.mjs';
 import path from 'node:path';
 import ts from 'typescript';
 import { detail, fence, renderDossier } from './feature-dossier-render.mjs';
@@ -163,7 +164,11 @@ function dossier(d) {
     if (!fs.existsSync(source.replace(/:\d+$/, ''))) throw Error('Missing source ' + source);
   }
   const rendered = renderDossier(d, version);
-  for (const doc of rendered.docs) write(doc.path, doc.content);
+  if (rendered.record.group === 'saas') {
+    rendered.record.document = `${saasDocument}#${rendered.record.id.toLowerCase()}`;
+  } else {
+    for (const doc of rendered.docs) write(doc.path, doc.content);
+  }
   inventory.push(rendered.record);
 }
 for (const f of saas) {
@@ -625,15 +630,20 @@ write(
       version,
       counts,
       total: inventory.length,
-      documents: inventory.length * 3,
+      documents: featureDocumentCount(inventory.length, counts.saas),
       features: inventory,
     },
     null,
     2,
   ),
 );
-let index = `# Feature specifications and engineering backlog — ${version}\n\nEach dossier has three files: product specification, technical specification and detailed gaps/improvements. Scope: all catalog IDs, all scanner categories, quality suites, defender signals/controls, package-level contracts and public foundation/adapter declarations. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.\n\n**${inventory.length} dossiers / ${inventory.length * 3} feature documents.**\n\n[Package migration history](../architecture/PACKAGE_MIGRATION_HISTORY.md) records original package-level acceptance and links to historical Git revisions.\n\n`;
+write(saasDocument, buildSaasHandbook({ version, counts, total: inventory.length, documents: featureDocumentCount(inventory.length, counts.saas), features: inventory }));
+let index = `# Feature specifications and engineering backlog — ${version}\n\nSaaS features share one consolidated product, technical and engineering handbook. Other dossiers retain three files: product specification, technical specification and detailed gaps/improvements. Scope: all catalog IDs, all scanner categories, quality suites, defender signals/controls, package-level contracts and public foundation/adapter declarations. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.\n\n**${inventory.length} dossiers / ${featureDocumentCount(inventory.length, counts.saas)} feature documents.**\n\n[Package migration history](../architecture/PACKAGE_MIGRATION_HISTORY.md) records original package-level acceptance and links to historical Git revisions.\n\n`;
 for (const [group, count] of Object.entries(counts)) {
+  if (group === 'saas') {
+    index += `## saas (${count})\n\n[Consolidated SaaS feature handbook](saas/README.md) — all features by domain.\n\n`;
+    continue;
+  }
   index += `## ${group} (${count})\n\n| ID / name | Product | Technical | Gaps |\n|---|---|---|---|\n`;
   for (const d of inventory.filter((x) => x.group === group)) {
     const r = d.directory.replace(root + '/', '');
@@ -656,7 +666,7 @@ for (const [file, content] of pendingWrites) {
 }
 console.log(
   JSON.stringify(
-    { version, total: inventory.length, documents: inventory.length * 3, counts },
+    { version, total: inventory.length, documents: featureDocumentCount(inventory.length, counts.saas), counts },
     null,
     2,
   ),

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { buildSaasHandbook, featureDocumentCount, saasDocument } from './saas-handbook.mjs';
 const m = JSON.parse(fs.readFileSync('docs/features/manifest.json', 'utf8'));
 const ids = new Set();
 const groupCounts = {};
@@ -30,7 +31,9 @@ for (const f of m.features) {
       if (manifest.dependencies?.zod !== snap.dependency || snap.exports.some((key) => !manifest.exports?.[key])) throw Error('Stale compatibility exports ' + f.id);
     } else throw Error('Unknown snapshot kind ' + f.id);
   }
-  for (const name of files) {
+  if (f.group === 'saas') {
+    if (f.document !== `${saasDocument}#${f.id.toLowerCase()}`) throw Error('Invalid SaaS document anchor ' + f.id);
+  } else for (const name of files) {
     const file = f.directory + '/' + name;
     expectedFiles.add(file);
     const s = fs.readFileSync(file, 'utf8');
@@ -51,7 +54,7 @@ for (const [group, count] of Object.entries({
     .filter((name) => fs.existsSync(`packages/${name}/package.json`)).length,
 }))
   if (m.counts[group] !== count) throw Error('Count mismatch ' + group);
-if (m.total !== ids.size || m.documents !== ids.size * 3) throw Error('Total mismatch');
+if (m.total !== ids.size || m.documents !== featureDocumentCount(ids.size, groupCounts.saas)) throw Error('Total mismatch');
 for (const group of new Set([...Object.keys(groupCounts), ...Object.keys(m.counts)])) {
   if (groupCounts[group] !== m.counts[group]) throw Error('Manifest group count mismatch ' + group);
 }
@@ -73,8 +76,12 @@ function visit(directory) {
   }
 }
 visit('docs/features');
+const saasFiles = fs.readdirSync('docs/features/saas', { withFileTypes: true });
+if (saasFiles.length !== 1 || !saasFiles[0].isFile() || saasFiles[0].name !== 'README.md') throw Error('SaaS directory must contain only the consolidated handbook');
+if (fs.readFileSync(saasDocument, 'utf8').trimEnd() !== buildSaasHandbook(m).trimEnd()) throw Error('Stale SaaS handbook: run pnpm run docs:features');
 if (pendingReconciliation.length) throw Error(`Regenerate ${pendingReconciliation.length} source-reconciled dossiers with pnpm run docs:features; declaration-level content is not yet verified`);
 for (const f of m.features) {
+  if (f.group === 'saas') continue;
   const technical = fs.readFileSync(f.directory + '/TECHNICAL_SPECIFICATION.md', 'utf8');
   const sourceSection = technical.split('## Source of truth\n')[1]?.split('\n## ')[0] ?? '';
   for (const source of f.source) if (!sourceSection.includes('`' + source + '`')) throw Error('Technical dossier source mismatch: ' + f.id + ': ' + source);
@@ -88,7 +95,7 @@ console.log(
       dossiers: m.total,
       documents: m.documents,
       counts: m.counts,
-      status: 'all triplets and source references present; not functional certification',
+      status: 'consolidated SaaS handbook, remaining triplets and source references present; not functional certification',
     },
     null,
     2,

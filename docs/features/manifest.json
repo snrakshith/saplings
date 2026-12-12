@@ -18,7 +18,7 @@
     "packages": 33
   },
   "total": 866,
-  "documents": 2598,
+  "documents": 2053,
   "features": [
     {
       "group": "saas",
@@ -36,7 +36,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Register same email with mixed case concurrently; exactly one account, no password in result, generic duplicate response."
+      "acceptance": "Register same email with mixed case concurrently; exactly one account, no password in result, generic duplicate response.",
+      "document": "docs/features/saas/README.md#saas-001"
     },
     {
       "group": "saas",
@@ -54,7 +55,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Consume expired, replayed, wrong-tenant and wrong-purpose challenges; only one valid session."
+      "acceptance": "Consume expired, replayed, wrong-tenant and wrong-purpose challenges; only one valid session.",
+      "document": "docs/features/saas/README.md#saas-002"
     },
     {
       "group": "saas",
@@ -72,7 +74,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Verify email twice and with a reset token; no unintended account verification."
+      "acceptance": "Verify email twice and with a reset token; no unintended account verification.",
+      "document": "docs/features/saas/README.md#saas-003"
     },
     {
       "group": "saas",
@@ -90,7 +93,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Race two reset attempts; old credentials and sessions no longer work; prevent enumeration."
+      "acceptance": "Race two reset attempts; old credentials and sessions no longer work; prevent enumeration.",
+      "document": "docs/features/saas/README.md#saas-004"
     },
     {
       "group": "saas",
@@ -108,7 +112,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Login with wrong password, locked account and MFA; logout revokes session on every replica."
+      "acceptance": "Login with wrong password, locked account and MFA; logout revokes session on every replica.",
+      "document": "docs/features/saas/README.md#saas-005"
     },
     {
       "group": "saas",
@@ -126,7 +131,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Expired/revoked session rejected on every replica; no other user's session listed."
+      "acceptance": "Expired/revoked session rejected on every replica; no other user's session listed.",
+      "document": "docs/features/saas/README.md#saas-006"
     },
     {
       "group": "saas",
@@ -144,7 +150,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Reject wrong issuer/audience, unsigned, expired, rotated and tenant-mismatched tokens."
+      "acceptance": "Reject wrong issuer/audience, unsigned, expired, rotated and tenant-mismatched tokens.",
+      "document": "docs/features/saas/README.md#saas-007"
     },
     {
       "group": "saas",
@@ -162,7 +169,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Plain key returned once; expired/revoked keys cannot authenticate; cross-tenant listing denied."
+      "acceptance": "Plain key returned once; expired/revoked keys cannot authenticate; cross-tenant listing denied.",
+      "document": "docs/features/saas/README.md#saas-008"
     },
     {
       "group": "saas",
@@ -180,7 +188,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Replay same TOTP concurrently; reject unenrolled/revoked factor and stale step-up."
+      "acceptance": "Replay same TOTP concurrently; reject unenrolled/revoked factor and stale step-up.",
+      "document": "docs/features/saas/README.md#saas-009"
     },
     {
       "group": "saas",
@@ -198,7 +207,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Validate signed assertion and relay state; reject replay, wrong issuer, wrong tenant and stale metadata."
+      "acceptance": "Validate signed assertion and relay state; reject replay, wrong issuer, wrong tenant and stale metadata.",
+      "document": "docs/features/saas/README.md#saas-010"
     },
     {
       "group": "saas",
@@ -216,7 +226,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Exercise PKCE/state/nonce and refresh rotation; reject mismatched issuer and token reuse."
+      "acceptance": "Exercise PKCE/state/nonce and refresh rotation; reject mismatched issuer and token reuse.",
+      "document": "docs/features/saas/README.md#saas-011"
     },
     {
       "group": "saas",
@@ -234,7 +245,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Two identities with same unverified email cannot link; unlink preserves account recovery."
+      "acceptance": "Two identities with same unverified email cannot link; unlink preserves account recovery.",
+      "document": "docs/features/saas/README.md#saas-012"
     },
     {
       "group": "saas",
@@ -252,7 +264,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Unattested device remains pending; copied device ID fails trust decision."
+      "acceptance": "Unattested device remains pending; copied device ID fails trust decision.",
+      "document": "docs/features/saas/README.md#saas-013"
     },
     {
       "group": "saas",
@@ -270,7 +283,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Revoke service credential; verify old token cannot access tenant or broader scope."
+      "acceptance": "Revoke service credential; verify old token cannot access tenant or broader scope.",
+      "document": "docs/features/saas/README.md#saas-014"
     },
     {
       "group": "saas",
@@ -288,7 +302,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Non-admin cannot grant wildcard or elevate own role; role changes affect current sessions."
+      "acceptance": "Non-admin cannot grant wildcard or elevate own role; role changes affect current sessions.",
+      "document": "docs/features/saas/README.md#saas-015"
     },
     {
       "group": "saas",
@@ -306,7 +321,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Missing/stale attributes deny; policy update invalidates old decision; cross-tenant ABAC denied."
+      "acceptance": "Missing/stale attributes deny; policy update invalidates old decision; cross-tenant ABAC denied.",
+      "document": "docs/features/saas/README.md#saas-016"
     },
     {
       "group": "saas",
@@ -324,7 +340,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Conflicting allow/deny and malformed policies evaluated deterministically; default deny."
+      "acceptance": "Conflicting allow/deny and malformed policies evaluated deterministically; default deny.",
+      "document": "docs/features/saas/README.md#saas-017"
     },
     {
       "group": "saas",
@@ -342,7 +359,8 @@
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent failed attempts enforce threshold; legitimate unlock does not reset unrelated accounts."
+      "acceptance": "Concurrent failed attempts enforce threshold; legitimate unlock does not reset unrelated accounts.",
+      "document": "docs/features/saas/README.md#saas-018"
     },
     {
       "group": "saas",
@@ -361,7 +379,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Crash between DB and provider steps; retry uses same tenant and no orphan infrastructure."
+      "acceptance": "Crash between DB and provider steps; retry uses same tenant and no orphan infrastructure.",
+      "document": "docs/features/saas/README.md#saas-019"
     },
     {
       "group": "saas",
@@ -380,7 +399,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Spoofed tenant header, unknown host and stale membership never change context."
+      "acceptance": "Spoofed tenant header, unknown host and stale membership never change context.",
+      "document": "docs/features/saas/README.md#saas-020"
     },
     {
       "group": "saas",
@@ -399,7 +419,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Two tenant sessions attempt same ID, join, export, and raw SQL; none leaks data."
+      "acceptance": "Two tenant sessions attempt same ID, join, export, and raw SQL; none leaks data.",
+      "document": "docs/features/saas/README.md#saas-021"
     },
     {
       "group": "saas",
@@ -418,7 +439,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Interleaved concurrent requests/jobs retain independent context and never reuse another tenant."
+      "acceptance": "Interleaved concurrent requests/jobs retain independent context and never reuse another tenant.",
+      "document": "docs/features/saas/README.md#saas-022"
     },
     {
       "group": "saas",
@@ -437,7 +459,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Write/read/backup in permitted region only; fail closed for unavailable region."
+      "acceptance": "Write/read/backup in permitted region only; fail closed for unavailable region.",
+      "document": "docs/features/saas/README.md#saas-023"
     },
     {
       "group": "saas",
@@ -456,7 +479,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Retry every checkpoint after crash; hold prevents purge; no new jobs or sessions after freeze."
+      "acceptance": "Retry every checkpoint after crash; hold prevents purge; no new jobs or sessions after freeze.",
+      "document": "docs/features/saas/README.md#saas-024"
     },
     {
       "group": "saas",
@@ -475,7 +499,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Create duplicate org and delete with active memberships; block cross-tenant access and cascade only explicitly."
+      "acceptance": "Create duplicate org and delete with active memberships; block cross-tenant access and cascade only explicitly.",
+      "document": "docs/features/saas/README.md#saas-025"
     },
     {
       "group": "saas",
@@ -494,7 +519,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Workspace moved or deleted while active project exists; enforce owner and membership invariants."
+      "acceptance": "Workspace moved or deleted while active project exists; enforce owner and membership invariants.",
+      "document": "docs/features/saas/README.md#saas-026"
     },
     {
       "group": "saas",
@@ -513,7 +539,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Create project under unauthorized workspace; update immutable fields and duplicate names denied."
+      "acceptance": "Create project under unauthorized workspace; update immutable fields and duplicate names denied.",
+      "document": "docs/features/saas/README.md#saas-027"
     },
     {
       "group": "saas",
@@ -532,7 +559,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Remove team with assigned permissions; stale authorization no longer grants access."
+      "acceptance": "Remove team with assigned permissions; stale authorization no longer grants access.",
+      "document": "docs/features/saas/README.md#saas-028"
     },
     {
       "group": "saas",
@@ -551,7 +579,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent membership create deduplicates; removing last owner or escalating role rejected."
+      "acceptance": "Concurrent membership create deduplicates; removing last owner or escalating role rejected.",
+      "document": "docs/features/saas/README.md#saas-029"
     },
     {
       "group": "saas",
@@ -570,7 +599,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Wrong identity, expired and reused invitation rejected; concurrent accept one membership."
+      "acceptance": "Wrong identity, expired and reused invitation rejected; concurrent accept one membership.",
+      "document": "docs/features/saas/README.md#saas-030"
     },
     {
       "group": "saas",
@@ -589,7 +619,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Switch to unrelated org denied; old tenant token cannot read new tenant data."
+      "acceptance": "Switch to unrelated org denied; old tenant token cannot read new tenant data.",
+      "document": "docs/features/saas/README.md#saas-031"
     },
     {
       "group": "saas",
@@ -608,7 +639,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Unprivileged actor cannot create role with broader scopes; deletion of in-use role controlled."
+      "acceptance": "Unprivileged actor cannot create role with broader scopes; deletion of in-use role controlled.",
+      "document": "docs/features/saas/README.md#saas-032"
     },
     {
       "group": "saas",
@@ -627,7 +659,8 @@
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
-      "acceptance": "Impersonation cannot mutate billing or impersonate nested users; stop invalidates token."
+      "acceptance": "Impersonation cannot mutate billing or impersonate nested users; stop invalidates token.",
+      "document": "docs/features/saas/README.md#saas-033"
     },
     {
       "group": "saas",
@@ -650,7 +683,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Changing price does not retroactively alter existing invoice or plan revision."
+      "acceptance": "Changing price does not retroactively alter existing invoice or plan revision.",
+      "document": "docs/features/saas/README.md#saas-034"
     },
     {
       "group": "saas",
@@ -673,7 +707,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Duplicate create under retry; cross-tenant plan reference denied; no double subscription."
+      "acceptance": "Duplicate create under retry; cross-tenant plan reference denied; no double subscription.",
+      "document": "docs/features/saas/README.md#saas-035"
     },
     {
       "group": "saas",
@@ -696,7 +731,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Upgrade/downgrade midcycle and cancel during renewal; exact rounding and no double invoices."
+      "acceptance": "Upgrade/downgrade midcycle and cancel during renewal; exact rounding and no double invoices.",
+      "document": "docs/features/saas/README.md#saas-036"
     },
     {
       "group": "saas",
@@ -719,7 +755,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Repeated signup cannot reset trial; concurrent expiration/upgrade produces one transition."
+      "acceptance": "Repeated signup cannot reset trial; concurrent expiration/upgrade produces one transition.",
+      "document": "docs/features/saas/README.md#saas-037"
     },
     {
       "group": "saas",
@@ -742,7 +779,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Replay metering event and submit around billing boundary; totals stable."
+      "acceptance": "Replay metering event and submit around billing boundary; totals stable.",
+      "document": "docs/features/saas/README.md#saas-038"
     },
     {
       "group": "saas",
@@ -765,7 +803,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "100 concurrent reservations exceed quota by zero; failed work releases only its reservation."
+      "acceptance": "100 concurrent reservations exceed quota by zero; failed work releases only its reservation.",
+      "document": "docs/features/saas/README.md#saas-039"
     },
     {
       "group": "saas",
@@ -788,7 +827,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Downgrade invalidates cached entitlement; unknown flag defaults deny."
+      "acceptance": "Downgrade invalidates cached entitlement; unknown flag defaults deny.",
+      "document": "docs/features/saas/README.md#saas-040"
     },
     {
       "group": "saas",
@@ -811,7 +851,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent invoice creation unique; issued invoice cannot be mutated silently."
+      "acceptance": "Concurrent invoice creation unique; issued invoice cannot be mutated silently.",
+      "document": "docs/features/saas/README.md#saas-041"
     },
     {
       "group": "saas",
@@ -836,7 +877,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Sandbox hosted checkout with success/failure/timeout, signature and amount mismatch, duplicate order; ensure invoice paid only after verified capture."
+      "acceptance": "Sandbox hosted checkout with success/failure/timeout, signature and amount mismatch, duplicate order; ensure invoice paid only after verified capture.",
+      "document": "docs/features/saas/README.md#saas-042"
     },
     {
       "group": "saas",
@@ -859,7 +901,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Attempt another customer token, revoke method and verify recurring mandate status against sandbox."
+      "acceptance": "Attempt another customer token, revoke method and verify recurring mandate status against sandbox.",
+      "document": "docs/features/saas/README.md#saas-043"
     },
     {
       "group": "saas",
@@ -882,7 +925,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Test inclusive/exclusive tax, discounts, exemptions and tax-rate transitions with finance-approved fixtures."
+      "acceptance": "Test inclusive/exclusive tax, discounts, exemptions and tax-rate transitions with finance-approved fixtures.",
+      "document": "docs/features/saas/README.md#saas-044"
     },
     {
       "group": "saas",
@@ -905,7 +949,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent final redemption only one; expired/ineligible coupon denied."
+      "acceptance": "Concurrent final redemption only one; expired/ineligible coupon denied.",
+      "document": "docs/features/saas/README.md#saas-045"
     },
     {
       "group": "saas",
@@ -928,7 +973,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent debit cannot overdraw; replay and reversal preserve balanced ledger."
+      "acceptance": "Concurrent debit cannot overdraw; replay and reversal preserve balanced ledger.",
+      "document": "docs/features/saas/README.md#saas-046"
     },
     {
       "group": "saas",
@@ -953,7 +999,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Refund partial/full, pending->success/failure, duplicate and timeout; amounts reconcile and no over-refund."
+      "acceptance": "Refund partial/full, pending->success/failure, duplicate and timeout; amounts reconcile and no over-refund.",
+      "document": "docs/features/saas/README.md#saas-047"
     },
     {
       "group": "saas",
@@ -976,7 +1023,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Expired/revoked mandate never charged; timeout and retry same invoice cannot double charge."
+      "acceptance": "Expired/revoked mandate never charged; timeout and retry same invoice cannot double charge.",
+      "document": "docs/features/saas/README.md#saas-048"
     },
     {
       "group": "saas",
@@ -999,7 +1047,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Reconcile known payment/refund fixture to provider settlement and accounting period."
+      "acceptance": "Reconcile known payment/refund fixture to provider settlement and accounting period.",
+      "document": "docs/features/saas/README.md#saas-049"
     },
     {
       "group": "saas",
@@ -1024,7 +1073,8 @@
       ],
       "owner": "Billing / finance engineer",
       "priority": "P0/P1",
-      "acceptance": "Tampered raw JSON, stale signature, wrong tenant, duplicate/out-of-order event, pending refund and provider outage."
+      "acceptance": "Tampered raw JSON, stale signature, wrong tenant, duplicate/out-of-order event, pending refund and provider outage.",
+      "document": "docs/features/saas/README.md#saas-050"
     },
     {
       "group": "saas",
@@ -1041,7 +1091,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Run seeded safe/vulnerable fixtures across 41 categories; skipped/failed never treated as clean."
+      "acceptance": "Run seeded safe/vulnerable fixtures across 41 categories; skipped/failed never treated as clean.",
+      "document": "docs/features/saas/README.md#saas-051"
     },
     {
       "group": "saas",
@@ -1058,7 +1109,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Exercise legitimate and malicious staging fixtures, proxy trust, rate limit multi-replica and alert delivery."
+      "acceptance": "Exercise legitimate and malicious staging fixtures, proxy trust, rate limit multi-replica and alert delivery.",
+      "document": "docs/features/saas/README.md#saas-052"
     },
     {
       "group": "saas",
@@ -1075,7 +1127,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Rotate keys and recover old ciphertext; unauthorized read and log leakage denied."
+      "acceptance": "Rotate keys and recover old ciphertext; unauthorized read and log leakage denied.",
+      "document": "docs/features/saas/README.md#saas-053"
     },
     {
       "group": "saas",
@@ -1092,7 +1145,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Tamper ciphertext and swap tenant context; decryption fails; key rotation tested."
+      "acceptance": "Tamper ciphertext and swap tenant context; decryption fails; key rotation tested.",
+      "document": "docs/features/saas/README.md#saas-054"
     },
     {
       "group": "saas",
@@ -1109,7 +1163,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Expired/invalid cert, spoofed forwarded headers and plaintext internal connection rejected."
+      "acceptance": "Expired/invalid cert, spoofed forwarded headers and plaintext internal connection rejected.",
+      "document": "docs/features/saas/README.md#saas-055"
     },
     {
       "group": "saas",
@@ -1126,7 +1181,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Test actual HTTPS responses, redirects and errors; verify headers and no conflicting values."
+      "acceptance": "Test actual HTTPS responses, redirects and errors; verify headers and no conflicting values.",
+      "document": "docs/features/saas/README.md#saas-056"
     },
     {
       "group": "saas",
@@ -1143,7 +1199,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Untrusted origin/preflight denied; allowed origin gets correct Vary and headers."
+      "acceptance": "Untrusted origin/preflight denied; allowed origin gets correct Vary and headers.",
+      "document": "docs/features/saas/README.md#saas-057"
     },
     {
       "group": "saas",
@@ -1160,7 +1217,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Cross-origin cookie POST fails; valid same-origin token succeeds; rotate session invalidates old token."
+      "acceptance": "Cross-origin cookie POST fails; valid same-origin token succeeds; rotate session invalidates old token.",
+      "document": "docs/features/saas/README.md#saas-058"
     },
     {
       "group": "saas",
@@ -1177,7 +1235,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Burst across replicas enforces limits; dependency outage fails closed; reset tested."
+      "acceptance": "Burst across replicas enforces limits; dependency outage fails closed; reset tested.",
+      "document": "docs/features/saas/README.md#saas-059"
     },
     {
       "group": "saas",
@@ -1194,7 +1253,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Normal high-volume tenant allowed under policy; abusive fixture blocked without broad false positives."
+      "acceptance": "Normal high-volume tenant allowed under policy; abusive fixture blocked without broad false positives.",
+      "document": "docs/features/saas/README.md#saas-060"
     },
     {
       "group": "saas",
@@ -1211,7 +1271,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Held records survive expiry; retry sweep does not skip eligible rows; evidence counts match."
+      "acceptance": "Held records survive expiry; retry sweep does not skip eligible rows; evidence counts match.",
+      "document": "docs/features/saas/README.md#saas-061"
     },
     {
       "group": "saas",
@@ -1228,7 +1289,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Delete request cannot purge held data; repeated deletion idempotent and cross-tenant denied."
+      "acceptance": "Delete request cannot purge held data; repeated deletion idempotent and cross-tenant denied.",
+      "document": "docs/features/saas/README.md#saas-062"
     },
     {
       "group": "saas",
@@ -1245,7 +1307,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Withdrawal prevents future tracking/delivery; history immutable and data minimized."
+      "acceptance": "Withdrawal prevents future tracking/delivery; history immutable and data minimized.",
+      "document": "docs/features/saas/README.md#saas-063"
     },
     {
       "group": "saas",
@@ -1262,7 +1325,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Other user's data excluded; huge export bounded; link expires and deletion audited."
+      "acceptance": "Other user's data excluded; huge export bounded; link expires and deletion audited.",
+      "document": "docs/features/saas/README.md#saas-064"
     },
     {
       "group": "saas",
@@ -1279,7 +1343,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Attempt edit/delete as app role denied; actor/tenant/correlation reconstruct transaction."
+      "acceptance": "Attempt edit/delete as app role denied; actor/tenant/correlation reconstruct transaction.",
+      "document": "docs/features/saas/README.md#saas-065"
     },
     {
       "group": "saas",
@@ -1296,7 +1361,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Allowlisted source works through verified proxy; spoofed header and IPv6 boundaries tested."
+      "acceptance": "Allowlisted source works through verified proxy; spoofed header and IPv6 boundaries tested.",
+      "document": "docs/features/saas/README.md#saas-066"
     },
     {
       "group": "saas",
@@ -1313,7 +1379,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Denied source blocked; expired entry and allow/deny precedence deterministic."
+      "acceptance": "Denied source blocked; expired entry and allow/deny precedence deterministic.",
+      "document": "docs/features/saas/README.md#saas-067"
     },
     {
       "group": "saas",
@@ -1330,7 +1397,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Repeated signal deduplicates alerts; acknowledgement cannot suppress unrelated incidents."
+      "acceptance": "Repeated signal deduplicates alerts; acknowledgement cannot suppress unrelated incidents.",
+      "document": "docs/features/saas/README.md#saas-068"
     },
     {
       "group": "saas",
@@ -1347,7 +1415,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "False positive review expires on source change; reopened finding and duplicate IDs handled."
+      "acceptance": "False positive review expires on source change; reopened finding and duplicate IDs handled.",
+      "document": "docs/features/saas/README.md#saas-069"
     },
     {
       "group": "saas",
@@ -1364,7 +1433,8 @@
       ],
       "owner": "Security / governance engineer",
       "priority": "P0/P1",
-      "acceptance": "Tampered artifact rejected; access and evidence expiration tracked."
+      "acceptance": "Tampered artifact rejected; access and evidence expiration tracked.",
+      "document": "docs/features/saas/README.md#saas-070"
     },
     {
       "group": "saas",
@@ -1380,7 +1450,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Sandbox send, failure/retry, duplicate and suppressed recipient; no secret/PII logs."
+      "acceptance": "Sandbox send, failure/retry, duplicate and suppressed recipient; no secret/PII logs.",
+      "document": "docs/features/saas/README.md#saas-071"
     },
     {
       "group": "saas",
@@ -1396,7 +1467,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Partial provider batch failure retries only failed recipients; unsubscribe honored before send."
+      "acceptance": "Partial provider batch failure retries only failed recipients; unsubscribe honored before send.",
+      "document": "docs/features/saas/README.md#saas-072"
     },
     {
       "group": "saas",
@@ -1412,7 +1484,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Sandbox valid/invalid phone and provider throttling; opt-out and duplicate suppression."
+      "acceptance": "Sandbox valid/invalid phone and provider throttling; opt-out and duplicate suppression.",
+      "document": "docs/features/saas/README.md#saas-073"
     },
     {
       "group": "saas",
@@ -1428,7 +1501,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Invalid token removed, wrong tenant token denied; retries do not multiply sends."
+      "acceptance": "Invalid token removed, wrong tenant token denied; retries do not multiply sends.",
+      "document": "docs/features/saas/README.md#saas-074"
     },
     {
       "group": "saas",
@@ -1444,7 +1518,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Other user cannot read/mark notification; repeated mark read is idempotent."
+      "acceptance": "Other user cannot read/mark notification; repeated mark read is idempotent.",
+      "document": "docs/features/saas/README.md#saas-075"
     },
     {
       "group": "saas",
@@ -1460,7 +1535,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Missing/unsafe variables and invalid locale rejected; published revision immutable."
+      "acceptance": "Missing/unsafe variables and invalid locale rejected; published revision immutable.",
+      "document": "docs/features/saas/README.md#saas-076"
     },
     {
       "group": "saas",
@@ -1476,7 +1552,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Changing preference blocks only eligible category; concurrent changes preserve last approved state."
+      "acceptance": "Changing preference blocks only eligible category; concurrent changes preserve last approved state.",
+      "document": "docs/features/saas/README.md#saas-077"
     },
     {
       "group": "saas",
@@ -1492,7 +1569,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Out-of-order callback cannot regress delivered status; recipient history tenant scoped."
+      "acceptance": "Out-of-order callback cannot regress delivered status; recipient history tenant scoped.",
+      "document": "docs/features/saas/README.md#saas-078"
     },
     {
       "group": "saas",
@@ -1508,7 +1586,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Retry transient only; permanent failure DLQ and no duplicate delivered message."
+      "acceptance": "Retry transient only; permanent failure DLQ and no duplicate delivered message.",
+      "document": "docs/features/saas/README.md#saas-079"
     },
     {
       "group": "saas",
@@ -1524,7 +1603,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Replay signed unsubscribe safe; wrong tenant and altered recipient rejected."
+      "acceptance": "Replay signed unsubscribe safe; wrong tenant and altered recipient rejected.",
+      "document": "docs/features/saas/README.md#saas-080"
     },
     {
       "group": "saas",
@@ -1540,7 +1620,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Tampered, stale, replayed and unknown provider callback cannot alter delivery record."
+      "acceptance": "Tampered, stale, replayed and unknown provider callback cannot alter delivery record.",
+      "document": "docs/features/saas/README.md#saas-081"
     },
     {
       "group": "saas",
@@ -1556,7 +1637,8 @@
       ],
       "owner": "Integration engineer",
       "priority": "P0/P1",
-      "acceptance": "Missing translations fall back deterministically; unsafe HTML variables escaped."
+      "acceptance": "Missing translations fall back deterministically; unsafe HTML variables escaped.",
+      "document": "docs/features/saas/README.md#saas-082"
     },
     {
       "group": "saas",
@@ -1572,7 +1654,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Cross-tenant keys and oversized files denied; version restore and delete semantics verified."
+      "acceptance": "Cross-tenant keys and oversized files denied; version restore and delete semantics verified.",
+      "document": "docs/features/saas/README.md#saas-083"
     },
     {
       "group": "saas",
@@ -1588,7 +1671,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Reject mismatched MIME, traversal, oversized multipart and unsafe archive fixtures."
+      "acceptance": "Reject mismatched MIME, traversal, oversized multipart and unsafe archive fixtures.",
+      "document": "docs/features/saas/README.md#saas-084"
     },
     {
       "group": "saas",
@@ -1604,7 +1688,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Wrong owner/prefix and expired URL denied; signed URL cannot read other version."
+      "acceptance": "Wrong owner/prefix and expired URL denied; signed URL cannot read other version.",
+      "document": "docs/features/saas/README.md#saas-085"
     },
     {
       "group": "saas",
@@ -1620,7 +1705,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Untrusted metadata cannot change owner or storage key; update conflicts handled."
+      "acceptance": "Untrusted metadata cannot change owner or storage key; update conflicts handled.",
+      "document": "docs/features/saas/README.md#saas-086"
     },
     {
       "group": "saas",
@@ -1636,7 +1722,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent writes retain versions; deleted/held version remains according to policy."
+      "acceptance": "Concurrent writes retain versions; deleted/held version remains according to policy.",
+      "document": "docs/features/saas/README.md#saas-087"
     },
     {
       "group": "saas",
@@ -1652,7 +1739,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Create invalid blob reference; cross-tenant share and delete denied; revision conflict."
+      "acceptance": "Create invalid blob reference; cross-tenant share and delete denied; revision conflict.",
+      "document": "docs/features/saas/README.md#saas-088"
     },
     {
       "group": "saas",
@@ -1668,7 +1756,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Retry partial import no duplicates; invalid rows quarantined and progress recoverable."
+      "acceptance": "Retry partial import no duplicates; invalid rows quarantined and progress recoverable.",
+      "document": "docs/features/saas/README.md#saas-089"
     },
     {
       "group": "saas",
@@ -1684,7 +1773,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Export only visible fields; cancellation and large datasets bounded."
+      "acceptance": "Export only visible fields; cancellation and large datasets bounded.",
+      "document": "docs/features/saas/README.md#saas-090"
     },
     {
       "group": "saas",
@@ -1700,7 +1790,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Restore tenant and full system in isolated environment; measure RTO/RPO and integrity."
+      "acceptance": "Restore tenant and full system in isolated environment; measure RTO/RPO and integrity.",
+      "document": "docs/features/saas/README.md#saas-091"
     },
     {
       "group": "saas",
@@ -1716,7 +1807,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent migration only one runner; interruption safe; schema downgrade tested where supported."
+      "acceptance": "Concurrent migration only one runner; interruption safe; schema downgrade tested where supported.",
+      "document": "docs/features/saas/README.md#saas-092"
     },
     {
       "group": "saas",
@@ -1732,7 +1824,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Live Postgres explain plan confirms index and RLS; no cross-tenant results."
+      "acceptance": "Live Postgres explain plan confirms index and RLS; no cross-tenant results.",
+      "document": "docs/features/saas/README.md#saas-093"
     },
     {
       "group": "saas",
@@ -1748,7 +1841,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Purge permitted tenant paths only; verify origin response and cache invalidation in sandbox."
+      "acceptance": "Purge permitted tenant paths only; verify origin response and cache invalidation in sandbox.",
+      "document": "docs/features/saas/README.md#saas-094"
     },
     {
       "group": "saas",
@@ -1764,7 +1858,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Malformed and huge image rejected; retry deterministic output; tenant isolation."
+      "acceptance": "Malformed and huge image rejected; retry deterministic output; tenant isolation.",
+      "document": "docs/features/saas/README.md#saas-095"
     },
     {
       "group": "saas",
@@ -1780,7 +1875,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Invalid nested types and unsafe keys rejected; schema changes compatibility-tested."
+      "acceptance": "Invalid nested types and unsafe keys rejected; schema changes compatibility-tested.",
+      "document": "docs/features/saas/README.md#saas-096"
     },
     {
       "group": "saas",
@@ -1796,7 +1892,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Deleted item invisible except approved restore; held item not hard-deleted."
+      "acceptance": "Deleted item invisible except approved restore; held item not hard-deleted.",
+      "document": "docs/features/saas/README.md#saas-097"
     },
     {
       "group": "saas",
@@ -1812,7 +1909,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Archive and restore with verified checksum; held objects retained and access scoped."
+      "acceptance": "Archive and restore with verified checksum; held objects retained and access scoped.",
+      "document": "docs/features/saas/README.md#saas-098"
     },
     {
       "group": "saas",
@@ -1828,7 +1926,8 @@
       ],
       "owner": "Storage / database engineer",
       "priority": "P0/P1",
-      "acceptance": "Privileged role sees approved field; default views and errors contain no sensitive values."
+      "acceptance": "Privileged role sees approved field; default views and errors contain no sensitive values.",
+      "document": "docs/features/saas/README.md#saas-099"
     },
     {
       "group": "saas",
@@ -1844,7 +1943,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Replay batch no double count; unknown tenant/user/event and consent withdrawal handled."
+      "acceptance": "Replay batch no double count; unknown tenant/user/event and consent withdrawal handled.",
+      "document": "docs/features/saas/README.md#saas-100"
     },
     {
       "group": "saas",
@@ -1860,7 +1960,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Merge same anonymous ID only within tenant; conflicting identity rejected."
+      "acceptance": "Merge same anonymous ID only within tenant; conflicting identity rejected.",
+      "document": "docs/features/saas/README.md#saas-101"
     },
     {
       "group": "saas",
@@ -1876,7 +1977,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Known group fixture totals reconcile; unauthorized group and tenant excluded."
+      "acceptance": "Known group fixture totals reconcile; unauthorized group and tenant excluded.",
+      "document": "docs/features/saas/README.md#saas-102"
     },
     {
       "group": "saas",
@@ -1892,7 +1994,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Fixture with repeated/out-of-order events yields expected funnel counts."
+      "acceptance": "Fixture with repeated/out-of-order events yields expected funnel counts.",
+      "document": "docs/features/saas/README.md#saas-103"
     },
     {
       "group": "saas",
@@ -1908,7 +2011,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Fixture with DST and late data produces expected cohort retention."
+      "acceptance": "Fixture with DST and late data produces expected cohort retention.",
+      "document": "docs/features/saas/README.md#saas-104"
     },
     {
       "group": "saas",
@@ -1924,7 +2028,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Same input and reference time produce same cohort; membership updates audited."
+      "acceptance": "Same input and reference time produce same cohort; membership updates audited.",
+      "document": "docs/features/saas/README.md#saas-105"
     },
     {
       "group": "saas",
@@ -1940,7 +2045,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Unauthorized edit denied; invalid expensive query rejected; concurrent revision conflict."
+      "acceptance": "Unauthorized edit denied; invalid expensive query rejected; concurrent revision conflict.",
+      "document": "docs/features/saas/README.md#saas-106"
     },
     {
       "group": "saas",
@@ -1956,7 +2062,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Report fixture totals match; large range rejected or queued; export redacted."
+      "acceptance": "Report fixture totals match; large range rejected or queued; export redacted.",
+      "document": "docs/features/saas/README.md#saas-107"
     },
     {
       "group": "saas",
@@ -1972,7 +2079,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "DST/missed schedule runs once; revoked recipient no longer receives report."
+      "acceptance": "DST/missed schedule runs once; revoked recipient no longer receives report.",
+      "document": "docs/features/saas/README.md#saas-108"
     },
     {
       "group": "saas",
@@ -1988,7 +2096,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Counter/gauge semantics match fixture; high-cardinality labels bounded."
+      "acceptance": "Counter/gauge semantics match fixture; high-cardinality labels bounded.",
+      "document": "docs/features/saas/README.md#saas-109"
     },
     {
       "group": "saas",
@@ -2004,7 +2113,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Sensitive stack/input redacted; repeated event dedups group; source map access restricted."
+      "acceptance": "Sensitive stack/input redacted; repeated event dedups group; source map access restricted.",
+      "document": "docs/features/saas/README.md#saas-110"
     },
     {
       "group": "saas",
@@ -2020,7 +2130,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Fixture assignment/exposure conversion matches; variant changes do not corrupt history."
+      "acceptance": "Fixture assignment/exposure conversion matches; variant changes do not corrupt history.",
+      "document": "docs/features/saas/README.md#saas-111"
     },
     {
       "group": "saas",
@@ -2036,7 +2147,8 @@
       ],
       "owner": "Analytics engineer",
       "priority": "P0/P1",
-      "acceptance": "Duplicate usage events and late windows produce correct totals."
+      "acceptance": "Duplicate usage events and late windows produce correct totals.",
+      "document": "docs/features/saas/README.md#saas-112"
     },
     {
       "group": "saas",
@@ -2053,7 +2165,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Worker dies after claim; lease recovery executes at most one committed local effect."
+      "acceptance": "Worker dies after claim; lease recovery executes at most one committed local effect.",
+      "document": "docs/features/saas/README.md#saas-113"
     },
     {
       "group": "saas",
@@ -2070,7 +2183,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent schedulers and DST transition produce defined one-run behavior."
+      "acceptance": "Concurrent schedulers and DST transition produce defined one-run behavior.",
+      "document": "docs/features/saas/README.md#saas-114"
     },
     {
       "group": "saas",
@@ -2087,7 +2201,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Transient succeeds after retry; permanent/exhausted job goes DLQ once."
+      "acceptance": "Transient succeeds after retry; permanent/exhausted job goes DLQ once.",
+      "document": "docs/features/saas/README.md#saas-115"
     },
     {
       "group": "saas",
@@ -2104,7 +2219,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Requeue unauthorized or completed job denied; replay preserves identity and audit."
+      "acceptance": "Requeue unauthorized or completed job denied; replay preserves identity and audit.",
+      "document": "docs/features/saas/README.md#saas-116"
     },
     {
       "group": "saas",
@@ -2121,7 +2237,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Fail after external effect; reconcile rather than duplicate; terminal and compensation states audited."
+      "acceptance": "Fail after external effect; reconcile rather than duplicate; terminal and compensation states audited.",
+      "document": "docs/features/saas/README.md#saas-117"
     },
     {
       "group": "saas",
@@ -2138,7 +2255,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent approve/reject only one terminal state; requestor cannot approve prohibited action."
+      "acceptance": "Concurrent approve/reject only one terminal state; requestor cannot approve prohibited action.",
+      "document": "docs/features/saas/README.md#saas-118"
     },
     {
       "group": "saas",
@@ -2155,7 +2273,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Invalid expression rejected; missing fields and conflicting rules deterministic."
+      "acceptance": "Invalid expression rejected; missing fields and conflicting rules deterministic.",
+      "document": "docs/features/saas/README.md#saas-119"
     },
     {
       "group": "saas",
@@ -2172,7 +2291,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Crash/replay of event does not duplicate local effect; poison event isolated."
+      "acceptance": "Crash/replay of event does not duplicate local effect; poison event isolated.",
+      "document": "docs/features/saas/README.md#saas-120"
     },
     {
       "group": "saas",
@@ -2189,7 +2309,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Duplicate delivery and tampered/expired signature denied; crash after enqueue no loss."
+      "acceptance": "Duplicate delivery and tampered/expired signature denied; crash after enqueue no loss.",
+      "document": "docs/features/saas/README.md#saas-121"
     },
     {
       "group": "saas",
@@ -2206,7 +2327,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Parallel same-key commits once; conflicting input 409; rollback leaves no partial effect."
+      "acceptance": "Parallel same-key commits once; conflicting input 409; rollback leaves no partial effect.",
+      "document": "docs/features/saas/README.md#saas-122"
     },
     {
       "group": "saas",
@@ -2223,7 +2345,8 @@
       ],
       "owner": "Workflow engineer",
       "priority": "P0/P1",
-      "acceptance": "Kill relay after publish before ack; duplicate delivery tolerated and no lost event."
+      "acceptance": "Kill relay after publish before ack; duplicate delivery tolerated and no lost event.",
+      "document": "docs/features/saas/README.md#saas-123"
     },
     {
       "group": "saas",
@@ -2236,7 +2359,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Contract tests compare success/errors to OpenAPI; internal exception sanitized."
+      "acceptance": "Contract tests compare success/errors to OpenAPI; internal exception sanitized.",
+      "document": "docs/features/saas/README.md#saas-124"
     },
     {
       "group": "saas",
@@ -2249,7 +2373,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Cross-tenant nested resolver denied; query complexity and introspection policy enforced."
+      "acceptance": "Cross-tenant nested resolver denied; query complexity and introspection policy enforced.",
+      "document": "docs/features/saas/README.md#saas-125"
     },
     {
       "group": "saas",
@@ -2262,7 +2387,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Spec validator and route contract tests fail on incompatible change or missing auth."
+      "acceptance": "Spec validator and route contract tests fail on incompatible change or missing auth.",
+      "document": "docs/features/saas/README.md#saas-126"
     },
     {
       "group": "saas",
@@ -2275,7 +2401,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Type test rejects invalid DTO; mocked 4xx/5xx/abort paths return typed results."
+      "acceptance": "Type test rejects invalid DTO; mocked 4xx/5xx/abort paths return typed results.",
+      "document": "docs/features/saas/README.md#saas-127"
     },
     {
       "group": "saas",
@@ -2288,7 +2415,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Unknown version fails explicitly; legacy supported route retains contract."
+      "acceptance": "Unknown version fails explicitly; legacy supported route retains contract.",
+      "document": "docs/features/saas/README.md#saas-128"
     },
     {
       "group": "saas",
@@ -2301,7 +2429,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent inserts/deletes do not leak or duplicate rows beyond documented semantics."
+      "acceptance": "Concurrent inserts/deletes do not leak or duplicate rows beyond documented semantics.",
+      "document": "docs/features/saas/README.md#saas-129"
     },
     {
       "group": "saas",
@@ -2314,7 +2443,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Unknown operator/SQL payload rejected; tenant filter cannot be overridden."
+      "acceptance": "Unknown operator/SQL payload rejected; tenant filter cannot be overridden.",
+      "document": "docs/features/saas/README.md#saas-130"
     },
     {
       "group": "saas",
@@ -2327,7 +2457,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "429 carries correct retry time; multiple replicas return consistent headers."
+      "acceptance": "429 carries correct retry time; multiple replicas return consistent headers.",
+      "document": "docs/features/saas/README.md#saas-131"
     },
     {
       "group": "saas",
@@ -2340,7 +2471,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "User sees own projects/keys only; unsafe HTML and unauthorized portal edit denied."
+      "acceptance": "User sees own projects/keys only; unsafe HTML and unauthorized portal edit denied.",
+      "document": "docs/features/saas/README.md#saas-132"
     },
     {
       "group": "saas",
@@ -2353,7 +2485,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Key with read scope cannot mutate; revoked key rejected across replicas."
+      "acceptance": "Key with read scope cannot mutate; revoked key rejected across replicas.",
+      "document": "docs/features/saas/README.md#saas-133"
     },
     {
       "group": "saas",
@@ -2366,7 +2499,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Tampered bytes, expired/replayed signature and wrong secret rejected."
+      "acceptance": "Tampered bytes, expired/replayed signature and wrong secret rejected.",
+      "document": "docs/features/saas/README.md#saas-134"
     },
     {
       "group": "saas",
@@ -2379,7 +2513,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Private network destination blocked; receiver timeout/retry and duplicate event tolerated."
+      "acceptance": "Private network destination blocked; receiver timeout/retry and duplicate event tolerated.",
+      "document": "docs/features/saas/README.md#saas-135"
     },
     {
       "group": "saas",
@@ -2392,7 +2527,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Restart node after event; consumer recovers checkpoint; duplicate delivery tolerated."
+      "acceptance": "Restart node after event; consumer recovers checkpoint; duplicate delivery tolerated.",
+      "document": "docs/features/saas/README.md#saas-136"
     },
     {
       "group": "saas",
@@ -2405,7 +2541,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent requests retain distinct IDs; invalid/oversized header replaced."
+      "acceptance": "Concurrent requests retain distinct IDs; invalid/oversized header replaced.",
+      "document": "docs/features/saas/README.md#saas-137"
     },
     {
       "group": "saas",
@@ -2418,7 +2555,8 @@
       ],
       "owner": "SDK / API engineer",
       "priority": "P0/P1",
-      "acceptance": "Known failure maps correct status; unexpected exception sanitized with correlation ID."
+      "acceptance": "Known failure maps correct status; unexpected exception sanitized with correlation ID.",
+      "document": "docs/features/saas/README.md#saas-138"
     },
     {
       "group": "saas",
@@ -2431,7 +2569,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Missing flag disabled; permission denied for other tenant; change invalidates cache."
+      "acceptance": "Missing flag disabled; permission denied for other tenant; change invalidates cache.",
+      "document": "docs/features/saas/README.md#saas-139"
     },
     {
       "group": "saas",
@@ -2444,7 +2583,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Same subject remains in bucket; boundary percentages and rollout rollback verified."
+      "acceptance": "Same subject remains in bucket; boundary percentages and rollout rollback verified.",
+      "document": "docs/features/saas/README.md#saas-140"
     },
     {
       "group": "saas",
@@ -2457,7 +2597,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Variant assignment stable; duplicate exposure dedup; paused experiment stops new assignments."
+      "acceptance": "Variant assignment stable; duplicate exposure dedup; paused experiment stops new assignments.",
+      "document": "docs/features/saas/README.md#saas-141"
     },
     {
       "group": "saas",
@@ -2470,7 +2611,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Missing required production env fails startup; sensitive config never exposed."
+      "acceptance": "Missing required production env fails startup; sensitive config never exposed.",
+      "document": "docs/features/saas/README.md#saas-142"
     },
     {
       "group": "saas",
@@ -2483,7 +2625,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Concurrent update conflicts; other tenant settings inaccessible."
+      "acceptance": "Concurrent update conflicts; other tenant settings inaccessible.",
+      "document": "docs/features/saas/README.md#saas-143"
     },
     {
       "group": "saas",
@@ -2496,7 +2639,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Client receives approved revision only; rollback and stale config policy tested."
+      "acceptance": "Client receives approved revision only; rollback and stale config policy tested.",
+      "document": "docs/features/saas/README.md#saas-144"
     },
     {
       "group": "saas",
@@ -2509,7 +2653,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Untrusted plugin cannot execute; failed activation rollback preserves configuration."
+      "acceptance": "Untrusted plugin cannot execute; failed activation rollback preserves configuration.",
+      "document": "docs/features/saas/README.md#saas-145"
     },
     {
       "group": "saas",
@@ -2522,7 +2667,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Rotate/revoke integration; other tenant cannot use credentials; failure visible."
+      "acceptance": "Rotate/revoke integration; other tenant cannot use credentials; failure visible.",
+      "document": "docs/features/saas/README.md#saas-146"
     },
     {
       "group": "saas",
@@ -2535,7 +2681,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Other tenant brand inaccessible; unsafe HTML/assets rejected; fallback theme works."
+      "acceptance": "Other tenant brand inaccessible; unsafe HTML/assets rejected; fallback theme works.",
+      "document": "docs/features/saas/README.md#saas-147"
     },
     {
       "group": "saas",
@@ -2548,7 +2695,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Wrong TXT record denied; domain reassignment and certificate renewal tested in sandbox."
+      "acceptance": "Wrong TXT record denied; domain reassignment and certificate renewal tested in sandbox.",
+      "document": "docs/features/saas/README.md#saas-148"
     },
     {
       "group": "saas",
@@ -2561,7 +2709,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Fixtures for Indian/other locale, pluralization and invalid locale; no crash."
+      "acceptance": "Fixtures for Indian/other locale, pluralization and invalid locale; no crash.",
+      "document": "docs/features/saas/README.md#saas-149"
     },
     {
       "group": "saas",
@@ -2574,7 +2723,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "DST gap/fold and invalid timezone fixtures produce documented behavior."
+      "acceptance": "DST gap/fold and invalid timezone fixtures produce documented behavior.",
+      "document": "docs/features/saas/README.md#saas-150"
     },
     {
       "group": "saas",
@@ -2587,7 +2737,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Invalid token/CSS rejected; theme updates isolated by tenant and accessibility tested."
+      "acceptance": "Invalid token/CSS rejected; theme updates isolated by tenant and accessibility tested.",
+      "document": "docs/features/saas/README.md#saas-151"
     },
     {
       "group": "saas",
@@ -2600,7 +2751,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Unsafe or cross-tenant asset rejected; cache invalidation updates public brand."
+      "acceptance": "Unsafe or cross-tenant asset rejected; cache invalidation updates public brand.",
+      "document": "docs/features/saas/README.md#saas-152"
     },
     {
       "group": "saas",
@@ -2613,7 +2765,8 @@
       ],
       "owner": "Platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Maintenance blocks intended mutation, allows health and authorized recovery; expiry restores."
+      "acceptance": "Maintenance blocks intended mutation, allows health and authorized recovery; expiry restores.",
+      "document": "docs/features/saas/README.md#saas-153"
     },
     {
       "group": "saas",
@@ -2633,7 +2786,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Secret-bearing input never logged; sink outage doesn't leak or block unboundedly."
+      "acceptance": "Secret-bearing input never logged; sink outage doesn't leak or block unboundedly.",
+      "document": "docs/features/saas/README.md#saas-154"
     },
     {
       "group": "saas",
@@ -2653,7 +2807,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Multi-service trace correlates request/job; exporter outage bounded and no sensitive attributes."
+      "acceptance": "Multi-service trace correlates request/job; exporter outage bounded and no sensitive attributes.",
+      "document": "docs/features/saas/README.md#saas-155"
     },
     {
       "group": "saas",
@@ -2673,7 +2828,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Known request mix yields expected counts/latencies; label cardinality bounded."
+      "acceptance": "Known request mix yields expected counts/latencies; label cardinality bounded.",
+      "document": "docs/features/saas/README.md#saas-156"
     },
     {
       "group": "saas",
@@ -2693,7 +2849,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Dependency failure does not cause restart storm; public health contains no secrets."
+      "acceptance": "Dependency failure does not cause restart storm; public health contains no secrets.",
+      "document": "docs/features/saas/README.md#saas-157"
     },
     {
       "group": "saas",
@@ -2713,7 +2870,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Unavailable required dependency makes instance unready; restore recovers within policy."
+      "acceptance": "Unavailable required dependency makes instance unready; restore recovers within policy.",
+      "document": "docs/features/saas/README.md#saas-158"
     },
     {
       "group": "saas",
@@ -2733,7 +2891,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Failure burst opens breaker, one probe half-open, success restores; no cross-provider bleed."
+      "acceptance": "Failure burst opens breaker, one probe half-open, success restores; no cross-provider bleed.",
+      "document": "docs/features/saas/README.md#saas-159"
     },
     {
       "group": "saas",
@@ -2753,7 +2912,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Nonretryable not retried; maximum deadline and jitter bounds verified."
+      "acceptance": "Nonretryable not retried; maximum deadline and jitter bounds verified.",
+      "document": "docs/features/saas/README.md#saas-160"
     },
     {
       "group": "saas",
@@ -2773,7 +2933,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Timeout returns bounded response; ignored cancellation cannot commit stale lease."
+      "acceptance": "Timeout returns bounded response; ignored cancellation cannot commit stale lease.",
+      "document": "docs/features/saas/README.md#saas-161"
     },
     {
       "group": "saas",
@@ -2793,7 +2954,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Saturated tenant/provider cannot starve unrelated traffic; queue stays bounded."
+      "acceptance": "Saturated tenant/provider cannot starve unrelated traffic; queue stays bounded.",
+      "document": "docs/features/saas/README.md#saas-162"
     },
     {
       "group": "saas",
@@ -2813,7 +2975,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Known traffic fixture yields correct availability/error budget; alert triggers threshold."
+      "acceptance": "Known traffic fixture yields correct availability/error budget; alert triggers threshold.",
+      "document": "docs/features/saas/README.md#saas-163"
     },
     {
       "group": "saas",
@@ -2833,7 +2996,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Duplicate alert dedup, route to correct team, retry delivery and audit."
+      "acceptance": "Duplicate alert dedup, route to correct team, retry delivery and audit.",
+      "document": "docs/features/saas/README.md#saas-164"
     },
     {
       "group": "saas",
@@ -2853,7 +3017,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Failed rollout restores previous revision; stale callback cannot mark newer release ready."
+      "acceptance": "Failed rollout restores previous revision; stale callback cannot mark newer release ready.",
+      "document": "docs/features/saas/README.md#saas-165"
     },
     {
       "group": "saas",
@@ -2873,7 +3038,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Plan diff approved; interrupted apply reconciled; destroy requires explicit confirmation."
+      "acceptance": "Plan diff approved; interrupted apply reconciled; destroy requires explicit confirmation.",
+      "document": "docs/features/saas/README.md#saas-166"
     },
     {
       "group": "saas",
@@ -2893,7 +3059,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Staging ramp scales within limits and returns baseline; missing metrics fail safely."
+      "acceptance": "Staging ramp scales within limits and returns baseline; missing metrics fail safely.",
+      "document": "docs/features/saas/README.md#saas-167"
     },
     {
       "group": "saas",
@@ -2913,7 +3080,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Isolated restore drill verifies DB/blob consistency and measured recovery objectives."
+      "acceptance": "Isolated restore drill verifies DB/blob consistency and measured recovery objectives.",
+      "document": "docs/features/saas/README.md#saas-168"
     },
     {
       "group": "saas",
@@ -2933,7 +3101,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "SIGTERM during active work no new claims; unfinished jobs recover via lease."
+      "acceptance": "SIGTERM during active work no new claims; unfinished jobs recover via lease.",
+      "document": "docs/features/saas/README.md#saas-169"
     },
     {
       "group": "saas",
@@ -2953,7 +3122,8 @@
       ],
       "owner": "SRE / platform engineer",
       "priority": "P0/P1",
-      "acceptance": "Malformed feature/provider config rejected; missing secrets and conflicting aliases fail."
+      "acceptance": "Malformed feature/provider config rejected; missing secrets and conflicting aliases fail.",
+      "document": "docs/features/saas/README.md#saas-170"
     },
     {
       "group": "saas",
@@ -2966,7 +3136,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Other tenant/unauthorized parent denied; unsafe markup sanitized and audit retained."
+      "acceptance": "Other tenant/unauthorized parent denied; unsafe markup sanitized and audit retained.",
+      "document": "docs/features/saas/README.md#saas-171"
     },
     {
       "group": "saas",
@@ -2979,7 +3150,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Replay event dedup; users see only authorized resource activity."
+      "acceptance": "Replay event dedup; users see only authorized resource activity.",
+      "document": "docs/features/saas/README.md#saas-172"
     },
     {
       "group": "saas",
@@ -2992,7 +3164,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Assign outside tenant denied; concurrent completion terminal once."
+      "acceptance": "Assign outside tenant denied; concurrent completion terminal once.",
+      "document": "docs/features/saas/README.md#saas-173"
     },
     {
       "group": "saas",
@@ -3005,7 +3178,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Non-participant cannot view; decisions append-only and ordered."
+      "acceptance": "Non-participant cannot view; decisions append-only and ordered.",
+      "document": "docs/features/saas/README.md#saas-174"
     },
     {
       "group": "saas",
@@ -3018,7 +3192,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Revoked share loses access immediately; cross-tenant share requires explicit policy."
+      "acceptance": "Revoked share loses access immediately; cross-tenant share requires explicit policy.",
+      "document": "docs/features/saas/README.md#saas-175"
     },
     {
       "group": "saas",
@@ -3031,7 +3206,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Duplicate normalized contact handled; cross-tenant and unauthorized field read denied."
+      "acceptance": "Duplicate normalized contact handled; cross-tenant and unauthorized field read denied.",
+      "document": "docs/features/saas/README.md#saas-176"
     },
     {
       "group": "saas",
@@ -3044,7 +3220,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Other tenant not listed; private fields redacted; deleted user removed."
+      "acceptance": "Other tenant not listed; private fields redacted; deleted user removed.",
+      "document": "docs/features/saas/README.md#saas-177"
     },
     {
       "group": "saas",
@@ -3057,7 +3234,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Requester cannot edit agent-only status; concurrent close and reopen follow policy."
+      "acceptance": "Requester cannot edit agent-only status; concurrent close and reopen follow policy.",
+      "document": "docs/features/saas/README.md#saas-178"
     },
     {
       "group": "saas",
@@ -3070,7 +3248,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Anonymous rate limit and unsafe payload; other tenant cannot read feedback."
+      "acceptance": "Anonymous rate limit and unsafe payload; other tenant cannot read feedback.",
+      "document": "docs/features/saas/README.md#saas-179"
     },
     {
       "group": "saas",
@@ -3083,7 +3262,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Non-admin denied; dashboard reflects current tenant only, no secret config."
+      "acceptance": "Non-admin denied; dashboard reflects current tenant only, no secret config.",
+      "document": "docs/features/saas/README.md#saas-180"
     },
     {
       "group": "saas",
@@ -3096,7 +3276,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Expired policy and conflicting limits fail deterministic; unauthorized edit denied."
+      "acceptance": "Expired policy and conflicting limits fail deterministic; unauthorized edit denied.",
+      "document": "docs/features/saas/README.md#saas-181"
     },
     {
       "group": "saas",
@@ -3109,7 +3290,8 @@
       ],
       "owner": "Application engineer",
       "priority": "P0/P1",
-      "acceptance": "Transfer to nonmember denied; concurrent transfer single winner and audit records both owners."
+      "acceptance": "Transfer to nonmember denied; concurrent transfer single winner and audit records both owners.",
+      "document": "docs/features/saas/README.md#saas-182"
     },
     {
       "group": "scanner",
