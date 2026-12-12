@@ -63,3 +63,12 @@ Connected the existing workspace sidebar inbox to the recipient-scoped mark-read
 - SIZA-03-02: persistent limited-size attachments with per-ticket and tenant quotas, exact base64 validation, allowed TXT/PNG/JPEG types, idempotent request IDs, separate internal/customer visibility and download-only responses. This bounded PostgreSQL implementation is not the final Harbor provider or malware scanner; other file types and large files remain pending.
 - SIZA-03-06: scoped daily creation cohorts and response SLA summary UI. Historical state snapshots and automation remain pending.
 New schema setup and DB/browser integration still required. No statuses advanced to Closed without original acceptance evidence.
+
+### Iteration 4 — CMS operations and event coverage
+
+- SIZA-01-05: transactional source events for CMS create/update/unpublish/archive and corresponding signed ingress allowlist; publish retains its existing path. Other source domains and event coverage remain pending.
+- SIZA-04-02: token-free authenticated preview deep links; normal CMS authorization still required; no public bearer share link.
+- SIZA-04-03: internal folder/tag metadata, bounded bulk replacement, tenant/model filtering and opt-in singleton published locale fallback (no ambiguous collection matching).
+- SIZA-04-05: unpublish/archive events persisted in the same transaction, signed webhook queue preserved; administrator bounded pruning of successful deliveries older than 30 days, never pending or dead letters.
+- SIZA-04-06: validated immutable content templates with UI and API; creating from a template revalidates references. SEO metadata and deeper template lifecycle remain.
+Database migration/schema push and runtime checks still required. No other batches or CI triggers changed.

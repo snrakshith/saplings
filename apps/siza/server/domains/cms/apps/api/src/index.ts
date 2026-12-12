@@ -11,7 +11,7 @@ import {drizzle} from 'drizzle-orm/node-postgres'; import {Pool} from 'pg'; impo
 import {S3Client,PutObjectCommand,GetObjectCommand,HeadObjectCommand} from '@aws-sdk/client-s3'; import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
 import * as s from './schema.js';
 import {event,startDrain} from '../../../../../src/workspace-events.cjs';
-import {retryDelay} from '../../../../../src/closure-rules.cjs';
+import {retryDelay,normalizeTags} from '../../../../../src/closure-rules.cjs';
 import {checkLocalApproval} from '../../../../../src/approval-check.cjs';
 import {resolveWorkspaceActor,mayAccess,WorkspaceIdentityError} from '../../../../../src/workspace-identity.cjs';
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL required');
@@ -35,6 +35,7 @@ const wrap=(fn:(req:AuthRequest,res:Response)=>Promise<unknown>)=>(req:AuthReque
 const record=async(req:AuthRequest,action:string,entity:string,payload:unknown={})=>{await db.insert(s.audit).values({organizationId:org(req),actor:req.actor?.id??'public',action,entity,payload:payload as Record<string,unknown>});};
 const allowedWebhookUrls=new Set((process.env.SIZA_CMS_WEBHOOK_URLS??'').split(',').filter(Boolean));
 const allowedHook=(url:string)=>{try{const parsed=new URL(url);return parsed.protocol==='https:'&&!parsed.username&&!parsed.password&&allowedWebhookUrls.has(parsed.href);}catch{return false;}};
+async function enqueueWorkspace(tx:any,organizationId:string,actorId:string,resourceId:string,type:string){const e=event('cms',organizationId,actorId,resourceId,type);await tx.insert(s.workspaceEvents).values({id:e.id,organizationId:e.organizationId,actorId:e.actorId,resourceId:e.resourceId,type:e.type});}
 async function enqueueWebhook(tx:any,organizationId:string,eventName:string,payload:Record<string,unknown>){
  const hooks=await tx.select().from(s.webhooks).where(eq(s.webhooks.organizationId,organizationId));
  const rows=hooks.filter((h:typeof s.webhooks.$inferSelect)=>h.events.includes(eventName)&&allowedHook(h.url)).map((h:typeof s.webhooks.$inferSelect)=>({organizationId,hookId:h.id,event:eventName,payload}));
@@ -77,7 +78,7 @@ async function validate(fields:Record<string,any>,data:Record<string,unknown>,or
  }
 }
 const entryScope=(organizationId:string,model:string,id:string)=>and(eq(s.entries.organizationId,organizationId),eq(s.entries.model,model),eq(s.entries.id,id),eq(s.entries.archived,false));
-const pagination=z.object({limit:z.coerce.number().int().min(1).max(100).default(50),offset:z.coerce.number().int().min(0).max(10000).default(0),locale:localeInput.optional(),status:z.enum(['draft','review','approved','scheduled','published']).optional(),q:z.string().max(120).optional()});
+const pagination=z.object({limit:z.coerce.number().int().min(1).max(100).default(50),offset:z.coerce.number().int().min(0).max(10000).default(0),locale:localeInput.optional(),status:z.enum(['draft','review','approved','scheduled','published']).optional(),q:z.string().max(120).optional(),folder:z.string().max(120).optional(),tag:z.string().max(40).optional(),fallbackLocale:localeInput.optional()});
 app.get('/health',async(_req,res)=>{try{await pool.query('SELECT 1 FROM cms_models LIMIT 1');res.set('Cache-Control','no-store').json({ok:true});}catch{res.status(503).json({ok:false});}});
 app.post('/api/auth/bootstrap',(_req,res)=>res.status(410).json({error:'use_workspace_identity'}));
 app.post('/api/auth/login',(_req,res)=>res.status(410).json({error:'use_workspace_identity'}));
@@ -104,24 +105,28 @@ app.get('/api/workspace/knowledge/:id',auth,allow('admin'),wrap(async(req,res)=>
 app.get('/api/content/:model',auth,wrap(async(req,res)=>{
  await getModel(req.params.model,org(req));const q=pagination.parse(req.query);
  const conditions=[eq(s.entries.model,req.params.model),eq(s.entries.organizationId,org(req)),eq(s.entries.archived,false)];
- if(q.locale)conditions.push(eq(s.entries.locale,q.locale));if(q.status)conditions.push(eq(s.entries.status,q.status));if(q.q)conditions.push(ilike(sql`${s.entries.data}::text`,'%'+q.q+'%'));
+ if(q.locale)conditions.push(eq(s.entries.locale,q.locale));if(q.status)conditions.push(eq(s.entries.status,q.status));if(q.q)conditions.push(ilike(sql`${s.entries.data}::text`,'%'+q.q+'%'));if(q.folder!==undefined)conditions.push(eq(s.entries.folder,q.folder));if(q.tag)conditions.push(sql`${s.entries.tags} @> ${JSON.stringify([q.tag.toLowerCase()])}::jsonb`);
  res.json(await db.select().from(s.entries).where(and(...conditions)).orderBy(desc(s.entries.updatedAt),desc(s.entries.id)).limit(q.limit).offset(q.offset));
 }));
 app.get('/api/delivery/:model',wrap(async(req,res)=>{
- const organizationId=z.string().uuid().parse(req.query.organizationId);await getModel(req.params.model,organizationId);const q=pagination.parse(req.query);
+ const organizationId=z.string().uuid().parse(req.query.organizationId);const m=await getModel(req.params.model,organizationId);const q=pagination.parse(req.query);if(q.fallbackLocale&&(!q.locale||m.kind!=='single'))throw fault(400,'fallback_requires_singleton_locale');
  const conditions=[eq(s.entries.model,req.params.model),eq(s.entries.organizationId,organizationId),isNotNull(s.entries.publishedVersion),eq(s.entries.archived,false)];
  if(q.locale)conditions.push(eq(s.entries.locale,q.locale));
  res.setHeader('Cache-Control','no-store');
  const rows=await db.select().from(s.entries).where(and(...conditions)).orderBy(desc(s.entries.publishedAt),desc(s.entries.id)).limit(q.limit).offset(q.offset);
- res.json(rows.map(publicEntry));
+ if(rows.length===0&&q.locale&&q.fallbackLocale&&q.offset===0){const fallback=await db.select().from(s.entries).where(and(eq(s.entries.model,req.params.model),eq(s.entries.organizationId,organizationId),isNotNull(s.entries.publishedVersion),eq(s.entries.archived,false),eq(s.entries.locale,q.fallbackLocale))).limit(1);return res.json(fallback.map(publicEntry));}res.json(rows.map(publicEntry));
 }));
+app.get('/api/templates/:model',auth,wrap(async(req,res)=>{await getModel(req.params.model,org(req));res.json(await db.select().from(s.templates).where(and(eq(s.templates.organizationId,org(req)),eq(s.templates.model,req.params.model))).orderBy(s.templates.name).limit(100));}));
+app.post('/api/templates/:model',auth,allow('admin','editor'),wrap(async(req,res)=>{const m=await getModel(req.params.model,org(req));const input=z.object({name:z.string().trim().min(1).max(255),data:contentInput}).strict().parse(req.body);const row=await db.transaction(async tx=>{await validate(m.fields,input.data,org(req),tx);const [v]=await tx.insert(s.templates).values({...input,organizationId:org(req),model:m.slug}).returning();await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'template.created',entity:v.id});return v;});res.status(201).json(row);}));
+app.put('/api/content/:model/organization/bulk',auth,allow('admin','editor'),wrap(async(req,res)=>{const input=z.object({ids:z.array(z.string().uuid()).min(1).max(50),folder:z.string().trim().max(120).regex(/^(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?$/),tags:z.array(z.string().max(40)).max(20)}).strict().parse(req.body);let tags:string[];try{tags=normalizeTags(input.tags);}catch{throw fault(400,'invalid_tags');}const ids=[...new Set(input.ids)].sort();await db.transaction(async tx=>{for(const id of ids){const [row]=await tx.update(s.entries).set({folder:input.folder,tags,updatedAt:new Date()}).where(entryScope(org(req),req.params.model,id)).returning({id:s.entries.id});if(!row)throw fault(404,'entry_not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.organization_updated',entity:id,payload:{folder:input.folder,tags}});}});res.json({updated:ids.length});}));
 app.post('/api/content/:model',auth,allow('admin','editor'),wrap(async(req,res)=>{
- const m=await getModel(req.params.model,org(req));const input=z.object({data:contentInput,locale:localeInput.default('en')}).strict().parse(req.body);
+ const m=await getModel(req.params.model,org(req));const input=z.object({data:contentInput.optional(),templateId:z.string().uuid().optional(),locale:localeInput.default('en')}).strict().refine(v=>!!v.data!==!!v.templateId).parse(req.body);
  const entry=await db.transaction(async tx=>{
-  await validate(m.fields,input.data,org(req),tx);
-  const [row]=await tx.insert(s.entries).values({organizationId:org(req),model:m.slug,data:input.data,locale:input.locale,singleKey:m.kind==='single'?m.slug:null}).returning();
+  let data=input.data;if(input.templateId){const [template]=await tx.select().from(s.templates).where(and(eq(s.templates.organizationId,org(req)),eq(s.templates.model,m.slug),eq(s.templates.id,input.templateId)));if(!template)throw fault(404,'template_not_found');data=template.data;}if(!data)throw fault(400,'content_required');
+  await validate(m.fields,data,org(req),tx);
+  const [row]=await tx.insert(s.entries).values({organizationId:org(req),model:m.slug,data,locale:input.locale,singleKey:m.kind==='single'?m.slug:null}).returning();
   await tx.insert(s.revisions).values({organizationId:org(req),entryId:row.id,version:row.version,snapshot:row});
-  await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.created',entity:row.id});await enqueueWebhook(tx,org(req),'entry.created',row);return row;
+  await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.created',entity:row.id});await enqueueWebhook(tx,org(req),'entry.created',row);await enqueueWorkspace(tx,org(req),req.actor!.id,row.id,'entry.created');return row;
  });res.status(201).json(entry);
 }));
 async function saveDraft(req:AuthRequest,model:string,id:string,input:Record<string,unknown>,replace=false){
@@ -132,7 +137,7 @@ async function saveDraft(req:AuthRequest,model:string,id:string,input:Record<str
   const data=replace?input:{...old.data,...input};await validate(m.fields,data,org(req),tx);
   const [row]=await tx.update(s.entries).set({data,status:'draft',version:old.version+1,approvedVersion:null,approvedBy:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),model,id)).returning();
   await tx.insert(s.revisions).values({organizationId:org(req),entryId:id,version:row.version,snapshot:row});
-  await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:replace?'entry.restored':'entry.updated',entity:id});await enqueueWebhook(tx,org(req),'entry.updated',row);return row;
+  await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:replace?'entry.restored':'entry.updated',entity:id});await enqueueWebhook(tx,org(req),'entry.updated',row);await enqueueWorkspace(tx,org(req),req.actor!.id,row.id,'entry.updated');return row;
  });
 }
 app.patch('/api/content/:model/:id',auth,allow('admin','editor'),wrap(async(req,res)=>{
@@ -189,10 +194,10 @@ app.post('/api/content/:model/:id/publish',auth,allow('admin'),wrap(async(req,re
  res.json(row);
 }));
 app.post('/api/content/:model/:id/unpublish',auth,allow('admin','editor'),wrap(async(req,res)=>{
- const [row]=await db.update(s.entries).set({status:'draft',publishedData:null,publishedVersion:null,publishedAt:null,approvedBy:null,approvedVersion:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!row)return res.status(404).json({error:'not_found'});await record(req,'entry.unpublished',row.id);res.json(row);
+ const row=await db.transaction(async tx=>{const [v]=await tx.update(s.entries).set({status:'draft',publishedData:null,publishedVersion:null,publishedAt:null,approvedBy:null,approvedVersion:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!v)throw fault(404,'not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.unpublished',entity:v.id});await enqueueWebhook(tx,org(req),'entry.unpublished',{id:v.id,model:v.model,locale:v.locale});await enqueueWorkspace(tx,org(req),req.actor!.id,v.id,'entry.unpublished');return v;});res.json(row);
 }));
 app.delete('/api/content/:model/:id',auth,allow('admin','editor'),wrap(async(req,res)=>{
- const [row]=await db.update(s.entries).set({archived:true,status:'draft',publishedData:null,publishedVersion:null,publishedAt:null,publishAt:null,approvedVersion:null,approvedBy:null}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!row)return res.status(404).json({error:'not_found'});await record(req,'entry.archived',row.id);res.status(204).end();
+ await db.transaction(async tx=>{const [v]=await tx.update(s.entries).set({archived:true,status:'draft',publishedData:null,publishedVersion:null,publishedAt:null,publishAt:null,approvedVersion:null,approvedBy:null}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!v)throw fault(404,'not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.archived',entity:v.id});await enqueueWebhook(tx,org(req),'entry.archived',{id:v.id,model:v.model,locale:v.locale});await enqueueWorkspace(tx,org(req),req.actor!.id,v.id,'entry.archived');});res.status(204).end();
 }));
 app.get('/api/revisions/:id',auth,wrap(async(req,res)=>res.json(await db.select().from(s.revisions).where(and(eq(s.revisions.entryId,req.params.id),eq(s.revisions.organizationId,org(req)))).orderBy(desc(s.revisions.version)).limit(100))));
 app.post('/api/revisions/:id/restore/:version',auth,allow('admin','editor'),wrap(async(req,res)=>{
@@ -234,6 +239,7 @@ app.post('/api/assets/:id/complete',auth,allow('admin','editor'),wrap(async(req,
 app.get('/api/assets/:id/url',auth,wrap(async(req,res)=>{const [asset]=await db.select().from(s.assets).where(and(eq(s.assets.id,req.params.id),eq(s.assets.organizationId,org(req))));if(!asset||asset.status!=='ready')return res.status(404).json({error:'not_found'});res.json({url:await getSignedUrl(s3,new GetObjectCommand({Bucket:bucket,Key:asset.key,...(asset.versionId?{VersionId:asset.versionId}:{})}),{expiresIn:300})});}));
 app.get('/api/webhooks',auth,allow('admin'),wrap(async(req,res)=>res.json((await db.select().from(s.webhooks).where(eq(s.webhooks.organizationId,org(req)))).map(({secret,...rest})=>rest))));
 app.post('/api/webhooks',auth,allow('admin'),wrap(async(req,res)=>{const input=z.object({url:z.string().url(),secret:z.string().min(16),events:z.array(z.string())}).parse(req.body);if(!allowedHook(input.url))return res.status(400).json({error:'webhook_destination_not_allowed'});const [hook]=await db.insert(s.webhooks).values({...input,organizationId:org(req)}).returning();res.status(201).json({id:hook.id,url:hook.url,events:hook.events});}));
+app.post('/api/webhooks/deliveries/prune',auth,allow('admin'),wrap(async(req,res)=>{const cutoff=new Date(Date.now()-30*86400000);const {rows}=await pool.query("WITH expired AS (SELECT id FROM cms_webhook_deliveries WHERE organization_id=$1 AND delivered_at<$2 ORDER BY delivered_at,id LIMIT 500 FOR UPDATE SKIP LOCKED) DELETE FROM cms_webhook_deliveries d USING expired e WHERE d.id=e.id AND d.organization_id=$1 RETURNING d.id",[org(req),cutoff]);res.json({removed:rows.length});}));
 app.get('/api/webhooks/deliveries',auth,allow('admin'),wrap(async(req,res)=>{const rows=await db.select({id:s.webhookDeliveries.id,event:s.webhookDeliveries.event,hookId:s.webhookDeliveries.hookId,attempts:s.webhookDeliveries.attempts,availableAt:s.webhookDeliveries.availableAt,deliveredAt:s.webhookDeliveries.deliveredAt,deadAt:s.webhookDeliveries.deadAt}).from(s.webhookDeliveries).where(eq(s.webhookDeliveries.organizationId,org(req))).orderBy(desc(s.webhookDeliveries.createdAt)).limit(100);res.json(rows);}));
 app.post('/api/webhooks/deliveries/:id/replay',auth,allow('admin'),wrap(async(req,res)=>{const id=z.string().uuid().parse(req.params.id);const rows=await db.update(s.webhookDeliveries).set({attempts:0,deadAt:null,availableAt:new Date()}).where(and(eq(s.webhookDeliveries.id,id),eq(s.webhookDeliveries.organizationId,org(req)),isNotNull(s.webhookDeliveries.deadAt),sql`${s.webhookDeliveries.deliveredAt} IS NULL`)).returning({id:s.webhookDeliveries.id});res.status(rows.length?202:404).json({queued:!!rows.length});}));
 app.get('/api/content/:model/:id/preview',auth,wrap(async(req,res)=>{const [entry]=await db.select().from(s.entries).where(entryScope(org(req),req.params.model,req.params.id)).limit(1);if(!entry)throw fault(404,'not_found');res.set('Cache-Control','no-store').json({id:entry.id,model:entry.model,locale:entry.locale,version:entry.version,status:entry.status,data:entry.data});}));
