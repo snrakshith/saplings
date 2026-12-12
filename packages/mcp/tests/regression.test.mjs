@@ -106,7 +106,7 @@ test('observability preview matches the canonical local examples and never execu
     assert.equal(
       file.content,
       readFileSync(join(root, 'templates', file.path), 'utf8').replaceAll(
-        'templates/starter/examples/',
+        'platforms/podium/templates/starter/examples/',
         'starter/examples/',
       ),
     );
@@ -440,7 +440,7 @@ test('canonical scaffold profiles share one discoverable generation contract', a
   const client = await connect();
   const root = fileURLToPath(new URL('../../../', import.meta.url));
   const manifest = JSON.parse(
-    readFileSync(join(root, 'templates/starter/scaffolds/manifest.json'), 'utf8'),
+    readFileSync(join(root, 'platforms/podium/templates/starter/scaffolds/manifest.json'), 'utf8'),
   );
   const profiles = JSON.parse((await invoke(client, 1, 'list_scaffolds')).content[0].text);
   assert.deepEqual(
@@ -503,7 +503,7 @@ test('scaffolds compose canonical reference bundles without duplicate assets', a
     assert.equal(
       plan.files.find((file) => file.path === path).content,
       readFileSync(join(root, 'templates', path), 'utf8').replaceAll(
-        'templates/starter/examples/',
+        'platforms/podium/templates/starter/examples/',
         'starter/examples/',
       ),
     );
@@ -732,7 +732,7 @@ test('generated project API executes tenant-scoped SDK operations over HTTP', as
 
 test('canonical inbox shares bounded tenant and recipient isolation across runtimes', async () => {
   const { createProjectInbox } =
-    await import('../../../templates/starter/scaffolds/project-management/backend/inbox.mjs');
+    await import('../../../platforms/podium/templates/starter/scaffolds/project-management/backend/inbox.mjs');
   const { InMemoryStore } = await import('../../sdk/dist/index.js');
   const store = new InMemoryStore();
   const inbox = createProjectInbox(store);

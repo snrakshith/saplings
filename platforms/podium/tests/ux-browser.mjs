@@ -156,7 +156,7 @@ try {
   await altair.getByText('No matching operations.',{exact:true}).waitFor();
   const scope=fixtureScope;
   const profiles=altair.getByRole('region',{name:'Altair service profiles'});
-  await profiles.getByText('Register service',{exact:true}).click();
+  await profiles.locator('summary').filter({hasText:'Register service'}).click();
   await profiles.getByLabel('Service ID').fill('orders');
   await profiles.getByLabel('Service name').fill('Orders service');
   await profiles.getByLabel('Repository (owner/repo)').fill('Owner/Orders');
