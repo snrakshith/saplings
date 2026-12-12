@@ -42,9 +42,9 @@ export function createOfflineFrameworkRunner(config:{
    if(signal.aborted||!await config.authorize(input))throw Error('Build authorization changed.');
    // Fixed shell program; untrusted values are argv, not interpolated shell text.
    // Build output remains inside bounded tmpfs. Capture only a bounded archive; npm output is never persisted.
-   const script='set -eu; cp -R /source/. /work/; cp -R /opt/npm-cache/. /cache/; cd /work; npm ci --offline --ignore-scripts --no-audit --no-fund --cache /cache >&2; npm run build >&2; test -d "$1"; tar --format=ustar -C "$1" -cf - .';
+   const script='set -eu; cp -R /source/. /work/; cp -R /opt/npm-cache/. /cache/; cd /work; npm ci --offline --ignore-scripts --no-audit --no-fund --cache /cache >&2; npm run build >&2; test -d "$1"; test "$(realpath "$1")" = "/work/$1"; tar --format=ustar -C "$1" -cf - .';
    started=true;
-   const archive=await run(['run','--name',name,'--pull=never','--network=none','--read-only','--cap-drop=all','--security-opt=no-new-privileges','--userns=keep-id','--pids-limit=128','--memory=2g','--cpus=2','--tmpfs=/work:rw,size=1g,mode=1777','--tmpfs=/cache:rw,size=1g,mode=1777','--tmpfs=/tmp:rw,size=256m,mode=1777','--mount','type=bind,src='+source+',dst=/source,ro=true','--env','HOME=/tmp',...publicEnv,'--entrypoint','/bin/sh',config.image,'-ec',script,'build',output],signal,12*60*1000,72*1024*1024);
+   const archive=await run(['run','--name',name,'--log-driver=none','--pull=never','--network=none','--read-only','--cap-drop=all','--security-opt=no-new-privileges','--userns=keep-id','--pids-limit=128','--memory=2g','--cpus=2','--tmpfs=/work:rw,size=1g,mode=1777','--tmpfs=/cache:rw,size=1g,mode=1777','--tmpfs=/tmp:rw,size=256m,mode=1777','--mount','type=bind,src='+source+',dst=/source,ro=true','--env','HOME=/tmp',...publicEnv,'--entrypoint','/bin/sh',config.image,'-ec',script,'build',output],signal,12*60*1000,72*1024*1024);
    await run(['rm','-f',name]);started=false;
    if(signal.aborted)throw Error('Build cancelled.');
    return {checkedOutCommit:checkout.commit,files:readBuildArchive(archive)};
