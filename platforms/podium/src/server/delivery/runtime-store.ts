@@ -69,6 +69,7 @@ export class RuntimeOperationStore {
   let sql='SELECT * FROM podium_runtime_operations WHERE '+where+' AND domain=?';
   if(q.kind){sql+=" AND json_extract(plan,'$.kind')=?";args.push(q.kind);}
   if(q.status){sql+=' AND status=?';args.push(q.status);}
+  if(q.resourceId){sql+=" AND json_extract(plan,'$.spec.resourceId')=?";args.push(q.resourceId);}
   if(q.before){sql+=' AND (created_at < ? OR (created_at = ? AND id < ?))';args.push(q.before.at,q.before.at,q.before.id);}
   return inventoryPage(this.db.prepare(sql+' ORDER BY created_at DESC,id DESC LIMIT 101').all(...args).map(decode));
  }

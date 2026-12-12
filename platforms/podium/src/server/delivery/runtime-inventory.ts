@@ -5,12 +5,13 @@ const cursorPattern=/^(0|[1-9][0-9]{0,15}):([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0
 export function inventoryQuery(domain:RuntimeDomain,raw:unknown){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new InputError('Invalid inventory query.');
  const q=raw as Record<string,unknown>,input:RuntimeInventoryQuery={};
- if(Object.keys(q).some(k=>!['cursor','kind','status'].includes(k)))throw new InputError('Unknown inventory filter.');
+ if(Object.keys(q).some(k=>!['cursor','kind','status','resourceId'].includes(k)))throw new InputError('Unknown inventory filter.');
  if(q.kind!==undefined){if(typeof q.kind!=='string'||!runtimeKinds.includes(q.kind as RuntimeKind)||runtimeDomain(q.kind as RuntimeKind)!==domain)throw new InputError('Invalid inventory kind.');input.kind=q.kind as RuntimeKind;}
  if(q.status!==undefined){if(typeof q.status!=='string'||!statuses.has(q.status))throw new InputError('Invalid inventory status.');input.status=q.status as RuntimeStatus;}
+ if(q.resourceId!==undefined){if(domain!=='altair'||typeof q.resourceId!=='string'||!/^([a-f0-9]{8})(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(q.resourceId))throw new InputError('Invalid resource filter.');input.resourceId=q.resourceId;}
  let before:{at:number;id:string}|undefined;
  if(q.cursor!==undefined){const match=typeof q.cursor==='string'?cursorPattern.exec(q.cursor):null;if(!match||!Number.isSafeInteger(Number(match[1])))throw new InputError('Invalid inventory cursor.');before={at:Number(match[1]),id:match[2]!};input.cursor=q.cursor as string;}
- return {input,kind:input.kind,status:input.status,before};
+ return {input,kind:input.kind,status:input.status,resourceId:input.resourceId,before};
 }
 export function inventoryPage(rows:RuntimeOperation[]):RuntimeInventoryPage{
  const operations=rows.slice(0,100),last=operations[operations.length-1];

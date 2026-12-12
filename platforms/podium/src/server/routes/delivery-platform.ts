@@ -121,6 +121,7 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     const selected=domain(req.params.domain);
     const repository=runtimeRepository();
     const query=inventoryQuery(selected,req.query);
+    if(query.resourceId){const resource=await repository.get(req.params,'altair',query.resourceId);if(resource.plan.kind!=='database')throw new InputError('Database not found.',404);}
     if(Object.keys(req.query).length){
       if(!repository.page)throw new InputError('Paged inventory unavailable.',503);
       const page=await repository.page(req.params,selected,query.input);

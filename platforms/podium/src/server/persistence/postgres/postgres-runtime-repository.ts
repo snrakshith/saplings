@@ -32,6 +32,7 @@ export class PostgresRuntimeRepository implements RuntimeRepository {
   const bind=(value:string|number)=>{args.push(value);return String.fromCharCode(36)+args.length;};
   if(q.kind)sql+=" AND plan->>'kind'="+bind(q.kind);
   if(q.status)sql+=' AND status='+bind(q.status);
+  if(q.resourceId)sql+=" AND plan->'spec'->>'resourceId'="+bind(q.resourceId);
   if(q.before){const at=bind(q.before.at),id=bind(q.before.id);sql+=' AND (created_at < '+at+' OR (created_at = '+at+' AND id < '+id+'))';}
   return inventoryPage((await this.pool.query(sql+' ORDER BY created_at DESC,id DESC LIMIT 101',args)).rows.map(decode));
  }

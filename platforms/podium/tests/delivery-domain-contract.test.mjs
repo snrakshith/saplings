@@ -40,3 +40,12 @@ test('inventory SDK keeps filters inside the existing scoped read path',async()=
  await client.operationsPage('altair',{kind:'backup',status:'succeeded'});
  assert.deepEqual(calls,[{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/altair?kind=backup&status=succeeded',method:'GET'}]);
 });
+
+test('database-related inventory is canonical and rejects cross-domain identifiers',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method)=>{calls.push({path,method});return {};});
+ const id='00000000-0000-0000-0000-000000000001';
+ await client.operationsPage('altair',{resourceId:id,kind:'backup'});
+ assert.deepEqual(calls,[{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/altair?kind=backup&resourceId='+id,method:'GET'}]);
+ assert.throws(()=>client.operationsPage('flow',{resourceId:id}));
+ assert.throws(()=>client.operationsPage('altair',{resourceId:'../foreign'}));
+});

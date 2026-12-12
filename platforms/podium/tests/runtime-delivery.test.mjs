@@ -142,3 +142,22 @@ test('runtime inventory pages filter the complete journal and never cross scope'
  assert.throws(()=>store.page(scope,'flow',{kind:'database'}));assert.throws(()=>store.page(scope,'flow',{cursor:'invalid'}));
  }finally{db.close();}
 });
+
+test('database lifecycle journal filters by scoped resource and rejects flow filters',async()=>{
+ const db=fixture();try{
+ const store=new RuntimeOperationStore(db);
+ const driver={async authorize(){return true;},async execute(){return 'submitted';},async observe(){return 'verified';}};
+ const provision=async(s,name)=>{
+  const op=store.request(s,'altair','editor','resource-key-'+name,{...database,name});
+  store.transition(s,'altair',op.id,1,'operator','approve');
+  assert.equal((await runRuntimeOperation(store,s,'altair','worker',driver)).status,'succeeded');
+  return op.id;
+ };
+ const a=await provision(scope,'first'),b=await provision(scope,'second'),foreign=await provision(other,'third');
+ for(const [s,id,name] of [[scope,a,'one'],[scope,b,'two'],[other,foreign,'three']])store.request(s,'altair','editor','backup-related-key-'+name,{kind:'backup',name,spec:{resourceId:id,encryptionRef:'secret:backups/key'}});
+ assert.equal(store.page(scope,'altair',{resourceId:a,kind:'backup'}).operations.length,1);
+ assert.equal(store.page(scope,'altair',{resourceId:a}).operations[0].plan.spec.resourceId,a);
+ assert.deepEqual(store.page(other,'altair',{resourceId:a}).operations,[]);
+ assert.throws(()=>store.page(scope,'flow',{resourceId:a}));
+ }finally{db.close();}
+});

@@ -30,6 +30,7 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
    const params=new URLSearchParams();
    if(query.kind!==undefined)params.set('kind',query.kind);
    if(query.status!==undefined)params.set('status',query.status);
+   if(query.resourceId!==undefined){if(domain!=='altair')throw Error('Resource history is Altair-only.');params.set('resourceId',id(query.resourceId));}
    if(query.cursor!==undefined)params.set('cursor',query.cursor);
    return send<RuntimeInventory&RuntimeInventoryPage>(domainPath(domain)+(params.size?'?'+params.toString():''),'GET',undefined,signal);
   },
