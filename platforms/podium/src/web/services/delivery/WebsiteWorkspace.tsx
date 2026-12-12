@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { WebsiteHistory, WebsiteInventory, WebsitePreview } from '../../../shared/website-delivery.js';
+import type { WebsiteHistory, WebsiteInventory, WebsitePreview, WebsiteRelease } from '../../../shared/website-delivery.js';
 import type {DeliveryClient} from '@saplings/sdk/delivery';
 import { type consoleApi, message } from '../../api.js';
 import { FormError } from '../../forms/FormError.js';
@@ -8,6 +8,10 @@ import { FormError } from '../../forms/FormError.js';
 export function WebsiteWorkspace({api,client,environment}: {api: ReturnType<typeof consoleApi>;client:DeliveryClient;environment:string}) {
   const [inventory,setInventory] = useState<WebsiteInventory>();
   const [history,setHistory] = useState<WebsiteHistory>();
+  const [releaseDetail,setReleaseDetail]=useState<WebsiteRelease>();
+  const [selectedRelease,setSelectedRelease]=useState('');
+  const [releaseLookup,setReleaseLookup]=useState('');
+  const [timelineError,setTimelineError]=useState('');
   const [previewState,setPreviewState]=useState<WebsitePreview>();
   const [role,setRole] = useState('');
   const [actor,setActor] = useState('');
@@ -37,10 +41,24 @@ export function WebsiteWorkspace({api,client,environment}: {api: ReturnType<type
       setIdem(crypto.randomUUID());refresh(v=>v+1);
     } catch(cause){setError(message(cause));} finally{setBusy(false);}
   }
-  async function loadHistory(id:string) {
-    setBusy(true);setError('');setHistory(undefined);
-    try{setHistory(await client.websiteHistory(id));}catch(cause){setError(message(cause));}finally{setBusy(false);}
-  }
+  useEffect(()=>{
+    setHistory(undefined);setReleaseDetail(undefined);setTimelineError('');
+    if(!selectedRelease)return;
+    const controller=new AbortController();
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    async function poll(){
+      try{
+        const [release,timeline]=await Promise.all([client.websiteRelease(selectedRelease,controller.signal),client.websiteHistory(selectedRelease,controller.signal)]);
+        if(controller.signal.aborted)return;
+        if(release.id!==selectedRelease||timeline.releaseId!==selectedRelease)throw Error('Unexpected release response.');
+        setReleaseDetail(release);setHistory(timeline);setTimelineError('');
+        if(release.status==='ready'||release.status==='dead')return;
+      }catch(cause){if(controller.signal.aborted)return;setHistory(undefined);setReleaseDetail(undefined);setTimelineError(message(cause));return;}
+      timer=setTimeout(()=>void poll(),5000);
+    }
+    void poll();return()=>{controller.abort();if(timer!==undefined)clearTimeout(timer);};
+  },[client,selectedRelease,version]);
+  function loadHistory(id:string){setHistory(undefined);setReleaseDetail(undefined);setTimelineError('');if(id.trim()===selectedRelease)refresh(v=>v+1);else setSelectedRelease(id.trim());}
   async function loadPreview(value:string){
     setBusy(true);setError('');setPreviewState(undefined);
     try{setPreviewState(await client.previewState(value));}catch(cause){setError(message(cause));}finally{setBusy(false);}
@@ -85,12 +103,14 @@ export function WebsiteWorkspace({api,client,environment}: {api: ReturnType<type
     </form>}
     <Button type="button" disabled={busy} onClick={()=>refresh(v=>v+1)}>Refresh history</Button>
     {inventory&&<p>Selected origin release: {inventory.target.releaseId??'None'} · revision {inventory.target.revision}. This selection changes the opt-in origin only; CDN and DNS are not activated by this action.</p>}
+    <form onSubmit={e=>{e.preventDefault();loadHistory(releaseLookup);}}><label>Find release by ID<input required value={releaseLookup} onChange={e=>setReleaseLookup(e.target.value)} pattern="[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"/></label><Button type="submit">Find release</Button></form>
     {inventory ? <ul>{inventory.releases.map(r=><li key={r.id}><strong>{r.plan.repository}</strong> · {r.plan.commit.slice(0,12)} · {r.status}{r.plan.preview?' · '+r.plan.preview:''}
       <Button type="button" disabled={busy} onClick={()=>void loadHistory(r.id)}>Release timeline</Button>
       {r.plan.preview&&<Button type="button" disabled={busy} onClick={()=>void loadPreview(r.plan.preview!)}>Preview deployment</Button>}
       {r.status==='ready'&&!r.plan.preview&&r.requestedBy!==actor&&inventory.target.releaseId!==r.id&&['admin','operator'].includes(role)&&<Button type="button" disabled={busy} onClick={()=>void select(r.id)}>Select origin release / rollback</Button>}
       {r.status==='awaiting-approval'&&r.requestedBy!==actor&&['admin','operator'].includes(role)&&<Button type="button" disabled={busy} onClick={()=>void approve(r.id)}>Approve release</Button>}</li>)}</ul>:<p role="status">Loading release history…</p>}
-    {history&&<section aria-label="Release timeline"><h3>Release timeline</h3><p><code>{history.releaseId}</code></p><p>Last 100 recorded status transitions; older releases may not have historical events.</p><ol>{history.events.map(e=><li key={e.sequence}>{new Date(e.at).toLocaleString()} · {e.status} · attempt {e.attempt}</li>)}</ol>{history.buildLogs.length>0&&<><h4>Build stage logs</h4><p>Structured lifecycle events; raw compiler output is not retained.</p><ol>{history.buildLogs.map(l=><li key={l.sequence}>{new Date(l.at).toLocaleString()} · attempt {l.attempt} · {l.stage}</li>)}</ol></>}{!!history.diagnostics?.length&&<><h4>Build diagnostics</h4><p>Fixed diagnostic codes, without compiler stdout or credentials.</p><ol>{history.diagnostics.map(d=><li key={d.sequence}>{new Date(d.at).toLocaleString()} · attempt {d.attempt} · {d.code}</li>)}</ol></>}{history.promotions.length>0&&<><h4>Target selection history (metadata only)</h4><ul>{history.promotions.map(e=><li key={e.revision}>Revision {e.revision} · {new Date(e.at).toLocaleString()}</li>)}</ul></>}<Button type="button" onClick={()=>setHistory(undefined)}>Close timeline</Button></section>}
+    {selectedRelease&&<section aria-label="Release detail controls"><FormError error={timelineError}/>{!releaseDetail&&!timelineError&&<p role="status">Loading release details…</p>}{releaseDetail&&releaseDetail.id===selectedRelease&&<><h3>Release details</h3><dl><dt>Repository</dt><dd>{releaseDetail.plan.repository}</dd><dt>Commit</dt><dd><code>{releaseDetail.plan.commit}</code></dd><dt>Framework</dt><dd>{releaseDetail.plan.framework}</dd><dt>Status</dt><dd>{releaseDetail.status}</dd><dt>Attempts</dt><dd>{releaseDetail.attempts}</dd><dt>Requested</dt><dd>{new Date(releaseDetail.createdAt).toLocaleString()}</dd><dt>Verified artifact files</dt><dd>{releaseDetail.manifest?.files.length??'Not available'}</dd></dl><p>Structured logs refresh every five seconds while the release is pending; terminal releases stop polling. Raw compiler output is not exposed.</p></>}<Button type="button" onClick={()=>refresh(v=>v+1)}>Refresh release</Button><Button type="button" onClick={()=>{setSelectedRelease('');setHistory(undefined);setReleaseDetail(undefined);}}>Close release details</Button></section>}
+    {history&&history.releaseId===selectedRelease&&<section aria-label="Release timeline"><h3>Release timeline</h3><p><code>{history.releaseId}</code></p><p>Last 100 recorded status transitions; older releases may not have historical events.</p><ol>{history.events.map(e=><li key={e.sequence}>{new Date(e.at).toLocaleString()} · {e.status} · attempt {e.attempt}</li>)}</ol>{history.buildLogs.length>0&&<><h4>Build stage logs</h4><p>Structured lifecycle events; raw compiler output is not retained.</p><ol>{history.buildLogs.map(l=><li key={l.sequence}>{new Date(l.at).toLocaleString()} · attempt {l.attempt} · {l.stage}</li>)}</ol></>}{!!history.diagnostics?.length&&<><h4>Build diagnostics</h4><p>Fixed diagnostic codes, without compiler stdout or credentials.</p><ol>{history.diagnostics.map(d=><li key={d.sequence}>{new Date(d.at).toLocaleString()} · attempt {d.attempt} · {d.code}</li>)}</ol></>}{history.promotions.length>0&&<><h4>Target selection history (metadata only)</h4><ul>{history.promotions.map(e=><li key={e.revision}>Revision {e.revision} · {new Date(e.at).toLocaleString()}</li>)}</ul></>}</section>}
     {previewState&&<section aria-label="Preview deployment"><h3>Preview {previewState.preview}</h3><p>{previewState.retired?'Permanently retired':previewState.suspended?'Closed — origin suspended':previewState.requiresSelection?'Reopened — select a verified release':previewState.releaseId?'Selected release '+previewState.releaseId:'No selected release'} · revision {previewState.revision}</p><p>Only the configured preview origin serves the selected release. DNS and TLS require separate provisioning.</p>
     {!previewState.retired&&!previewState.suspended&&['admin','operator'].includes(role)&&<><ul>{inventory?.releases.filter(r=>r.plan.preview===previewState.preview&&r.status==='ready'&&r.requestedBy!==actor&&r.id!==previewState.releaseId).map(r=><li key={r.id}>{r.plan.commit.slice(0,12)} <Button type="button" disabled={busy} onClick={()=>void selectPreview(r.id,previewState)}>Select preview release</Button></li>)}</ul><Button type="button" disabled={busy} onClick={()=>void retirePreview(previewState)}>Retire preview</Button></>}
     <Button type="button" onClick={()=>setPreviewState(undefined)}>Close preview details</Button></section>}
