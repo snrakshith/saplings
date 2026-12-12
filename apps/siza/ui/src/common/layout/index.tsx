@@ -22,6 +22,8 @@ export const Sidebar: React.FC = () => {
   const [draft,setDraft]=useState('');
   const [actor,setActor]=useState<{role:string;grants:Record<string,string>;enabledDomains?:string[];planKey?:string}|null>(null);
   const [authStatus,setAuthStatus]=useState('Sign in with a workspace token');
+  const [subscription,setSubscription]=useState<{planKey:string;enabledDomains:string[];sync:{state:string;revision:number;updated_at:string}|null}|null>(null),[subscriptionError,setSubscriptionError]=useState('');
+  async function loadSubscription(){setSubscriptionError('');try{const r=await fetch('/business-suite/api/workspace/subscription',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('Subscription unavailable');setSubscription(await r.json());}catch{setSubscriptionError('Subscription unavailable');}}
   useEffect(()=>{
     const abort=new AbortController();
     setActor(null);
@@ -33,9 +35,11 @@ export const Sidebar: React.FC = () => {
       .catch(()=>{if(!abort.signal.aborted)setAuthStatus('Workspace identity unavailable or denied');});
     return ()=>abort.abort();
   },[token]);
-  const [inbox,setInbox]=useState<{id:string;resource:string;event_type:string;created_at:string}[]>([]);
+  const [inbox,setInbox]=useState<{id:string;resource:string;event_type:string;created_at:string;read_at?:string|null}[]>([]);
   const [inboxError,setInboxError]=useState('');
   const [inboxOpen,setInboxOpen]=useState(false);
+  const [inboxRefresh,setInboxRefresh]=useState(0),[marking,setMarking]=useState<string|null>(null);
+  async function markRead(id:string){setMarking(id);setInboxError('');try{const r=await fetch('/business-suite/api/workspace/notifications/'+encodeURIComponent(id)+'/read',{method:'PUT',headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('Unable to mark notification read');const result=await r.json();if(sessionStorage.getItem('sapling_token')===token)setInbox(old=>old.map(n=>n.id===id?{...n,read_at:result.read_at}:n));}catch{setInboxError('Unable to mark notification read');}finally{setMarking(null);}}
   useEffect(()=>{
     const abort=new AbortController();setInbox([]);setInboxError('');
     if(!actor||!token||!inboxOpen)return;
@@ -44,7 +48,7 @@ export const Sidebar: React.FC = () => {
       .then(rows=>{if(!abort.signal.aborted)setInbox(rows);})
       .catch(()=>{if(!abort.signal.aborted)setInboxError('Inbox unavailable');});
     return ()=>abort.abort();
-  },[actor,token,inboxOpen]);
+  },[actor,token,inboxOpen,inboxRefresh]);
   const protectedLinks:Record<string,string>={Ads:'ads',CRM:'crm','Pre-sales':'crm',Support:'support',HRMS:'hrms',WFM:'wfm',Forms:'forms',LMS:'lms',CMS:'cms','CMS Editor':'cms'};
   const visible=(label:string)=>{const domain=protectedLinks[label];if(!domain)return true;if(!actor)return false;const allowed=(d:string)=>(!actor.enabledDomains||actor.enabledDomains.includes(d))&&(actor.role==='admin'||['read','write'].includes(actor.grants[d]||''));return allowed(domain)||(label==='Pre-sales'&&allowed('presales'));};
   return <nav aria-label="Siza domains" style={{flex:'0 0 230px',width:230,boxSizing:'border-box',height:'100vh',position:'sticky',top:0,overflowY:'auto',padding:'16px',background:'#fff',borderRight:'1px solid #ddd',fontFamily:'system-ui,sans-serif',fontSize:14,color:'#222'}}>
@@ -59,11 +63,12 @@ export const Sidebar: React.FC = () => {
     {actor&&(!actor.enabledDomains||actor.enabledDomains.includes('support'))&&['read','write'].includes(actor.grants['support-portal']||'')&&<a href="/business-suite/support-portal" style={{display:'block',padding:'8px 10px'}}>Customer support portal</a>}
     {actor?.role==='admin'&&<a href="/workspace/integrations" style={{display:'block',padding:'8px 10px'}}>Business integrations</a>}
     {actor?.role==='admin'&&<a href="/workspace/recovery" style={{display:'block',padding:'8px 10px'}}>Event recovery</a>}
+    {actor?.role==='admin'&&<details><summary>Workspace subscription</summary><button type="button" onClick={()=>void loadSubscription()}>Load entitlement status</button>{subscriptionError&&<p role="alert">{subscriptionError}</p>}{subscription&&<div><p>Plan: {subscription.planKey}</p><p>{subscription.sync?'State: '+subscription.sync.state+' · revision '+subscription.sync.revision:'Local configuration; no verified billing sync yet'}</p><p>Enabled domains: {subscription.enabledDomains.join(', ')||'None'}</p></div>}</details>}
     {actor?.role==='admin'&&<a href="/workspace/members" style={{display:'block',padding:'8px 10px'}}>Workspace members</a>}
     {actor&&<div style={{marginBottom:16}}>
-      <button type="button" aria-expanded={inboxOpen} onClick={()=>setInboxOpen(v=>!v)}>Workspace inbox</button>
+      <button type="button" aria-expanded={inboxOpen} onClick={()=>setInboxOpen(v=>!v)}>Workspace inbox{inboxOpen?` (${inbox.filter(n=>!n.read_at).length} unread)`:''}</button>
       {inboxOpen&&<section aria-label="Workspace notifications">
-        {inboxError?<p role="alert">{inboxError}</p>:!inbox.length?<p>No recent notifications.</p>:<ul style={{paddingLeft:16}}>{inbox.map(n=><li key={n.id}>{n.resource.replaceAll('_',' ')} · {n.event_type.replace('business.','')}<br/><small>{new Date(n.created_at).toLocaleString()}</small></li>)}</ul>}
+        <button type="button" onClick={()=>setInboxRefresh(v=>v+1)}>Refresh</button>{inboxError&&<p role="alert">{inboxError}</p>}{!inbox.length?<p>No recent notifications.</p>:<ul style={{paddingLeft:16}}>{inbox.map(n=><li key={n.id} style={{fontWeight:n.read_at?400:600}}>{n.resource.replaceAll('_',' ')} · {n.event_type.replace('business.','')}<br/><small>{new Date(n.created_at).toLocaleString()}</small>{!n.read_at&&<button type="button" disabled={marking!==null} onClick={()=>void markRead(n.id)}>Mark read</button>}</li>)}</ul>}
       </section>}
     </div>}
     {groups.filter(group=>group.links.some(([label])=>visible(label))).map(group => <div key={group.name} style={{marginBottom:20}}>

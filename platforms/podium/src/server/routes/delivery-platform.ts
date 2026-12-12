@@ -1,4 +1,5 @@
 import { Router, type Response } from 'express';
+import {unavailableOtaRollout,type OtaRolloutPort} from '../flow/ota-rollout-port.js';
 import { publicRuntimeOperation,publicRuntimePlan,publicWebsiteInventory,publicWebsiteRelease } from '../delivery/public-views.js';
 import {readDeliveryDiagnostics,type DeliveryDiagnosticsReader} from '../delivery/provider-diagnostics.js';
 import {readDeliveryObservation,type DeliveryObservationReader} from '../delivery/provider-observation.js';
@@ -21,7 +22,7 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed, scopeForProject } from '../middleware/operator-policy.js';
 
-export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteRepository, operations?: RuntimeRepository, postgresHealth?:PostgresHealthReader,reconciliation?:ReconciliationRouter,observation?:DeliveryObservationReader,diagnostics?:DeliveryDiagnosticsReader) {
+export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteRepository, operations?: RuntimeRepository, postgresHealth?:PostgresHealthReader,reconciliation?:ReconciliationRouter,observation?:DeliveryObservationReader,diagnostics?:DeliveryDiagnosticsReader,otaRollout?:OtaRolloutPort) {
   async function authorize(scope: WebsiteScope, res: Response, roles?: string[]) {
     const actor = scopeForProject(currentOperator(res), scope.projectId);
     if (!isEnvironment(scope.environment)) throw new InputError('Unknown environment.',404);
@@ -156,6 +157,33 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
     const actor=await authorize(req.params,res,['admin','editor']),repository=runtimeRepository();
     if(!repository.createMobileProfile)throw new InputError('Mobile profiles unavailable.',503);
     res.status(201).json(await repository.createMobileProfile(req.params,actor.id,req.body));
+  }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/altair/services',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);const repository=runtimeRepository();
+    if(!repository.altairServices)throw new InputError('Altair services unavailable.',503);
+    res.json(await repository.altairServices(req.params));
+  }));
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/altair/services',(req,res)=>trackRequest(req,async()=>{
+    const actor=await authorize(req.params,res,['admin','editor']),repository=runtimeRepository();
+    if(!repository.createAltairService)throw new InputError('Altair services unavailable.',503);
+    res.status(201).json(await repository.createAltairService(req.params,actor.id,req.body));
+  }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/flow/:id/rollout',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);
+    if(Object.keys(req.query).length)throw new InputError('No rollout query expected.');
+    const operation=await runtimeRepository().get(req.params,'flow',req.params.id);
+    if(operation.plan.kind!=='mobile'||operation.plan.spec.releaseKind!=='ota')throw new InputError('OTA release not found.',404);
+    const view=otaRollout&&['development','test'].includes(req.params.environment)?await otaRollout.view(req.params,operation):unavailableOtaRollout();
+    await authorize(req.params,res);res.json(view);
+  }));
+  router.post('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/flow/:id/rollout',(req,res)=>trackRequest(req,async()=>{
+    const actor=await authorize(req.params,res,['admin','operator']),body=object(req.body);
+    if(Object.keys(body).length!==2||typeof body.revision!=='number'||!Number.isSafeInteger(body.revision)||body.revision<0||typeof body.percent!=='number'||!Number.isSafeInteger(body.percent)||body.percent<0||body.percent>100)throw new InputError('Provide selection revision and rollout percentage.');
+    const operation=await runtimeRepository().get(req.params,'flow',req.params.id);
+    if(operation.plan.kind!=='mobile'||operation.plan.spec.releaseKind!=='ota')throw new InputError('OTA release not found.',404);
+    if(!otaRollout||!['development','test'].includes(req.params.environment))throw new InputError('OTA rollout host unavailable.',503);
+    if(operation.status!=='succeeded'||operation.requestedBy===actor.id)throw new InputError('Independent operator and successful release required.',409);
+    res.json(await otaRollout.select(req.params,operation,actor.id,body.revision,body.percent,async()=>{const current=await authorize(req.params,res,['admin','operator']);if(current.id!==actor.id)throw new InputError('Actor changed.',403);}));
   }));
   // Scoped direct lookup is independent of the bounded recent inventory window.
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/:id',(req,res)=>trackRequest(req,async()=>{

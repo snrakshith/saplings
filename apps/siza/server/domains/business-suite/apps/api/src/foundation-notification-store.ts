@@ -16,7 +16,7 @@ export async function projectNotification(client:PoolClient,event:Envelope){
     const result=await client.query('SELECT id FROM organizations WHERE id=$1',[tenant]);
     return {status:result.rowCount===1?'active':'inactive'} as T;
    }
-   const {rows}=await client.query('SELECT sdk_id AS id,recipient_id AS "to",body,false AS read FROM siza_workspace_notifications WHERE organization_id=$1 AND sdk_id=$2',[tenant,id]);
+   const {rows}=await client.query('SELECT sdk_id AS id,recipient_id AS "to",body,(read_at IS NOT NULL) AS read FROM siza_workspace_notifications WHERE organization_id=$1 AND sdk_id=$2',[tenant,id]);
    return rows[0] as T|undefined;
   },
   async put<T extends {id:string}>(tenantId:string,collection:string,record:T){

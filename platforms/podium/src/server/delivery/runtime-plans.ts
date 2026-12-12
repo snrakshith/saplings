@@ -78,7 +78,7 @@ export function runtimePlan(raw:unknown,scope:RuntimeScope):RuntimePlan {
   break;
  }
  case 'database': {
-  only(s,['engine','plan','storageGiB','partitions','replicas','retentionHours']);
+  only(s,['engine','plan','storageGiB','partitions','replicas','retentionHours','serviceId']);
   const engine=choice(s.engine,databaseEngines,'engine'),plan=choice(s.plan,databaseTiers,'plan');
   if(engine==='kafka'){
    if(s.storageGiB!==undefined)throw new InputError('Kafka topic storage is cluster-managed.');
@@ -108,12 +108,13 @@ export function runtimePlan(raw:unknown,scope:RuntimeScope):RuntimePlan {
  case 'rotate': only(s,['resourceId']);spec={resourceId:string(s.resourceId,uuid,'resource ID')};break;
  case 'delete': only(s,['resourceId','retainDays']);spec={resourceId:string(s.resourceId,uuid,'resource ID'),retainDays:number(s.retainDays,7,90,'retention days')};break;
  case 'scheduled-job': {
-  only(s,['image','schedule','timeZone','overlap','timeoutSeconds']);
+  only(s,['image','schedule','timeZone','overlap','timeoutSeconds','serviceId']);
   const timeZone=string(s.timeZone??'Etc/UTC',/^[a-zA-Z_+/-]{1,80}$/,'time zone');
   try{new Intl.DateTimeFormat('en',{timeZone}).format();}catch{throw new InputError('Invalid time zone.');}
   spec={image:string(s.image,image,'immutable image'),schedule:validateSchedule(s.schedule),timeZone,overlap:choice(s.overlap??'Forbid',['Forbid','Replace'] as const,'overlap policy'),timeoutSeconds:number(s.timeoutSeconds??900,30,3600,'timeout')};break;
  }
  }
+ if((kind==='database'||kind==='scheduled-job')&&s.serviceId!==undefined)spec.serviceId=string(s.serviceId,dns,'Altair service ID');
  return {kind,name,spec};
 }
 /** Render-only preview, using existing infra package for EKS workload plans. */

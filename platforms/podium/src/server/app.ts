@@ -106,6 +106,7 @@ export function createConsoleApp({
   deliveryReconciliation,
   deliveryObservation,
   deliveryDiagnostics,
+  deliveryOtaRollout,
   writer,
   ingressMaximum = 600,
   hosting,
@@ -156,6 +157,7 @@ export function createConsoleApp({
   deliveryReconciliation?: import('./delivery/reconciliation-router.js').ReconciliationRouter;
   deliveryObservation?: import('./delivery/provider-observation.js').DeliveryObservationReader;
   deliveryDiagnostics?: import('./delivery/provider-diagnostics.js').DeliveryDiagnosticsReader;
+  deliveryOtaRollout?: import('./flow/ota-rollout-port.js').OtaRolloutPort;
   applicationDriver?: ApplicationDriver;
   applicationTargets?: readonly import('@saplings/infra').DeploymentTarget[];
 }) {
@@ -783,7 +785,7 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants, browser, emergencyApprovers),
     projectRoutes(drafts, discover),
-    deliveryPlatformRoutes(drafts, store.websites, store.runtimeOperations,postgresDeliveryHealth,deliveryReconciliation,deliveryObservation,deliveryDiagnostics),
+    deliveryPlatformRoutes(drafts, store.websites, store.runtimeOperations,postgresDeliveryHealth,deliveryReconciliation,deliveryObservation,deliveryDiagnostics,deliveryOtaRollout),
     projectProvisioningRoutes(
       store.projectProvisioning,
       configuredOwners(projectProvisioningOwners),

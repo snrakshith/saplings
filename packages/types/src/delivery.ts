@@ -28,7 +28,8 @@ export type DeliveryOutboxSummary={pending:number;running:number;delivered:numbe
 export type DeliveryDashboard={outbox?:DeliveryOutboxSummary;dailyActivity?:DeliveryDailyActivity[];counts:{kind:RuntimeKind;status:RuntimeStatus;count:number}[];activity:{operationId:string;kind:RuntimeKind;name:string;revision:number;status:RuntimeStatus;actor:string;at:number}[];activityLimit:100;basis:'operation-journal'};
 
 /** Bounded provider observation, independent of operation journal totals. */
-export type DeliveryObservedResource={name:string;kind:RuntimeKind;state:'ready'|'degraded'|'pending'|'missing'|'unknown';operationId:string;cpuPercent:number|null;memoryMiB:number|null;storageGiB:number|null};
+export type DeliveryUsageSample={at:number;cpuPercent:number|null;memoryMiB:number|null;storageGiB:number|null};
+export type DeliveryObservedResource={name:string;kind:RuntimeKind;state:'ready'|'degraded'|'pending'|'missing'|'unknown';operationId:string;cpuPercent:number|null;memoryMiB:number|null;storageGiB:number|null;usageHistory?:DeliveryUsageSample[]};
 export type DeliveryObservation={basis:'provider-observation';state:'available'|'unavailable'|'unknown';mode:'live'|'fixture'|null;observedAt:number|null;resources:DeliveryObservedResource[];alerts:{operationId:string;code:'degraded'|'missing'|'unknown'}[]};
 
 export const deliveryDiagnosticCodes=['source-verified','build-started','build-completed','artifact-verified','deployment-submitted','health-check-passed','health-check-failed','job-started','job-completed','job-failed','timeout','cancelled','provider-rejected','provider-unknown'] as const;

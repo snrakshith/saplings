@@ -55,3 +55,36 @@ test('website release paging uses canonical scoped API',async()=>{
  await client.websitesPage({status:'ready',cursor:'100:00000000-0000-0000-0000-000000000001'});
  assert.deepEqual(calls,[{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/websites?status=ready&cursor=100%3A00000000-0000-0000-0000-000000000001',method:'GET'}]);
 });
+
+test('canonical reconciliation alias and transition guards share a single scoped transport',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method,body)=>{calls.push({path,method,body});return {};});
+ const id='00000000-0000-0000-0000-000000000001';
+ await client.reconcile('altair',id,3);await client.reconcilePostgres(id,3);
+ assert.deepEqual(calls[0],calls[1]);
+ for(const rev of [0,-1,1.5,NaN,Infinity]){
+  assert.throws(()=>client.reconcilePostgres(id,rev),/Invalid revision/);
+  assert.throws(()=>client.transition('altair',id,'approve',rev),/Invalid revision/);
+ }
+ assert.equal(calls.length,2);
+});
+
+test('legacy inventory aliases and typed request entry points use the same canonical implementation',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method,body,signal)=>{calls.push({path,method,body,signal});return {};});
+ const signal=new AbortController().signal;
+ await client.websites(signal);await client.websitesPage({},signal);
+ await client.operations('altair',signal);await client.operationsPage('altair',{},signal);
+ const plan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}};
+ await client.request('altair',plan,'alias-key-123456789');await client.requestDomainOperation(plan,'alias-key-123456789');
+ for(let i=0;i<6;i+=2)assert.deepEqual(calls[i],calls[i+1]);
+ assert.throws(()=>client.requestDomainOperation({kind:'unknown'},'alias-key-123456789'),/Invalid runtime kind/);
+ assert.equal(calls.length,6);
+});
+
+test('OTA rollout SDK validates revisions and percentages and retains canonical scope',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method,body,signal)=>{calls.push({path,method,body,signal});return {};});
+ const id='00000000-0000-0000-0000-000000000001',signal=new AbortController().signal;
+ await client.otaRollout(id,signal);await client.selectOtaRollout(id,0,25);
+ assert.deepEqual(calls,[{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/flow/'+id+'/rollout',method:'GET',body:undefined,signal},{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/runtime/flow/'+id+'/rollout',method:'POST',body:{revision:0,percent:25},signal:undefined}]);
+ for(const [revision,percent] of [[-1,0],[0,101],[1,2.5]])assert.throws(()=>client.selectOtaRollout(id,revision,percent));
+ assert.throws(()=>client.otaRollout('../foreign'));assert.equal(calls.length,2);
+});

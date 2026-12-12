@@ -13,4 +13,11 @@ export function validateContent(fields,data){
  for(const k of Object.keys(data))if(!Object.hasOwn(fields,k))throw Error('Unknown '+k);
 }
 export function canPublish(status,approvedVersion,version){return ['approved','scheduled'].includes(status)&&approvedVersion===version;}
-export function publicEntry(row){return {id:row.id,model:row.model,locale:row.locale,data:row.publishedData,version:row.publishedVersion,publishedAt:row.publishedAt};}
+export function publicEntry(row){return {id:row.id,model:row.model,locale:row.locale,data:row.publishedData,seo:row.publishedSeo??{},translationKey:row.translationKey??null,version:row.publishedVersion,publishedAt:row.publishedAt};}
+
+export function validateSeo(seo){
+ if(!seo||typeof seo!=='object'||Array.isArray(seo)||Object.keys(seo).some(k=>!['title','description','canonical','noIndex'].includes(k)))throw Error('invalid_seo');
+ for(const [key,max] of [['title',70],['description',200],['canonical',2048]])if(seo[key]!==undefined&&(typeof seo[key]!=='string'||seo[key].length>max||/[\x00-\x1f\x7f]/.test(seo[key])))throw Error('invalid_seo');
+ if(seo.noIndex!==undefined&&typeof seo.noIndex!=='boolean')throw Error('invalid_seo');
+ if(seo.canonical){const url=new URL(seo.canonical);if(url.protocol!=='https:'||url.username||url.password||url.hash)throw Error('invalid_canonical');}
+}

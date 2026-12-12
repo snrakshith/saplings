@@ -19,7 +19,13 @@ export async function runWebsitePostgresContract(pool,peerPool=pool) {
  assert.deepEqual((await b.inventory(other,{status:'awaiting-approval'})).releases,[]);
  await assert.rejects(b.inventory(scope,{cursor:'invalid'}));
  assert.equal((await b.getRelease(scope,first.id)).id,first.id);
- for(const foreign of [other,{...scope,environment:'production'},{...scope,projectId:'foreign-'+randomUUID()}])await assert.rejects(b.getRelease(foreign,first.id));
+ for(const foreign of [other,{...scope,environment:'production'},{...scope,projectId:'foreign-'+randomUUID()}]){
+  await assert.rejects(b.getRelease(foreign,first.id));
+  await assert.rejects(b.history(foreign,first.id));
+  await assert.rejects(b.approve(foreign,first.id,'operator'));
+  assert.deepEqual((await b.inventory(foreign)).releases,[]);
+ }
+ assert.equal((await b.getRelease(scope,first.id)).status,'awaiting-approval');
  assert.equal((await a.inventory(other)).releases.length,0);
  await assert.rejects(a.approve(scope,first.id,'editor'));
  await a.approve(scope,first.id,'operator');

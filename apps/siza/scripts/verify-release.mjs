@@ -15,7 +15,7 @@ const steps=[
  ['Business Suite build','npm',['run','build'],path.join(root,'server/domains/business-suite/apps/api')],
  ['Business Suite tests','npm',['test'],path.join(root,'server/domains/business-suite/apps/api')],
  ['CMS build','npm',['run','build'],path.join(root,'server/domains/cms/apps/api')],
- ['CMS rules','node',['--test','src/content-rules.test.mjs'],path.join(root,'server/domains/cms/apps/api')],
+ ['CMS rules and reference lifecycle','npm',['test'],path.join(root,'server/domains/cms/apps/api')],
  ['LMS rules','node',['--test','test/learning-rules.test.mjs'],path.join(root,'server/domains/lms')],
  ['Lockfile inventory','node',['scripts/check-lockfiles.mjs'],root],
  ['Browser smoke','node',['scripts/browser-smoke.mjs'],root]

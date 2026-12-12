@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {isDeliveryPath,canonicalDeliveryPath,deliveryMutationRequiresMfa,deliveryReadAuthorization} from '../src/server/middleware/delivery-access-policy.ts';
+const path='/projects/alpha/tenants/one/environments/staging/delivery-platform';
+const grant={id:'sso:fixture',role:'editor',projects:['alpha']};
+test('canonical and trailing slash',()=>{assert.equal(canonicalDeliveryPath(path),true);assert.equal(canonicalDeliveryPath(path+'/websites/'),true);});
+test('noncanonical delivery aliases detected and rejected',()=>{for(const v of [path.replace('/projects/','/Projects/'),path.replace('/tenants/','/Tenants/'),path.replace('/delivery-platform','/Delivery-Platform'),path.replace('/one/','/%6fne/'),path+'/Websites']){assert.equal(isDeliveryPath(v),true);assert.equal(canonicalDeliveryPath(v),false);assert.equal(deliveryMutationRequiresMfa('POST',v),true)}});
+test('every delivery mutation requires step-up',()=>{for(const m of ['POST','PUT','PATCH','DELETE'])assert.equal(deliveryMutationRequiresMfa(m,path),true);for(const m of ['GET','HEAD'])assert.equal(deliveryMutationRequiresMfa(m,path),false)});
+test('unrelated routes not affected',()=>{assert.equal(isDeliveryPath('/projects/alpha'),false);assert.equal(deliveryMutationRequiresMfa('POST','/projects/alpha'),false)});
+test('raw bearer only verified SSO read, not mutation or machine',()=>{assert.equal(deliveryReadAuthorization(grant,'GET',path,'Bearer fixture',undefined),'Bearer fixture');assert.equal(deliveryReadAuthorization(grant,'POST',path,'Bearer fixture',undefined),undefined);assert.equal(deliveryReadAuthorization({...grant,machinePrincipal:true},'GET',path,'Bearer fixture',undefined),undefined);assert.equal(deliveryReadAuthorization({...grant,id:'local-admin'},'GET',path,'Bearer fixture',undefined),undefined);});

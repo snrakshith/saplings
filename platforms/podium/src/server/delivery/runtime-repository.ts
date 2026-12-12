@@ -1,4 +1,5 @@
 import type {RuntimeScope,RuntimeDomain,RuntimeOperation,RuntimeStatus,DeliveryDashboard,RuntimeInventoryQuery,RuntimeInventoryPage,MobileProjectProfile} from '../../shared/runtime-operations.js';
+import type {AltairServiceProfile} from '@saplings/types/delivery';
 type Maybe<T>=T|Promise<T>;
 /** Common control-plane contract. No caller may silently fall back to another database. */
 export interface RuntimeRepository {
@@ -7,6 +8,8 @@ export interface RuntimeRepository {
  page?(scope:RuntimeScope,domain:RuntimeDomain,query:RuntimeInventoryQuery):Maybe<RuntimeInventoryPage>;
  summary(scope:RuntimeScope,domain:RuntimeDomain):Maybe<Record<RuntimeStatus,number>>;
  dashboard?(scope:RuntimeScope,domain:RuntimeDomain):Maybe<DeliveryDashboard>;
+ altairServices?(scope:RuntimeScope):Maybe<AltairServiceProfile[]>;
+ createAltairService?(scope:RuntimeScope,actor:string,raw:unknown):Maybe<AltairServiceProfile>;
  mobileProfiles?(scope:RuntimeScope):Maybe<MobileProjectProfile[]>;
  createMobileProfile?(scope:RuntimeScope,actor:string,raw:unknown):Maybe<MobileProjectProfile>;
  history(scope:RuntimeScope,domain:RuntimeDomain,id:string):Maybe<Record<string,unknown>[]>;
