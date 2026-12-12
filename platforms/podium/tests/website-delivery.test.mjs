@@ -206,3 +206,17 @@ test('direct website release lookup rejects foreign tenant, project and environm
  for(const foreign of [{...scope,tenantId:'two'},{...scope,projectId:'beta'},{...scope,environment:'production'}])assert.throws(()=>store.getRelease(foreign,r.id));
  }finally{db.close();}
 });
+
+test('domain dispatch inventory is scoped and excludes provider receipts',async()=>{
+ const {SqliteWebsiteAwsJournal}=await import('../dist/server/flow/aws-website-journal.js');
+ const db=new DatabaseSync(':memory:');try{
+ db.exec("PRAGMA foreign_keys=ON; CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ const store=new WebsiteStore(db),other={...scope,tenantId:'two'},domain='example.org';
+ store.requestDomain(scope,domain);store.requestDomain(other,domain);await store.verifyDomain(scope,domain,async()=>true);
+ const journal=new SqliteWebsiteAwsJournal(db),input={scope,domain,operationId:'fixture-domain-001',signal:new AbortController().signal},fingerprint='a'.repeat(64);
+ assert.equal(journal.claim(input,'dns',fingerprint),true);assert.equal(journal.settle(input,'dns',fingerprint,{ChangeInfo:{Id:'/change/PRIVATE'}}),true);
+ assert.deepEqual(store.inventory(scope).domains[0].dispatch,[{action:'dns',state:'completed',count:1}]);
+ assert.deepEqual(store.inventory(other).domains[0].dispatch,[]);
+ assert.equal(JSON.stringify(store.inventory(scope).domains).includes('PRIVATE'),false);
+ }finally{db.close();}
+});

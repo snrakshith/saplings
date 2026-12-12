@@ -20,6 +20,7 @@ export function WebsiteWorkspace({api,client,environment}: {api: ReturnType<type
   const [framework,setFramework] = useState('vite');
   const [preview,setPreview] = useState('');
   const [domain,setDomain] = useState('');
+  const [domainFilter,setDomainFilter]=useState<'all'|'pending'|'verified'>('all');
   const [root,setRoot] = useState('.');
   const [variables,setVariables]=useState('{}');
   const [output,setOutput] = useState('');
@@ -121,9 +122,14 @@ export function WebsiteWorkspace({api,client,environment}: {api: ReturnType<type
       <label>Custom domain<input required value={domain} placeholder="site.example.org" onChange={e=>setDomain(e.target.value)}/></label>
       <Button type="submit" disabled={busy}>Request domain proof</Button>
     </form>}
-    {inventory?.domains.map(d=><div key={d.domain}><strong>{d.domain}</strong> · {d.status}
+    <label>Filter domains<select value={domainFilter} onChange={e=>setDomainFilter(e.target.value as typeof domainFilter)}><option value="all">All domains</option><option value="pending">Pending DNS proof</option><option value="verified">Verified ownership</option></select></label>
+    {inventory&&!inventory.domains.filter(d=>domainFilter==='all'||d.status===domainFilter).length&&<p>No matching domains.</p>}
+    {inventory?.domains.filter(d=>domainFilter==='all'||d.status===domainFilter).map(d=><section key={d.domain} aria-label={'Domain '+d.domain}><h4>{d.domain}</h4><p>Ownership: {d.status==='verified'?'Verified':'Awaiting DNS proof'}</p>
       <p>TXT name: <code>{d.challenge.name}</code></p><p>TXT value: <code>{d.challenge.value}</code></p>
-      {['admin','operator'].includes(role)&&<Button type="button" disabled={busy} onClick={()=>void domainAction(d.domain,true)}>Verify DNS ownership</Button>}
-    </div>)}
+      {['admin','operator'].includes(role)&&<Button type="button" disabled={busy} onClick={()=>void domainAction(d.domain,true)}>{d.status==='verified'?'Recheck DNS ownership':'Verify DNS ownership'}</Button>}
+      <h5>Provider dispatch history</h5><p>Durable dispatch records, not current DNS, TLS or CDN health. Completed means a write receipt was recorded.</p>
+      {d.dispatch?.length?<table><caption>{d.domain} — recorded provider actions</caption><thead><tr><th scope="col">Action</th><th scope="col">Outcome</th><th scope="col">Count</th></tr></thead><tbody>{d.dispatch.map(row=><tr key={row.action+':'+row.state}><td>{row.action}</td><td>{row.state}</td><td>{row.count}</td></tr>)}</tbody></table>:<p>No provider dispatch recorded.</p>}
+      {d.dispatch?.some(row=>row.state==='unknown'||row.state==='claimed')&&<p role="status">Unsettled provider actions require operator review; do not assume routing is active.</p>}
+    </section>)}
   </section>;
 }

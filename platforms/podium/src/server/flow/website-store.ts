@@ -2,6 +2,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { WebsitePreview, WebsiteHistory, WebsiteScope, WebsiteRelease, WebsiteInventory, WebsitePlan, WebsiteTarget, WebsiteDomain } from '../../shared/website-delivery.js';
 import { websiteBuildStages,websiteBuildDiagnosticCodes,type WebsiteBuildStage,type WebsiteBuildDiagnosticCode } from '../../shared/website-delivery.js';
+import {domainDispatchInventory} from './domain-dispatch-inventory.js';
 import {websiteAwsJournalSchema} from './aws-website-journal.js';
 import {deliveryOutboxSchema} from '../delivery/outbox.js';
 import { InputError } from '../input.js';
@@ -184,7 +185,9 @@ export class WebsiteStore {
     return {domain,status:row.status as WebsiteDomain['status'],challenge:domainChallenge(domain,String(row.token))};
   }
   domains(scope: WebsiteScope): WebsiteDomain[] {
-    return this.db.prepare('SELECT domain,token,status FROM podium_website_domains WHERE '+scopeWhere+' ORDER BY domain LIMIT 100').all(...keys(scope)).map(row=>this.domainView(row));
+    const domains=this.db.prepare('SELECT domain,token,status FROM podium_website_domains WHERE '+scopeWhere+' ORDER BY domain LIMIT 100').all(...keys(scope)).map(row=>this.domainView(row));
+    const dispatch=this.db.prepare('SELECT domain,action,state,count(*) AS count FROM podium_website_aws_dispatch WHERE '+scopeWhere+' GROUP BY domain,action,state ORDER BY domain,action,state').all(...keys(scope));
+    return domainDispatchInventory(domains,dispatch);
   }
   requestDomain(scope: WebsiteScope, value: unknown) {
     if (typeof value !== 'string' || !validDomain(value)) throw new InputError('Provide a lowercase fully qualified domain.');

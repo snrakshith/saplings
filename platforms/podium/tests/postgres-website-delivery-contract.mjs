@@ -53,6 +53,8 @@ export async function runWebsitePostgresContract(pool,peerPool=pool) {
  assert.equal(await ja.settle(input,'dns','b'.repeat(64),null),false);
  assert.equal(await jb.settle(input,'dns',fingerprint,null),true);
  assert.equal((await ja.get(input,'dns')).state,'unknown');
+ assert.deepEqual((await a.inventory(scope)).domains.find(d=>d.domain===domain).dispatch,[{action:'dns',state:'unknown',count:1}]);
+ assert.deepEqual((await b.inventory(other)).domains.find(d=>d.domain===domain).dispatch,[]);
  assert.equal(await jb.claim(input,'dns',fingerprint),false);
  } finally {
  for(const table of ['console_pg_website_preview_lifecycle','console_pg_website_aws_dispatch','console_pg_delivery_outbox','console_pg_website_previews','console_pg_website_promotions','console_pg_website_targets','console_pg_website_releases','console_pg_website_domains','console_pg_tenants'])

@@ -130,7 +130,7 @@ test('mobile profiles are scoped, immutable and checked atomically against relea
 test('runtime inventory pages filter the complete journal and never cross scope',()=>{
  const db=fixture();try{
  const store=new RuntimeOperationStore(db,()=>100);
- for(let i=0;i<105;i++){const op=store.request(scope,'flow','editor','inventory-key-'+i,{...container,name:'svc-'+i});store.transition(scope,'flow',op.id,1,'operator','cancel');}
+ for(let i=0;i<105;i++){const op=store.request(scope,'flow','editor','inventory-key-000-'+i,{...container,name:'svc-'+i});store.transition(scope,'flow',op.id,1,'operator','cancel');}
  store.request(other,'flow','editor','foreign-inventory-key',container);
  store.request(scope,'altair','editor','inventory-db-key',database);
  const a=store.page(scope,'flow',{kind:'container',status:'cancelled'});
