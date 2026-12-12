@@ -22,7 +22,9 @@ export function createOfflineFrameworkRunner(config:{
   if(!['vite','astro'].includes(p.framework)||Object.keys(p.secrets).length||!await config.authorize(input))throw Error('Framework runner configuration denied.');
   const info=JSON.parse(await run(['info','--format','json'],signal));
   if(info?.host?.security?.rootless!==true)throw Error('Rootless Podman required.');
-  const checkout=await config.checkout(input),out=await mkdtemp(join(tmpdir(),'podium-site-')),name='podium-build-'+randomUUID();
+  const checkout=await config.checkout(input),name='podium-build-'+randomUUID();
+  let out:string;
+  try{out=await mkdtemp(join(await realpath(tmpdir()),'podium-site-'));}catch(e){await checkout.close();throw e;}
   let started=false;
   try{
    const source=resolve(checkout.directory,p.root);

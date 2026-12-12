@@ -82,3 +82,11 @@ test('GitHub framework checkout pins repository, commit and blob identity and re
  await assert.rejects(source.checkout({...input,scope:{...scope,tenantId:'two'}}));
  tree[2].mode='120000';await assert.rejects(source.checkout(input));
 });
+
+test('framework push uses configured framework instead of default static',async()=>{
+ const {ingestGithubStaticPush}=await import('../dist/server/flow/github-static-source.js');
+ const secret='x'.repeat(32),binding={scope,repository:'owner/repo',repositoryId:123,installationId:456,branch:'refs/heads/main',root:'.',output:'dist',framework:'vite'};
+ const body=Buffer.from(JSON.stringify({repository:{id:123,full_name:'owner/repo'},installation:{id:456},ref:'refs/heads/main',deleted:false,after:plan.commit}));
+ const signature='sha256='+createHmac('sha256',secret).update(body).digest('hex');
+ await ingestGithubStaticPush({body,signature,secret,binding,authorize:async()=>true,request:(s,actor,key,p)=>{assert.deepEqual(s,scope);assert.equal(p.framework,'vite');assert.equal(p.output,'dist');return {id:'fixture'};}});
+});

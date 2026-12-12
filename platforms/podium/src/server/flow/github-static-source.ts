@@ -94,7 +94,10 @@ export function githubSource(config:{appId:string;privateKey:string;bindings:rea
   try{
    for(const entry of entries){
     if(signal.aborted)throw Error('Checkout cancelled.');
-    const path=relativePath(String(entry.path));
+    const raw=String(entry.path),relative=raw.slice(prefix.length);
+    // Repository metadata does not participate in framework builds. Do not copy dotfiles or credentials.
+    if(relative==='.gitignore'||relative==='.gitattributes'||relative.startsWith('.github/'))continue;
+    const path=relativePath(raw);
     const local=path.slice(prefix.length);
     if(!local||entry.type!=='blob'||entry.mode!=='100644'||typeof entry.sha!=='string'||!sha.test(entry.sha)||typeof entry.size!=='number'||!Number.isSafeInteger(entry.size)||entry.size<0||entry.size>5*1024*1024||(total+=entry.size)>64*1024*1024||seen.has(path.toLowerCase())||local.split('/').some(s=>['node_modules','credentials.json','secrets.json'].includes(s.toLowerCase()))||local===p.output||local.startsWith(p.output+'/'))throw Error('Unsafe framework source tree.');
     seen.add(path.toLowerCase());
@@ -120,7 +123,7 @@ export async function ingestGithubStaticPush(input:{body:Uint8Array;signature:st
  const b=validBinding(input.binding),event=object(JSON.parse(Buffer.from(input.body).toString('utf8')));
  const repo=object(event.repository),installation=object(event.installation);
  if(repo.id!==b.repositoryId||String(repo.full_name).toLowerCase()!==b.repository||installation.id!==b.installationId||event.ref!==b.branch||event.deleted!==false||typeof event.after!=='string'||!/^([a-f0-9]{40})$/.test(event.after)||/^0{40}$/.test(event.after)||!await input.authorize(b))throw new InputError('Webhook not authorized for this scope.',403);
- const plan=websitePlan({repository:b.repository,commit:event.after,framework:'static',root:b.root,output:b.output});
+ const plan=websitePlan({repository:b.repository,commit:event.after,framework:b.framework??'static',root:b.root,output:b.output});
  return input.request(b.scope,'github-app:'+b.installationId,sha256(input.body),plan);
 }
 

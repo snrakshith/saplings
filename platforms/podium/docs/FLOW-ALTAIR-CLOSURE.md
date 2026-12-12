@@ -43,3 +43,13 @@ Current tracker: 53 implemented, 80 partial, 47 planned of 180. Four tasks moved
 ## Planned-backlog implementation checkpoint (70% target)
 
 AWS website provider native commands, PostgreSQL readiness/native replication probe, tracked-reference audit, production dependency SBOM generator, preview lifecycle persistence and scoped origin/API/UI are committed. The preview state migration is version 13. Three development items close (PostgreSQL readiness, preview origin and deterministic preview hostname binding); eleven planned items move to partial. Full build and live tests remain outstanding. Two exact-blob isolated audit/SBOM tests passed; see roadmap for evidence. Current tracker: 56 implemented / 89 partial / 35 planned (180 total). The 70% target is not reached: 70 additional implemented items required. Actual gaps include complete AWS orchestration, mobile/OTA, database lifecycle, notifications, dependency and identity consolidation, and test/security qualification.
+
+## Batches 1–5 focused iteration
+
+- Explicit framework-specific public configuration reaches the Vite/Astro runner; private credentials denied.
+- Signed merged PR retirement checks the bound repository/installation/base branch and fences outstanding jobs across both stores. Unmerged closes are ignored because they can reopen; automatic reopen and garbage collection remain incomplete.
+- SQLite/PostgreSQL build-stage logs, migration 14, scoped UI, lease and replay guards. Raw compiler streams still missing.
+- Website routes accept either repository and await asynchronous domain mutations; full Podium PostgreSQL cutover remains incomplete.
+- GitHub framework checkout verifies exact commit, blobs and bounded paths, composes with existing offline runner and preserves bound framework in signed push requests. Dotfile metadata is omitted; unsupported files fail closed. Real Podman/cache and GitHub qualification still pending.
+
+Focused tracker: 40 implemented / 27 partial / 8 planned out of 75. Overall 58 implemented / 88 partial / 34 planned out of 180. No changes to task statuses outside Batches 1–5. Full workspace checkout blocked by DNS; no new regression or provider execution claim.

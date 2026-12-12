@@ -383,3 +383,7 @@ Added a structured, attempt-scoped build journal to SQLite and PostgreSQL migrat
 ### Batches 1–5: verified framework source checkout
 
 Extended the existing GitHub App source adapter to download a bound, pinned framework tree, verify every Git blob, enforce bounded regular files and safe scratch paths, validate framework package/lockfile and clean scratch data. The composite website runner joins it to the offline Vite/Astro executor; push plans use the bound framework. Static framework detection closes at code level. GitHub App credential/branch qualification and rootless build/cache execution remain partial. No live GitHub builds or provider resources were created.
+
+### Batches 1–5 checkpoint
+
+Focus scope: 75 tasks, baseline 38 implemented / 28 partial / 9 planned. Current 40 implemented / 27 partial / 8 planned. Two tasks moved to implemented (PFA-04-04 static framework detection and PFA-05-08 public environment variables); build logs entered development, merged PR retirement and repository parity progressed. Overall 58 implemented / 88 partial / 34 planned. Batches 6–12 unchanged. Full compilation and regression qualification remain unexecuted; the current checkout attempt failed DNS resolution. No external provider resources changed. Static secret injection stays pending pending scope resolution: injecting private credentials into publicly served artifacts is prohibited by the current architecture.
