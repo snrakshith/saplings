@@ -26,3 +26,11 @@ test('direct detail lookup does not depend on inventory window and rejects inval
  assert.equal(calls[0].method,'GET');assert.equal(calls[0].signal,signal);
  assert.throws(()=>client.operation('altair','../foreign'));assert.equal(calls.length,1);
 });
+
+test('direct release lookup uses scoped SDK path and abort signal',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method,body,signal)=>{calls.push({path,method,body,signal});return {};});
+ const id='00000000-0000-0000-0000-000000000001',signal=new AbortController().signal;
+ await client.websiteRelease(id,signal);
+ assert.deepEqual(calls,[{path:'/projects/alpha/tenants/one/environments/staging/delivery-platform/websites/'+id,method:'GET',body:undefined,signal}]);
+ assert.throws(()=>client.websiteRelease('../foreign'));assert.equal(calls.length,1);
+});
