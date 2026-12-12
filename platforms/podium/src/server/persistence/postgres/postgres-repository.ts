@@ -24,7 +24,7 @@ import {
   personalSettingsKey,
   validatePersonalSettings,
   type PersonalSettingsRepository,
-} from '../../personal-settings.js';
+} from '../../settings/personal-settings.js';
 import {postgresAltairServiceMigration} from './postgres-altair-service-migration.js';
 import {postgresRuntimeIntegrityMigration} from './postgres-runtime-integrity-migration.js';
 import {postgresMobileProfileMigration} from './postgres-mobile-profile-migration.js';

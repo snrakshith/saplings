@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { pgTransaction, type PgPool, type PgQuery } from '../../postgres-repository.js';
+import { pgTransaction, type PgPool, type PgQuery } from './postgres-repository.js';
 
 type Scalar = string | number | null;
 type Row = Record<string, Scalar>;

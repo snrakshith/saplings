@@ -2,7 +2,7 @@ import { codeownerBlockers } from './qualification.js';
 import {
   projectLicense,
   type CatalogRepositoryEvidence,
-} from '../../catalog-repository-evidence.js';
+} from '../../catalog/catalog-repository-evidence.js';
 import { createSign, createHash } from 'node:crypto';
 import type { GeneratedFile } from '@saplings/mcp';
 import type {

@@ -19,7 +19,7 @@ pnpm run release:checks
 pnpm run release:gate
 ```
 
-The preflight lists missing module names, required environment variable names, and lockfile presence. `release:checks` executes eligible build, regression, catalog, technical inventory, adapter, quality, validation, database, transport, provider and dependency checks. It exits nonzero when checks fail, are blocked or require operator review. All command outcomes are logged under `docs/evidence/checks/`; do not share child logs until secrets have been removed. The runner does not install packages, provision infrastructure, run destructive drills or automatically approve evidence. The `--local-only` option limits execution to four local checks. Full integration checks require approved disposable environments. Set the test database and Valkey URLs, and explicitly supply the approved provider test module per RELEASE_VALIDATION.md.
+The preflight lists missing module names, required environment variable names, and lockfile presence. `release:checks` executes eligible build, regression, catalog, technical inventory, adapter, quality, validation, database, transport, provider and dependency checks. It exits nonzero when checks fail, are blocked or require operator review. All command outcomes are logged under `quality-results/evidence/checks/`; do not share child logs until secrets have been removed. The runner does not install packages, provision infrastructure, run destructive drills or automatically approve evidence. The `--local-only` option limits execution to four local checks. Full integration checks require approved disposable environments. Set the test database and Valkey URLs, and explicitly supply the approved provider test module per RELEASE_VALIDATION.md.
 
 ## Closure plan by environment
 

@@ -5,7 +5,7 @@ import type {
 } from '../../directory-search.js';
 import type { ProjectSummary } from '../../contracts.js';
 import type { CatalogRepository, TeamRepository } from './catalog-team-repositories.js';
-import type { ApplicationLifecycle } from '../application-lifecycle.js';
+import type { ApplicationLifecycle } from '../applications/application-lifecycle.js';
 import { InputError } from '../input.js';
 import type { NativeTeamPage } from '../middleware/native-resource-policy.js';
 import {

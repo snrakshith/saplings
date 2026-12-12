@@ -65,9 +65,12 @@ export function createHostedNotificationOutbox(config:{
  if(!Array.isArray(config.bindings)||!config.bindings.length||config.bindings.length>100||Boolean(config.alertEndpoint)!==Boolean(config.alertToken))throw Error('Invalid hosted notification configuration.');
  for(const b of config.bindings){
   if(!safe.test(b.actorId)||!b.recipients||typeof b.recipients!=='object'||Array.isArray(b.recipients)||configured.has(key(b.scope)))throw Error('Invalid hosted recipient binding.');
-  const entries=Object.entries(b.recipients);
+  const entries: [string, unknown][] = Object.entries(b.recipients);
   if(!entries.length||entries.length>1000||entries.some(([actor,recipient])=>!safe.test(actor)||typeof recipient!=='string'||!safe.test(recipient)))throw Error('Invalid hosted recipient map.');
-  configured.set(key(b.scope),{inboxTenantId:b.inboxTenantId,actorId:b.actorId,recipients:new Map(entries)});
+  configured.set(key(b.scope),{inboxTenantId:b.inboxTenantId,actorId:b.actorId,recipients:new Map(entries.map(([actor, recipient]) => {
+    if (typeof recipient !== 'string') throw Error('Invalid hosted recipient map.');
+    return [actor, recipient];
+  }))});
  }
  const membership=hostJson(config.membershipEndpoint,config.membershipToken,send);
  const alerts=config.alertEndpoint&&config.alertToken?hostJson(config.alertEndpoint,config.alertToken,send):undefined;

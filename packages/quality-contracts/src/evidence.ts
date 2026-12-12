@@ -105,7 +105,7 @@ export function parseQualityEvidence(text: string): QualityEvidence {
     const paths = [
       'coverage/coverage-summary.json',
       'scan.sarif',
-      'docs/evidence/checks/report.json',
+      'quality-results/evidence/checks/report.json',
     ];
     const artifacts = array(input.artifacts, 3).map(record);
     if (

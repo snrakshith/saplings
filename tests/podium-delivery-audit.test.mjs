@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {auditDeliveryPaths,auditWorkspaceBoundary,auditPodiumLock} from '../scripts/podium-delivery-audit.mjs';
 test('delivery audit catches old paths, references and incomplete reads without confusing current paths',()=>{

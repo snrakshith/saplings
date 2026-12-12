@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { pgTransaction, type PgPool, type PgQuery } from '../../postgres-repository.js';
+import { pgTransaction, type PgPool, type PgQuery } from './postgres-repository.js';
 
 const columns = 'id,at,actor,method,action,project,tenant,environment,status,request_id';
 const maxRows = 100000,

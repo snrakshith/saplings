@@ -3,8 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   inspectConsoleControlMigration,
   verifyConsoleControlTarget,
-} from '../../postgres-control-migration.js';
-import { pgTransaction, type PgPool, type PgQuery } from '../../postgres-repository.js';
+} from './postgres-control-migration.js';
+import { pgTransaction, type PgPool, type PgQuery } from './postgres-repository.js';
 type Row = Record<string, string | null>;
 const tables = [
   {

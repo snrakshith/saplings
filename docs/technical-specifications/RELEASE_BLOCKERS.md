@@ -6,7 +6,7 @@
 
 > **v0.16.0:** Add `vitest-migration`, `vitest-runtime` and `vitest-coverage` to the previous 40 release gates (43 total). Static migration checks are executable without dependencies, while the runtime and coverage gates require a real installed Vitest 5 and V8 provider. The other production blockers remain unchanged.
 
-> **v0.15.0 release evidence:** 40 gates, **12 passed locally, 28 pending**, production **BLOCKED**. Existing critical live/independent gates are retained; additional local gates verify root SDK refactor, gateway security, identity security and tenant export. This is NOT a measured 75% production-readiness score. See [rubric and blockers](PRODUCTION_READINESS_015.md) and `../evidence/gate-result.json`.
+> **v0.15.0 release evidence:** 40 gates, **12 passed locally, 28 pending**, production **BLOCKED**. Existing critical live/independent gates are retained; additional local gates verify root SDK refactor, gateway security, identity security and tenant export. This is NOT a measured 75% production-readiness score. See [rubric and blockers](PRODUCTION_READINESS_015.md) and [historical gate result](https://github.com/snrakshith/saplings/blob/dbe413a7ff87a627745a485fd46559558f1cbe91/docs/evidence/gate-result.json).
 
 > **v0.15.0:** [Flat SDK implementation and critical-code changes](ENGINEERING_015.md) · [evidence-based production assessment](PRODUCTION_READINESS_015.md). P0/P1 items below remain open until real accepted evidence; older version claims are historical.
 
@@ -36,7 +36,7 @@ See [ENGINEERING_090.md](ENGINEERING_090.md) for current code-specific gaps and 
 
 # Remaining work and evidence — v0.8.4
 
-Production is BLOCKED. See [three-iteration hardening](PATCH_082.md) and `../evidence/checks/report.json` for exact missing prerequisites and executed checks. Four local gates pass; 19 gates remain outstanding. Do not mark feature registration, reference behavior, mock tests, callbacks or generated manifests as live implementation proof. Owner labels are roles, not assigned people.
+Production is BLOCKED. See [three-iteration hardening](PATCH_082.md) and [historical preflight report](https://github.com/snrakshith/saplings/blob/dbe413a7ff87a627745a485fd46559558f1cbe91/docs/evidence/checks/report.json) for exact missing prerequisites and executed checks. Four local gates pass; 19 gates remain outstanding. Do not mark feature registration, reference behavior, mock tests, callbacks or generated manifests as live implementation proof. Owner labels are roles, not assigned people.
 
 | Gate / pending area | Completion criterion | Owner |
 |---|---|---|

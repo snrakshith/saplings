@@ -9,6 +9,8 @@ export function activeReferences(file, content) {
   for (const [index, line] of content.split('\n').entries()) {
     for (const token of line.matchAll(/[^\s"'\x60<>()\[\]{},;]+/g)) {
       const value = token[0].replace(/[.!:]+$/, '').split('#')[0].split('?')[0];
+      // Ordinary prose (e.g. the word evidence) is not a filesystem reference.
+      if (!value.includes('/')) continue;
       const remote = value.match(
         /^https:\/\/(?:github\.com\/snrakshith\/saplings\/(?:blob|tree)|raw\.githubusercontent\.com\/snrakshith\/saplings)\/(.+?)\/(docs\/evidence(?:\/.*)?)$/,
       );

@@ -3,8 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   inspectConsoleConfigMigration,
   verifyConsoleConfigTarget,
-} from '../../postgres-config-migration.js';
-import { pgTransaction, type PgPool, type PgQuery } from '../../postgres-repository.js';
+} from './postgres-config-migration.js';
+import { pgTransaction, type PgPool, type PgQuery } from './postgres-repository.js';
 type Scalar = string | number | null;
 type Row = Record<string, Scalar>;
 type Table = { name: string; columns: string[]; keys: string[]; numbers?: string[] };

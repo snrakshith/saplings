@@ -5,8 +5,8 @@ import { currentOperator } from '../middleware/access.js';
 import type { ConsoleStore } from '../store.js';
 import type { ApplicationDriver } from '../applications/application-lifecycle.js';
 import type { DeploymentTarget } from '@saplings/infra';
-import { handoff, type ReviewedPlan } from '../application-journey.js';
-import { resourceAccountability } from '../resource-accountability.js';
+import { handoff, type ReviewedPlan } from '../applications/application-journey.js';
+import { resourceAccountability } from '../governance/resource-accountability.js';
 
 export function applicationLifecycleRoutes(
   store: ConsoleStore,

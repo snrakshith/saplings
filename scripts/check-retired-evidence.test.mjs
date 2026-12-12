@@ -17,3 +17,8 @@ test('allows pinned history and current artifact paths', () => {
   assert.equal(activeReferences('README.md', remote + 'main/' + old).length, 1);
   assert.equal(activeReferences('README.md', 'quality-results/evidence/report.json').length, 0);
 });
+
+test('does not interpret ordinary prose as a filesystem path', () => {
+  assert.equal(activeReferences('docs/README.md', 'Collect evidence before release.').length, 0);
+  assert.equal(activeReferences('docs/README.md', 'Review evidence/head before release.').length, 1);
+});

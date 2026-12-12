@@ -37,7 +37,7 @@ test('manifest parser rejects duplicate, foreign, malformed and oversized artifa
         sha256: 'b'.repeat(64),
       },
       { path: 'scan.sarif', status: 'missing' },
-      { path: 'docs/evidence/checks/report.json', status: 'missing' },
+      { path: 'quality-results/evidence/checks/report.json', status: 'missing' },
     ],
   };
   const parse = (patch) => parseQualityEvidence(JSON.stringify({ ...manifest, ...patch }));
