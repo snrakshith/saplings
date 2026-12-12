@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 
 import { createConsoleApp } from '../dist/server/app.js';
 import { ConsoleStore } from '../dist/server/store.js';
-import { createSdkCustomerAccounts } from '../dist/server/customer-accounts.js';
+import { createSdkCustomerAccounts } from '../dist/server/customers/customer-accounts.js';
 import { createSapling, addSupportComment } from '@saplings/sdk';
 import { createMockDeploymentProvider } from '@saplings/infra';
 import { domains } from '../dist/onboarding.js';
