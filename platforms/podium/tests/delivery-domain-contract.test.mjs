@@ -67,3 +67,15 @@ test('canonical reconciliation alias and transition guards share a single scoped
  }
  assert.equal(calls.length,2);
 });
+
+test('legacy inventory aliases and typed request entry points use the same canonical implementation',async()=>{
+ const calls=[],client=deliveryClient(scope,async(path,method,body,signal)=>{calls.push({path,method,body,signal});return {};});
+ const signal=new AbortController().signal;
+ await client.websites(signal);await client.websitesPage({},signal);
+ await client.operations('altair',signal);await client.operationsPage('altair',{},signal);
+ const plan={kind:'database',name:'db',spec:{engine:'postgres',plan:'dev'}};
+ await client.request('altair',plan,'alias-key-123456789');await client.requestDomainOperation(plan,'alias-key-123456789');
+ for(let i=0;i<6;i+=2)assert.deepEqual(calls[i],calls[i+1]);
+ assert.throws(()=>client.requestDomainOperation({kind:'unknown'},'alias-key-123456789'),/Invalid runtime kind/);
+ assert.equal(calls.length,6);
+});

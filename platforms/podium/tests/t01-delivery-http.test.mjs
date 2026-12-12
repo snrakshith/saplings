@@ -7,6 +7,9 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {deliveryClient} from '@saplings/sdk/delivery';
+import {InMemoryStorage} from '@saplings/sdk';
+import {WebsiteStore} from '../dist/server/flow/website-store.js';
+import {runWebsiteJob} from '../dist/server/flow/website-worker.js';
 import {deliveryPlatformRoutes} from '../dist/server/routes/delivery-platform.js';
 import {RuntimeOperationStore} from '../dist/server/delivery/runtime-store.js';
 import {runRuntimeOperation} from '../dist/server/delivery/runtime-worker.js';
@@ -20,7 +23,7 @@ test('canonical SDK → HTTP routes → SQLite → worker → durable fixture �
  let server,fixture;
  try{
   db.exec("CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
-  const store=new RuntimeOperationStore(db);
+  const store=new RuntimeOperationStore(db),websites=new WebsiteStore(db),storage=new InMemoryStorage();
   fixture=createT01MockInfrastructure(join(dir,'provider.sqlite'),scope);
   const profiles=Object.fromEntries(['container:eks','mobile:ota','database:postgres','backup','restore','resize','rotate','delete','scheduled-job'].map(key=>[key,fixture.reconciliation]));
   const app=express();
@@ -33,7 +36,7 @@ test('canonical SDK → HTTP routes → SQLite → worker → durable fixture �
    res.locals.consoleOperator=grant;next();
   });
   const tenants={async tenant(project,tenant){if(!db.prepare('SELECT 1 FROM tenants WHERE project_id=? AND id=?').get(project,tenant))throw Object.assign(Error('Not found'),{status:404});return {id:tenant};}};
-  app.use(deliveryPlatformRoutes(tenants,undefined,store,undefined,createReconciliationRouter(profiles),fixture.observations,fixture.diagnostics));
+  app.use(deliveryPlatformRoutes(tenants,websites,store,undefined,createReconciliationRouter(profiles),fixture.observations,fixture.diagnostics));
   app.use((err,_req,res,_next)=>res.status(err.status||500).json({error:err.message}));
   server=app.listen(0,'127.0.0.1');await once(server,'listening');
   const client=(actor,s=scope)=>deliveryClient(s,async(path,method,body,signal)=>{
@@ -42,6 +45,18 @@ test('canonical SDK → HTTP routes → SQLite → worker → durable fixture �
   });
   const editor=client('editor'),operator=client('operator'),viewer=client('viewer'),foreign=client('viewer',{...scope,tenantId:'two'});
   assert.equal((await viewer.discover()).environment,'test');
+  const sitePlan={repository:'owner/repo',commit:'a'.repeat(40),framework:'static',root:'.',output:'public'};
+  const site=await editor.requestWebsite(sitePlan,'t01-website-request-0001');
+  assert.equal((await editor.requestWebsite(sitePlan,'t01-website-request-0001')).id,site.id);
+  await assert.rejects(editor.approveWebsite(site.id),/403/);
+  await operator.approveWebsite(site.id);
+  const built=await runWebsiteJob(websites,scope,{async build(){return {checkedOutCommit:sitePlan.commit,files:[{path:'index.html',data:Buffer.from('<h1>Fixture site</h1>')}]};}},storage);
+  assert.equal(built.release.status,'ready');
+  assert.equal((await operator.selectWebsite(site.id,0)).releaseId,site.id);
+  assert.equal((await viewer.websiteRelease(site.id)).status,'ready');
+  assert.equal((await viewer.websites()).releases.length,1);
+  assert.equal((await foreign.websites()).releases.length,0);
+  assert.equal((await viewer.websiteRelease(site.id)).artifactPrefix,null);
   let count=0;
   async function deliver(domain,plan,{uncertain=false}={}){
    const idem='t01-fixture-request-'+String(++count).padStart(4,'0');

@@ -66,7 +66,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-03-04 | Commit reviewed migrations | Partial |
 | PFA-03-05 | Define canonical project/tenant foreign keys | Implemented |
 | PFA-03-06 | Consolidate domain contracts | Implemented |
-| PFA-03-07 | Consolidate SDK clients | Partial |
+| PFA-03-07 | Consolidate SDK clients | Implemented |
 | PFA-03-08 | Select durable queue backend | Implemented |
 | PFA-03-09 | Transactional outbox | Implemented |
 | PFA-03-10 | Operation idempotency | Implemented |
@@ -809,3 +809,8 @@ See [T01 foundation checkpoint](FLOW-ALTAIR-T01-FOUNDATION.md). Runtime journal 
 ### T01 mock-infrastructure development checkpoint
 
 Test-only durable mock provider and canonical SDK-to-HTTP-to-worker integration regression added for all nine runtime request kinds. Simulated receipts and fixture observations do not constitute native provider qualification. See [T01 foundation checkpoint](FLOW-ALTAIR-T01-FOUNDATION.md). Eight rows remain Partial pending acceptance; no other tracks changed.
+
+
+### T01 canonical SDK closure
+
+PFA-03-07 moves to Implemented at the development level: one SDK export, canonical typed/untyped request path, shared inventory aliases and reconciliation method, browser and CLI transport consumers retained, and no retired standalone SDK trees. Alias and wrong-kind regression authored. Existing fixture provider unit test passed against exact blobs; integrated HTTP test (including website worker and SDK storage) not executed. Batch 3: 12/15; Batch 1: 11/15; T01: 23/30; global: 100 Implemented / 80 Partial / 0 Planned of 180 (55.6%). The seven other T01 tasks stay Partial. No other task rows changed.

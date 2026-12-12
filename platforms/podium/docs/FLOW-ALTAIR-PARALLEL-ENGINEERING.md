@@ -41,7 +41,7 @@ The ranges are inclusive; each ID belongs to exactly one track. Counts derive fr
 
 | Track | Domain | Roadmap ownership | Tasks | Implemented | Open |
 |---|---|---|---:|---:|---:|
-| T01 | Foundation and persistence | PFA-01-01…15, PFA-03-01…15 | 30 | 22 | 8 |
+| T01 | Foundation and persistence | PFA-01-01…15, PFA-03-01…15 | 30 | 23 | 7 |
 | T02 | Identity and isolation | PFA-02-01…15 | 15 | 13 | 2 |
 | T03 | Static websites and domains | PFA-04-01…15, PFA-05-01…15 | 30 | 22 | 8 |
 | T04 | Container deployment | PFA-06-01…15 | 15 | 9 | 6 |
@@ -51,7 +51,7 @@ The ranges are inclusive; each ID belongs to exactly one track. Counts derive fr
 | T08 | Scheduled workloads and costs | PFA-10-01…15 | 15 | 9 | 6 |
 | T09 | Experience and observability | PFA-11-01…15 | 15 | 8 | 7 |
 | T10 | Qualification and release evidence | PFA-12-01…15 | 15 | 3 | 12 |
-| Total | | | 180 | 99 | 81 |
+| Total | | | 180 | 100 | 80 |
 
 ### T01 — Foundation and persistence
 
@@ -205,3 +205,8 @@ Before: 99 Implemented, 65 Partial, 16 Planned. After starter commits: 99 Implem
 ### Isolated starter verification
 
 Node 22.16.0: 3/3 tests passed in `parallel-qualification-start.test.mjs` after type-stripping exact Git blob copies of `cost-attribution.ts` (687363cf04b834349ab3e3b6481346c5723d441e), `qualification-evidence.ts` (2cad10dee826c49f74c1369351c98743afdc7f1b) and `capacity-probe.ts` (65fb5162864f7baf7d111b38d29e43d2ce9a8eb3). Test blob 60950bbdf3ca2309e8e1aabc4b17350facfae4d9 matched as well. This is isolated cost/qualification logic and a synthetic local workload, not a workspace build, real OIDC/sandbox/backup qualification or measured production capacity. The other eight starter tests and full integration suite remain unexecuted. GitHub reported the draft PR nonmergeable at 998dae3; resolve/recheck before integration. No task status changes.
+
+
+### T01 PR #134 checkpoint
+
+Development-only SDK consolidation closure PFA-03-07; fixture infrastructure remains test-only. Historical baseline/target sections above describe PR #131, not current counts. T01 23/30 and overall 100/180 implemented; seven T01 tasks open. Native and integrated verification remains separate.
