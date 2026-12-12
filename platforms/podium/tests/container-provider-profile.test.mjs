@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {containerRuntimeProfile,eksAutoscalingPolicy} from '../dist/server/flow/container-runtime-profile.js';
 import {fixedContainerTarget} from '../dist/server/flow/container-target.js';
 import {createEcsRuntimeDriver} from '../dist/server/flow/ecs-container-driver.js';
 import {createQualifiedEksRuntimeDriver,verifyEksServiceEndpoints} from '../dist/server/flow/eks-container-profile.js';
@@ -58,4 +59,32 @@ test('endpoint proof rejects stale service ownership, duplicates and non-ready m
  const f=eksFixture(),data=f.endpoints();assert.equal(verifyEksServiceEndpoints(data,f.t,'service-uid'),true);
  assert.equal(verifyEksServiceEndpoints(data,f.t,'replaced'),false);
  data.items[0].endpoints.push(data.items[0].endpoints[0]);assert.equal(verifyEksServiceEndpoints(data,f.t,'service-uid'),false);
+});
+
+test('node and SSR profiles preserve digest and configure server-only bind and startup readiness',()=>{
+ for(const runtime of ['node','ssr']){
+  const operation=op('ecs');operation.plan.spec.runtime=runtime;
+  const target=fixedContainerTarget(scope,operation,'ecs');
+  assert.equal(target.image,image);
+  const p=containerRuntimeProfile(target);
+  assert.equal(p.environment.find(v=>v.name==='PORT').value,'8080');
+  assert.equal(p.environment.find(v=>v.name==='HOST').value,'0.0.0.0');
+  assert.equal(p.startPeriod,runtime==='ssr'?60:30);
+  assert.equal(p.startupProbe.httpGet.path,'/health');
+ }
+ const operation=op('eks');operation.plan.spec.runtime='unknown';
+ assert.equal(fixedContainerTarget(scope,operation,'eks'),null);
+});
+test('EKS scaling is explicitly opted in and HPA stays bound to the workload and approved bounds',()=>{
+ const operation=op('eks');operation.plan.spec.maxReplicas=4;
+ assert.equal(fixedContainerTarget(scope,operation,'eks'),null);
+ const target=fixedContainerTarget(scope,operation,'eks',true);
+ const hpa=eksAutoscalingPolicy(target,65);
+ assert.equal(hpa.spec.minReplicas,1);assert.equal(hpa.spec.maxReplicas,4);
+ assert.equal(hpa.spec.scaleTargetRef.name,'app');
+ assert.equal(hpa.metadata.namespace,target.namespace);
+ assert.equal(hpa.metadata.labels['saplings.io/flow-operation'],target.operationIdentity);
+ assert.throws(()=>eksAutoscalingPolicy(target,100));
+ operation.plan.spec.maxReplicas=21;
+ assert.equal(fixedContainerTarget(scope,operation,'eks',true),null);
 });

@@ -2,6 +2,7 @@ import type {RuntimeDriver} from '../delivery/runtime-worker.js';
 import type {RuntimeScope,RuntimeOperation} from '../../shared/runtime-operations.js';
 import {object} from '../input.js';
 import {imageScopeKey} from './container-image.js';
+import {containerRuntimeProfile} from './container-runtime-profile.js';
 import {containerContains,fixedContainerTarget,type ContainerTarget} from './container-target.js';
 type Input=Parameters<RuntimeDriver['execute']>[0];
 type Read=Parameters<RuntimeDriver['observe']>[0];
@@ -45,10 +46,11 @@ export function createEcsRuntimeDriver(host:EcsContainerHost):RuntimeDriver{
  function tags(t:ContainerTarget){return [{key:'saplings:resource',value:t.resourceIdentity},{key:'saplings:operation',value:t.operationIdentity}];}
  function family(t:ContainerTarget){return t.namespace+'-'+t.name;}
  function task(b:EcsContainerBinding,t:ContainerTarget){
+  const profile=containerRuntimeProfile(t);
   return {family:family(t),requiresCompatibilities:['FARGATE'],networkMode:'awsvpc',cpu:String(t.cpu),memory:String(t.memoryMiB),executionRoleArn:b.executionRoleArn,
    runtimePlatform:{operatingSystemFamily:'LINUX',cpuArchitecture:'X86_64'},containerDefinitions:[{name:t.name,image:t.image,essential:true,user:'1001',readonlyRootFilesystem:true,
-    linuxParameters:{capabilities:{drop:['ALL']}},portMappings:[{name:'http',containerPort:t.port,protocol:'tcp',appProtocol:'http'}],
-    healthCheck:{command:['CMD','curl','--fail','--silent','--max-time','3','http://127.0.0.1:'+t.port+t.healthPath],interval:10,timeout:5,retries:3,startPeriod:30}}]};
+    ...(profile?{environment:profile.environment}:{}),linuxParameters:{capabilities:{drop:['ALL']}},portMappings:[{name:'http',containerPort:t.port,protocol:'tcp',appProtocol:'http'}],
+    healthCheck:{command:['CMD','curl','--fail','--silent','--max-time','3','http://127.0.0.1:'+t.port+t.healthPath],interval:10,timeout:5,retries:3,startPeriod:profile?.startPeriod??30}}]};
  }
  async function service(b:EcsContainerBinding,t:ContainerTarget,signal:AbortSignal){
   const caller=object(await call(b,signal,['sts','get-caller-identity']));

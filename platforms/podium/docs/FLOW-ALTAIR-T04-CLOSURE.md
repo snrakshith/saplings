@@ -6,9 +6,9 @@ This branch deliberately does not edit shared roadmaps, package scripts, worker 
 
 | Task | Remaining implementation | This checkpoint |
 |---|---|---|
-| PFA-06-07 | SSR profile with server-only configuration and readiness | Open |
-| PFA-06-08 | Node service profile and workload binding | Open |
-| PFA-06-12 | Native ECS scaling and EKS HPA with quota and observation | Open |
+| PFA-06-07 | SSR profile with server-only configuration and readiness | Native task/pod runtime profile and startup readiness authored; host qualification and regression execution pending |
+| PFA-06-08 | Node service profile and workload binding | Native task/pod runtime profile authored; host qualification and regression execution pending |
+| PFA-06-12 | Native ECS scaling and EKS HPA with quota and observation | Opt-in EKS HPA and bounded rollout observation authored; ECS scaling still open |
 | PFA-06-13 | Durable desired selection, provider revision fence, independent routing observation, rollback | SQLite desired-selection CAS and promotion composition authored; still Partial |
 | PFA-06-14 | Scope-bound provider diagnostic readers; bounded sanitized code mapping | Open |
 | PFA-06-15 | Signed image to native deployment lifecycle, failures, replay, rollback and isolated evidence | Open |
@@ -22,3 +22,6 @@ node --test platforms/podium/tests/container-traffic-journal.test.mjs
 ```
 Tests cover restart, scope isolation, stale revision, wrong previous operation, rollback selection, independent health, authorization and concurrent selection. Tests are authored; full workspace build and native cloud qualification are not claimed.
 No roadmap status changes: 9/15 implemented (60%). Production qualification is separate.
+
+## Runtime profile and EKS scaling checkpoint
+Node and SSR use the existing signed immutable image, private networking and scoped provider bindings. Native ECS task and EKS pod definitions receive only deterministic server environment variables. SSR uses a 60-second startup allowance, Node 30 seconds; EKS uses a startup probe. The image must implement the server contract and remain non-root. No arbitrary runtime commands, secrets or untrusted environment variables are introduced. EKS HPA is explicitly enabled by trusted host configuration, with an independently reviewed metrics service and max-replica resource quota. Fixed-replica profiles remain the default. Dynamic observation requires a stable HPA generation, active metrics and ready endpoints at the actual bounded replica count. ECS scaling remains disabled until native Application Auto Scaling ownership and policy lifecycle are wired. Tests authored, not executed in the workspace. All task classifications remain Partial until review and acceptance.
