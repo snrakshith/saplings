@@ -4,7 +4,7 @@ Independent draft review branch from main `8a1644c51b62fd9be978c3eaf95dec9686ba9
 
 ## Baseline and remaining gates
 
-6 Implemented, 9 Partial, 0 Planned (40%). No status advancement in this first slice.
+Baseline: 6 Implemented, 9 Partial, 0 Planned (40%). Current track assessment: 7 development-implemented, 8 Partial (46.7%); PFA-08-14 has canonical serialized admission in both stores and focused regressions authored. Canonical roadmap reconciliation and execution evidence remain pending.
 
 | Task | Status | Remaining closure |
 |---|---|---|
@@ -16,12 +16,12 @@ Independent draft review branch from main `8a1644c51b62fd9be978c3eaf95dec9686ba9
 | PFA-08-06 | Implemented | Retain MongoDB create adapter regression |
 | PFA-08-07 | Implemented | Retain MongoDB native readiness regression |
 | PFA-08-08 | Partial | Select reviewed pinned Valkey operator, implement actual CRD adapter and native TLS qualification |
-| PFA-08-09 | Partial | Reviewed Kafka operator/topic/principal adapter and least-privilege ACLs |
-| PFA-08-10 | Partial | Default-deny network policy and scoped allow rules; CNI enforcement qualification |
+| PFA-08-09 | Partial | Concrete Strimzi topic/TLS user adapter added; host registration, native ACL/connection evidence and qualified deployed operator remain |
+| PFA-08-10 | Partial | Resource-specific network policy renderer added; operator pod labels, fenced application, competing-policy audit and actual CNI enforcement remain |
 | PFA-08-11 | Partial | Initial scoped endpoint/TLS admission gate added; wire operator profiles, CA resolution and concrete native clients |
 | PFA-08-12 | Partial | Engine-specific least-privilege issuance, durable idempotency and revocation |
 | PFA-08-13 | Partial | Persist application binding CAS, integrate workload secret references and verify revocation |
-| PFA-08-14 | Partial | Durable quota admission and plan validation under concurrent requests |
+| PFA-08-14 | Implemented (development; pending verification) | Existing runtimePlan, admitRuntimePlan and enforceRuntimeQuota are wired into SQLite BEGIN IMMEDIATE and PostgreSQL tenant-row locking. Added database-specific SQLite and PostgreSQL concurrency regressions. Canonical roadmap update and executed suite pending. |
 | PFA-08-15 | Partial | Native client connectivity and negative isolation tests for all four engines |
 
 ## Initial implementation: PFA-08-11
@@ -46,3 +46,17 @@ Tests are authored, not executed against the full workspace. No production quali
 4. Admission: PFA-08-14. Reuse canonical plan and quota primitives, durable concurrency-safe reservations.
 
 Integration owner applies shared wiring and suite registration only after review. Update canonical task status after actual composition and acceptance, not fixture-only evidence.
+
+## Iteration 2 — operator, network and quota closure
+
+- PFA-08-09: createKafkaProvisioner renders and creates exact operation-owned KafkaTopic/KafkaUser resources, mTLS and literal topic/group ACLs, dry-runs before writes, rechecks scope and namespace, denies unmanaged targets, retains partial pair as unknown, verifies observed generation/readiness and independent native evidence. Schema profile is explicitly pinned to Strimzi 0.45.0 as a reviewed compatibility example, not a recommendation to deploy that version today. Operator support/security review and actual cluster qualification remain required. Reference: https://strimzi.io/docs/operators/0.45.0/configuring and https://strimzi.io/docs/operators/0.45.0/deploying .
+- PFA-08-10: renderDatabaseNetworkPolicy creates a resource-specific ingress/egress policy from host-owned selectors, with exact namespace/pod matches and bounded TCP ports. Additive Kubernetes policies, DNS, replication, operator access and actual CNI enforcement must be qualified; not wired to an applying host yet.
+- PFA-08-14: source audit found the existing durable quota implementation already called under serialized transactions in SQLite and PostgreSQL, with canonical validation and active/unknown/succeeded reservations. No duplicate quota layer. Added storage/Kafka boundary and cancellation tests in SQLite plus two-repository PostgreSQL storage race. Development implementation assessed complete; actual new tests not executed. No live consumption/billing or capacity qualification implied.
+
+Run after build (from platforms/podium):
+
+```sh
+node --test tests/t06-database-endpoint.test.mjs tests/t06-operator-network.test.mjs tests/t06-database-quota.test.mjs
+```
+
+Run the existing PostgreSQL runtime delivery contract with a disposable database and independent peer pool. Shared roadmap, worker wiring and package scripts intentionally unchanged. Remaining eight partial tasks require integration or functionality; do not treat unbound modules as completed.
