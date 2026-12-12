@@ -21,7 +21,7 @@ Implemented integration path; live verification and remaining feature-specific e
 - [ ] Run against a representative staging environment when browser, DB, broker, external provider or engine behavior is required; retain redacted evidence and reviewed source hash.
 
 ## P2 — operability and release
-- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Configure provider credentials or relevant installed dependency/approved test environment.
+- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Use @saplings/uikit/validations and the matching export; install pinned workspace dependencies.
 - [ ] Define and approve relevant SLO/limits and alert owner with a representative workload; verify resource ceilings, error rates and recovery before production.
 - [ ] Obtain code owner review and required independent security/operations approval. No feature is approved merely because its ID exists.
 

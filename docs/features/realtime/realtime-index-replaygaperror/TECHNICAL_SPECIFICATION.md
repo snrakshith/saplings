@@ -1,23 +1,25 @@
-# realtime-index-replaygaperror — ReplayGapError (realtime/index)
+# realtime-index-replaygaperror — ReplayGapError (sdk/src/realtime/index)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/realtime/src/index.ts:28`
-- `packages/realtime/package.json`
+- `packages/sdk/src/realtime/index.ts:126`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/sdk/src/realtime/index.ts#L126).
+
 ```typescript
 export class ReplayGapError extends Error {
-constructor()
-}
+  constructor() {
+    super('Replay cursor expired or unknown; resynchronize state');
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk/realtime export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Bound connection state, payload, backlog, ACK window and leases; durable journal/replay, shared fan-out and session revocation; define reconnect and slow-consumer semantics.

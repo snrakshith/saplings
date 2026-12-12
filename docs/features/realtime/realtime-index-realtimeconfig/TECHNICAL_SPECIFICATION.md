@@ -1,21 +1,24 @@
-# realtime-index-realtimeconfig — RealtimeConfig (realtime/index)
+# realtime-index-realtimeconfig — RealtimeConfig (sdk/src/realtime/index)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/realtime/src/index.ts:27`
-- `packages/realtime/package.json`
+- `packages/sdk/src/realtime/index.ts:97`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/sdk/src/realtime/index.ts#L97).
+
 ```typescript
-export interface RealtimeConfig {enabled?:boolean;ackWindow?:number;admission?:ConnectionAdmission;validateSession?:(principal:Principal)=>boolean|Promise<boolean>;recheckMs?:number;broker?:Broker;journal?:EventJournal;replayPollMs?:number;replayBatchSize?:number;allowedOrigins?:string[];allowNoOrigin?:boolean;maxConnections?:number;maxSubscriptions?:number;maxMessageBytes?:number;heartbeatMs?:number;sessionTtlMs?:number;authTimeoutMs?:number;authenticate?:(request:IncomingMessage,credentials?:unknown)=>Principal|undefined|Promise<Principal|undefined>;authorize?:(principal:Principal,channel:string,action:'subscribe'|'publish')=>boolean|Promise<boolean>;onError?:(error:unknown)=>void}
+export interface RealtimeConfig {
+  enabled?: boolean;
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk/realtime export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

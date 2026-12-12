@@ -1,18 +1,18 @@
-# realtime-index-replaygaperror — ReplayGapError (realtime/index)
+# realtime-index-replaygaperror — ReplayGapError (sdk/src/realtime/index)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable public implementation exported by realtime/index.ts.
+Reusable public implementation declared in packages/sdk/src/realtime/index.ts.
 
 **Primary consumer:** Realtime application developer / platform engineer.
 
 ## Functional contract
-Use ReplayGapError through its public package entry point. The declaration in the technical specification is the current contract.
+Use ReplayGapError through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
-- Test multi-replica delivery and reconnect with real Redis/Valkey and transport, shared quotas, session revocation, slow subscriber and failover. For ReplayGapError, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration below.
+- Test multi-replica delivery and reconnect with real Redis/Valkey and transport, shared quotas, session revocation, slow subscriber and failover. For ReplayGapError, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration.
 - Preserve existing public API compatibility unless a documented migration is required.
 
 ## User journey and outcomes
@@ -25,7 +25,7 @@ Use ReplayGapError through its public package entry point. The declaration in th
 Add a focused fixture for ReplayGapError using its actual declaration, then assert success, edge/error cases and the applicable realtime acceptance requirements. Test multi-replica delivery and reconnect with real Redis/Valkey and transport, shared quotas, session revocation, slow subscriber and failover.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Source implementation exists; dedicated parity proof pending. This is a specification for the current and target behavior, not a production certification.

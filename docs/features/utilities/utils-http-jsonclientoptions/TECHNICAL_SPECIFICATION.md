@@ -1,4 +1,4 @@
-# utils-http-jsonclientoptions — JsonClientOptions (utils/http)
+# utils-http-jsonclientoptions — JsonClientOptions (uikit/src/utils/http)
 
 Release: 0.17.0 · Technical specification
 
@@ -6,20 +6,19 @@ Release: 0.17.0 · Technical specification
 Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/utils/src/http.ts:11`
-- `packages/utils/package.json`
+- `packages/uikit/src/utils/http.ts:11`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/utils/http.ts#L11).
+
 ```typescript
 export interface JsonClientOptions {
   baseUrl?: string;
-  timeoutMs?: number;
-  fetch?: typeof fetch;
-}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json.
+Use the matching @saplings/uikit/utils/http export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

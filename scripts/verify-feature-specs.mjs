@@ -12,6 +12,18 @@ for (const f of m.features) {
   if (ids.has(f.directory)) throw Error('Duplicate directory ' + f.directory);
   ids.add(f.directory);
   if (f.sourceReconciliation) pendingReconciliation.push(f.id);
+  if (f.declarationSnapshot) {
+    const snap = f.declarationSnapshot;
+    if (!f.source.some((source) => source.replace(/:\d+$/, '') === snap.path)) throw Error('Snapshot path mismatch ' + f.id);
+    const source = fs.readFileSync(snap.path, 'utf8');
+    if (snap.kind === 'declaration') {
+      const line = source.split('\n')[snap.line - 1]?.trim();
+      if (line !== snap.declaration || !line.includes(snap.symbol)) throw Error('Stale declaration snapshot ' + f.id);
+    } else if (snap.kind === 'exports') {
+      const manifest = JSON.parse(source);
+      if (manifest.dependencies?.zod !== snap.dependency || snap.exports.some((key) => !manifest.exports?.[key])) throw Error('Stale compatibility exports ' + f.id);
+    } else throw Error('Unknown snapshot kind ' + f.id);
+  }
   for (const name of files) {
     const file = f.directory + '/' + name;
     expectedFiles.add(file);

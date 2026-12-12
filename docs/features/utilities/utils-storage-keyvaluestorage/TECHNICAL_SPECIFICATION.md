@@ -1,28 +1,24 @@
-# utils-storage-keyvaluestorage — KeyValueStorage (utils/storage)
+# utils-storage-keyvaluestorage — KeyValueStorage (uikit/src/utils/storage)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/utils/src/storage.ts:12`
-- `packages/utils/package.json`
+- `packages/uikit/src/utils/storage.ts:19`
+- `packages/uikit/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/utils/storage.ts#L19).
+
 ```typescript
 export interface KeyValueStorage {
   get<T>(key: string): T | undefined;
-  set<T>(key: string, value: T): void;
-  remove(key: string): void;
-  clearNamespace(): void;
-  keys(): string[];
-  has(key: string): boolean;
-}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/uikit/utils/storage export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

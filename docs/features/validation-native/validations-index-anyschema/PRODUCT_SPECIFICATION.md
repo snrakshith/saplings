@@ -1,14 +1,14 @@
-# validations-index-anyschema — AnySchema (validations/index)
+# validations-index-anyschema — AnySchema (uikit/src/validation/native)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable type-level contract exported by validations/index.ts.
+Reusable type-level contract declared in packages/uikit/src/validation/native.ts.
 
 **Primary consumer:** TypeScript API developer.
 
 ## Functional contract
-Use AnySchema through its public package entry point. The declaration in the technical specification is the current contract.
+Use AnySchema through its supported package export; consult the current declaration and complete implementation for exact behavior.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.

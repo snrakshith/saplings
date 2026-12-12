@@ -1,25 +1,29 @@
-# realtime-index-redisbroker — RedisBroker (realtime/index)
+# realtime-index-redisbroker — RedisBroker (sdk/src/realtime/index)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/realtime/src/index.ts:22`
-- `packages/realtime/package.json`
+- `packages/sdk/src/realtime/index.ts:62`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/sdk/src/realtime/index.ts#L62).
+
 ```typescript
 export class RedisBroker implements Broker {
-constructor(private publisher:RedisPublisher,private subscriber:RedisSubscriber,private prefix='sapling:realtime:',private maxBytes=65536)
-async publish(topic:string,event:RealtimeEvent)
-async subscribe(topic:string,listener:(e:RealtimeEvent)=>void)
-}
+  constructor(
+    private publisher: RedisPublisher,
+    private subscriber: RedisSubscriber,
+    private prefix = 'sapling:realtime:',
+    private maxBytes = 65536,
+  ) {}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk/realtime export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 
 ## Execution, persistence and consistency
 Bound connection state, payload, backlog, ACK window and leases; durable journal/replay, shared fan-out and session revocation; define reconnect and slow-consumer semantics.
