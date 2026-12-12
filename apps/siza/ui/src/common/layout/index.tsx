@@ -22,6 +22,8 @@ export const Sidebar: React.FC = () => {
   const [draft,setDraft]=useState('');
   const [actor,setActor]=useState<{role:string;grants:Record<string,string>;enabledDomains?:string[];planKey?:string}|null>(null);
   const [authStatus,setAuthStatus]=useState('Sign in with a workspace token');
+  const [subscription,setSubscription]=useState<{planKey:string;enabledDomains:string[];sync:{state:string;revision:number;updated_at:string}|null}|null>(null),[subscriptionError,setSubscriptionError]=useState('');
+  async function loadSubscription(){setSubscriptionError('');try{const r=await fetch('/business-suite/api/workspace/subscription',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('Subscription unavailable');setSubscription(await r.json());}catch{setSubscriptionError('Subscription unavailable');}}
   useEffect(()=>{
     const abort=new AbortController();
     setActor(null);
@@ -61,6 +63,7 @@ export const Sidebar: React.FC = () => {
     {actor&&(!actor.enabledDomains||actor.enabledDomains.includes('support'))&&['read','write'].includes(actor.grants['support-portal']||'')&&<a href="/business-suite/support-portal" style={{display:'block',padding:'8px 10px'}}>Customer support portal</a>}
     {actor?.role==='admin'&&<a href="/workspace/integrations" style={{display:'block',padding:'8px 10px'}}>Business integrations</a>}
     {actor?.role==='admin'&&<a href="/workspace/recovery" style={{display:'block',padding:'8px 10px'}}>Event recovery</a>}
+    {actor?.role==='admin'&&<details><summary>Workspace subscription</summary><button type="button" onClick={()=>void loadSubscription()}>Load entitlement status</button>{subscriptionError&&<p role="alert">{subscriptionError}</p>}{subscription&&<div><p>Plan: {subscription.planKey}</p><p>{subscription.sync?'State: '+subscription.sync.state+' · revision '+subscription.sync.revision:'Local configuration; no verified billing sync yet'}</p><p>Enabled domains: {subscription.enabledDomains.join(', ')||'None'}</p></div>}</details>}
     {actor?.role==='admin'&&<a href="/workspace/members" style={{display:'block',padding:'8px 10px'}}>Workspace members</a>}
     {actor&&<div style={{marginBottom:16}}>
       <button type="button" aria-expanded={inboxOpen} onClick={()=>setInboxOpen(v=>!v)}>Workspace inbox{inboxOpen?` (${inbox.filter(n=>!n.read_at).length} unread)`:''}</button>

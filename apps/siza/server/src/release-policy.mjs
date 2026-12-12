@@ -20,7 +20,7 @@ export function scopedEnvironment(env,domain,keys){
   for(const inherited of Object.keys(result))if(inherited.startsWith('SIZA_')&&inherited.endsWith('_'+key))delete result[inherited];
  }
  for(const key of Object.keys(result)){
-  if(domain!=='business-suite'&&(key.startsWith('SIZA_IDENTITY_')||key==='SIZA_ALLOW_LOCAL_IDENTITY'))delete result[key];
+  if(domain!=='business-suite'&&(key.startsWith('SIZA_IDENTITY_')||key==='SIZA_ALLOW_LOCAL_IDENTITY'||key.startsWith('SIZA_BILLING_')))delete result[key];
   if(domain!=='business-suite'&&key.startsWith('SIZA_EVENT_KEY_')&&key!=='SIZA_EVENT_KEY_'+domain.toUpperCase())delete result[key];
  }
  return result;

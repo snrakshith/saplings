@@ -456,7 +456,7 @@ export const domainFor = (resource:string):string|undefined => {
   if(application==='PeopleOS')return capability==='WorkforceOS'?'wfm':'hrms';
   return application;
 };
-const knownAuthorizationDomains=new Set([...Object.keys(registry).map(domainFor).filter((d):d is string=>!!d),'lms','cms','forms','hrms-private','crm-all','presales-all','support-all','support-portal','export']);
+export const knownAuthorizationDomains=new Set([...Object.keys(registry).map(domainFor).filter((d):d is string=>!!d),'lms','cms','forms','hrms-private','crm-all','presales-all','support-all','support-portal','export']);
 export const actorClaims=z.object({sub:z.string().uuid(),org:z.string().uuid(),exp:z.number().int().positive()});
 export type Actor={sub:string;org:string;role:string;grants:Record<string,string>;enabledDomains?:string[];planKey?:string};
 export function can(actor:Actor,domain:string|undefined,action:'read'|'write'):boolean {

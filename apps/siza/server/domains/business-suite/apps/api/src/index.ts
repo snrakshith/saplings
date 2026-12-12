@@ -7,6 +7,7 @@ import {createIntegrationRouter} from './integration-routes.js';
 import {createDomainActions} from './domain-actions.js';
 import {domainContract} from './domain-contracts.js';
 import {createSupportRouter,startSlaWorker} from './support-routes.js';
+import {createSubscriptionIngress,createSubscriptionStatus} from './foundation-subscription.js';
 import {createEventIngress} from './foundation-ingress.js';
 import {verifyApprovalCheck} from '../../../../../src/approval-check.cjs';
 import { makeIdentityVerifier } from './foundation-identity.js';
@@ -38,7 +39,10 @@ app.post('/internal/cms-approval',async(req,res)=>{
  if(!parsed.success||!verifyApprovalCheck(process.env.SIZA_EVENT_KEY_CMS,parsed.data,req.get('x-siza-approval-signature')))return res.status(401).json({error:'invalid_signature'});
  try{const {rows}=await pool.query("SELECT 1 FROM users u JOIN organizations o ON o.id=u.organization_id WHERE u.id=$1 AND u.organization_id=$2 AND NOT u.disabled AND u.role='admin' AND o.enabled_domains ? 'cms'",[parsed.data.actorId,parsed.data.organizationId]);return res.set('Cache-Control','no-store').status(rows.length?200:403).json({allowed:!!rows.length});}catch{return res.status(503).json({error:'approval_authority_unavailable'});}
 });
+// Trusted billing bridge only, authenticated with the dedicated signed envelope, not a workspace bearer.
+app.use('/api/workspace/billing-sync',createSubscriptionIngress(pool));
 app.use('/api',membershipAuth(pool,verifyIdentity));
+app.use('/api/workspace/subscription',createSubscriptionStatus(pool));
 app.use('/api/integrations',createIntegrationRouter(pool));
 app.use('/api/domain',createDomainActions(pool));
 app.use('/api/support',createSupportRouter(pool));
