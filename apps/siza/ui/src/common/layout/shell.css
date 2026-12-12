@@ -23,3 +23,7 @@
 #siza-navigation p{margin:6px 0}
 .siza-feature-content{min-width:0;box-sizing:border-box;padding:clamp(12px,2vw,28px)}
 @media(max-width:820px){#siza-shell{display:block}#siza-navigation{display:none;position:static;width:100%;height:auto;max-height:60vh;border-right:0;border-bottom:1px solid #e2e8f0}#siza-navigation[data-open=true]{display:block}#siza-header .siza-menu-toggle{display:inline-flex;border:1px solid #cbd5e1;padding:6px 10px;border-radius:6px;background:white;color:#334155;font:inherit}#siza-header{position:relative;padding:10px 12px}#siza-header-actions{flex-wrap:wrap}}
+
+#siza-header .siza-local-label{background:#e0f5e9;color:#24684b;padding:4px 10px;border-radius:16px}
+#siza-header-actions form{margin:0;padding:0;border:0;background:none;box-shadow:none}
+#siza-header-actions input{margin:0;min-width:0;max-width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:4px}

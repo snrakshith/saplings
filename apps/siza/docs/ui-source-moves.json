@@ -5,13 +5,17 @@
       "from": "ui/domains/business-suite/governance/src/App.tsx",
       "to": "ui/src/business-suite/governance/App.tsx",
       "sha": "8a6ed4180740cb990983ecf76e1367eb7e595c9a",
-      "kind": "source"
+      "kind": "source",
+      "adapted": true,
+      "adaptation": "Shared shell integration and removal of redundant layout wrappers."
     },
     {
       "from": "ui/domains/business-suite/governance/src/style.css",
       "to": "ui/src/business-suite/governance/style.css",
       "sha": "48305a035c5432e6b50d6a67683080ee311462ea",
-      "kind": "source"
+      "kind": "source",
+      "adapted": true,
+      "adaptation": "Shared shell integration and removal of redundant layout wrappers."
     },
     {
       "from": "ui/domains/business-suite/src/App.tsx",
@@ -19,7 +23,7 @@
       "sha": "26d65f8d6652400196afb830d25f4a65e5b86946",
       "kind": "source",
       "adapted": true,
-      "adaptation": "Shared shell navigation/header integration; feature behavior retained."
+      "adaptation": "Shared shell integration and removal of redundant layout wrappers."
     },
     {
       "from": "ui/domains/business-suite/src/DomainActions.tsx",
@@ -201,7 +205,9 @@
       "from": "ui/domains/lms/src/App.jsx",
       "to": "ui/src/lms/App.jsx",
       "sha": "d9e333b718fd734b42f518b506cf3337fb1488e6",
-      "kind": "source"
+      "kind": "source",
+      "adapted": true,
+      "adaptation": "Shared shell integration and removal of redundant layout wrappers."
     },
     {
       "from": "ui/domains/lms/src/SizaModule.jsx",
@@ -271,11 +277,11 @@
     },
     {
       "from": "ui/domains/lms/src/components/layout/AppLayout.jsx",
-      "to": "ui/src/lms/components/layout/AppLayout.jsx",
+      "to": "ui/src/lms/components/navigation/WorkspaceNavigation.jsx",
       "sha": "1bd8b0c57ebe280a316e7b2380f76a61ce35394b",
       "kind": "source",
       "adapted": true,
-      "adaptation": "Shared shell navigation/header integration; feature behavior retained."
+      "adaptation": "Shared shell integration and removal of redundant layout wrappers."
     },
     {
       "from": "ui/domains/lms/src/components/learning/InstructorPanel.jsx",
@@ -365,7 +371,9 @@
       "from": "ui/domains/task-master/src/App.tsx",
       "to": "ui/src/task-master/App.tsx",
       "sha": "321bf97b8c927d0a86477c1423648ad98b895d61",
-      "kind": "source"
+      "kind": "source",
+      "adapted": true,
+      "adaptation": "Shared shell integration and removal of redundant layout wrappers."
     },
     {
       "from": "ui/domains/task-master/src/SizaModule.tsx",
@@ -387,11 +395,11 @@
     },
     {
       "from": "ui/domains/task-master/src/components/Layout.tsx",
-      "to": "ui/src/task-master/components/Layout.tsx",
+      "to": "ui/src/task-master/components/WorkspaceNavigation.tsx",
       "sha": "def6040f460085129789ff81d0afc80caae479f6",
       "kind": "source",
       "adapted": true,
-      "adaptation": "Shared shell navigation/header integration; feature behavior retained."
+      "adaptation": "Shared shell integration and removal of redundant layout wrappers."
     },
     {
       "from": "ui/domains/task-master/src/components/TaskFilters.tsx",
@@ -469,7 +477,9 @@
       "from": "ui/domains/vaulta/src/App.tsx",
       "to": "ui/src/vaulta/App.tsx",
       "sha": "281a4343760d67eb6eddd53b4a0826e4bc0be985",
-      "kind": "source"
+      "kind": "source",
+      "adapted": true,
+      "adaptation": "Shared shell integration and removal of redundant layout wrappers."
     },
     {
       "from": "ui/domains/vaulta/src/assets/react.svg",
@@ -501,7 +511,7 @@
       "sha": "2d01a1aade867d5b95dcc596a2adffd5167dafe0",
       "kind": "source",
       "adapted": true,
-      "adaptation": "Shared shell navigation/header integration; feature behavior retained."
+      "adaptation": "Shared shell integration and removal of redundant layout wrappers."
     },
     {
       "from": "ui/domains/vaulta/src/components/Layout/Layout.styles.ts",
@@ -511,11 +521,11 @@
     },
     {
       "from": "ui/domains/vaulta/src/components/Layout/Layout.tsx",
-      "to": "ui/src/vaulta/components/Layout/Layout.tsx",
+      "to": "ui/src/vaulta/components/Layout/ProtectedWorkspace.tsx",
       "sha": "3fef117bc4f9f28fc6b76a3980376739b20394bb",
       "kind": "source",
       "adapted": true,
-      "adaptation": "Shared shell navigation/header integration; feature behavior retained."
+      "adaptation": "Shared shell integration and removal of redundant layout wrappers."
     },
     {
       "from": "ui/domains/vaulta/src/components/Layout/Sidebar.tsx",

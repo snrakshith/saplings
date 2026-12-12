@@ -4,7 +4,7 @@ import { ThemeProvider } from 'styled-components';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { GlobalStyles } from './styles/GlobalStyles';
 import { theme } from './styles/theme';
-import { Layout } from './components/Layout/Layout';
+import {ProtectedWorkspace} from './components/Layout/ProtectedWorkspace';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -65,7 +65,7 @@ const AppRoutes: React.FC = () => {
         path="/"
         element={
           <ProtectedRoute>
-            <Layout />
+            <ProtectedWorkspace />
           </ProtectedRoute>
         }
       >

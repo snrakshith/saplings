@@ -19,7 +19,8 @@ const groups = [
 // Domain navigation deliberately loads a new document to isolate existing global
 // styles, router basenames and provider state without rewriting domain components.
 export const Sidebar: React.FC<{navigationRef:(node:HTMLDivElement|null)=>void;open:boolean}> = ({navigationRef,open}) => {
-  const pathname = window.location.pathname;
+  const [pathname,setPathname]=useState(window.location.pathname);
+  useEffect(()=>{const sync=()=>setPathname(window.location.pathname);window.addEventListener('popstate',sync);window.addEventListener('siza:navigation',sync);return()=>{window.removeEventListener('popstate',sync);window.removeEventListener('siza:navigation',sync);};},[]);
   const [token,setToken]=useState(sessionStorage.getItem('sapling_token')||'');
   const [draft,setDraft]=useState('');
   const [actor,setActor]=useState<{role:string;grants:Record<string,string>;enabledDomains?:string[];planKey?:string}|null>(null);
@@ -77,7 +78,8 @@ export const Sidebar: React.FC<{navigationRef:(node:HTMLDivElement|null)=>void;o
     {groups.filter(group=>group.links.some(([label])=>visible(label))).map(group => <div key={group.name} style={{marginBottom:20}}>
       <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.04em',color:'#666',marginBottom:6}}>{group.name}</div>
       {group.links.filter(([label])=>visible(label)).map(([label, href]) => {
-        const active = pathname === href || (href!=='/business-suite' && pathname.startsWith(href + '/')) || (pathname === '/' && href === '/config');
+        const businessPrefix=href.startsWith('/business-suite/')?href.split('/').slice(0,-1).join('/')+'/':null;
+        const active = pathname === href || (href!=='/business-suite' && pathname.startsWith(href + '/')) || (!!businessPrefix&&pathname.startsWith(businessPrefix)) || (href==='/business-suite'&&pathname.startsWith('/business-suite/governance/')) || (href==='/forma'&&pathname.startsWith('/form/')) || (pathname === '/' && href === '/config');
         return <a key={href} href={href} aria-current={active ? 'page' : undefined} style={{display:'block',padding:'8px 10px',margin:'2px 0',borderRadius:4,textDecoration:'none',color:active?'#1976d2':'#333',background:active?'#e3f2fd':'transparent',fontWeight:active?600:400}}>{label}</a>;
       })}
     </div>)}
@@ -87,12 +89,12 @@ const workspaceTitles:Record<string,string>={config:'Configuration Manager',dcs:
 export const AppWrapper: React.FC<{children: React.ReactNode}> = ({children}) => {
  const [navigation,setNavigation]=useState<HTMLDivElement|null>(null),[actions,setActions]=useState<HTMLDivElement|null>(null),[open,setOpen]=useState(false);
  const title=workspaceTitles[window.location.pathname.split('/')[1]]??'Configuration Manager';
- return <ShellSlotsContext.Provider value={{navigation,actions}}>
-  <div id="siza-shell">
+ return <ShellSlotsContext.Provider value={{navigation,actions,onNavigate:()=>setOpen(false)}}>
+  <div id="siza-shell" onKeyDown={e=>{if(e.key==='Escape'&&open){setOpen(false);document.querySelector<HTMLButtonElement>('#siza-header .siza-menu-toggle')?.focus();}}}>
    <Sidebar navigationRef={setNavigation} open={open}/>
    <div id="siza-workspace">
     <header id="siza-header"><div className="siza-header-title"><button className="siza-menu-toggle" type="button" aria-controls="siza-navigation" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>Menu</button><span className="siza-header-brand">Siza /</span><strong>{title}</strong></div><div id="siza-header-actions" ref={setActions}/></header>
-    <div id="siza-workspace-content">{children}</div>
+    <div id="siza-workspace-content" role="region" aria-label="Workspace content">{children}</div>
    </div>
   </div>
  </ShellSlotsContext.Provider>;

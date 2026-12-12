@@ -26,7 +26,7 @@ function initialGovernance(): GovernanceSelection | null {
   const group = service==='compliance'?'ComplianceOS':'ConsentOS';
   return {group,module:governanceGroups[group].includes(module)?module:governanceGroups[group][0]};
 }
-function updatePath(path:string){if(window.location.pathname.split('/')[1]==='business-suite')window.history.replaceState(null,'',path);}
+function updatePath(path:string){if(window.location.pathname.split('/')[1]==='business-suite'){window.history.replaceState(null,'',path);window.dispatchEvent(new Event('siza:navigation'));}}
 export default function App(){
  const [governance,setGovernance]=useState<GovernanceSelection|null>(initialGovernance);
  function openGovernance(group:GovernanceGroup,module:string){setGovernance({group,module});updatePath('/business-suite/governance/'+(group==='ConsentOS'?'consent':'compliance')+'/'+module);}
