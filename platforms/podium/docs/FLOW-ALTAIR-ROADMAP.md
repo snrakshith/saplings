@@ -705,3 +705,15 @@ At `2fc627e`, all six isolated tests passed on exact Git-blob-matched copies: th
 | PFA-01-15 | Frozen root install, complete workspace build, functional parity tests and isolated PostgreSQL migration/contract execution |
 
 Batch 1: 11/15 (73.3%), 4 partial, no planned. Overall 91/180 (50.6%) implemented, 69 partial, 20 planned. No other batch rows changed. The 100% target is not achieved; historical fixture files remain intact until parity evidence is complete. The active root dependency graph is consolidated; preserving fixture manifests is deliberate and does not assert fixture retirement. Run the existing manual `podium_delivery` qualification on the PR branch for full build, audit and PostgreSQL evidence.
+
+
+## Greenfield architecture decision — Batch 1 and Batch 11
+
+The product owner confirms no downstream consumers require historical standalone Flow/Altair dashboards, APIs, SDKs, credentials, or migration compatibility. Canonical Podium UI/API/workers and shared Saplings packages are the sole target. Preserve intended product capabilities and relevant documentation, not duplicate entry points. Retire historical executable fixtures once references and canonical acceptance coverage are checked; no standalone parity or legacy data migration is required. Existing provider safety, authorization, scope isolation and independent approval requirements remain unchanged.
+
+- PFA-01-09: verify repository references and remove obsolete executable entry points.
+- PFA-01-12/13: validate canonical UI and API against current product requirements; missing provider capabilities remain tracked in their owning batches, not as historical compatibility work.
+- PFA-01-15: frozen install, build, canonical functional regression and PostgreSQL contract qualification remain mandatory.
+- Batch 11: prioritize unified navigation, scoped inventory, release/deployment details, domains, database and backup views, and native inbox integration. Distinguish journal intent from observed resources. PFA-11-10 advanced with accessible operation-volume meters using authoritative journal counts; provider usage charts remain partial. No status promotions in this increment.
+
+Verification: dashboard UI change committed at 96519ec; full build/browser tests not executed in this increment. Historical fixture removal and repository-wide audit remain pending. Baseline remains 91 implemented / 69 partial / 20 planned of 180; Batch 1 11/15, Batch 11 2/15. No CI trigger or live infrastructure changes.
