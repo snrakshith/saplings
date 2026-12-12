@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import Folder from '../models/Folder.js';
 import File from '../models/File.js';
 import Bin from '../models/Bin.js';
@@ -6,7 +7,7 @@ import { HTTP_STATUS, MAX_HIERARCHY_LEVELS, BIN_AUTO_DELETE_DAYS } from '../../c
 export const createFolder = async (req, res) => {
   try {
     const { name, parentFolderId } = req.body;
-    if (typeof name !== 'string' || !name.trim() || (parentFolderId != null && parentFolderId !== '' && typeof parentFolderId !== 'string')) return res.status(400).json({ success: false, message: 'Invalid folder details' });
+    if (typeof name !== 'string' || !name.trim() || (parentFolderId != null && parentFolderId !== '' && (typeof parentFolderId !== 'string' || !/^[a-f0-9]{24}$/i.test(parentFolderId)))) return res.status(400).json({ success: false, message: 'Invalid folder details' });
     const userId = req.user._id;
 
     // Validate parent folder and check hierarchy level
@@ -16,7 +17,7 @@ export const createFolder = async (req, res) => {
 
     if (parentFolderId) {
       parentFolder = await Folder.findOne({
-        _id: parentFolderId,
+        _id: new Types.ObjectId(parentFolderId),
         owner: userId,
         isDeleted: false
       });
@@ -45,7 +46,7 @@ export const createFolder = async (req, res) => {
     // Check if folder with same name already exists in the same parent
     const existingFolder = await Folder.findOne({
       name,
-      parentFolder: parentFolderId || null,
+      parentFolder: parentFolderId ? new Types.ObjectId(parentFolderId) : null,
       owner: userId,
       isDeleted: false
     });
@@ -61,7 +62,7 @@ export const createFolder = async (req, res) => {
     const folder = new Folder({
       name,
       owner: userId,
-      parentFolder: parentFolderId || null,
+      parentFolder: parentFolderId ? new Types.ObjectId(parentFolderId) : null,
       path: folderPath,
       level
     });
@@ -287,7 +288,7 @@ export const moveFolder = async (req, res) => {
   try {
     const { folderId } = req.params;
     const { destinationFolderId } = req.body;
-    if (destinationFolderId != null && destinationFolderId !== '' && typeof destinationFolderId !== 'string') return res.status(400).json({ success: false, message: 'Invalid destination folder ID' });
+    if (destinationFolderId != null && destinationFolderId !== '' && (typeof destinationFolderId !== 'string' || !/^[a-f0-9]{24}$/i.test(destinationFolderId))) return res.status(400).json({ success: false, message: 'Invalid destination folder ID' });
     const userId = req.user._id;
 
     const folder = await Folder.findOne({
@@ -309,7 +310,7 @@ export const moveFolder = async (req, res) => {
 
     if (destinationFolderId) {
       destinationFolder = await Folder.findOne({
-        _id: destinationFolderId,
+        _id: new Types.ObjectId(destinationFolderId),
         owner: userId,
         isDeleted: false
       });
@@ -342,7 +343,7 @@ export const moveFolder = async (req, res) => {
     // Check if folder with same name exists in destination
     const existingFolder = await Folder.findOne({
       name: folder.name,
-      parentFolder: destinationFolderId || null,
+      parentFolder: destinationFolderId ? new Types.ObjectId(destinationFolderId) : null,
       owner: userId,
       isDeleted: false,
       _id: { $ne: folderId }

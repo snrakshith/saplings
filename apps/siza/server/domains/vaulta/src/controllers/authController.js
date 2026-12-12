@@ -128,6 +128,7 @@ export const updateProfile = async (req, res) => {
     const { firstName, lastName, avatar } = req.body;
     const userId = req.user._id;
 
+    if ([firstName, lastName, avatar].some(value => value !== undefined && typeof value !== 'string')) return res.status(400).json({ success: false, message: 'Invalid profile fields' });
     const updateData = {};
     if (firstName) updateData.firstName = firstName;
     if (lastName) updateData.lastName = lastName;
@@ -135,7 +136,7 @@ export const updateProfile = async (req, res) => {
 
     const user = await User.findByIdAndUpdate(
       userId,
-      updateData,
+      { $set: updateData },
       { new: true, runValidators: true }
     ).select('-password');
 

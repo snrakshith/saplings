@@ -23,12 +23,14 @@ export const createOrUpdateFlag = async (req, res) => {
   try {
     const data = req.body;
     if (typeof data?.name !== 'string' || !data.name.trim()) return res.status(400).json({ message: 'Invalid flag name' });
+    const fields = ['name', 'exp', 'type', 'poc', 'associated_accounts', 'status', 'updated_by', 'created_by'];
+    if (Object.getPrototypeOf(data) !== Object.prototype || Object.keys(data).some(key => !fields.includes(key))) return res.status(400).json({ message: 'Invalid flag fields' });
     const existing = await DCS.findOne({ name: data.name });
 
     if (existing) {
       const updated = await DCS.findOneAndUpdate(
         { name: data.name },
-        { ...data, updated_by: data.updated_by || "system" },
+        { $set: { ...data, updated_by: data.updated_by || "system" } },
         { new: true }
       );
       return res.json({ message: "Flag updated successfully", flag: updated });

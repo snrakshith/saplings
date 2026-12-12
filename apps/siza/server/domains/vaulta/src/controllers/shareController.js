@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import Share from '../models/Share.js';
 import File from '../models/File.js';
@@ -8,7 +9,7 @@ import { HTTP_STATUS } from '../../config/constants.js';
 export const shareItem = async (req, res) => {
   try {
     const { itemId, itemType, sharedWith, permissions, expiresAt } = req.body;
-    if (typeof itemId !== 'string' || typeof sharedWith !== 'string' || (itemType !== 'File' && itemType !== 'Folder')) return res.status(400).json({ success: false, message: 'Invalid share details' });
+    if (typeof itemId !== 'string' || !/^[a-f0-9]{24}$/i.test(itemId) || typeof sharedWith !== 'string' || !/^[a-f0-9]{24}$/i.test(sharedWith) || (itemType !== 'File' && itemType !== 'Folder')) return res.status(400).json({ success: false, message: 'Invalid share details' });
     const userId = req.user._id;
 
     // Validate item exists and user owns it
@@ -45,9 +46,9 @@ export const shareItem = async (req, res) => {
 
     // Check if already shared
     const existingShare = await Share.findOne({
-      itemId,
+      itemId: new Types.ObjectId(itemId),
       itemType,
-      sharedWith,
+      sharedWith: new Types.ObjectId(sharedWith),
       isActive: true
     });
 

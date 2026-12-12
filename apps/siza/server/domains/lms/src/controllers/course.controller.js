@@ -44,7 +44,10 @@ export const getCourses = async (req, res, next) => {
     if (req.user?.role !== 'admin') {
       filters.status = 'published';
     } else if (req.query.status) {
-      filters.status = req.query.status;
+      if (req.query.status === 'published') filters.status = 'published';
+      else if (req.query.status === 'draft') filters.status = 'draft';
+      else if (req.query.status === 'unpublish') filters.status = 'unpublish';
+      else return res.status(400).json({ message: 'Invalid course status' });
     }
 
     if (req.query.search) {
@@ -52,7 +55,7 @@ export const getCourses = async (req, res, next) => {
     }
 
     if (req.query.category) {
-      filters.category = req.query.category;
+      filters.category = { $eq: req.query.category };
     }
 
     const [courses, total] = await Promise.all([
