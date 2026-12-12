@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { RuntimeOperations } from './RuntimeOperations.js';
 import { WebsiteWorkspace } from './WebsiteWorkspace.js';
 import type { DeliveryPlatform } from '../../../shared/delivery-platform.js';
 import { type consoleApi, message } from '../../api.js';
+import {deliveryClient} from '@saplings/sdk/delivery';
 import { FormError } from '../../forms/FormError.js';
 
-export function DeliveryWorkspace({ api, path, projectId, tenantId, environment, domain }: {
+export function DeliveryWorkspace({ api, projectId, tenantId, environment, domain }: {
   api: ReturnType<typeof consoleApi>;
   path: string;
   projectId: string;
@@ -13,13 +14,14 @@ export function DeliveryWorkspace({ api, path, projectId, tenantId, environment,
   environment: string;
   domain: 'flow' | 'altair';
 }) {
+  const client=useMemo(()=>deliveryClient({projectId,tenantId,environment},(path,method,body,signal)=>api(path,method,body,undefined,environment,signal)),[api,projectId,tenantId,environment]);
   const [data, setData] = useState<DeliveryPlatform>();
   const [error, setError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
     setData(undefined);
     setError('');
-    api<DeliveryPlatform>(path, 'GET', undefined, undefined, environment, controller.signal).then((result) => {
+    client.discover(controller.signal).then((result) => {
       if (controller.signal.aborted) return;
       if (result.projectId !== projectId || result.tenantId !== tenantId || result.environment !== environment) {
         setError('Unexpected workspace scope.');
@@ -30,7 +32,7 @@ export function DeliveryWorkspace({ api, path, projectId, tenantId, environment,
       if (!controller.signal.aborted) setError(message(cause));
     });
     return () => controller.abort();
-  }, [api, path, projectId, tenantId, environment]);
+  }, [client, projectId, tenantId, environment]);
   return (
     <section className="panel" aria-label={domain === 'flow' ? 'Flow delivery' : 'Altair data services'}>
       <h2>{domain === 'flow' ? 'Flow — application delivery' : 'Altair — data services'}</h2>
@@ -39,8 +41,8 @@ export function DeliveryWorkspace({ api, path, projectId, tenantId, environment,
       {error ? <FormError error={error} /> : !data ? <p role="status">Loading capabilities…</p> : (
         <ul>{data[domain].map((capability) => <li key={capability.name}>{capability.name}: {capability.status === 'planned' ? 'Planned' : 'Integration pending'}</li>)}</ul>
       )}
-      {data?.projectId===projectId && data.tenantId===tenantId && data.environment===environment && domain === 'flow' && <WebsiteWorkspace key={JSON.stringify([projectId,tenantId,environment])} api={api} path={path + '/websites'} environment={environment} />}
-      {data?.projectId===projectId && data.tenantId===tenantId && data.environment===environment && <RuntimeOperations key={JSON.stringify([projectId,tenantId,environment,domain])} api={api} path={path + '/runtime/' + domain} domain={domain} environment={environment} />}
+      {data?.projectId===projectId && data.tenantId===tenantId && data.environment===environment && domain === 'flow' && <WebsiteWorkspace key={JSON.stringify([projectId,tenantId,environment])} api={api} client={client} environment={environment} />}
+      {data?.projectId===projectId && data.tenantId===tenantId && data.environment===environment && <RuntimeOperations key={JSON.stringify([projectId,tenantId,environment,domain])} api={api} client={client} domain={domain} environment={environment} />}
     </section>
   );
 }

@@ -172,6 +172,10 @@
     "./security-privacy": {
       "types": "./dist/security/privacy.d.ts",
       "default": "./dist/security/privacy.js"
+    },
+    "./delivery": {
+      "types": "./dist/platform/delivery-client.d.ts",
+      "default": "./dist/platform/delivery-client.js"
     }
   },
   "files": [

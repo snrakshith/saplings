@@ -65,7 +65,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-03-03 | Design PostgreSQL domain schemas | Partial |
 | PFA-03-04 | Commit reviewed migrations | Partial |
 | PFA-03-05 | Define canonical project/tenant foreign keys | Partial |
-| PFA-03-06 | Consolidate domain contracts | Partial |
+| PFA-03-06 | Consolidate domain contracts | Implemented |
 | PFA-03-07 | Consolidate SDK clients | Partial |
 | PFA-03-08 | Select durable queue backend | Implemented |
 | PFA-03-09 | Transactional outbox | Partial |
@@ -387,3 +387,7 @@ Extended the existing GitHub App source adapter to download a bound, pinned fram
 ### Batches 1–5 checkpoint
 
 Focus scope: 75 tasks, baseline 38 implemented / 28 partial / 9 planned. Current 40 implemented / 27 partial / 8 planned. Two tasks moved to implemented (PFA-04-04 static framework detection and PFA-05-08 public environment variables); build logs entered development, merged PR retirement and repository parity progressed. Overall 58 implemented / 88 partial / 34 planned. Batches 6–12 unchanged. Full compilation and regression qualification remain unexecuted; the current checkout attempt failed DNS resolution. No external provider resources changed. Static secret injection stays pending pending scope resolution: injecting private credentials into publicly served artifacts is prohibited by the current architecture.
+
+### Batches 1–5: shared delivery contracts and SDK adoption
+
+Moved integrated Flow/Altair website/runtime contracts into the existing dependency-free @saplings/types/delivery subpath and the scoped transport client into @saplings/sdk/delivery. Podium shared modules re-export canonical definitions and all integrated delivery views now use the same typed client. The old standalone runtime contracts and clients are retained for parity analysis and are not the integrated authority. PFA-03-06 closes for the integrated runtime; PFA-01-11 and PFA-03-07 remain open until the standalone contract/client parity is reconciled. No dependency added or lockfile change required. Full build not yet qualified.

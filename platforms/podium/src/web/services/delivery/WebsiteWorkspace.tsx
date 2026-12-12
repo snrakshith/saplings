@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { WebsiteHistory, WebsiteInventory, WebsiteRelease, WebsitePreview } from '../../../shared/website-delivery.js';
+import type { WebsiteHistory, WebsiteInventory, WebsitePreview } from '../../../shared/website-delivery.js';
+import type {DeliveryClient} from '@saplings/sdk/delivery';
 import { type consoleApi, message } from '../../api.js';
 import { FormError } from '../../forms/FormError.js';
 
-export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof consoleApi>;path:string;environment:string}) {
+export function WebsiteWorkspace({api,client,environment}: {api: ReturnType<typeof consoleApi>;client:DeliveryClient;environment:string}) {
   const [inventory,setInventory] = useState<WebsiteInventory>();
   const [history,setHistory] = useState<WebsiteHistory>();
   const [previewState,setPreviewState]=useState<WebsitePreview>();
@@ -24,49 +25,49 @@ export function WebsiteWorkspace({api,path,environment}: {api: ReturnType<typeof
   const [idem,setIdem] = useState(() => crypto.randomUUID());
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([api<WebsiteInventory>(path,'GET',undefined,undefined,environment,controller.signal),api<{id:string;role:string}>('/session','GET',undefined,undefined,undefined,controller.signal)]).then(([result,session])=>{
+    Promise.all([client.websites(controller.signal),api<{id:string;role:string}>('/session','GET',undefined,undefined,undefined,controller.signal)]).then(([result,session])=>{
       if(!controller.signal.aborted){setInventory(result);setRole(session.role);setActor(session.id);}
     }).catch((cause:unknown)=>{if(!controller.signal.aborted)setError(message(cause));});
     return ()=>controller.abort();
-  },[api,path,environment,version]);
+  },[api,client,version]);
   async function submit() {
     setBusy(true);setError('');
     try {
-      await api<WebsiteRelease>(path,'POST',{idempotencyKey:idem,plan:{repository:repo,commit,framework,root, ...(output ? {output} : {}),preview:preview||null,variables:JSON.parse(variables)}},undefined,environment);
+      await client.requestWebsite({repository:repo,commit,framework,root,...(output?{output}:{}),preview:preview||null,variables:framework==='static'?{}:JSON.parse(variables)},idem);
       setIdem(crypto.randomUUID());refresh(v=>v+1);
     } catch(cause){setError(message(cause));} finally{setBusy(false);}
   }
   async function loadHistory(id:string) {
     setBusy(true);setError('');setHistory(undefined);
-    try{setHistory(await api<WebsiteHistory>(path+'/'+id+'/history','GET',undefined,undefined,environment));}catch(cause){setError(message(cause));}finally{setBusy(false);}
+    try{setHistory(await client.websiteHistory(id));}catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   async function loadPreview(value:string){
     setBusy(true);setError('');setPreviewState(undefined);
-    try{setPreviewState(await api<WebsitePreview>(path+'/previews/'+encodeURIComponent(value),'GET',undefined,undefined,environment));}catch(cause){setError(message(cause));}finally{setBusy(false);}
+    try{setPreviewState(await client.previewState(value));}catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   async function selectPreview(id:string,value:WebsitePreview){
     setBusy(true);setError('');
-    try{setPreviewState(await api<WebsitePreview>(path+'/'+id+'/select','POST',{revision:value.revision},undefined,environment));refresh(v=>v+1);}catch(cause){setError(message(cause));}finally{setBusy(false);}
+    try{const result=await client.selectWebsite(id,value.revision);if(!('preview' in result)||result.preview!==value.preview)throw Error('Unexpected preview response.');setPreviewState(result);refresh(v=>v+1);}catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   async function retirePreview(value:WebsitePreview){
     if(!window.confirm('Permanently retire '+value.preview+'? This disables its origin and cancels outstanding builds.'))return;
     setBusy(true);setError('');
-    try{setPreviewState(await api<WebsitePreview>(path+'/previews/'+encodeURIComponent(value.preview)+'/retire','POST',{},undefined,environment));refresh(v=>v+1);}catch(cause){setError(message(cause));}finally{setBusy(false);}
+    try{setPreviewState(await client.retirePreview(value.preview));refresh(v=>v+1);}catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   async function select(id:string) {
     if(!inventory)return;
     setBusy(true);setError('');
-    try{await api(path+'/'+id+'/select','POST',{revision:inventory.target.revision},undefined,environment);refresh(v=>v+1);}
+    try{await client.selectWebsite(id,inventory.target.revision);refresh(v=>v+1);}
     catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   async function approve(id:string) {
     setBusy(true);setError('');
-    try{await api(path+'/'+id+'/approve','POST',{},undefined,environment);refresh(v=>v+1);}
+    try{await client.approveWebsite(id);refresh(v=>v+1);}
     catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   async function domainAction(value:string,verify:boolean) {
     setBusy(true);setError('');
-    try{await api(path+'/domains'+(verify?'/verify':''),'POST',{domain:value},undefined,environment);setDomain('');refresh(v=>v+1);}
+    try{await (verify?client.verifyDomain(value):client.requestDomain(value));setDomain('');refresh(v=>v+1);}
     catch(cause){setError(message(cause));}finally{setBusy(false);}
   }
   return <section className="panel"><h2>Static website release requests</h2>

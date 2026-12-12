@@ -1,0 +1,33 @@
+import type {DeliveryPlatform,RuntimeDomain,RuntimeScope,RuntimeOperation,RuntimeEvent,RuntimeInventory,RuntimePreview,WebsiteInventory,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
+export type * from '@saplings/types/delivery';
+export type DeliveryTransport=<T>(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal)=>Promise<T>;
+const segment=(v:string)=>{if(typeof v!=='string'||!v||v.length>200||/[\/\\\x00-\x20]/.test(v)||v==='.'||v==='..')throw Error('Invalid delivery scope segment.');return encodeURIComponent(v);};
+/** Shared typed scoped client, with caller-provided authenticated transport (browser CSRF or trusted CLI). */
+export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
+ if(!['development','staging','production','test'].includes(scope.environment))throw Error('Invalid environment.');
+ const base='/projects/'+segment(scope.projectId)+'/tenants/'+segment(scope.tenantId)+'/environments/'+segment(scope.environment)+'/delivery-platform';
+ const domainPath=(domain:RuntimeDomain)=>{if(domain!=='flow'&&domain!=='altair')throw Error('Invalid delivery domain.');return base+'/runtime/'+domain;};
+ const sites=base+'/websites',id=(v:string)=>{if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v))throw Error('Invalid operation ID.');return v;};
+ return {
+  discover:(signal?:AbortSignal)=>send<DeliveryPlatform>(base,'GET',undefined,signal),
+  websites:(signal?:AbortSignal)=>send<WebsiteInventory>(sites,'GET',undefined,signal),
+  requestWebsite:(plan:unknown,idempotencyKey:string)=>send<WebsiteRelease>(sites,'POST',{plan,idempotencyKey}),
+  approveWebsite:(releaseId:string)=>send<WebsiteRelease>(sites+'/'+id(releaseId)+'/approve','POST',{}),
+  selectWebsite:(releaseId:string,revision:number)=>send<WebsiteTarget|WebsitePreview>(sites+'/'+id(releaseId)+'/select','POST',{revision}),
+  previewState:(preview:string,signal?:AbortSignal)=>{if(!/^pr-[1-9][0-9]{0,9}$/.test(preview))throw Error('Invalid preview.');return send<WebsitePreview>(sites+'/previews/'+preview,'GET',undefined,signal);},
+  retirePreview:(preview:string)=>{if(!/^pr-[1-9][0-9]{0,9}$/.test(preview))throw Error('Invalid preview.');return send<WebsitePreview>(sites+'/previews/'+preview+'/retire','POST',{});},
+  websiteHistory:(releaseId:string,signal?:AbortSignal)=>send<WebsiteHistory>(sites+'/'+id(releaseId)+'/history','GET',undefined,signal),
+  requestDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains','POST',{domain}),
+  verifyDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains/verify','POST',{domain}),
+  operations:(domain:RuntimeDomain,signal?:AbortSignal)=>send<RuntimeInventory>(domainPath(domain),'GET',undefined,signal),
+  preview:(domain:RuntimeDomain,plan:unknown)=>send<RuntimePreview>(domainPath(domain)+'/preview','POST',plan),
+  request:(domain:RuntimeDomain,plan:unknown,idempotencyKey:string)=>send<RuntimeOperation>(domainPath(domain),'POST',{plan,idempotencyKey}),
+  transition:(domain:RuntimeDomain,operationId:string,action:'approve'|'cancel',revision:number)=>{
+   if(action!=='approve'&&action!=='cancel')throw Error('Invalid transition.');
+   return send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId)+'/'+action,'POST',{revision});
+  },
+  history:(domain:RuntimeDomain,operationId:string,signal?:AbortSignal)=>send<RuntimeEvent[]>(domainPath(domain)+'/'+id(operationId)+'/history','GET',undefined,signal),
+ };
+}
+
+export type DeliveryClient=ReturnType<typeof deliveryClient>;
