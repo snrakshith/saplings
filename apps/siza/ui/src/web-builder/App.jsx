@@ -442,7 +442,7 @@ function App() {
   return (
     <DndProvider backend={HTML5Backend}>
       <BuilderProvider>
-        <div className="h-screen flex flex-col bg-gray-100">
+        <div className="flex flex-col bg-gray-100" style={{minHeight:'calc(100vh - 64px)'}}>
           <EditorUI previewMode={previewMode} setPreviewMode={setPreviewMode} />
         </div>
       </BuilderProvider>

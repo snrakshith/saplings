@@ -1,4 +1,6 @@
 import React, {useEffect,useState} from 'react';
+import {ShellSlotsContext} from './slots';
+import './shell.css';
 
 const groups = [
   { name: 'Platform administration', links: [['Configuration','/config'],['DCS feature flags','/dcs']] },
@@ -16,7 +18,7 @@ const groups = [
 
 // Domain navigation deliberately loads a new document to isolate existing global
 // styles, router basenames and provider state without rewriting domain components.
-export const Sidebar: React.FC = () => {
+export const Sidebar: React.FC<{navigationRef:(node:HTMLDivElement|null)=>void;open:boolean}> = ({navigationRef,open}) => {
   const pathname = window.location.pathname;
   const [token,setToken]=useState(sessionStorage.getItem('sapling_token')||'');
   const [draft,setDraft]=useState('');
@@ -51,7 +53,7 @@ export const Sidebar: React.FC = () => {
   },[actor,token,inboxOpen,inboxRefresh]);
   const protectedLinks:Record<string,string>={Ads:'ads',CRM:'crm','Pre-sales':'crm',Support:'support',HRMS:'hrms',WFM:'wfm',Forms:'forms',LMS:'lms',CMS:'cms','CMS Editor':'cms'};
   const visible=(label:string)=>{const domain=protectedLinks[label];if(!domain)return true;if(!actor)return false;const allowed=(d:string)=>(!actor.enabledDomains||actor.enabledDomains.includes(d))&&(actor.role==='admin'||['read','write'].includes(actor.grants[d]||''));return allowed(domain)||(label==='Pre-sales'&&allowed('presales'));};
-  return <nav aria-label="Siza domains" style={{flex:'0 0 230px',width:230,boxSizing:'border-box',height:'100vh',position:'sticky',top:0,overflowY:'auto',padding:'16px',background:'#fff',borderRight:'1px solid #ddd',fontFamily:'system-ui,sans-serif',fontSize:14,color:'#222'}}>
+  return <nav id="siza-navigation" aria-label="Siza domains" data-open={open}>
     <div style={{fontWeight:700,fontSize:20,marginBottom:24}}>Siza</div>
     <form onSubmit={e=>{e.preventDefault();sessionStorage.setItem('sapling_token',draft.trim());setToken(draft.trim());window.location.reload();}} style={{marginBottom:16}}>
       <label htmlFor="siza-token">Workspace token</label>
@@ -71,6 +73,7 @@ export const Sidebar: React.FC = () => {
         <button type="button" onClick={()=>setInboxRefresh(v=>v+1)}>Refresh</button>{inboxError&&<p role="alert">{inboxError}</p>}{!inbox.length?<p>No recent notifications.</p>:<ul style={{paddingLeft:16}}>{inbox.map(n=><li key={n.id} style={{fontWeight:n.read_at?400:600}}>{n.resource.replaceAll('_',' ')} · {n.event_type.replace('business.','')}<br/><small>{new Date(n.created_at).toLocaleString()}</small>{!n.read_at&&<button type="button" disabled={marking!==null} onClick={()=>void markRead(n.id)}>Mark read</button>}</li>)}</ul>}
       </section>}
     </div>}
+    <div id="siza-feature-navigation" ref={navigationRef}/>
     {groups.filter(group=>group.links.some(([label])=>visible(label))).map(group => <div key={group.name} style={{marginBottom:20}}>
       <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.04em',color:'#666',marginBottom:6}}>{group.name}</div>
       {group.links.filter(([label])=>visible(label)).map(([label, href]) => {
@@ -80,8 +83,17 @@ export const Sidebar: React.FC = () => {
     </div>)}
   </nav>;
 };
-export const AppWrapper: React.FC<{children: React.ReactNode}> = ({children}) =>
-  <div style={{display:'flex',minHeight:'100vh',width:'100%',alignItems:'flex-start'}}>
-    <Sidebar />
-    <div style={{flex:1,minWidth:0,overflow:'auto'}}>{children}</div>
-  </div>;
+const workspaceTitles:Record<string,string>={config:'Configuration Manager',dcs:'DCS Flag Manager',cms:'CMS Editor','content-studio':'Content Studio',forma:'Forms',form:'Forms',lms:'Learning Management System','task-master':'Task Master',vaulta:'Document Master','web-builder':'Web Builder','business-suite':'Business Suite',workspace:'Workspace'};
+export const AppWrapper: React.FC<{children: React.ReactNode}> = ({children}) => {
+ const [navigation,setNavigation]=useState<HTMLDivElement|null>(null),[actions,setActions]=useState<HTMLDivElement|null>(null),[open,setOpen]=useState(false);
+ const title=workspaceTitles[window.location.pathname.split('/')[1]]??'Configuration Manager';
+ return <ShellSlotsContext.Provider value={{navigation,actions}}>
+  <div id="siza-shell">
+   <Sidebar navigationRef={setNavigation} open={open}/>
+   <div id="siza-workspace">
+    <header id="siza-header"><div className="siza-header-title"><button className="siza-menu-toggle" type="button" aria-controls="siza-navigation" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>Menu</button><span className="siza-header-brand">Siza /</span><strong>{title}</strong></div><div id="siza-header-actions" ref={setActions}/></header>
+    <div id="siza-workspace-content">{children}</div>
+   </div>
+  </div>
+ </ShellSlotsContext.Provider>;
+};
