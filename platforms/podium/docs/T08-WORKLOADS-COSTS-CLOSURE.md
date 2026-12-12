@@ -27,3 +27,8 @@ Run `pnpm --filter @saplings/console build`, then from `platforms/podium` run `n
 - PFA-10-15: authored 60-action/4-concurrency synthetic fault-injection test against the SQLite action journal, with six simulated crashes and replay checks. Not real capacity evidence.
 - PFA-10-10 remains open: native structured job observation/history and bounded safe logs still needed.
 - No automatic host wiring or live mutations. Full workspace build blocked by GitHub DNS resolution and missing pnpm in this environment; new fixture tests authored but not executed. All six statuses remain Partial.
+
+## Increment 3 — job history and replay
+- PFA-10-10: native, read-only Job history validates current CronJob UID and configuration, namespace identity, owned Job templates and bounded complete inventory. Returns fixed lifecycle codes (including DeadlineExceeded) and strips arbitrary provider messages. Does not read pod stdout or claim cancellation completed.
+- PFA-10-05/11: action journal lookup before mutable provider preconditions makes submitted/unknown receipts replay-stable after a successful activation, trigger or cancellation request. No blind replay.
+- Added focused provider history and journal regression cases. Shared route, SDK, UI and actual isolated host integration remain open. All six remain Partial; no native executions claimed.

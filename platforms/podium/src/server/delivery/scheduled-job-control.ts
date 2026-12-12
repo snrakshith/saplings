@@ -28,6 +28,11 @@ export class SqliteScheduledActionJournal{
    FOREIGN KEY(project_id,tenant_id,environment,operation_id) REFERENCES podium_runtime_operations(project_id,tenant_id,environment,id)
   ) STRICT;`);
  }
+ lookup(r:Request,fingerprint:string):'submitted'|'unknown'|null{
+  const row=this.db.prepare('SELECT operation_id,fingerprint,state FROM podium_scheduled_actions WHERE project_id=? AND tenant_id=? AND environment=? AND action_id=?').get(...keys(r.scope),r.actionId);
+  if(row&&(row.operation_id!==r.operationId||row.fingerprint!==fingerprint))throw Error('Scheduled action identity conflict.');
+  return !row?null:row.state==='submitted'?'submitted':'unknown';
+ }
  claim(r:Request,fingerprint:string):'new'|'submitted'|'unknown'{
   const args=[...keys(r.scope),r.actionId] as const;
   this.db.exec('BEGIN IMMEDIATE');
@@ -89,7 +94,9 @@ export function createScheduledJobControl(host:{
   const r=structuredClone(request),signal=AbortSignal.any([stop,AbortSignal.timeout(30000)]);
   let claimed=false;
   try{
-   const c=await context(r,signal),schedule=await c.schedule();
+   const c=await context(r,signal),fingerprint=hash([r,c.op.plan]);
+   const prior=host.journal.lookup(r,fingerprint);if(prior)return prior;
+   const schedule=await c.schedule();
    const manual=r.action==='trigger'?r.actionId:r.runActionId;
    const name=manual?runName(r.scope,r.operationId,manual):'';
    const labels={...c.labels,'saplings.io/run':manual?hash(manual).slice(0,32):''};
@@ -114,7 +121,7 @@ export function createScheduledJobControl(host:{
      return c.call(['patch','job',name,'--type=json','-p',JSON.stringify([{op:'test',path:'/metadata/uid',value:current.metadata.uid},{op:'test',path:'/metadata/resourceVersion',value:current.metadata.resourceVersion},{op:'replace',path:'/spec/suspend',value:true}])]);};
    }
    if(signal.aborted)return 'rejected-before-write';
-   const state=host.journal.claim(r,hash([r,c.op.plan]));
+   const state=host.journal.claim(r,fingerprint);
    if(state!=='new')return state;
    claimed=true;await write();
    // Acceptance of a patch is not proof that the Job has stopped or completed.
