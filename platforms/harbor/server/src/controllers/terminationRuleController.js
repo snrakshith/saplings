@@ -1,6 +1,7 @@
 const TerminationRule = require('../models/TerminationRule');
 const terminationService = require('../services/terminationService');
 const logger = require('../utils/logger');
+const { ruleUpdate } = require('../utils/ruleUpdate');
 
 class TerminationRuleController {
   async getTerminationRules(req, res) {
@@ -45,7 +46,9 @@ class TerminationRuleController {
   async updateTerminationRule(req, res) {
     try {
       const { id } = req.params;
-      const rule = await TerminationRule.findByIdAndUpdate(id, req.body, {
+      const update = ruleUpdate(req.body, ["routeId","priority","conditions","action","responseCode","responseBody","redirectUrl","logReason","active"]);
+      if (!update) return res.status(400).json({ error: 'Invalid rule update' });
+      const rule = await TerminationRule.findByIdAndUpdate(id, { $set: update }, {
         new: true,
         runValidators: true,
       });

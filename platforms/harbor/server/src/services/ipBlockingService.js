@@ -131,6 +131,7 @@ class IpBlockingService {
    * @returns {Object} Blocked rule
    */
   async blockIP(ip, reason = 'Manual block', expiresAt = null) {
+    if (typeof ip !== 'string' || !ip.trim()) throw new TypeError('Invalid IP address');
     try {
       const rule = await IpBlockRule.findOne({
         'ips': ip,
@@ -164,6 +165,7 @@ class IpBlockingService {
    * @returns {boolean} Success
    */
   async unblockIP(ip) {
+    if (typeof ip !== 'string' || !ip.trim()) throw new TypeError('Invalid IP address');
     try {
       await IpBlockRule.updateMany(
         { 'ips': ip, type: 'blacklist' },

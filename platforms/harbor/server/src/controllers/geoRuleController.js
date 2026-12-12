@@ -1,5 +1,6 @@
 const GeoBlockRule = require('../models/GeoBlockRule');
 const logger = require('../utils/logger');
+const { ruleUpdate } = require('../utils/ruleUpdate');
 
 class GeoRuleController {
   async getGeoRules(req, res) {
@@ -46,7 +47,9 @@ class GeoRuleController {
   async updateGeoRule(req, res) {
     try {
       const { id } = req.params;
-      const rule = await GeoBlockRule.findByIdAndUpdate(id, req.body, {
+      const update = ruleUpdate(req.body, ["routeId","action","countries","type","active","reason"]);
+      if (!update) return res.status(400).json({ error: 'Invalid rule update' });
+      const rule = await GeoBlockRule.findByIdAndUpdate(id, { $set: update }, {
         new: true,
         runValidators: true,
       });

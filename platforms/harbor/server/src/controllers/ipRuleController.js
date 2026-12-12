@@ -1,6 +1,7 @@
 const IpBlockRule = require('../models/IpBlockRule');
 const ipBlockingService = require('../services/ipBlockingService');
 const logger = require('../utils/logger');
+const { ruleUpdate } = require('../utils/ruleUpdate');
 
 class IpRuleController {
   async getIpRules(req, res) {
@@ -46,7 +47,9 @@ class IpRuleController {
   async updateIpRule(req, res) {
     try {
       const { id } = req.params;
-      const rule = await IpBlockRule.findByIdAndUpdate(id, req.body, {
+      const update = ruleUpdate(req.body, ["type","ips","reason","expiresAt","routeId","active","createdBy"]);
+      if (!update) return res.status(400).json({ error: 'Invalid rule update' });
+      const rule = await IpBlockRule.findByIdAndUpdate(id, { $set: update }, {
         new: true,
         runValidators: true,
       });

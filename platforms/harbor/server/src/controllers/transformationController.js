@@ -1,6 +1,7 @@
 const TransformationRule = require('../models/TransformationRule');
 const transformationService = require('../services/transformationService');
 const logger = require('../utils/logger');
+const { ruleUpdate } = require('../utils/ruleUpdate');
 
 class TransformationController {
   async getTransformationRules(req, res) {
@@ -47,7 +48,9 @@ class TransformationController {
   async updateTransformationRule(req, res) {
     try {
       const { id } = req.params;
-      const rule = await TransformationRule.findByIdAndUpdate(id, req.body, {
+      const update = ruleUpdate(req.body, ["routeId","type","actions","priority","active"]);
+      if (!update) return res.status(400).json({ error: 'Invalid rule update' });
+      const rule = await TransformationRule.findByIdAndUpdate(id, { $set: update }, {
         new: true,
         runValidators: true,
       });
