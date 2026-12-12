@@ -185,7 +185,7 @@ export const searchTeachers = async (req, res) => {
     const { query, school_id, page = 1, limit = 10 } = req.query;
     if ((school_id !== undefined && typeof school_id !== 'string') || (query !== undefined && typeof query !== 'string')) return res.status(400).json({ success: false, message: 'Invalid search query' });
     
-    if (!query || query.length > 128) {
+    if (typeof query !== 'string' || !query.trim() || query.length > 128) {
       return res.status(400).json({
         success: false,
         message: "Search query is required"
@@ -205,7 +205,7 @@ export const searchTeachers = async (req, res) => {
 
     // Filter by school if provided
     if (school_id) {
-      searchQuery.school_id = school_id;
+      searchQuery.school_id = { $eq: school_id };
     }
 
     const teachers = await Teacher.find(searchQuery)

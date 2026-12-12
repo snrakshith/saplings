@@ -11,7 +11,7 @@ export const getParents = async (req, res) => {
     if (school_id !== undefined && typeof school_id !== 'string') return res.status(400).json({ success: false, message: 'Invalid school ID' });
     
     const filter = {};
-    if (school_id) filter.school_id = school_id;
+    if (school_id) filter.school_id = { $eq: school_id };
     if (status !== undefined) filter.status = status === 'true';
     
     const parents = await Parent.find(filter)

@@ -22,7 +22,9 @@ router.get('/', async (req, res) => {
       isOnSale
     } = req.query;
 
-    if ([category, gender, minPrice, maxPrice, search, isFeatured, isOnSale].some(value => value !== undefined && typeof value !== 'string') ||
+    if ((typeof page !== 'string' && typeof page !== 'number') ||
+        (typeof limit !== 'string' && typeof limit !== 'number') ||
+        [category, gender, minPrice, maxPrice, search, isFeatured, isOnSale].some(value => value !== undefined && typeof value !== 'string') ||
         typeof sortBy !== 'string' || typeof sortOrder !== 'string' ||
         Object.values(req.query).some(value => typeof value !== 'string') ||
         (category && !/^[a-fA-F0-9]{24}$/.test(category)) ||
