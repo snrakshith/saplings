@@ -27,3 +27,6 @@
 #siza-header .siza-local-label{background:#e0f5e9;color:#24684b;padding:4px 10px;border-radius:16px}
 #siza-header-actions form{margin:0;padding:0;border:0;background:none;box-shadow:none}
 #siza-header-actions input{margin:0;min-width:0;max-width:100%;padding:6px;border:1px solid #cbd5e1;border-radius:4px}
+
+#siza-navigation .siza-domain-switcher{margin:0 0 16px;border-bottom:1px solid #e2e8f0;padding-bottom:8px}
+#siza-navigation .siza-domain-switcher summary{font-weight:650;cursor:pointer;color:#334155;margin-bottom:12px}

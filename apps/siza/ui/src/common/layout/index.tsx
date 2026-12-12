@@ -74,7 +74,7 @@ export const Sidebar: React.FC<{navigationRef:(node:HTMLDivElement|null)=>void;o
         <button type="button" onClick={()=>setInboxRefresh(v=>v+1)}>Refresh</button>{inboxError&&<p role="alert">{inboxError}</p>}{!inbox.length?<p>No recent notifications.</p>:<ul style={{paddingLeft:16}}>{inbox.map(n=><li key={n.id} style={{fontWeight:n.read_at?400:600}}>{n.resource.replaceAll('_',' ')} · {n.event_type.replace('business.','')}<br/><small>{new Date(n.created_at).toLocaleString()}</small>{!n.read_at&&<button type="button" disabled={marking!==null} onClick={()=>void markRead(n.id)}>Mark read</button>}</li>)}</ul>}
       </section>}
     </div>}
-    <div id="siza-feature-navigation" ref={navigationRef}/>
+    <details className="siza-domain-switcher" open><summary>Switch workspace</summary>
     {groups.filter(group=>group.links.some(([label])=>visible(label))).map(group => <div key={group.name} style={{marginBottom:20}}>
       <div style={{fontSize:11,fontWeight:700,textTransform:'uppercase',letterSpacing:'.04em',color:'#666',marginBottom:6}}>{group.name}</div>
       {group.links.filter(([label])=>visible(label)).map(([label, href]) => {
@@ -82,7 +82,8 @@ export const Sidebar: React.FC<{navigationRef:(node:HTMLDivElement|null)=>void;o
         const active = pathname === href || (href!=='/business-suite' && pathname.startsWith(href + '/')) || (!!businessPrefix&&pathname.startsWith(businessPrefix)) || (href==='/business-suite'&&pathname.startsWith('/business-suite/governance/')) || (href==='/forma'&&pathname.startsWith('/form/')) || (pathname === '/' && href === '/config');
         return <a key={href} href={href} aria-current={active ? 'page' : undefined} style={{display:'block',padding:'8px 10px',margin:'2px 0',borderRadius:4,textDecoration:'none',color:active?'#1976d2':'#333',background:active?'#e3f2fd':'transparent',fontWeight:active?600:400}}>{label}</a>;
       })}
-    </div>)}
+    </div>)}</details>
+    <div id="siza-feature-navigation" ref={navigationRef}/>
   </nav>;
 };
 const workspaceTitles:Record<string,string>={config:'Configuration Manager',dcs:'DCS Flag Manager',cms:'CMS Editor','content-studio':'Content Studio',forma:'Forms',form:'Forms',lms:'Learning Management System','task-master':'Task Master',vaulta:'Document Master','web-builder':'Web Builder','business-suite':'Business Suite',workspace:'Workspace'};

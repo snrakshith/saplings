@@ -40,8 +40,7 @@ function App() {
     : domain === 'web-builder' ? <WebBuilder />
     : domain === 'business-suite' ? <BusinessSuite />
     : <Platform />;
-  return <Suspense fallback={<div>Loading…</div>}>
-    {publicForm ? view : <AppWrapper>{view}</AppWrapper>}
-  </Suspense>;
+  const content=<Suspense fallback={<div className="siza-feature-content" role="status">Loading…</div>}>{view}</Suspense>;
+  return publicForm ? content : <AppWrapper>{content}</AppWrapper>;
 }
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
