@@ -14,7 +14,7 @@ export const checks = Object.freeze([
   { task: 'PFA-12-03', id: 'tenant-boundaries', args: nodeTests('delivery-scope.test.mjs', 'runtime-scope-constraints.test.mjs', 'website-delivery.test.mjs', 'runtime-delivery.test.mjs') },
   { task: 'PFA-12-04', id: 'secret-boundaries', args: nodeTests('delivery-secret-bindings.test.mjs', 'provider-diagnostics.test.mjs', 'provider-observation.test.mjs') },
   { task: 'PFA-12-05', id: 'sandbox-contract', args: nodeTests('build-archive.test.mjs', 'artifact-bindings.test.mjs') },
-  { task: 'PFA-12-06', id: 'sbom-contract', args: ['--test', 'tests/podium-delivery-sbom.test.mjs'] },
+  { task: 'PFA-12-06', id: 'sbom-contract', args: ['--test', 'tests/podium-delivery-sbom.test.mjs', 'platforms/podium/tools/acceptance/flow-altair/sbom-gate.suite.mjs'] },
   { task: 'PFA-12-07', id: 'artifact-attestation', args: nodeTests('delivery-native.test.mjs', 'batch-28-attestation.test.mjs') },
   { task: 'PFA-12-08', id: 'provider-boundaries', args: nodeTests('container-provider-profile.test.mjs', 'provisioner-identity.test.mjs', 'delivery-native.test.mjs') },
   { task: 'PFA-12-09', id: 'operator-contracts', args: nodeTests('mongo-provisioner.test.mjs', 'postgres-storage-evidence.test.mjs', 'parallel-altair-start.test.mjs') },
