@@ -83,9 +83,11 @@ export const getFeedbacks = async (req, res) => {
       ];
     }
     
-    if (status) {
-      query.status = status;
-    }
+    if (status === 'draft') query.status = 'draft';
+    else if (status === 'pending') query.status = 'pending';
+    else if (status === 'received') query.status = 'received';
+    else if (status === 'given') query.status = 'given';
+    else if (status) return res.status(400).json({ success: false, message: 'Invalid status' });
 
     const feedbacks = await Feedback.find(query)
       .sort({ created_at: -1 })

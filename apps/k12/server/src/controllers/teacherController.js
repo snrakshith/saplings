@@ -192,7 +192,7 @@ export const searchTeachers = async (req, res) => {
       });
     }
 
-    const literalQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\    let searchQuery = {');
+    const literalQuery = query.replace(/[.*+?^${}()|[\]\\]/g, (character) => '\\' + character);
     let searchQuery = {
       status: true,
       $or: [
