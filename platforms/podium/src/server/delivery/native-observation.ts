@@ -19,7 +19,7 @@ export function createNativeDeliveryObservation(repository:Pick<RuntimeRepositor
  const scoped=new Map<string,Profile[]>(),seen=new Set<string>();
  for(const p of profiles){
   const s=p.scope;
-  if(!s||!label.test(s.projectId)||!label.test(s.tenantId)||!['development','test','staging','production'].includes(s.environment)||(p.domain!=='flow'&&p.domain!=='altair')||!id.test(p.operationId)||!supported.has(p.provider)||typeof p.driver?.authorize!=='function'||typeof p.driver?.observe!=='function'||(p.postgresHealth!==undefined&&(p.provider!=='database:postgres'||typeof p.postgresHealth!=='function')))throw Error('Invalid native observation profile.');
+  if(!s||typeof s.projectId!=='string'||typeof s.tenantId!=='string'||!label.test(s.projectId)||!label.test(s.tenantId)||!['development','test','staging','production'].includes(s.environment)||(p.domain!=='flow'&&p.domain!=='altair')||!id.test(p.operationId)||!supported.has(p.provider)||typeof p.driver?.authorize!=='function'||typeof p.driver?.observe!=='function'||(p.postgresHealth!==undefined&&(p.provider!=='database:postgres'||typeof p.postgresHealth!=='function')))throw Error('Invalid native observation profile.');
   const k=scopeKey(s,p.domain),unique=JSON.stringify([k,p.operationId]);
   if(seen.has(unique))throw Error('Duplicate native observation profile.');
   seen.add(unique);

@@ -82,7 +82,7 @@ export function createHostedNotificationOutbox(config:{
   if(bound.recipients.get(requester)!==recipient.recipientId)return false;
   const request={scope,inboxTenantId:bound.inboxTenantId,requester,recipientId:recipient.recipientId,actorId:bound.actorId};
   const value=await membership(request,signal) as Record<string,unknown>|null;
-  return !signal.aborted&&value?.allowed===true&&value.inboxTenantId===request.inboxTenantId&&value.requester===request.requester&&value.recipientId===request.recipientId&&value.actorId===request.actorId&&JSON.stringify(value.scope)===JSON.stringify(scope);
+  return !signal.aborted&&value?.allowed===true&&value.inboxTenantId===request.inboxTenantId&&value.requester===request.requester&&value.recipientId===request.recipientId&&value.actorId===request.actorId&&!!value.scope&&typeof value.scope==='object'&&['projectId','tenantId','environment'].every(k=>(value.scope as Record<string,unknown>)[k]===scope[k as keyof RuntimeScope]);
  }});
  if(!alerts)return worker;
  // Existing transactional inbox is replay-safe. Alert sink must deduplicate the stable
