@@ -43,3 +43,8 @@ At commit `463cd69`, complete recursive Git tree inspection returned 7,870 track
 
 
 The active contract layout is now organized by owning domain within `packages/types/src/delivery/`, re-exported by the stable `delivery.ts` entry point. This closes the contract organization task without falsely asserting that historical profile metadata or all legacy behaviors have migrated. Those gaps remain in the API and dashboard parity work.
+
+
+### Batch 1 — exact-blob contract validation
+
+Local strict TypeScript checking (`tsc --strict --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext`) succeeded for the four exact Git-blob-matched contract modules at `2b94e7c`: barrel `5d7880fc52f81d3f873bfcb94861e63982467f1c`, Flow `44840b94925c5077d1291eb9cf2984c457ff2d95`, Altair `c78539a432de7ef52b279c6888a98688a750e27d`, scope `fac612acb8419aef1d3fe63516c3a39115eb0e00`. The two earlier audit tests passed. The new domain API/SDK regression and route/browser tests are added but not executed; full workspace install/build remains blocked by GitHub DNS resolution and unavailable pnpm. The five partial Batch 1 tasks remain PFA-01-09, 01-10, 01-12, 01-13 and 01-15. No other batch changed. Current total 90/180 (50.0%) implemented; 70 partial, 20 planned. No live resources or automatic CI triggers changed; the existing manually selected qualification job now invokes the actual workspace/path audit.
