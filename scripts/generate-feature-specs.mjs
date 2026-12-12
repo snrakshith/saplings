@@ -31,6 +31,7 @@ const packages = fs.readdirSync('packages').filter((name) => fs.existsSync(`pack
 const priorManifestPath = `${root}/manifest.json`;
 const previous = new Map((fs.existsSync(priorManifestPath) ? read(priorManifestPath).features : []).map((record) => [record.directory, record]));
 const pendingWrites = new Map();
+const planOnly = process.argv.includes('--plan');
 const write = (p, s) => {
   if (pendingWrites.has(p)) throw Error('Duplicate generated output ' + p);
   pendingWrites.set(p, s.trimEnd() + '\n');
@@ -408,8 +409,9 @@ function declaration(node, sf) {
     const start = node.getStart(sf);
     let sig = body ? sf.text.slice(start, body.getStart(sf)).trim() : node.getText(sf);
     if (ts.isClassDeclaration(node)) {
-      const header = sig.split('{')[0];
+      const header = sf.text.slice(start, node.members.pos).replace(/\{\s*$/, '').trimEnd() + ' ';
       const members = node.members
+        .filter((m) => !m.name || !ts.isPrivateIdentifier(m.name))
         .filter((m) => !(m.modifiers ?? []).some((x) => x.kind === ts.SyntaxKind.PrivateKeyword))
         .map((m) => {
           const b = m.body;
@@ -441,6 +443,7 @@ for (const spec of groups) {
   for (const file of files) {
     const source = `${directory}/${file}`;
     const sf = ts.createSourceFile(source, text(source), ts.ScriptTarget.Latest, true);
+    if (sf.parseDiagnostics.length) throw Error('TypeScript syntax error in ' + source + ': ' + ts.flattenDiagnosticMessageText(sf.parseDiagnostics[0].messageText, '\n'));
     for (const node of sf.statements) {
       if (!(node.modifiers ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
       for (const d of declaration(node, sf)) {
@@ -640,6 +643,13 @@ for (const [group, count] of Object.entries(counts)) {
 }
 write(`${root}/README.md`, index);
 // Complete source and stable-ID preflight before changing any generated files.
+if (planOnly) {
+  const changed = [...pendingWrites].filter(([file, content]) => !fs.existsSync(file) || text(file) !== content).map(([file]) => file);
+  console.log(JSON.stringify({ mode: 'AST regeneration plan (no writes)', previous: previous.size, generated: inventory.length,
+    newDossiers: inventory.filter((record) => !previous.has(record.directory)).map((record) => record.id),
+    changedFiles: changed.length, paths: changed }, null, 2));
+  process.exit(0);
+}
 for (const [file, content] of pendingWrites) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);

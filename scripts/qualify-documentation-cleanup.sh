@@ -15,24 +15,10 @@ qualify_website_references() {
   echo 'Gate 5: tracked root-record reference audit'
   node scripts/check-retired-root-doc-links.mjs
 }
-case "${1:-}" in
-  --website-references-only)
-    qualify_website_references
-    if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
-      git status --short --untracked-files=all
-      git diff --stat
-      echo 'Website synchronization produced changes; review and commit before qualification.' >&2
-      exit 1
-    fi
-    echo 'Gates 3–5 passed on the exact checkout; review the raw reference report.'
-    exit 0
-    ;;
-  '') ;;
-  *) echo 'Usage: bash scripts/qualify-documentation-cleanup.sh [--website-references-only]' >&2; exit 2 ;;
-esac
-echo 'Gate 1: canonical AST regeneration'
-pnpm run docs:features
-node --input-type=module <<'JS'
+qualify_dossiers() {
+  echo 'Gate 1: canonical AST regeneration'
+  pnpm run docs:features
+  node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -47,12 +33,45 @@ for (const record of baseline.features) {
 }
 console.log('Preserved all ' + baseline.features.length + ' dossier identities and acceptance requirements.');
 JS
-echo 'Gate 2: documentation verification'
-pnpm run docs:verify
+  echo 'Gate 2: documentation verification'
+  pnpm run docs:verify
+}
+qualify_archive() {
+  echo 'Gate 6: archived document integrity and tracked archive reference audit'
+  node scripts/verify-retired-dossier-integrity.mjs
+  node scripts/check-retired-dossier-links.mjs
+  git diff --exit-code -- docs/evidence/retired-package-dossiers
+}
+case "${1:-}" in
+  --dossiers-archive-only)
+    qualify_dossiers
+    qualify_archive
+    if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
+      git status --short --untracked-files=all
+      git diff --stat
+      echo 'Regenerated artifacts require review and commit.' >&2
+      exit 1
+    fi
+    echo 'Gates 1, 2 and 6 passed on the exact checkout.'
+    exit 0
+    ;;
+  --website-references-only)
+    qualify_website_references
+    if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
+      git status --short --untracked-files=all
+      git diff --stat
+      echo 'Website synchronization produced changes; review and commit before qualification.' >&2
+      exit 1
+    fi
+    echo 'Gates 3–5 passed on the exact checkout; review the raw reference report.'
+    exit 0
+    ;;
+  '') ;;
+  *) echo 'Usage: bash scripts/qualify-documentation-cleanup.sh [--website-references-only|--dossiers-archive-only]' >&2; exit 2 ;;
+esac
+qualify_dossiers
 qualify_website_references
-echo 'Gate 6: tracked archive reference audit'
-node scripts/check-retired-dossier-links.mjs
-git diff --exit-code -- docs/evidence/retired-package-dossiers
+qualify_archive
 git status --short --untracked-files=all
 if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
   git diff --stat

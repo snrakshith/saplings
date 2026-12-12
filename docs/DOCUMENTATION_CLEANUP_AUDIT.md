@@ -115,3 +115,12 @@ bash scripts/qualify-documentation-cleanup.sh --website-references-only
 ```
 
 The scope runs IDs 3–5 independently of canonical AST generation, rejects generated drift and reports raw reference hits. Native Node/pnpm execution, complete repository grep, and review of dynamic references remain necessary for formal closure. No merge or additional deletion.
+
+## Iteration 7 — tracker IDs 1, 2 and 6
+
+Fresh verification at [1cd72a2](https://github.com/snrakshith/saplings/commit/1cd72a2d0320d70f6dd7b4070c7afd9ac5da3e86): 9,868 tree entries, 866 active dossiers / 2,598 triplets, no missing or orphan triplets, missing source paths, duplicate directories or source-reconciliation flags. All 443 declaration snapshots were independently compared to 26 authoritative files and manifests, with zero mismatches. The 182 SaaS evaluation records have no missing source inputs. Compared the original 890 records to current active and archival inventories: all 862 retained IDs and their acceptance strings match exactly, 28 archived records retain their acceptance, four new package records, zero lost records. All 84 archived documents match their original Git blob hashes at the pinned baseline, with no retired paths in active inventory. Added immutable expected blob hashes to the archive manifest and a standalone integrity verifier, strengthened manifest group/identity validation, and added an AST plan mode that performs preflight and reports drift before writing. AST extraction now rejects parse errors and excludes ECMAScript private identifiers from class-member excerpts. Added an independent gates 1/2/6 execution path. Full TypeScript AST regeneration and native full verifier were not run; repository clone remains blocked by DNS and pnpm is unavailable. Full archive inbound-reference grep remains pending. Static source verification is not equivalent to canonical regeneration or full content certification.
+
+```bash
+node scripts/generate-feature-specs.mjs --plan
+bash scripts/qualify-documentation-cleanup.sh --dossiers-archive-only
+```

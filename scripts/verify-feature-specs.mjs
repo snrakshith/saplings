@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 const m = JSON.parse(fs.readFileSync('docs/features/manifest.json', 'utf8'));
 const ids = new Set();
+const groupCounts = {};
+const recordIds = new Set();
 const pendingReconciliation = [];
 const expectedFiles = new Set();
 const files = [
@@ -11,6 +13,10 @@ const files = [
 for (const f of m.features) {
   if (ids.has(f.directory)) throw Error('Duplicate directory ' + f.directory);
   ids.add(f.directory);
+  if (f.directory !== `docs/features/${f.group}/${f.id}` || recordIds.has(f.group + '/' + f.id)) throw Error('Invalid dossier identity ' + f.id);
+  recordIds.add(f.group + '/' + f.id);
+  groupCounts[f.group] = (groupCounts[f.group] ?? 0) + 1;
+  if (typeof f.acceptance !== 'string' || !f.acceptance.trim()) throw Error('Missing acceptance ' + f.id);
   if (f.sourceReconciliation) pendingReconciliation.push(f.id);
   if (f.declarationSnapshot) {
     const snap = f.declarationSnapshot;
@@ -46,6 +52,9 @@ for (const [group, count] of Object.entries({
 }))
   if (m.counts[group] !== count) throw Error('Count mismatch ' + group);
 if (m.total !== ids.size || m.documents !== ids.size * 3) throw Error('Total mismatch');
+for (const group of new Set([...Object.keys(groupCounts), ...Object.keys(m.counts)])) {
+  if (groupCounts[group] !== m.counts[group]) throw Error('Manifest group count mismatch ' + group);
+}
 const currentPackages = fs.readdirSync('packages').filter((name) => fs.existsSync(`packages/${name}/package.json`)).sort().map((name) => {
   const source = `packages/${name}`;
   const manifest = JSON.parse(fs.readFileSync(`${source}/package.json`, 'utf8'));
