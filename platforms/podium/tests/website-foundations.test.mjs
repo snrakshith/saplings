@@ -172,3 +172,18 @@ test('GitHub source rejects commits outside the bound branch and closed/forked p
  await assert.rejects(runner.build(preview),/not the bound open pull request head/);
  prState='open';headRepo=999;await assert.rejects(runner.build(preview),/not the bound open pull request head/);assert.equal(blobReads,0);
 });
+
+test('build diagnostic codes are scoped, bounded and never store arbitrary compiler text',async()=>{
+ const db=new DatabaseSync(':memory:');db.exec("PRAGMA foreign_keys=ON; CREATE TABLE tenants(project_id TEXT,id TEXT,PRIMARY KEY(project_id,id)); INSERT INTO tenants VALUES('alpha','one'),('alpha','two');");
+ try{
+ const store=new WebsiteStore(db),r=store.request(scope,'editor','diagnostic-job-123456',plan);store.approve(scope,r.id,'operator');
+ const {runWebsiteJob}=await import('../dist/server/flow/website-worker.js');
+ const {WebsiteBuildFailure}=await import('../dist/server/flow/build-diagnostics.js');
+ const runner={async build(input){await input.report('source-verified');await input.report('source-verified');throw new WebsiteBuildFailure('compiler-failed');}};
+ await assert.rejects(runWebsiteJob(store,scope,runner,{}));
+ assert.deepEqual(store.history(scope,r.id).diagnostics.map(d=>d.code),['source-verified','compiler-failed']);
+ assert.throws(()=>store.history({...scope,tenantId:'two'},r.id));
+ const claim=store.claim(scope);assert.throws(()=>store.recordBuildDiagnostic(scope,r.id,claim.token,'raw password text'));
+ store.fail(scope,r.id,claim.token);assert.throws(()=>store.recordBuildDiagnostic(scope,r.id,claim.token,'cancelled'));
+ }finally{db.close();}
+});

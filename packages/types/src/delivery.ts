@@ -31,7 +31,10 @@ export type WebsiteEvent = { sequence:number; status:WebsiteStatus; attempt:numb
 export const websiteBuildStages = ['build-started','build-completed','upload-started','upload-verified','attempt-failed'] as const;
 export type WebsiteBuildStage = typeof websiteBuildStages[number];
 export type WebsiteBuildLog = {sequence:number;attempt:number;stage:WebsiteBuildStage;at:number};
-export type WebsiteHistory = { releaseId:string; events:WebsiteEvent[]; promotions:{revision:number;at:number}[]; buildLogs:WebsiteBuildLog[] };
+export const websiteBuildDiagnosticCodes = ["source-verified","lockfile-validated","sandbox-validated","build-command-completed","archive-validated","source-rejected","dependencies-failed","compiler-failed","output-invalid","sandbox-failed","runner-failed","upload-failed","settlement-failed","cancelled"] as const;
+export type WebsiteBuildDiagnosticCode = typeof websiteBuildDiagnosticCodes[number];
+export type WebsiteBuildDiagnostic = {sequence:number;attempt:number;code:WebsiteBuildDiagnosticCode;at:number};
+export type WebsiteHistory = { releaseId:string; events:WebsiteEvent[]; promotions:{revision:number;at:number}[]; buildLogs:WebsiteBuildLog[]; diagnostics?:WebsiteBuildDiagnostic[] };
 
 export type WebsitePreview = {preview:string;revision:number;releaseId:string|null;retired:boolean;suspended?:boolean;requiresSelection?:boolean};
 

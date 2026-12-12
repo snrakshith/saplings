@@ -1,15 +1,16 @@
 import type { StorageAdapter } from '@saplings/sdk';
-import type { WebsiteScope, WebsiteRelease, WebsiteBuildStage } from '../../shared/website-delivery.js';
+import type { WebsiteScope, WebsiteRelease, WebsiteBuildStage, WebsiteBuildDiagnosticCode } from '../../shared/website-delivery.js';
+import {WebsiteBuildFailure} from './build-diagnostics.js';
 import {artifactNamespace,bindArtifactWriter} from './artifact-storage.js';
 import { artifactManifest, sha256 } from './website-plan.js';
 import type { WebsiteStore } from './website-store.js';
 import type { PostgresWebsiteRepository } from '../persistence/postgres/postgres-website-repository.js';
-type WebsiteWorkerRepository = Pick<WebsiteStore | PostgresWebsiteRepository,'claim'|'heartbeat'|'finish'|'fail'|'recordBuildStage'>;
+type WebsiteWorkerRepository = Pick<WebsiteStore | PostgresWebsiteRepository,'claim'|'heartbeat'|'finish'|'fail'|'recordBuildStage'|'recordBuildDiagnostic'>;
 
 /** A trusted host supplies an isolated runner, never a shell executor in the HTTP process.
  * The runner is responsible for repository authorization, exact checkout and sandbox policy. */
 export interface StaticBuildRunner {
-  build(input: { scope: WebsiteScope; release: WebsiteRelease; signal: AbortSignal }): Promise<{
+  build(input: { scope: WebsiteScope; release: WebsiteRelease; signal: AbortSignal; report?:(code:WebsiteBuildDiagnosticCode)=>Promise<void> }): Promise<{
     checkedOutCommit: string;
     files: { path: string; data: Uint8Array }[];
   }>;
@@ -63,6 +64,8 @@ export async function runWebsiteJob(store: WebsiteWorkerRepository, scope: Websi
   const abort=()=>controller.abort();
   stop?.addEventListener('abort',abort,{once:true});if(stop?.aborted)abort();
   let fenced = false,beating=false;
+  let failure:WebsiteBuildDiagnosticCode='runner-failed';
+  const report=async(code:WebsiteBuildDiagnosticCode)=>{await store.recordBuildDiagnostic(scope,release.id,token,code);};
   const stage=(value:WebsiteBuildStage)=>store.recordBuildStage(scope,release.id,token,value);
   const alive = () => !controller.signal.aborted && !fenced;
   const tick = setInterval(async () => {
@@ -75,17 +78,17 @@ export async function runWebsiteJob(store: WebsiteWorkerRepository, scope: Websi
     // Static output is public. Do not inject secrets into it; reference resolution requires a separately qualified runner.
     if (Object.keys(release.plan.secrets).length) throw Error('Static secret injection is disabled.');
     if(!alive())throw Error('Cancelled.');await stage('build-started');
-    const result = await runner.build({scope,release,signal:controller.signal});
+    const result = await runner.build({scope,release,signal:controller.signal,report});
     if (!alive() || result.checkedOutCommit !== release.plan.commit) throw Error('Unverified build commit.');
-    await stage('build-completed');await stage('upload-started');
+    await stage('build-completed');failure='upload-failed';await stage('upload-started');
     const published = await publishStaticArtifacts(storage,scope,release,token,result.files,alive);
     if (!alive() || !await store.heartbeat(scope,release.id,token)) throw Error('Lease lost.');
-    await stage('upload-verified');
+    await stage('upload-verified');failure='settlement-failed';
     const settled = await store.finish(scope,release.id,token,published.manifest.files,published.prefix);
     return {release:settled, artifact:published};
-  } catch {
+  } catch(error) {
     // Never persist raw runner output, provider errors or credentials. Stale workers cannot settle a newer lease.
-    if (!fenced) { try { await stage('attempt-failed'); }catch{/* lease lost */} try { await store.fail(scope,release.id,token); } catch { /* expired/fenced */ } }
+    if (!fenced) { try { await report(controller.signal.aborted?'cancelled':error instanceof WebsiteBuildFailure?error.code:failure); }catch{/* lease lost */} try { await stage('attempt-failed'); }catch{/* lease lost */} try { await store.fail(scope,release.id,token); } catch { /* expired/fenced */ } }
     throw Error('Website job failed or was fenced.');
   } finally { clearInterval(tick); clearTimeout(timeout); stop?.removeEventListener('abort',abort); controller.abort(); }
 }
