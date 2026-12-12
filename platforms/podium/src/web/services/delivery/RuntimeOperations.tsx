@@ -7,6 +7,7 @@ import { FormError } from '../../forms/FormError.js';
 import {PostgresHealthPanel} from './PostgresHealthPanel.js';
 import {DomainRequestForm} from './DomainRequestForm.js';
 import {DeliveryDashboardPanel} from './DeliveryDashboardPanel.js';
+import {ProviderObservationPanel} from './ProviderObservationPanel.js';
 import {DatabaseLifecyclePanel} from './DatabaseLifecyclePanel.js';
 import {MobileProjectProfiles} from './MobileProjectProfiles.js';
 const image='registry.example.org/app@sha256:'+'a'.repeat(64);
@@ -55,6 +56,7 @@ export function RuntimeOperations({api,client,domain,environment}:{api:ReturnTyp
  <Button type="button" disabled={busy} onClick={()=>void request(false)}>Request operation</Button></>}
  {preview&&<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{preview}</pre>}
  <Button type="button" disabled={busy} onClick={()=>refresh(v=>v+1)}>Refresh operations</Button>
+ <ProviderObservationPanel client={client} domain={domain} version={version} onDetail={id=>{if(!busy)loadDetail(id);}}/>
  <DeliveryDashboardPanel client={client} domain={domain} version={version} onDetail={id=>{if(!busy)void loadDetail(id);}}/>
  {summary&&<section aria-label="Operation status totals"><h4>Operation status totals</h4><dl>{Object.entries(summary).map(([status,count])=><div key={status}><dt>{status}</dt><dd>{count}</dd></div>)}</dl></section>}
  <label>Filter by status<select value={filter} onChange={e=>{setFilter(e.target.value as typeof filter);setCursor(undefined);setPrevious([]);}}>{['all','proposed','approved','running','succeeded','failed','unknown','cancelled'].map(status=><option key={status} value={status}>{status}</option>)}</select></label>

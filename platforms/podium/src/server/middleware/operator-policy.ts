@@ -358,7 +358,7 @@ export function operatorMayAccess(
     if(parts[7]==='runtime'){
       if(!['flow','altair'].includes(parts[8]??''))return false;
       if(parts.length===9)return read||(method==='POST'&&grant.role==='editor');
-      if(parts.length===10&&parts[9]==='dashboard')return read;
+      if(parts.length===10&&['dashboard','observations'].includes(parts[9]??''))return read;
       if(parts.length===10&&parts[9]==='profiles')return parts[8]==='flow'&&(read||(method==='POST'&&grant.role==='editor'));
       if(parts.length===10&&parts[9]==='preview')return method==='POST'&&grant.role==='editor';
       if(parts.length===10)return read&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[9]??'');

@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import { publicRuntimeOperation,publicRuntimePlan,publicWebsiteInventory,publicWebsiteRelease } from '../delivery/public-views.js';
+import {readDeliveryObservation,type DeliveryObservationReader} from '../delivery/provider-observation.js';
 import {inventoryQuery} from '../delivery/runtime-inventory.js';
 import type { RuntimeRepository } from '../delivery/runtime-repository.js';
 import {reconcileRuntimeOperation} from '../delivery/runtime-reconcile.js';
@@ -19,7 +20,7 @@ import { InputError, object } from '../input.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed, scopeForProject } from '../middleware/operator-policy.js';
 
-export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteRepository, operations?: RuntimeRepository, postgresHealth?:PostgresHealthReader,reconciliation?:ReconciliationRouter) {
+export function deliveryPlatformRoutes(store: DraftRepository, websites?: WebsiteRepository, operations?: RuntimeRepository, postgresHealth?:PostgresHealthReader,reconciliation?:ReconciliationRouter,observation?:DeliveryObservationReader) {
   async function authorize(scope: WebsiteScope, res: Response, roles?: string[]) {
     const actor = scopeForProject(currentOperator(res), scope.projectId);
     if (!isEnvironment(scope.environment)) throw new InputError('Unknown environment.',404);
@@ -130,6 +131,14 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
       const page=await repository.page(req.params,selected,{});
       res.json({...page,operations:page.operations.map(publicRuntimeOperation),summary:await repository.summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
     }else res.json({operations:(await repository.list(req.params,selected)).map(publicRuntimeOperation),summary:await repository.summary(req.params,selected),offerings:selected==='altair'?databaseOfferings:[]});
+  }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/observations',(req,res)=>trackRequest(req,async()=>{
+    await authorize(req.params,res);
+    const selected=domain(req.params.domain);
+    if(Object.keys(req.query).length)throw new InputError('No observation query expected.');
+    const view=await readDeliveryObservation(observation,req.params,selected,runtimeRepository());
+    await authorize(req.params,res);
+    res.json(view);
   }));
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/runtime/:domain/dashboard',(req,res)=>trackRequest(req,async()=>{
     await authorize(req.params,res);

@@ -1,5 +1,5 @@
 import {runtimeDomain} from '@saplings/types/delivery';
-import type {DeliveryPlatform,DeliveryDashboard,MobileProjectProfile,MobileProjectProfileInput,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimeInventoryQuery,RuntimeInventoryPage,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteInventoryQuery,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
+import type {DeliveryPlatform,DeliveryDashboard,DeliveryObservation,MobileProjectProfile,MobileProjectProfileInput,RuntimeDomain,RuntimeScope,RuntimeOperation,DomainRequest,RuntimeEvent,RuntimeInventory,RuntimeInventoryQuery,RuntimeInventoryPage,RuntimePreview,PostgresHealthView,WebsiteInventory,WebsiteInventoryQuery,WebsiteHistory,WebsiteRelease,WebsiteTarget,WebsiteDomain,WebsitePreview} from '@saplings/types/delivery';
 export type * from '@saplings/types/delivery';
 export type DeliveryTransport=<T>(path:string,method:'GET'|'POST',body?:unknown,signal?:AbortSignal)=>Promise<T>;
 const segment=(v:string)=>{if(typeof v!=='string'||!v||v.length>200||/[\/\\\x00-\x20]/.test(v)||v==='.'||v==='..')throw Error('Invalid delivery scope segment.');return encodeURIComponent(v);};
@@ -24,6 +24,7 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
   verifyDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains/verify','POST',{domain}),
   mobileProfiles:(signal?:AbortSignal)=>send<MobileProjectProfile[]>(domainPath('flow')+'/profiles','GET',undefined,signal),
   createMobileProfile:(profile:MobileProjectProfileInput)=>send<MobileProjectProfile>(domainPath('flow')+'/profiles','POST',profile),
+  observations:(domain:RuntimeDomain,signal?:AbortSignal)=>send<DeliveryObservation>(domainPath(domain)+'/observations','GET',undefined,signal),
   dashboard:(domain:RuntimeDomain,signal?:AbortSignal)=>send<DeliveryDashboard>(domainPath(domain)+'/dashboard','GET',undefined,signal),
   operation:(domain:RuntimeDomain,operationId:string,signal?:AbortSignal)=>send<RuntimeOperation>(domainPath(domain)+'/'+id(operationId),'GET',undefined,signal),
   requestDomainOperation:(plan:DomainRequest,idempotencyKey:string)=>send<RuntimeOperation>(domainPath(runtimeDomain(plan.kind)),'POST',{plan,idempotencyKey}),

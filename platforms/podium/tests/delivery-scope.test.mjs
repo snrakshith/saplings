@@ -150,3 +150,13 @@ test('all delivery mutations require step-up, including profiles and reconciliat
  assert.equal(deliveryReadAuthorization(actor,'GET','/projects','Bearer fixture',undefined),undefined);
  assert.equal(deliveryReadAuthorization(actor,'POST',path,undefined,'Bearer browser'),'Bearer browser');
 });
+
+test('provider observation routes are scoped read-only and require native project read',()=>{
+ const observation=path+'/runtime/flow/observations';
+ assert.equal(operatorMayAccess(grant,'GET',observation),true);
+ assert.equal(operatorMayAccess(grant,'GET',observation.replace('alpha','beta')),false);
+ assert.equal(operatorMayAccess(grant,'GET',observation.replace('staging','production')),false);
+ assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',observation),false);
+ assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',observation),false);
+ assert.deepEqual(resourcePermission('GET',observation),{project:'alpha',permission:'applications:read'});
+});
