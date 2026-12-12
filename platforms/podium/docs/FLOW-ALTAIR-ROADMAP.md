@@ -29,9 +29,9 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-01-07 | Verify exact Git tree identity | Implemented |
 | PFA-01-08 | Update Podium architecture and ownership documentation | Implemented |
 | PFA-01-09 | Audit external references and old paths | Partial |
-| PFA-01-10 | Unify root dependency management | Partial |
-| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Partial |
-| PFA-01-12 | Merge existing dashboard functionality into Podium | Partial |
+| PFA-01-10 | Unify root dependency management | Planned |
+| PFA-01-11 | Migrate Flow and Altair contracts into owning domains | Planned |
+| PFA-01-12 | Merge existing dashboard functionality into Podium | Planned |
 | PFA-01-13 | Integrate existing API operations into Podium | Planned |
 | PFA-01-14 | Keep workers independently executable | Implemented |
 | PFA-01-15 | Run build and functional parity regression | Planned |
@@ -148,9 +148,9 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-07-06 | iOS signing | Partial |
 | PFA-07-07 | iOS artifact discovery | Implemented |
 | PFA-07-08 | App Store Connect publishing | Planned |
-| PFA-07-09 | Expo manifest protocol | Planned |
-| PFA-07-10 | OTA asset publication | Planned |
-| PFA-07-11 | OTA signing and hashes | Planned |
+| PFA-07-09 | Expo manifest protocol | Partial |
+| PFA-07-10 | OTA asset publication | Partial |
+| PFA-07-11 | OTA signing and hashes | Partial |
 | PFA-07-12 | OTA rollback | Planned |
 | PFA-07-13 | Store status reconciliation | Partial |
 | PFA-07-14 | Release approval and staged rollout | Partial |
