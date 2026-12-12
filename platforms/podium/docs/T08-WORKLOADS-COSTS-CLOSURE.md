@@ -1,0 +1,21 @@
+# T08 — Scheduled workloads and cost attribution
+
+Base: `8a1644c51b62fd9be978c3eaf95dec9686ba9949` (main). Scope: PFA-10-01…15. Baseline 9 Implemented / 6 Partial / 0 Planned (60%). Target 15/15. Independent PR requested for T08; integration owner retains shared route/repository/UI/roadmap changes.
+
+| Task | Status | Initial development / closure gate |
+|---|---|---|
+| PFA-10-04 | Partial | Existing worker cancellation and lease fencing; suspended schedule adapter honors abort before dispatch. Need hard provider deadlines, cancellation of actual running jobs, and noncooperative process qualification. |
+| PFA-10-05 | Partial | Create-only adapter, no blind retry of foreign or uncertain state; existing runtime journal unknown outcome handling. Need durable per-run retry decisions and provider-specific classification. |
+| PFA-10-10 | Partial | Existing operation history and structured diagnostics; adapter observes schedule identity only. Need native Job history, bounded sanitized log evidence and scoped read API. |
+| PFA-10-11 | Partial | Suspended CronJob creation deliberately does not activate or run jobs. Need explicit approved activation/manual run/cancel operations with durable idempotency, UID and revision fencing. |
+| PFA-10-13 | Partial | Reporting period and reviewed rate-card provenance added to integer cost calculation. Need verified metering collectors, persistence, rate provenance verification and dashboard composition. |
+| PFA-10-15 | Partial | Add deterministic scheduler fairness/error/cancel test and fake provider drift cases. Need isolated load/chaos execution with journal recovery and measured acceptance budgets. |
+
+## First increment
+- New opt-in scheduled-job runtime driver uses existing CronJob renderer, namespace identity verifier, runtime driver contract and host dispatch fence. Creates only suspended schedules; never automatically starts jobs. A matching provider observation certifies schedule configuration, not execution.
+- Existing cost attribution adds explicit half-open periods and rate-card metadata. Reject unsplit usage and rates outside validity. Source is reviewed host metadata, not cryptographic billing evidence.
+- Focused fixture suite: `tests/t08-workloads-costs.test.mjs`. No new dependency or package. No live Kubernetes or billing action.
+- Reuse `@saplings/infra` Kubernetes runner, `@saplings/types` scoped operation contract, existing `@saplings/observability` runtime telemetry and repository. SDK and UI integration coordinated separately.
+
+## Verification
+Run `pnpm --filter @saplings/console build`, then from `platforms/podium` run `node --test tests/t08-workloads-costs.test.mjs` and existing `test:delivery-qualification` script. Tests authored, not executed in workspace. Native qualification requires approved isolated host. No task status promotion.
