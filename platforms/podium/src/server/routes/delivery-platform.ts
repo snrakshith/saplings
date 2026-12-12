@@ -69,6 +69,11 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
       throw new InputError('Provide an idempotency key and build plan.');
     res.status(202).json(publicWebsiteRelease(await repository().request(req.params,actor.id,body.idempotencyKey,body.plan)));
   }));
+  router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/:releaseId', (req,res) => trackRequest(req, async () => {
+    await authorize(req.params,res);
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(req.params.releaseId))throw new InputError('Release not found.',404);
+    res.json(publicWebsiteRelease(await repository().getRelease(req.params,req.params.releaseId)));
+  }));
   router.get('/projects/:projectId/tenants/:tenantId/environments/:environment/delivery-platform/websites/:releaseId/history', (req,res) => trackRequest(req, async () => {
     await authorize(req.params,res);
     res.json(await repository().history(req.params,req.params.releaseId));
