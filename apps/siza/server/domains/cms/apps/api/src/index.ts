@@ -6,6 +6,7 @@ import {z} from 'zod';
 import {previewImport} from '@saplings/sdk/data-exchange';
 import {reportingWindow} from '@saplings/sdk/reporting';
 import {WebhookService} from '@saplings/sdk/webhooks';
+import {lockReferenceGraph,hasIncomingRelations} from './reference-lifecycle.js';
 import {validateContent,canPublish,publicEntry,validateSeo} from './content-rules.mjs';
 import {drizzle} from 'drizzle-orm/node-postgres'; import {Pool} from 'pg'; import {eq,and,desc,ne,lt,lte,sql,isNotNull,ilike,gte} from 'drizzle-orm';
 import {S3Client,PutObjectCommand,GetObjectCommand,HeadObjectCommand} from '@aws-sdk/client-s3'; import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
@@ -63,14 +64,14 @@ const contentInput=z.record(z.string(),z.unknown());
 const seoInput=z.object({title:z.string().trim().max(70).optional(),description:z.string().trim().max(200).optional(),canonical:z.string().trim().max(2048).optional(),noIndex:z.boolean().optional()}).strict().superRefine((v,ctx)=>{try{validateSeo(v);}catch{ctx.addIssue({code:z.ZodIssueCode.custom,message:'invalid_seo'});}});
 const translationKeyInput=z.string().uuid().optional();
 const fault=(status:number,message:string)=>Object.assign(Error(message),{status});
-async function validate(fields:Record<string,any>,data:Record<string,unknown>,organizationId:string,tx:any){
+async function validate(fields:Record<string,any>,data:Record<string,unknown>,organizationId:string,tx:any,publishing=false){
  if(!previewImport([data],row=>row,1).canCommit)throw fault(400,'invalid_content');
  try{validateContent(fields,data);}catch(e){throw fault(400,(e as Error).message);}
  for(const [key,f] of Object.entries(fields)){
   const v=data[key];if(v===null||v===undefined||v==='')continue;
-  if(f.type==='component'){await validate(f.fields,v as Record<string,unknown>,organizationId,tx);continue;}
+  if(f.type==='component'){await validate(f.fields,v as Record<string,unknown>,organizationId,tx,publishing);continue;}
   if(f.type==='relation'){
-   const rows=await tx.select({id:s.entries.id}).from(s.entries).where(and(eq(s.entries.id,String(v)),eq(s.entries.organizationId,organizationId),eq(s.entries.model,f.targetModel),eq(s.entries.archived,false))).limit(1);
+   const rows=await tx.select({id:s.entries.id}).from(s.entries).where(and(eq(s.entries.id,String(v)),eq(s.entries.organizationId,organizationId),eq(s.entries.model,f.targetModel),eq(s.entries.archived,false),...(publishing?[isNotNull(s.entries.publishedVersion)]:[]))).limit(1);
    if(!rows.length)throw fault(400,'invalid_relation');
   }
   if(f.type==='media'){
@@ -119,14 +120,14 @@ app.get('/api/delivery/:model',wrap(async(req,res)=>{
  if(rows.length===0&&q.locale&&q.fallbackLocale&&q.offset===0){const fallback=await db.select().from(s.entries).where(and(eq(s.entries.model,req.params.model),eq(s.entries.organizationId,organizationId),isNotNull(s.entries.publishedVersion),eq(s.entries.archived,false),eq(s.entries.locale,q.fallbackLocale),...(q.translationKey?[eq(s.entries.translationKey,q.translationKey)]:[]))).limit(1);return res.json(fallback.map(publicEntry));}res.json(rows.map(publicEntry));
 }));
 app.get('/api/templates/:model',auth,wrap(async(req,res)=>{await getModel(req.params.model,org(req));res.json(await db.select().from(s.templates).where(and(eq(s.templates.organizationId,org(req)),eq(s.templates.model,req.params.model))).orderBy(s.templates.name).limit(100));}));
-app.post('/api/templates/:model',auth,allow('admin','editor'),wrap(async(req,res)=>{const m=await getModel(req.params.model,org(req));const input=z.object({name:z.string().trim().min(1).max(255),data:contentInput}).strict().parse(req.body);const row=await db.transaction(async tx=>{await validate(m.fields,input.data,org(req),tx);const [v]=await tx.insert(s.templates).values({...input,organizationId:org(req),model:m.slug}).returning();await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'template.created',entity:v.id});return v;});res.status(201).json(row);}));
+app.post('/api/templates/:model',auth,allow('admin','editor'),wrap(async(req,res)=>{const m=await getModel(req.params.model,org(req));const input=z.object({name:z.string().trim().min(1).max(255),data:contentInput}).strict().parse(req.body);const row=await db.transaction(async tx=>{await lockReferenceGraph(tx,org(req));await validate(m.fields,input.data,org(req),tx);const [v]=await tx.insert(s.templates).values({...input,organizationId:org(req),model:m.slug}).returning();await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'template.created',entity:v.id});return v;});res.status(201).json(row);}));
 app.put('/api/content/:model/organization/bulk',auth,allow('admin','editor'),wrap(async(req,res)=>{const input=z.object({ids:z.array(z.string().uuid()).min(1).max(50),folder:z.string().trim().max(120).regex(/^(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)?$/),tags:z.array(z.string().max(40)).max(20)}).strict().parse(req.body);let tags:string[];try{tags=normalizeTags(input.tags);}catch{throw fault(400,'invalid_tags');}const ids=[...new Set(input.ids)].sort();await db.transaction(async tx=>{for(const id of ids){const [row]=await tx.update(s.entries).set({folder:input.folder,tags,updatedAt:new Date()}).where(entryScope(org(req),req.params.model,id)).returning({id:s.entries.id});if(!row)throw fault(404,'entry_not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.organization_updated',entity:id,payload:{folder:input.folder,tags}});}});res.json({updated:ids.length});}));
 app.post('/api/content/:model',auth,allow('admin','editor'),wrap(async(req,res)=>{
  const m=await getModel(req.params.model,org(req));const input=z.object({data:contentInput.optional(),templateId:z.string().uuid().optional(),locale:localeInput.default('en'),seo:seoInput.default({}),translationOf:z.string().uuid().optional()}).strict().refine(v=>!!v.data!==!!v.templateId).parse(req.body);
  const entry=await db.transaction(async tx=>{
-  let data=input.data;if(input.templateId){const [template]=await tx.select().from(s.templates).where(and(eq(s.templates.organizationId,org(req)),eq(s.templates.model,m.slug),eq(s.templates.id,input.templateId)));if(!template)throw fault(404,'template_not_found');data=template.data;}if(!data)throw fault(400,'content_required');
+  await lockReferenceGraph(tx,org(req));let data=input.data;if(input.templateId){const [template]=await tx.select().from(s.templates).where(and(eq(s.templates.organizationId,org(req)),eq(s.templates.model,m.slug),eq(s.templates.id,input.templateId)));if(!template)throw fault(404,'template_not_found');data=template.data;}if(!data)throw fault(400,'content_required');
   await validate(m.fields,data,org(req),tx);
-  let translationKey=crypto.randomUUID();if(input.translationOf){const [source]=await tx.select().from(s.entries).where(entryScope(org(req),m.slug,input.translationOf)).for('update');if(!source)throw fault(404,'translation_source_not_found');translationKey=source.translationKey??source.id;if(!source.translationKey)await tx.update(s.entries).set({translationKey}).where(entryScope(org(req),m.slug,source.id));}
+  let translationKey:string=crypto.randomUUID();if(input.translationOf){const [source]=await tx.select().from(s.entries).where(entryScope(org(req),m.slug,input.translationOf)).for('update');if(!source)throw fault(404,'translation_source_not_found');translationKey=source.translationKey??source.id;if(!source.translationKey)await tx.update(s.entries).set({translationKey}).where(entryScope(org(req),m.slug,source.id));}
   const [row]=await tx.insert(s.entries).values({organizationId:org(req),model:m.slug,data,locale:input.locale,seo:input.seo,translationKey,singleKey:m.kind==='single'?m.slug:null}).returning();
   await tx.insert(s.revisions).values({organizationId:org(req),entryId:row.id,version:row.version,snapshot:row});
   await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.created',entity:row.id});await enqueueWebhook(tx,org(req),'entry.created',row);await enqueueWorkspace(tx,org(req),req.actor!.id,row.id,'entry.created');return row;
@@ -135,7 +136,7 @@ app.post('/api/content/:model',auth,allow('admin','editor'),wrap(async(req,res)=
 async function saveDraft(req:AuthRequest,model:string,id:string,input:Record<string,unknown>,replace=false,seo?:Record<string,unknown>,expectedVersion?:number){
  const m=await getModel(model,org(req));
  return db.transaction(async tx=>{
-  const [old]=await tx.select().from(s.entries).where(entryScope(org(req),model,id)).for('update');
+  await lockReferenceGraph(tx,org(req));const [old]=await tx.select().from(s.entries).where(entryScope(org(req),model,id)).for('update');
   if(!old)throw fault(404,'not_found');if(expectedVersion!==undefined&&old.version!==expectedVersion)throw fault(409,'stale_revision');
   const data=replace?input:{...old.data,...input};await validate(m.fields,data,org(req),tx);
   const [row]=await tx.update(s.entries).set({data,seo:seo??old.seo,status:'draft',version:old.version+1,approvedVersion:null,approvedBy:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),model,id)).returning();
@@ -175,7 +176,7 @@ app.post('/api/content/:model/:id/schedule',auth,allow('admin'),wrap(async(req,r
 }));
 async function publish(organizationId:string,model:string,id:string,actorId:string,scheduled=false){
  return db.transaction(async tx=>{
-  const [old]=await tx.select().from(s.entries).where(entryScope(organizationId,model,id)).for('update');
+  await lockReferenceGraph(tx,organizationId);const [old]=await tx.select().from(s.entries).where(entryScope(organizationId,model,id)).for('update');
   if(!old||!canPublish(old.status,old.approvedVersion,old.version)||scheduled&&(old.status!=='scheduled'||!old.publishAt||+old.publishAt>Date.now()))return undefined;
   if(scheduled){
    if(!old.approvedBy||old.approvedBy!==actorId)return undefined;
@@ -185,7 +186,7 @@ async function publish(organizationId:string,model:string,id:string,actorId:stri
    }
   }
   const [m]=await tx.select().from(s.models).where(and(eq(s.models.organizationId,organizationId),eq(s.models.slug,model)));if(!m)throw fault(404,'model_not_found');
-  await validate(m.fields,old.data,organizationId,tx);
+  await validate(m.fields,old.data,organizationId,tx,true);
   const [row]=await tx.update(s.entries).set({status:'published',publishedData:old.data,publishedSeo:old.seo,publishedVersion:old.version,publishedAt:new Date(),publishAt:null,updatedAt:new Date()}).where(entryScope(organizationId,model,id)).returning();
   const e=event('cms',organizationId,actorId,row.id,'entry.published');
   await tx.insert(s.workspaceEvents).values({id:e.id,organizationId:e.organizationId,actorId:e.actorId,resourceId:e.resourceId,type:e.type});
@@ -197,10 +198,10 @@ app.post('/api/content/:model/:id/publish',auth,allow('admin'),wrap(async(req,re
  res.json(row);
 }));
 app.post('/api/content/:model/:id/unpublish',auth,allow('admin','editor'),wrap(async(req,res)=>{
- const row=await db.transaction(async tx=>{const [v]=await tx.update(s.entries).set({status:'draft',publishedData:null,publishedSeo:null,publishedVersion:null,publishedAt:null,approvedBy:null,approvedVersion:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!v)throw fault(404,'not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.unpublished',entity:v.id});await enqueueWebhook(tx,org(req),'entry.unpublished',{id:v.id,model:v.model,locale:v.locale});await enqueueWorkspace(tx,org(req),req.actor!.id,v.id,'entry.unpublished');return v;});res.json(row);
+ const row=await db.transaction(async tx=>{await lockReferenceGraph(tx,org(req));if(await hasIncomingRelations(tx,org(req),req.params.model,req.params.id,true))throw fault(409,'published_relations_depend_on_entry');const [v]=await tx.update(s.entries).set({status:'draft',publishedData:null,publishedSeo:null,publishedVersion:null,publishedAt:null,approvedBy:null,approvedVersion:null,publishAt:null,updatedAt:new Date()}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!v)throw fault(404,'not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.unpublished',entity:v.id});await enqueueWebhook(tx,org(req),'entry.unpublished',{id:v.id,model:v.model,locale:v.locale});await enqueueWorkspace(tx,org(req),req.actor!.id,v.id,'entry.unpublished');return v;});res.json(row);
 }));
 app.delete('/api/content/:model/:id',auth,allow('admin','editor'),wrap(async(req,res)=>{
- await db.transaction(async tx=>{const [v]=await tx.update(s.entries).set({archived:true,status:'draft',publishedData:null,publishedSeo:null,publishedVersion:null,publishedAt:null,publishAt:null,approvedVersion:null,approvedBy:null}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!v)throw fault(404,'not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.archived',entity:v.id});await enqueueWebhook(tx,org(req),'entry.archived',{id:v.id,model:v.model,locale:v.locale});await enqueueWorkspace(tx,org(req),req.actor!.id,v.id,'entry.archived');});res.status(204).end();
+ await db.transaction(async tx=>{await lockReferenceGraph(tx,org(req));if(await hasIncomingRelations(tx,org(req),req.params.model,req.params.id,false))throw fault(409,'content_or_template_relations_depend_on_entry');const [v]=await tx.update(s.entries).set({archived:true,status:'draft',publishedData:null,publishedSeo:null,publishedVersion:null,publishedAt:null,publishAt:null,approvedVersion:null,approvedBy:null}).where(entryScope(org(req),req.params.model,req.params.id)).returning();if(!v)throw fault(404,'not_found');await tx.insert(s.audit).values({organizationId:org(req),actor:req.actor!.id,action:'entry.archived',entity:v.id});await enqueueWebhook(tx,org(req),'entry.archived',{id:v.id,model:v.model,locale:v.locale});await enqueueWorkspace(tx,org(req),req.actor!.id,v.id,'entry.archived');});res.status(204).end();
 }));
 app.get('/api/revisions/:id',auth,wrap(async(req,res)=>res.json(await db.select().from(s.revisions).where(and(eq(s.revisions.entryId,req.params.id),eq(s.revisions.organizationId,org(req)))).orderBy(desc(s.revisions.version)).limit(100))));
 app.post('/api/revisions/:id/restore/:version',auth,allow('admin','editor'),wrap(async(req,res)=>{
