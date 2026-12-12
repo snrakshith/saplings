@@ -157,7 +157,8 @@ export function deliveryPlatformRoutes(store: DraftRepository, websites?: Websit
       async observe(scope,op,signal){
         const observed=await reader(scope,op,signal);
         return !signal.aborted&&observed.state==='ready'&&observed.nativeObserved&&observed.tls&&observed.writable&&
-          observed.readyInstances===observed.instances&&observed.instances>0&&observed.streamingReplicas>=observed.instances-1?'verified-success':'unknown';
+          observed.readyInstances===observed.instances&&observed.instances===(op.plan.spec.plan==='critical'?3:op.plan.spec.plan==='standard'?2:1)&&
+          Number.isSafeInteger(observed.storageGiB)&&observed.storageGiB===op.plan.spec.storageGiB&&observed.streamingReplicas>=observed.instances-1?'verified-success':'unknown';
       },
     });
     if(!settled)throw new InputError('Provider outcome remains unknown. No operation was redispatched.',409);

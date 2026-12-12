@@ -1,11 +1,11 @@
-import {createHash} from 'node:crypto';
+import {provisionerBindings,provisionerOperationIdentity,verifyProvisionerNamespace,type ProvisionerBinding} from './provisioner-identity.js';
 import type {KubernetesRunner} from '@saplings/infra';
 import type {RuntimeDriver} from '../delivery/runtime-worker.js';
 import type {RuntimeScope,RuntimeOperation} from '../../shared/runtime-operations.js';
 import {scopedNamespace} from '../delivery/runtime-plans.js';
 import {object} from '../input.js';
 
-type Binding={scope:RuntimeScope;context:string;namespaceUid:string};
+type Binding=ProvisionerBinding;
 type Input={scope:RuntimeScope;operation:RuntimeOperation;signal:AbortSignal;fence:string};
 /** Host must enforce current authorization and an exclusive durable fence, and supply a
  * Kubernetes identity restricted to the bound namespace. Only create is implemented. */
@@ -16,26 +16,19 @@ export function createPostgresProvisioner(config:{
  verifyConnectivity(scope:RuntimeScope,operation:RuntimeOperation,signal:AbortSignal):Promise<boolean>;
  dispatch(input:Input,write:()=>Promise<void>):Promise<'submitted'|'rejected-before-write'|'unknown'>;
 }):RuntimeDriver {
- const key=(s:RuntimeScope)=>JSON.stringify([s.projectId,s.tenantId,s.environment]);
- const bindings=new Map<string,Binding>();
- for(const b of config.bindings){
-  if(!/^[a-zA-Z0-9][a-zA-Z0-9_.:@/-]{0,255}$/.test(b.context)||!/^[a-f0-9-]{36}$/.test(b.namespaceUid)||bindings.has(key(b.scope)))throw Error('Invalid PostgreSQL binding.');
-  bindings.set(key(b.scope),structuredClone(b));
- }
- if(!bindings.size||bindings.size>100)throw Error('Invalid PostgreSQL binding count.');
+ const bindings=provisionerBindings(config.bindings);
  const supported=(op:RuntimeOperation)=>op.plan.kind==='database'&&op.plan.spec.engine==='postgres';
  function target(s:RuntimeScope,op:RuntimeOperation){
-  const b=bindings.get(key(s));if(!b||!supported(op))return null;
+  const b=bindings.get(s);if(!b||!supported(op))return null;
   const ns=scopedNamespace(s),name=op.plan.name;
-  const identity=createHash('sha256').update(JSON.stringify([key(s),op.id])).digest('hex').slice(0,32);
+  const identity=provisionerOperationIdentity(s,op.id);
   const instances=op.plan.spec.plan==='critical'?3:op.plan.spec.plan==='standard'?2:1;
   const size=String(op.plan.spec.storageGiB)+'Gi';
   return {b,ns,name,identity,instances,size,args:['--context',b.context,'--namespace',ns],
    manifest:{apiVersion:'postgresql.cnpg.io/v1',kind:'Cluster',metadata:{namespace:ns,name,labels:{'app.kubernetes.io/managed-by':'podium','saplings.io/operation':identity}},spec:{instances,storage:{size},bootstrap:{initdb:{database:'app',owner:'app'}}}}};
  }
  async function identity(t:NonNullable<ReturnType<typeof target>>){
-  const result=await config.runner([...t.args,'get','namespace',t.ns,'-o','jsonpath={.metadata.uid}']);
-  return result.stdout.trim()===t.b.namespaceUid;
+  return verifyProvisionerNamespace(config.runner,t.b,t.ns);
  }
  async function get(t:NonNullable<ReturnType<typeof target>>){
   const result=await config.runner([...t.args,'get','clusters.postgresql.cnpg.io',t.name,'--ignore-not-found','-o','json']);
@@ -43,7 +36,7 @@ export function createPostgresProvisioner(config:{
  }
  function matches(t:NonNullable<ReturnType<typeof target>>,v:Record<string,unknown>){
   const m=object(v.metadata),spec=object(v.spec),labels=object(m.labels??{});
-  return v.kind==='Cluster'&&m.name===t.name&&m.namespace===t.ns&&labels['saplings.io/operation']===t.identity&&spec.instances===t.instances&&object(spec.storage).size===t.size;
+  return v.kind==='Cluster'&&m.name===t.name&&m.namespace===t.ns&&labels['saplings.io/operation']===t.identity&&labels['app.kubernetes.io/managed-by']==='podium'&&spec.instances===t.instances&&object(spec.storage).size===t.size;
  }
  return {
   async authorize(s,op){return !!target(s,op)&&await config.authorize(s,op);},

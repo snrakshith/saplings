@@ -78,3 +78,6 @@ For notifications, configure `createDeliveryNotificationRelay({store,bindings,re
 The worker host now runs a maximum of four separate single-flight lanes (Flow, Altair, websites, outbox), each with its own round-robin poll. Keep the same durable database and provider fencing; shutdown aborts then waits for all active ticks. A provider ignoring abort must be isolated by the operator and must not be redispatched on unknown outcomes.
 
 When the existing trusted PostgreSQL health module is configured, an independent authorized operator can select Reconcile provider outcome on an unknown PostgreSQL create operation. This is a read-only native observation followed by the canonical journal compare-and-set. Missing, degraded, timed-out or unconfigured observation leaves the operation unknown. Other provider operations remain outside this profile.
+
+
+Use `provisionerBindings` and `verifyProvisionerNamespace` for all future Altair operator adapters. The scope-specific Kubernetes namespace UID must be pinned by the host. The PostgreSQL reconciliation profile requires exact configured storage and tier plus native TLS/writable/replication readiness; mismatched storage never settles an unknown create.

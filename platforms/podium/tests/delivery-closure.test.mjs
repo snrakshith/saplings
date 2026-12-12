@@ -203,11 +203,11 @@ test('CNPG health distinguishes missing, degraded, ready and mismatched identiti
  if(args.includes('jsonpath={.metadata.uid}'))return {stdout:uid};
  if(args.includes('service'))return {stdout:JSON.stringify({metadata:{name:'db-rw',namespace:ns},spec:{type:'ClusterIP',clusterIP:'10.0.0.1'}})};
  if(!present)return {stdout:''};
- return {stdout:JSON.stringify({kind:'Cluster',metadata:{name:'db',namespace:ns,labels:{'saplings.io/operation':valid?identity:'other','app.kubernetes.io/managed-by':'podium'}},spec:{instances:2},status:{readyInstances:2,currentPrimary:'db-1',conditions:[{type:'Ready',status:'True'}]}})};
+ return {stdout:JSON.stringify({kind:'Cluster',metadata:{name:'db',namespace:ns,labels:{'saplings.io/operation':valid?identity:'other','app.kubernetes.io/managed-by':'podium'}},spec:{instances:2,storage:{size:'10Gi'}},status:{readyInstances:2,currentPrimary:'db-1',conditions:[{type:'Ready',status:'True'}]}})};
  };
  const health=createPostgresHealthReader({bindings:[{scope:s,context:'fixture',namespaceUid:uid}],runner,authorize:async()=>true,nativeProbe:async input=>{assert.equal(input.hostname,'db-rw.'+ns+'.svc');return {database:'app',user:'app',tls,writable:true,replicas:1,streamingReplicas:streaming,maxReplayLagBytes:0};}});
  const signal=new AbortController().signal;
- const ready=await health(s,op,signal);assert.equal(ready.state,'ready');assert.equal(ready.nativeObserved,true);
+ const ready=await health(s,op,signal);assert.equal(ready.state,'ready');assert.equal(ready.nativeObserved,true);assert.equal(ready.storageGiB,10);
  streaming=0;assert.equal((await health(s,op,signal)).state,'degraded');
  streaming=1;tls=false;assert.equal((await health(s,op,signal)).state,'degraded');
  valid=false;assert.equal((await health(s,op,signal)).state,'unknown');

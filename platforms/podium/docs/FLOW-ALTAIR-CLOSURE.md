@@ -127,3 +127,10 @@ Baseline 74/180 implemented. Each batch must have at least 9/15 implemented; bat
 - PFA-12-03 progressed: added route permission regressions and corrected native organization permission mapping for PostgreSQL health/reconciliation. Full adversarial/runtime tests remain pending.
 
 Current implementation totals: 75 implemented / 76 partial / 29 planned of 180 (41.7%). Batch 10: 7 implemented / 7 partial / 1 planned (46.7%). 42 additional closures required for the per-batch minimum. Qualification tests added, not yet run; no automatic CI trigger changes or live provider operations.
+
+
+### Shared provisioner identity increment
+
+PFA-08-03 implemented as a reusable immutable scope/context/namespace UID registry, shared by CNPG create, resize and health. Denies invalid UUIDs, duplicate logical/physical namespace bindings and mismatched namespace identities; preserves the existing operation label hash. PostgreSQL reconciliation additionally requires exact requested storage sizing and expected replica tier, not merely a healthy database. Other provider adapters must use this boundary when implemented. Actual cluster identity and least-privilege IAM qualification remain open. Two new contract tests added.
+
+Current totals: 76 implemented / 75 partial / 29 planned of 180 (42.2%); batch 8 now 4/15 and batch 10 7/15. 41 additional closures required to achieve at least 9 implemented in every batch. Five isolated Node tests passed against exact Git-blob-matched worker-lanes and reconciliation source/test copies from commit `6511abd` (source: `0810738f6e0ad5b9e085648f2c491ba3c9717581`, `b100b3b37e0e8dd15d9f448460600e245fee678f`; tests: `2abdde6cb96a2f7938425ff64ce573155c837357`, `aac28cf811f42ac4a514c03862bc8fb5e4ce9834`). These cover lane isolation, cooperative shutdown, duplicate configuration, pre-abort, late observation and CAS invocation. Transpilation only; full workspace checkout fails GitHub DNS resolution. Provider/route/SQLite/PostgreSQL/browser/CI qualification pending.
