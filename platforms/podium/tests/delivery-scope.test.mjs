@@ -35,3 +35,12 @@ test('release timeline is read only and scoped',()=>{
  assert.equal(operatorMayAccess({...grant,machinePrincipal:true},'GET',history),false);
  assert.deepEqual(resourcePermission('GET',history),{project:'alpha',permission:'applications:read'});
 });
+
+test('origin release selection is operator-only with scoped native permissions',()=>{
+ const selection=path+'/websites/00000000-0000-0000-0000-000000000000/select';
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',selection),true);
+ assert.equal(operatorMayAccess({...grant,role:'editor'},'POST',selection),false);
+ assert.equal(operatorMayAccess(grant,'GET',selection),false);
+ assert.equal(operatorMayAccess({...grant,role:'operator'},'POST',selection.replace('staging','production')),false);
+ assert.deepEqual(resourcePermission('POST',selection),{project:'alpha',permission:'applications:write'});
+});

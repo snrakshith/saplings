@@ -347,3 +347,7 @@ Dedicated executable GitHub webhook listener now handles signed raw push payload
 ### Closure increment: typed clients and native resize
 
 Added shared typed scoped delivery client, explicit provider dispatch router, and concrete CloudNativePG resize command adapter. Resize uses managed cluster identity, namespace UID, server dry-run and JSON Patch UID/resourceVersion/storage preconditions, denies shrink, and requires actual expanded PVC/client verification before success. PostgreSQL-only resize is not generic engine lifecycle closure. Shared client is not yet the replacement for all legacy SDK consumers. Regression code covers scope paths and mocked resize; live qualification pending.
+
+### Current evidence summary
+
+53 implemented / 80 partial / 47 planned, 180 total. See [delivery host runbook](FLOW-ALTAIR-HOST-RUNBOOK.md) for executable host commands and reviewed S3 origin example. Distinguish implemented code with unexecuted qualification from unfinished functionality. GitHub DNS checkout failed in the connector execution environment; no live infrastructure was changed. Automatic CI triggers remain paused.

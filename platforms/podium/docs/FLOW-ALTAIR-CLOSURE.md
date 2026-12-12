@@ -33,3 +33,9 @@ Manual Actions CI → Run workflow → branch `feat/podium-flow-altair-batches-1
 - Website active-request quotas and static secret admission guard in both persistence implementations.
 
 Added regression code and expanded PostgreSQL contract tests. No full build/tests run in connector environment. Development closure is recorded only for resource sizing and release history; public deployment health remains partial.
+
+## Full-workstream closure iteration
+
+Implemented independent worker/origin entry points, signed raw webhook listener, revisioned static origin release selection/rollback, offline rootless framework build executor, scoped client, provider router and CNPG resize adapter. Reused the SDK storage contract, existing S3 adapter, Kubernetes runner and durable repositories. See [host runbook](FLOW-ALTAIR-HOST-RUNBOOK.md).
+
+Current tracker: 53 implemented, 80 partial, 47 planned of 180. Four tasks moved to implemented (independent workers, signed webhook ingestion, immutable origin promotion and atomic origin rollback); two planned tasks initiated (SDK client and dependency installation). Development closure for the origin does not imply CloudFront deployment or atomic switching across a browser's multiple asset requests. Full build/test and external provider qualification have not run. No claim of complete engineering closure.

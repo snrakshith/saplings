@@ -90,8 +90,7 @@ export class WebsiteStore {
     return {releaseId:id,events,promotions};
   }
   selectedRelease(scope:WebsiteScope):WebsiteRelease|null {
-    const row=this.db.prepare('SELECT r.* FROM podium_website_targets t JOIN podium_website_releases r ON r.project_id=t.project_id AND r.tenant_id=t.tenant_id AND r.environment=t.environment AND r.id=t.release_id WHERE t.project_id=? AND t.tenant_id=? AND t.environment=?').get(...keys(scope));
-    return row?decode(row):null;
+    return sqliteWebsiteOriginSource(this.db).selectedRelease(scope);
   }
   getRelease(scope:WebsiteScope,id:string):WebsiteRelease{return decode(this.row(scope,id));}
   private domainView(row: Record<string,unknown>): WebsiteDomain {
@@ -197,4 +196,12 @@ export class WebsiteStore {
       return this.target(scope);
     });
   }
+}
+
+/** Read-only data-plane accessor. Unlike WebsiteStore construction, no schema writes are performed. */
+export function sqliteWebsiteOriginSource(db:DatabaseSync){
+ return {selectedRelease(scope:WebsiteScope):WebsiteRelease|null{
+  const row=db.prepare('SELECT r.* FROM podium_website_targets t JOIN podium_website_releases r ON r.project_id=t.project_id AND r.tenant_id=t.tenant_id AND r.environment=t.environment AND r.id=t.release_id WHERE t.project_id=? AND t.tenant_id=? AND t.environment=?').get(...keys(scope));
+  return row?decode(row):null;
+ }};
 }

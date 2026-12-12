@@ -141,6 +141,7 @@ test('active website quota is isolated by tenant and preserves idempotent retrie
 
 test('separate origin serves selected verified artifacts and rolls back by revision',async()=>{
  const {createWebsiteOrigin}=await import('../dist/server/flow/website-origin.js');
+ const {sqliteWebsiteOriginSource}=await import('../dist/server/flow/website-store.js');
  const {sha256}=await import('../dist/server/flow/website-plan.js');
  const db=new DatabaseSync(':memory:');let server;
  try{
@@ -155,7 +156,7 @@ test('separate origin serves selected verified artifacts and rolls back by revis
  }
  const a=prepare('origin-request-12345','first'),b=prepare('origin-request-54321','second');
  store.selectRelease(scope,a.id,0,'operator');
- server=createWebsiteOrigin(store,{async get(s,k){const data=objects.get(s+k);return data?{data}:undefined;}},[{host:'example.org',scope},{host:'other.example.org',scope:{...scope,tenantId:'two'}}]);
+ server=createWebsiteOrigin(sqliteWebsiteOriginSource(db),{async get(s,k){const data=objects.get(s+k);return data?{data}:undefined;}},[{host:'example.org',scope},{host:'other.example.org',scope:{...scope,tenantId:'two'}}]);
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const url='http://127.0.0.1:'+server.address().port;
  const request=(host='example.org',path='/')=>fetch(url+path,{headers:{host}});
