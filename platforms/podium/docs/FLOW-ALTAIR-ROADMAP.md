@@ -89,7 +89,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-04-07 | Dependency installation | Implemented |
 | PFA-04-08 | Artifact manifest and checksums | Implemented |
 | PFA-04-09 | Artifact upload | Implemented |
-| PFA-04-10 | S3 hosting adapter | Partial |
+| PFA-04-10 | S3 hosting adapter | Implemented |
 | PFA-04-11 | CloudFront routing | Partial |
 | PFA-04-12 | Build logs | Partial |
 | PFA-04-13 | Deployment health check | Implemented |
@@ -451,3 +451,13 @@ Added scoped lifecycle observations in both persistence backends (migration 18),
 ### GitHub source authorization
 
 GitHub App requests now restrict installation tokens to the exact repository and read permissions; non-preview commits must be the authorized branch head or an ancestor verified by GitHub compare; previews must match the exact open pull request head in the same repository and target the bound base branch. Fork previews fail closed. Existing signed webhook and S3 worker host use the same source adapter. PFA-04-01 closes for the scoped source implementation; real installation credentials and webhook qualification remain external. Mock acceptance fixtures updated; full tests unexecuted.
+
+## Current focused checkpoint — mock-provider increment
+
+Batches 1–5 began this increment with 48 implemented / 20 partial / 7 planned (27 open). Current tracker: 54 implemented / 14 partial / 7 planned of 75 (72.0%; 21 open). Overall: 72 implemented / 75 partial / 33 planned of 180. Target was to close 20 of the 27, leaving 7; the target has not been met. Batches 6–12 task statuses are unchanged in this increment.
+
+Development closure: PFA-03-05 canonical lifecycle reference constraints (PostgreSQL migration 17, SQLite guards); PFA-03-13 scoped artifact storage ports; PFA-03-14 scoped secret reference port and GitHub signing; PFA-04-01 bound GitHub source identity; PFA-04-07 bounded offline npm dependencies; PFA-04-10 native S3 storage path using existing adapter, opt-in worker and read-only origin examples. PFA-05-02 reversible close/reopen lifecycle and migration 18 progressed but artifact reclamation remains partial.
+
+Mock evidence: four isolated Node tests passed against exact Git-blob-matched copies of the committed artifact-storage, build-archive, website-plan, input and secret-bindings modules. These exercise artifact scope and metadata, offline lock integrity, real USTAR archive/checksum/link rejection, and secret authorization/redaction/zeroing. TypeScript transpilation of these copies succeeded; this is not a whole-workspace typecheck. Added full mock release lifecycle through real webhook/repository/worker/origin and a direct real S3 adapter test with in-memory AWS transport; these repository tests are not yet executed. Added mock Podman command tests and lifecycle DB regression code; full suite unexecuted.
+
+Live qualification blockers: GitHub DNS resolution prevents repository checkout; pnpm, Podman and PostgreSQL are unavailable locally; live GitHub App, AWS S3/ACM/Route53/CloudFront and real runner credentials/resources are not supplied. No cloud writes or external deployment performed. Mocks are explicitly test-only and never report production resources as ready. Private static website secret injection remains a planned requirement needing scope correction; public artifacts must not receive credentials. Legacy package/dependency/API/dashboard parity, PostgreSQL host cutover, browser/OIDC regression and initial AWS infrastructure still require real development/verification, not placeholder mocks.
