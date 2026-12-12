@@ -470,7 +470,15 @@ if(reconciliationModule){
   const {createReconciliationRouter}=await import('./delivery/reconciliation-router.js');
   deliveryReconciliation=createReconciliationRouter(await host.createDeliveryReconciliationProfiles());
 }
+const telemetrySettings=process.env.SAPLINGS_DELIVERY_TELEMETRY;
+const telemetryToken=process.env.SAPLINGS_DELIVERY_TELEMETRY_TOKEN;
+if(Boolean(telemetrySettings)!==Boolean(telemetryToken))throw Error('Configure delivery telemetry settings and token together.');
+const deliveryTelemetry=telemetrySettings&&telemetryToken
+  ? (await import('./delivery/telemetry-host.js')).createDeliveryTelemetryHost(JSON.parse(telemetrySettings),telemetryToken)
+  : undefined;
 const server = createConsoleApp({
+  deliveryObservation:deliveryTelemetry?.observation,
+  deliveryDiagnostics:deliveryTelemetry?.diagnostics,
   postgresDeliveryHealth,
   deliveryReconciliation,
   store,

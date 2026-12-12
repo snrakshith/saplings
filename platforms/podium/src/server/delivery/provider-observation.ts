@@ -11,6 +11,16 @@ function metric(v:unknown,max:number):number|null{
  if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>max)throw Error('Invalid observed metric.');
  return v;
 }
+/** Ordered native samples, not journal estimates. Reject stale/future/duplicate points. */
+function history(v:unknown,at:number){
+ if(v===undefined)return undefined;
+ if(!Array.isArray(v)||v.length>24)throw Error('Invalid usage history.');
+ let previous=at-86400000-1;
+ return v.map(value=>{const row=obj(value),time=row.at;
+  if(typeof time!=='number'||!Number.isSafeInteger(time)||time<=previous||time>at)throw Error('Invalid usage sample time.');
+  previous=time;return {at:time,cpuPercent:metric(row.cpuPercent,100),memoryMiB:metric(row.memoryMiB,1000000000),storageGiB:metric(row.storageGiB,1000000000)};
+ });
+}
 export async function readDeliveryObservation(reader:DeliveryObservationReader|undefined,scope:RuntimeScope,domain:RuntimeDomain,repository:Pick<RuntimeRepository,'get'>,timeoutMs=5000):Promise<DeliveryObservation>{
  if(!reader)return empty('unavailable');
  if(!Number.isSafeInteger(timeoutMs)||timeoutMs<1||timeoutMs>5000)throw Error('Invalid observation timeout.');
@@ -28,7 +38,8 @@ export async function readDeliveryObservation(reader:DeliveryObservationReader|u
     if(typeof id!=='string'||!uuid.test(id)||seen.has(id)||typeof kind!=='string'||!runtimeKinds.includes(kind as DeliveryObservedResource['kind'])||runtimeDomain(kind as DeliveryObservedResource['kind'])!==domain||typeof state!=='string'||!['ready','degraded','pending','missing','unknown'].includes(state))throw Error('Invalid resource observation.');
     const operation=await repository.get(scope,domain,id);
     if(operation.id!==id||operation.plan.kind!==kind||operation.status!=='succeeded')throw Error('Unverified resource association.');
-    seen.add(id);resources.push({operationId:id,name:operation.plan.name,kind:operation.plan.kind,state:state as DeliveryObservedResource['state'],cpuPercent:metric(row.cpuPercent,100),memoryMiB:metric(row.memoryMiB,1000000000),storageGiB:metric(row.storageGiB,1000000000)});
+    const usageHistory=history(row.usageHistory,at);
+    seen.add(id);resources.push({operationId:id,name:operation.plan.name,kind:operation.plan.kind,state:state as DeliveryObservedResource['state'],cpuPercent:metric(row.cpuPercent,100),memoryMiB:metric(row.memoryMiB,1000000000),storageGiB:metric(row.storageGiB,1000000000),...(usageHistory===undefined?{}:{usageHistory})});
    }
    const alerts:DeliveryObservation['alerts']=resources.flatMap(r=>r.state==='degraded'||r.state==='missing'||r.state==='unknown'?[{operationId:r.operationId,code:r.state}]:[]);
    if(controller.signal.aborted||Date.now()-at>60000)throw Error('Observation expired.');

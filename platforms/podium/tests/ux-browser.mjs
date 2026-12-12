@@ -20,7 +20,7 @@ const sameScope=s=>s.projectId===fixtureScope.projectId&&s.tenantId===fixtureSco
 const server = createConsoleApp({
   store,
   token,
-  async deliveryObservation(scope,domain){if(scope.environment!=='test')throw Error('Fixture unavailable');return {scope,domain,mode:'fixture',observedAt:Date.now(),resources:sameScope(scope)&&domain==='altair'&&fixtureOperation?[{operationId:fixtureOperation.id,kind:'database',state:'degraded',cpuPercent:25,memoryMiB:512,storageGiB:3}]:[]};},
+  async deliveryObservation(scope,domain){if(scope.environment!=='test')throw Error('Fixture unavailable');return {scope,domain,mode:'fixture',observedAt:Date.now(),resources:sameScope(scope)&&domain==='altair'&&fixtureOperation?[{operationId:fixtureOperation.id,kind:'database',state:'degraded',cpuPercent:25,memoryMiB:512,storageGiB:3,usageHistory:[{at:Date.now()-1000,cpuPercent:0,memoryMiB:256,storageGiB:null}]}]:[]};},
   async deliveryDiagnostics(scope,operation){if(!sameScope(scope)||operation.id!==fixtureOperation?.id)throw Error('Fixture unavailable');return {scope,operationId:operation.id,revision:operation.revision,mode:'fixture',observedAt:Date.now(),events:[{sequence:1,at:operation.createdAt,code:'health-check-failed'}]};},
   webRoot: fileURLToPath(new URL('../dist/web/', import.meta.url)),
 }).listen(0, '127.0.0.1');
@@ -155,12 +155,30 @@ try {
   fixtureOperation=store.runtimeOperations.settle(scope,'altair',operation.id,claimed.token,'fixture-worker','succeeded');
   await altair.getByRole('button',{name:'Refresh operations',exact:true}).click();
   const observed=altair.getByRole('region',{name:'Provider resource inventory'});
-  await observed.getByRole('table',{name:'Observed resources (up to 100)'}).getByText('fixture-database',{exact:false}).waitFor();
+  await observed.getByRole('table',{name:'Observed resources (filtered snapshot, up to 100)'}).getByText('fixture-database',{exact:false}).waitFor();
   await observed.getByLabel('Observed metric').selectOption('memoryMiB');
   await observed.getByRole('img',{name:'Observed Memory usage (MiB)'}).waitFor();
+  await observed.getByLabel('Usage history resource').selectOption(fixtureOperation.id);
+  await observed.getByRole('table',{name:'Provider usage history'}).getByText('256',{exact:true}).waitFor();
+  await observed.getByLabel('Search observed resources').fill('no-match');
+  await observed.getByText('No resources match the current filters.').waitFor();
+  await observed.getByRole('button',{name:'Clear inventory filters'}).focus();
+  await page.keyboard.press('Enter');
+  await observed.getByRole('table',{name:'Observed resources (filtered snapshot, up to 100)'}).getByText('fixture-database',{exact:false}).waitFor();
+  await observed.getByLabel('Resource state').selectOption('ready');
+  await observed.getByText('No resources match the current filters.').waitFor();
+  await observed.getByLabel('Resource state').selectOption('degraded');
+  await observed.getByRole('table',{name:'Observed resources (filtered snapshot, up to 100)'}).getByText('fixture-database',{exact:false}).waitFor();
   await altair.getByRole('button',{name:'View details',exact:true}).click();
   await altair.getByRole('button',{name:'Show runtime diagnostics'}).click();
   await altair.getByRole('table',{name:'Provider diagnostic events (up to 200)'}).getByText('health-check-failed').waitFor();
+  const diagnostic=altair.getByRole('region',{name:'Runtime diagnostics'});
+  assert.equal(await diagnostic.getByRole('button',{name:'Hide runtime diagnostics'}).getAttribute('aria-expanded'),'true');
+  await diagnostic.getByLabel('Filter diagnostic codes').fill('no-match');
+  await diagnostic.getByText('No diagnostic events match the filter.').waitFor();
+  await diagnostic.getByRole('button',{name:'Clear diagnostic filter'}).focus();
+  await page.keyboard.press('Enter');
+  await diagnostic.getByRole('table').getByText('health-check-failed').waitFor();
   const lifecycle=altair.getByRole('region',{name:'Database lifecycle'});
   await lifecycle.getByRole('table',{name:'Scoped database lifecycle journal'}).waitFor();
   await lifecycle.getByLabel('Backup name').fill('fixture-backup');
