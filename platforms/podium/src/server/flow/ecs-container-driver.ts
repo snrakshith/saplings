@@ -2,11 +2,12 @@ import type {RuntimeDriver} from '../delivery/runtime-worker.js';
 import type {RuntimeScope,RuntimeOperation} from '../../shared/runtime-operations.js';
 import {object} from '../input.js';
 import {imageScopeKey} from './container-image.js';
+import {projectContainerDiagnostics,type ContainerDiagnosticDriver} from './container-diagnostics.js';
 import {containerRuntimeProfile} from './container-runtime-profile.js';
 import {containerContains,fixedContainerTarget,type ContainerTarget} from './container-target.js';
 type Input=Parameters<RuntimeDriver['execute']>[0];
 type Read=Parameters<RuntimeDriver['observe']>[0];
-export type EcsContainerBinding={scope:RuntimeScope;name:string;account:string;region:string;cluster:string;service:string;subnets:readonly string[];securityGroups:readonly string[];executionRoleArn:string;namespaceArn:string;discoveryName:string};
+export type EcsContainerBinding={scope:RuntimeScope;name:string;account:string;region:string;cluster:string;service:string;subnets:readonly string[];securityGroups:readonly string[];executionRoleArn:string;namespaceArn:string;discoveryName:string;logGroup?:string};
 type Run=(args:string[],signal:AbortSignal)=>Promise<unknown>;
 export type EcsContainerHost={
  bindings:readonly EcsContainerBinding[];run:Run;
@@ -30,7 +31,7 @@ const clusterArn=(b:EcsContainerBinding)=>ecsPrefix(b)+'cluster/'+b.cluster;
 const key=(scope:RuntimeScope,n:string)=>imageScopeKey(scope)+'|'+n;
 /** Existing dedicated private Fargate service profile, no account/bootstrap, public
  * IP, arbitrary role, or traffic-shifting mutation. Optional autoscaling uses a pre-bound target. */
-export function createEcsRuntimeDriver(host:EcsContainerHost):RuntimeDriver{
+export function createEcsRuntimeDriver(host:EcsContainerHost):ContainerDiagnosticDriver{
  const bindings=new Map<string,EcsContainerBinding>(),physical=new Set<string>();
  const scaling=host.autoscaling?{...host.autoscaling}:null;
  if(scaling&&(!Number.isSafeInteger(scaling.cpuTargetPercent)||scaling.cpuTargetPercent<30||scaling.cpuTargetPercent>90))throw Error('Invalid ECS autoscaling configuration.');
@@ -39,6 +40,7 @@ export function createEcsRuntimeDriver(host:EcsContainerHost):RuntimeDriver{
   if(!dns.test(b.name)||!/^\d{12}$/.test(b.account)||!/^[a-z]{2}(?:-[a-z]+)+-\d+$/.test(b.region)||!name.test(b.cluster)||!name.test(b.service)||
    !b.executionRoleArn.startsWith('arn:aws:iam::'+b.account+':role/')||!/^arn:aws:iam::[0-9]{12}:role\/[A-Za-z0-9+=,.@_/-]{1,128}$/.test(b.executionRoleArn)||
    !b.namespaceArn.startsWith('arn:aws:servicediscovery:'+b.region+':'+b.account+':namespace/ns-')||!dns.test(b.discoveryName)||
+   (b.logGroup!==undefined&&!/^\/[A-Za-z0-9_./#-]{1,255}$/.test(b.logGroup))||
    !b.subnets.length||b.subnets.length>16||new Set(b.subnets).size!==b.subnets.length||!b.subnets.every(x=>/^subnet-[a-f0-9]{8,17}$/.test(x))||
    !b.securityGroups.length||b.securityGroups.length>5||new Set(b.securityGroups).size!==b.securityGroups.length||!b.securityGroups.every(x=>/^sg-[a-f0-9]{8,17}$/.test(x))||bindings.has(k)||physical.has(p))throw Error('Invalid ECS binding.');
   bindings.set(k,structuredClone(b));physical.add(p);
@@ -53,7 +55,7 @@ export function createEcsRuntimeDriver(host:EcsContainerHost):RuntimeDriver{
   const profile=containerRuntimeProfile(t);
   return {family:family(t),requiresCompatibilities:['FARGATE'],networkMode:'awsvpc',cpu:String(t.cpu),memory:String(t.memoryMiB),executionRoleArn:b.executionRoleArn,
    runtimePlatform:{operatingSystemFamily:'LINUX',cpuArchitecture:'X86_64'},containerDefinitions:[{name:t.name,image:t.image,essential:true,user:'1001',readonlyRootFilesystem:true,
-    ...(profile?{environment:profile.environment}:{}),linuxParameters:{capabilities:{drop:['ALL']}},portMappings:[{name:'http',containerPort:t.port,protocol:'tcp',appProtocol:'http'}],
+    ...(profile?{environment:profile.environment}:{}),...(b.logGroup?{logConfiguration:{logDriver:'awslogs',options:{'awslogs-group':b.logGroup,'awslogs-region':b.region,'awslogs-stream-prefix':'podium'}}}:{}),linuxParameters:{capabilities:{drop:['ALL']}},portMappings:[{name:'http',containerPort:t.port,protocol:'tcp',appProtocol:'http'}],
     healthCheck:{command:['CMD','curl','--fail','--silent','--max-time','3','http://127.0.0.1:'+t.port+t.healthPath],interval:10,timeout:5,retries:3,startPeriod:profile?.startPeriod??30}}]};
  }
  async function service(b:EcsContainerBinding,t:ContainerTarget,signal:AbortSignal){
@@ -109,6 +111,26 @@ export function createEcsRuntimeDriver(host:EcsContainerHost):RuntimeDriver{
   return !!await policy()&&!signal.aborted;
  }
  return {
+  async readDiagnostics(scope,operation,signal){
+   const input={scope,operation,signal},d=target(input);
+   if(!d||!d.b.logGroup||!await allowed(input))throw Error('Container diagnostics unavailable.');
+   const {b,t}=d,logGroup=b.logGroup!,s=await service(b,t,signal),arn=String(s.taskDefinition);
+   if(!await taskDefinition(b,t,arn,signal))throw Error('Container diagnostic task mismatch.');
+   const found=object(await call(b,signal,['ecs','list-tasks','--cluster',clusterArn(b),'--service-name',b.service,'--desired-status','RUNNING']));
+   const ids=found.taskArns;
+   if(found.nextToken||!Array.isArray(ids)||!ids.length||ids.length>20||!ids.every(id=>typeof id==='string'&&id.startsWith(ecsPrefix(b)+'task/'+b.cluster+'/')&&/^[a-f0-9]{32}$/.test(id.split('/').pop()??'')))throw Error('Container diagnostic task unavailable.');
+   const id=[...ids as string[]].sort()[0]!;
+   const response=object(await call(b,signal,['ecs','describe-tasks','--cluster',clusterArn(b),'--tasks',id]));
+   const tasks=list(response.tasks);
+   if(list(response.failures??[]).length||tasks.length!==1||tasks[0]!.taskArn!==id||tasks[0]!.clusterArn!==clusterArn(b)||tasks[0]!.taskDefinitionArn!==arn||tasks[0]!.lastStatus!=='RUNNING'||
+    !list(tasks[0]!.containers).some(c=>c.name===t.name&&c.imageDigest==='sha256:'+t.digest&&c.lastStatus==='RUNNING')||!await allowed(input))throw Error('Container diagnostic task mismatch.');
+   const stream='podium/'+t.name+'/'+id.split('/').pop();
+   const raw=object(await call(b,signal,['logs','get-log-events','--log-group-name',logGroup,'--log-stream-name',stream,'--start-time',String(operation.createdAt),'--limit','200','--no-start-from-head']));
+   if(!Array.isArray(raw.events)||raw.events.length>200)throw Error('Invalid log response.');
+   const lines=raw.events.map(event=>object(event)).filter(event=>typeof event.message==='string'&&typeof event.timestamp==='number').map(event=>({message:event.message as string,at:event.timestamp as number}));
+   if(!await allowed(input)||(await service(b,t,signal)).taskDefinition!==arn||signal.aborted)throw Error('Container diagnostic target changed.');
+   return projectContainerDiagnostics(scope,operation,lines);
+  },
   async authorize(scope,op){return !!target({scope,operation:op,signal:new AbortController().signal})&&await host.authorize(scope,op);},
   async execute(input){
    const d=target(input);if(!d||!await allowed(input))return 'rejected-before-write';

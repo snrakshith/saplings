@@ -3,6 +3,7 @@ import type {RuntimeDriver} from '../delivery/runtime-worker.js';
 import type {RuntimeScope,RuntimeOperation} from '../../shared/runtime-operations.js';
 import {provisionerBindings,verifyProvisionerNamespace,type ProvisionerBinding} from '../altair/provisioner-identity.js';
 import {object} from '../input.js';
+import {projectContainerDiagnostics,type ContainerDiagnosticDriver} from './container-diagnostics.js';
 import {containerRuntimeProfile,eksAutoscalingPolicy} from './container-runtime-profile.js';
 import {fixedContainerTarget,containerContains,type ContainerTarget} from './container-target.js';
 type Input=Parameters<RuntimeDriver['execute']>[0];
@@ -42,7 +43,7 @@ export function verifyEksServiceEndpoints(raw:unknown,t:Pick<ContainerTarget,'na
 /** Create-only owned workload profile. Reuse the shared infrastructure renderer.
  * Any foreign/existing revision or partial create is held for independent reconciliation,
  * never overwritten. Subsequent traffic promotion/update is a separate capability. */
-export function createQualifiedEksRuntimeDriver(host:Host):RuntimeDriver{
+export function createQualifiedEksRuntimeDriver(host:Host):ContainerDiagnosticDriver{
  const bindings=provisionerBindings(host.bindings);
  const scaling=host.autoscaling?{...host.autoscaling}:null;
  if(scaling&&(!Number.isSafeInteger(scaling.cpuTargetPercent)||scaling.cpuTargetPercent<30||scaling.cpuTargetPercent>90))throw Error('Invalid EKS autoscaling configuration.');
@@ -86,6 +87,38 @@ export function createQualifiedEksRuntimeDriver(host:Host):RuntimeDriver{
   return containerContains(actual,r);
  });
  return {
+  async readDiagnostics(scope,operation,signal){
+   const input={scope,operation,signal},d=target(input);
+   if(!d||!await allowed(input)||!await identity(d))throw Error('Container diagnostics unavailable.');
+   const observed=await inspect(d);
+   if(!matches(d,observed))throw Error('Container diagnostics target mismatch.');
+   const deployment=observed[d.resources.findIndex(r=>r.kind==='Deployment')]!;
+   const uid=object(deployment.metadata).uid;
+   if(typeof uid!=='string'||!uid)throw Error('Container diagnostic workload unavailable.');
+   const selector='app.kubernetes.io/name='+d.t.name+',saplings.io/environment='+scope.environment;
+   const rs=arr(object(JSON.parse((await host.runner([...d.args,'get','replicasets','-l',selector,'-o','json'])).stdout)).items);
+   const owners=new Set(rs.filter(r=>{
+    const m=object(r.metadata);
+    return m.namespace===d.t.namespace&&typeof m.uid==='string'&&arr(m.ownerReferences??[]).some(o=>o.kind==='Deployment'&&o.uid===uid&&o.name===d.t.name&&o.controller===true);
+   }).map(r=>String(object(r.metadata).uid)));
+   const pods=arr(object(JSON.parse((await host.runner([...d.args,'get','pods','-l',selector,'-o','json'])).stdout)).items);
+   function owned(p:Record<string,unknown>){
+    const m=object(p.metadata),s=object(p.spec),status=object(p.status);
+    return m.namespace===d!.t.namespace&&typeof m.uid==='string'&&typeof m.name==='string'&&/^[a-z0-9][a-z0-9.-]{0,252}$/.test(m.name)&&!m.deletionTimestamp&&status.phase==='Running'&&
+     arr(m.ownerReferences??[]).some(o=>o.kind==='ReplicaSet'&&o.controller===true&&owners.has(String(o.uid)))&&
+     arr(s.containers).some(c=>c.name===d!.t.name&&c.image===d!.t.image)&&arr(status.containerStatuses??[]).some(c=>c.name===d!.t.name&&typeof c.imageID==='string'&&c.imageID.endsWith('@sha256:'+d!.t.digest));
+   }
+   const pod=pods.filter(owned).sort((a,b)=>String(object(a.metadata).name).localeCompare(String(object(b.metadata).name)))[0];
+   if(!pod||!await allowed(input)||!await identity(d))throw Error('Container diagnostic pod unavailable.');
+   const name=String(object(pod.metadata).name),podUid=object(pod.metadata).uid;
+   const logs=await host.runner([...d.args,'logs',name,'--container',d.t.name,'--tail=200','--limit-bytes=65536']);
+   if(Buffer.byteLength(logs.stdout)>65536)throw Error('Container diagnostics exceed limit.');
+   const current=object(JSON.parse((await host.runner([...d.args,'get','pod',name,'-o','json'])).stdout));
+   const after=await inspect(d);
+   if(!owned(current)||object(current.metadata).uid!==podUid||!matches(d,after)||object(after[d.resources.findIndex(r=>r.kind==='Deployment')]!.metadata).uid!==uid||
+    !await allowed(input)||!await identity(d)||signal.aborted)throw Error('Container diagnostic pod changed.');
+   return projectContainerDiagnostics(scope,operation,logs.stdout.split(/\r?\n/).filter(Boolean).slice(-200).map(message=>({message})));
+  },
   async authorize(scope,operation){return !!fixedContainerTarget(scope,operation,'eks',!!scaling)&&!!bindings.get(scope)&&await host.authorize(scope,operation);},
   async execute(input){
    const d=target(input);if(!d||!await allowed(input)||!await identity(d))return 'rejected-before-write';
