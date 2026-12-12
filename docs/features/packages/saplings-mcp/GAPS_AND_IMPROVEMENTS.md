@@ -21,7 +21,7 @@ Package-level compilation or registration is not per-feature functional complete
 - [ ] Run against a representative staging environment when browser, DB, broker, external provider or engine behavior is required; retain redacted evidence and reviewed source hash.
 
 ## P2 — operability and release
-- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Dependencies: @modelcontextprotocol/express, @modelcontextprotocol/node, @modelcontextprotocol/server, @saplings/catalog, express, zod. Peer dependencies: none.
+- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Dependencies: @modelcontextprotocol/express, @modelcontextprotocol/node, @modelcontextprotocol/server, @saplings/catalog, @saplings/infra, express, zod. Peer dependencies: none.
 - [ ] Define and approve relevant SLO/limits and alert owner with a representative workload; verify resource ceilings, error rates and recovery before production.
 - [ ] Obtain code owner review and required independent security/operations approval. No feature is approved merely because its ID exists.
 
