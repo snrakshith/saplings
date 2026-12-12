@@ -41,3 +41,8 @@ Corrected native inventory command to kubectl get jobs --chunk-size=100; the res
 - Reused Murphi buttons, existing provider diagnostics, and Saplings charts. Three views: schedule/control, run history, usage/cost.
 - Explicit opt-in local simulation only for development/test admin/operator users. Confirmation, activation, manual execution, cancellation, outcome/timeout simulation, retry gating, filters, event timeline, period-scoped synthetic cost estimates and reset. No provider or browser persistence writes. Live controls/cost truthfully unavailable rather than simulated as live.
 - Added pure UI state and cost tests (t08-ui-fixture.test.mjs). UI code implemented independently; native lifecycle/API, billing/collector and browser qualification still open. No roadmap status promotion.
+
+### UI evidence and remaining integration
+- Exact Git blobs of fixture model f9c2aab6141448f2fb9901716d573d28d4317931 and regression test 65a1abab891f64c11a25a09f0a1578bb819f6439 executed locally using Node 22.16.0: 2/2 tests passed. Strict standalone TypeScript check (including noUncheckedIndexedAccess and exactOptionalPropertyTypes) passed for the fixture model. This does not typecheck the React workspace.
+- Extended existing ux-browser.mjs to cover real scoped schedule detail, unavailable live cost state, simulated trigger and completion, overlap blocking, cost display, responsive widths, reset and unchanged real journal revision. Browser regression authored but not executed: GitHub DNS resolution and missing pnpm prevent workspace checkout/build.
+- UI-specific implementation is delivered; live API integration remains separate. No provider data fabricated, no native workload launched. Canonical six tasks remain Partial.
