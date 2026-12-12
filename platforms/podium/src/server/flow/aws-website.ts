@@ -29,7 +29,7 @@ export function createAwsWebsiteProvider(config:{
  bindings:readonly Binding[];run:Run;
  authorize(input:Input):Promise<boolean>;
  verifyOwnership(scope:WebsiteScope,domain:string):Promise<boolean>;
- dispatch(input:Input,kind:'certificate'|'dns'|'invalidation',write:()=>Promise<unknown>):Promise<unknown>;
+ dispatch(input:Input,kind:'certificate'|'dns'|'certificate-validation'|'invalidation',write:()=>Promise<unknown>):Promise<unknown>;
 }){
  if(!config.bindings.length||config.bindings.length>100)throw Error('Invalid AWS website bindings.');
  const map=new Map<string,Binding>(),domains=new Set<string>(),distributions=new Set<string>();
@@ -69,10 +69,10 @@ export function createAwsWebsiteProvider(config:{
   const data=object(await config.run(['route53','get-hosted-zone','--id',b.zoneId,'--region',b.region],signal)),z=object(data.HostedZone),name=String(z.Name).replace(/\.$/,'');
   if(z.Id!=='/hostedzone/'+b.zoneId||object(z.Config).PrivateZone!==false||!validDomain(name)||(b.domain!==name&&!b.domain.endsWith('.'+name)))throw Error('Hosted zone outside approved domain.');
  }
- async function record(b:Binding,signal:AbortSignal){
-  const response=object(await config.run(['route53','list-resource-record-sets','--hosted-zone-id',b.zoneId,'--start-record-name',b.domain+'.','--start-record-type','A','--max-items','1','--region',b.region],signal));
+ async function record(b:Binding,signal:AbortSignal,name=b.domain+'.',type='A'){
+  const response=object(await config.run(['route53','list-resource-record-sets','--hosted-zone-id',b.zoneId,'--start-record-name',name,'--start-record-type',type,'--max-items','1','--region',b.region],signal));
   const r=arr(response.ResourceRecordSets??[])[0];
-  return r&&r.Name===b.domain+'.'&&r.Type==='A'?r:null;
+  return r&&r.Name===name&&r.Type===type?r:null;
  }
  function expectedRecord(b:Binding){return {Name:b.domain+'.',Type:'A',AliasTarget:{HostedZoneId:'Z2FDTNDATAQYW2',DNSName:b.distributionDomain+'.',EvaluateTargetHealth:false}};}
  function sameRecord(r:Record<string,unknown>,b:Binding){
@@ -92,6 +92,28 @@ export function createAwsWebsiteProvider(config:{
    return {arn};
   },
   async certificate(input:Input,arn:string){return certificateStatus(await binding(input),arn,input.signal);},
+  async createCertificateValidation(input:Input,arn:string){
+   const b=await binding(input,true);await assertZone(b,input.signal);
+   const status=await certificateStatus(b,arn,input.signal);
+   if(status.issued)return {issued:true,existing:true};
+   const records=status.validation.filter((v):v is {name:string;type:string;value:string}=>v!==null);
+   if(records.length!==1)throw Error('Certificate validation record not ready.');
+   const v=records[0]!;
+   if(v.type!=='CNAME'||!v.name.endsWith('.'+b.domain+'.')||!/^_[a-z0-9]+\./.test(v.name)||!/^_[a-z0-9]+\.acm-validations\.aws\.$/.test(v.value))throw Error('Unsafe ACM DNS validation record.');
+   const matches=(r:Record<string,unknown>)=>r.Type==='CNAME'&&!r.SetIdentifier&&Array.isArray(r.ResourceRecords)&&r.ResourceRecords.length===1&&object(r.ResourceRecords[0]).Value===v.value;
+   const old=await record(b,input.signal,v.name,'CNAME');
+   if(old){if(!matches(old))throw Error('Conflicting ACM record; manual review required.');return {issued:false,existing:true};}
+   const receipt=await config.dispatch(input,'certificate-validation',async()=>{
+    await binding(input,true);await assertZone(b,input.signal);
+    if(await record(b,input.signal,v.name,'CNAME'))throw Error('ACM record changed before dispatch.');
+    const current=await certificateStatus(b,arn,input.signal);
+    if(!current.validation.some(r=>r?.name===v.name&&r.value===v.value&&r.type===v.type))throw Error('ACM validation changed.');
+    return config.run(['route53','change-resource-record-sets','--hosted-zone-id',b.zoneId,'--change-batch',JSON.stringify({Changes:[{Action:'CREATE',ResourceRecordSet:{Name:v.name,Type:'CNAME',TTL:300,ResourceRecords:[{Value:v.value}]}}]}),'--region',b.region],input.signal);
+   });
+   const change=object(object(receipt).ChangeInfo);
+   if(typeof change.Id!=='string'||!/^\/change\/[A-Z0-9]+$/.test(change.Id))throw Error('Invalid ACM validation change receipt.');
+   return {issued:false,existing:false,changeId:change.Id};
+  },
   async verifyRouting(input:Input){
    const b=await binding(input),d=await distribution(b,input.signal),c=await certificateStatus(b,d.certificate,input.signal);
    await assertZone(b,input.signal);const r=await record(b,input.signal);
@@ -111,6 +133,15 @@ export function createAwsWebsiteProvider(config:{
    const change=object(object(result).ChangeInfo);
    if(typeof change.Id!=='string'||!/^\/change\/[A-Z0-9]+$/.test(change.Id))throw Error('Invalid DNS change receipt.');
    return {existing:false,changeId:change.Id};
+  },
+  async invalidationStatus(input:Input,id:string){
+   const b=await binding(input);
+   if(!dist.test(id))throw Error('Invalid CDN invalidation ID.');
+   const i=object(object(await config.run(['cloudfront','get-invalidation','--distribution-id',b.distributionId,'--id',id,'--region',b.region],input.signal)).Invalidation);
+   const expected=createHash('sha256').update(JSON.stringify([scopeKey(b.scope),b.distributionId,input.operationId])).digest('hex');
+   if(i.Id!==id||object(i.InvalidationBatch).CallerReference!==expected)throw Error('Invalidation identity mismatch.');
+   if(!['InProgress','Completed'].includes(String(i.Status)))throw Error('Unexpected invalidation status.');
+   return {id,completed:i.Status==='Completed'};
   },
   async invalidate(input:Input){
    const b=await binding(input,true),d=await distribution(b,input.signal);

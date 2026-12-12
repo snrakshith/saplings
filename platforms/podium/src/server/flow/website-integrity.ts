@@ -3,7 +3,7 @@ import type {WebsiteScope,WebsiteRelease} from '../../shared/website-delivery.js
 import {artifactManifest,sha256} from './website-plan.js';
 
 /** Host-only health probe of the current immutable storage keys. This does not prove DNS/TLS/CDN availability.
- * Every file is checked, with bounded concurrency and a total budget. No URL or storage key is user-supplied. */
+ * Files are checked serially with per-file size bounds; the caller controls the cancellation budget. No URL or storage key is user-supplied. */
 export async function verifyWebsiteArtifact(storage:Pick<StorageAdapter,'get'>,scope:WebsiteScope,release:WebsiteRelease,signal:AbortSignal){
  if(release.status!=='ready'||!release.manifest||!release.artifactPrefix)return {status:'unavailable' as const,checked:0};
  let checked=0;

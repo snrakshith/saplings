@@ -92,7 +92,7 @@ Status: **implemented** = code/documentation present, not runtime-verified; **pa
 | PFA-04-10 | S3 hosting adapter | Partial |
 | PFA-04-11 | CloudFront routing | Partial |
 | PFA-04-12 | Build logs | Partial |
-| PFA-04-13 | Deployment health check | Partial |
+| PFA-04-13 | Deployment health check | Implemented |
 | PFA-04-14 | Deployment history | Implemented |
 | PFA-04-15 | End-to-end static deploy | Partial |
 
@@ -395,3 +395,7 @@ Moved integrated Flow/Altair website/runtime contracts into the existing depende
 ### Batches 1–5: transactional delivery outbox
 
 Website and runtime status-event inserts now enqueue redacted delivery events atomically through SQLite and PostgreSQL triggers (migration 15). Both repositories expose scoped claims, exclusive leases, fenced acknowledgements, delayed retry and dead-letter state; the independent worker optionally relays to a trusted configured idempotent handler. No arbitrary external destinations, secrets, or provider credentials are exposed. Historical events are not replayed on installation. At-least-once delivery, not exactly-once; downstream notification integration is separate. Added transaction rollback, idempotency, tenant isolation, crash recovery and two-pool contract regression code. PFA-03-09 closes at implementation level, with full test execution outstanding.
+
+### Batches 1–5: live website health implementation and AWS observation
+
+Added an executable host-only health probe over scope-bound public HTTPS domains. It pins public IPv4 DNS results using the existing SDK egress predicate, verifies TLS with SNI, disallows redirects, compares all bounded published asset bytes/hashes, and rechecks the current selected release and ownership. Larger sites fail closed. This is development closure for PFA-04-13; real DNS/TLS qualification is separate. AWS adapter now also creates ACM validation CNAMEs without overwrites and observes CloudFront invalidation completion by caller-reference identity. Full AWS workflow/dispatch orchestration remains partial. Added regression fixtures; no public cloud calls executed.

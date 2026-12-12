@@ -90,3 +90,17 @@ test('framework push uses configured framework instead of default static',async(
  const signature='sha256='+createHmac('sha256',secret).update(body).digest('hex');
  await ingestGithubStaticPush({body,signature,secret,binding,authorize:async()=>true,request:(s,actor,key,p)=>{assert.deepEqual(s,scope);assert.equal(p.framework,'vite');assert.equal(p.output,'dist');return {id:'fixture'};}});
 });
+
+test('website health verifies the selected manifest through pinned public egress',async()=>{
+ const {createWebsiteHealthProbe}=await import('../dist/server/flow/website-health.js');
+ const {artifactManifest,sha256}=await import('../dist/server/flow/website-plan.js');
+ const data=Buffer.from('hello'),manifest=artifactManifest([{path:'index.html',bytes:data.length,sha256:sha256(data)}]);
+ let release={id:'release',plan:{preview:null},status:'ready',manifest,artifactPrefix:'verified'},address='8.8.8.8',wrong=false,changed=false,calls=0;
+ const health=createWebsiteHealthProbe({bindings:[{scope,domain:'site.example.org'}],source:{async selectedRelease(){return release;},async selectedPreview(){return null;}},authorize:async()=>true,verifyOwnership:async()=>true,resolve:async()=>[{address,family:4}],read:async(host,ip,path,bytes)=>{calls++;assert.equal(host,'site.example.org');assert.equal(ip,'8.8.8.8');assert.equal(path,'/index.html');assert.equal(bytes,data.length);if(changed)release={...release,id:'other'};return {bytes:data.length,sha256:wrong?'0'.repeat(64):sha256(data)};}});
+ const signal=new AbortController().signal;
+ assert.equal((await health(scope,'site.example.org',signal)).status,'verified');
+ wrong=true;assert.equal((await health(scope,'site.example.org',signal)).status,'mismatch');
+ wrong=false;changed=true;assert.equal((await health(scope,'site.example.org',signal)).status,'selection-changed');
+ address='127.0.0.1';assert.equal((await health(scope,'site.example.org',signal)).status,'unavailable');assert.equal(calls,3);
+ await assert.rejects(health({...scope,tenantId:'two'},'site.example.org',signal));
+});
