@@ -17,6 +17,7 @@ export function deliveryClient(scope:RuntimeScope,send:DeliveryTransport){
   selectWebsite:(releaseId:string,revision:number)=>send<WebsiteTarget|WebsitePreview>(sites+'/'+id(releaseId)+'/select','POST',{revision}),
   previewState:(preview:string,signal?:AbortSignal)=>{if(!/^pr-[1-9][0-9]{0,9}$/.test(preview))throw Error('Invalid preview.');return send<WebsitePreview>(sites+'/previews/'+preview,'GET',undefined,signal);},
   retirePreview:(preview:string)=>{if(!/^pr-[1-9][0-9]{0,9}$/.test(preview))throw Error('Invalid preview.');return send<WebsitePreview>(sites+'/previews/'+preview+'/retire','POST',{});},
+  websiteRelease:(releaseId:string,signal?:AbortSignal)=>send<WebsiteRelease>(sites+'/'+id(releaseId),'GET',undefined,signal),
   websiteHistory:(releaseId:string,signal?:AbortSignal)=>send<WebsiteHistory>(sites+'/'+id(releaseId)+'/history','GET',undefined,signal),
   requestDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains','POST',{domain}),
   verifyDomain:(domain:string)=>send<WebsiteDomain>(sites+'/domains/verify','POST',{domain}),
