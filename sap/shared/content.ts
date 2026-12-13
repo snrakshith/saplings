@@ -5,7 +5,7 @@ export type BlockKind = (typeof blockKinds)[number];
 export interface ContentBlock { kind: BlockKind; text: string; assetId?:string }
 export const questionKinds = ['text','textarea','select','radio','checkbox','rating'] as const;
 export type QuestionKind = (typeof questionKinds)[number];
-export interface FormQuestion { label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string } }
+export interface FormQuestion { label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string }; purpose?: 'marketing-consent' }
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;
 export function normalizeBlocks(value: unknown): ContentBlock[] | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > 100) return null;
@@ -28,9 +28,10 @@ export function normalizeQuestions(value: unknown): FormQuestion[] | null {
     const selectable = ['select','radio','checkbox'].includes(kind);
     const options = item.options;
     if (selectable && (!Array.isArray(options) || options.length < 2 || options.length > 20 || !options.every((x): x is string => text(x,300)) || new Set(options).size !== options.length)) return null;
+    if(item.purpose!==undefined&&(item.purpose!=='marketing-consent'||!['radio','select'].includes(kind)||!Array.isArray(options)||options.length!==2||!options.includes('yes')||!options.includes('no')||typeof item.label!=='string'||!item.label.toLowerCase().includes('consent')))return null;
     const rule=item.showWhen;
     if(rule!==undefined && (!jsonObject(rule)||typeof rule.question!=='number'||!Number.isInteger(rule.question)||rule.question<0||rule.question>=result.length||typeof rule.equals!=='string'||rule.equals.length>2000||result[rule.question].kind==='checkbox'))return null;
-    result.push({label:item.label,kind,required:item.required,...(selectable ? {options:options as string[]} : {}),...(rule===undefined?{}:{showWhen:rule as unknown as NonNullable<FormQuestion['showWhen']>})});
+    result.push({label:item.label,kind,required:item.required,...(item.purpose==='marketing-consent'?{purpose:'marketing-consent' as const}:{}),...(selectable ? {options:options as string[]} : {}),...(rule===undefined?{}:{showWhen:rule as unknown as NonNullable<FormQuestion['showWhen']>})});
   }
   return result;
 }

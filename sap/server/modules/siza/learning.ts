@@ -10,7 +10,7 @@ type Course = SizaRecord & { tenantId: string; interactions?: number };
 interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
 interface Assessment extends AssessmentInput { tenantId: string; courseId: string }
 interface Attempt { id: string; tenantId: string; courseId: string; userId: string; score: number; passed: boolean; at: string }
-interface Certificate { id: string; tenantId: string; courseId: string; userId: string; courseName: string; at: string; revoked?: boolean }
+interface Certificate { id: string; tenantId: string; courseId: string; userId: string; courseName: string; courseRevision?:number; at: string; revoked?: boolean }
 export class LearningRepository {
   readonly courses: Collection<Course>;
   readonly enrollments: Collection<Enrollment>;
@@ -82,7 +82,7 @@ export class LearningRepository {
     const enrollment = await this.enrollments.findOne(filter, transactionOptions());
     if (!enrollment || (course.data.enrollmentApproval === true && enrollment.approved !== true) || !Array.isArray(course.data.lessons) || enrollment.completed.length !== course.data.lessons.length) throw new HttpError(409, 'lessons_incomplete');
     if (await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions()) && !(await this.attempts.findOne({ ...filter, passed: true }, transactionOptions()))) throw new HttpError(409, 'assessment_required');
-    const row = await this.certificates.findOneAndUpdate(filter, { $setOnInsert: { ...filter, id: randomUUID(), courseName: course.name, at: new Date().toISOString() } }, { ...transactionOptions(), upsert: true, returnDocument: 'after' });
+    const row = await this.certificates.findOneAndUpdate(filter, { $setOnInsert: { ...filter, id: randomUUID(), courseName: course.name, courseRevision:course.revision, at: new Date().toISOString() } }, { ...transactionOptions(), upsert: true, returnDocument: 'after' });
     if (!row || row.revoked) throw new HttpError(409, 'certificate_revoked');
     return { id: row.id, courseName: row.courseName, issuedAt: row.at };
   }
