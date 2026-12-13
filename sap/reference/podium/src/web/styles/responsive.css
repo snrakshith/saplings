@@ -1,0 +1,56 @@
+@media (max-width: 720px) {
+  .console-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--sapling-border);
+  }
+
+  .projects {
+    margin-top: 1rem;
+  }
+
+  .projects ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .sidebar-footer {
+    padding-top: 0.75rem;
+  }
+
+  .workspace {
+    padding-top: 1.25rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .workspace,
+  .panel,
+  .fields,
+  fieldset {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .panel {
+    overflow-wrap: anywhere;
+  }
+  .panel input:not([type='checkbox']):not([type='radio']),
+  .panel select,
+  .panel textarea {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .panel pre {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .panel table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

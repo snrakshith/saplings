@@ -1,0 +1,27 @@
+groups:
+  - name: saplings-project
+    rules:
+      - alert: ProjectApiHighErrorRate
+        expr: sum(rate(project_http_requests_total{http_response_status_code=~"5.."}[5m])) / clamp_min(sum(rate(project_http_requests_total[5m])), 0.001) > 0.05
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Project API 5xx rate exceeds 5%'
+      - alert: ProjectApiLatency
+        expr: histogram_quantile(0.95, sum by (le) (rate(project_http_duration_seconds_bucket[5m]))) > 0.5
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Project API p95 latency exceeds 500ms'
+      - alert: ProjectWorkerFailedTicks
+        expr: sum(increase(project_worker_ticks_total{outcome="failed"}[5m])) > 5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: 'Project worker repeatedly fails'
+      - alert: ProjectWorkerMissing
+        expr: absent_over_time(project_worker_ticks_total[5m])
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: 'No project worker tick metrics received'

@@ -1,0 +1,47 @@
+# Optional example: render and review CIDRs before applying in the application namespace.
+# Documentation-only addresses intentionally do not reach real providers.
+# For dynamic public endpoints use an approved egress proxy or FQDN-aware network policy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: project-runtime-egress }
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app, operator: In, values: [project-api, project-worker] }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock: { cidr: 192.0.2.0/24 }
+      ports: [{ protocol: TCP, port: 5432 }]
+    - to:
+        - ipBlock: { cidr: 198.51.100.0/24 }
+      ports: [{ protocol: TCP, port: 443 }]
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: observability } }
+          podSelector: { matchLabels: { app: otel-collector } }
+      ports:
+        - { protocol: TCP, port: 4317 }
+        - { protocol: TCP, port: 4318 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: project-edge-egress }
+spec:
+  podSelector: { matchLabels: { app: project-edge } }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - podSelector: { matchLabels: { app: project-api } }
+      ports: [{ protocol: TCP, port: 3000 }]

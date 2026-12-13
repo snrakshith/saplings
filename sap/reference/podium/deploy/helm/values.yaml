@@ -1,0 +1,37 @@
+enabled: false
+runtimeBackend: sqlite
+image: ''
+replicas: 1
+existingRuntimeSecret: ''
+existingDataClaim: ''
+privateShared:
+  enabled: false
+  host: ''
+  existingTlsSecret: ''
+  allowedPeerCidrs: []
+  gateway:
+    enabled: false
+    name: ''
+    namespace: ''
+    httpsListener: ''
+    existingBackendCaConfigMap: ''
+publicIngress:
+  enabled: false
+  host: ''
+  className: ''
+  existingTlsSecret: ''
+availability:
+  minAvailable: 1
+  # Must exceed the Console's internal 45-second shutdown deadline.
+  terminationGracePeriodSeconds: 60
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { cpu: '1', memory: 768Mi }
+network:
+  ingressNamespace: ingress-nginx
+  ingressPodLabels: { app.kubernetes.io/component: controller }
+  # Host-controlled allowlist for approved dependencies. No unrestricted egress.
+  databaseNamespace: data
+  databasePodLabels: { app.kubernetes.io/name: postgresql }
+  databasePort: 5432
+  extraEgress: []

@@ -1,0 +1,43 @@
+{{- if and .Values.enabled .Values.privateShared.gateway.enabled }}
+{{- if not .Values.privateShared.enabled }}
+{{- fail "Private Gateway route requires the private TLS edge" }}
+{{- end }}
+{{- $gateway := .Values.privateShared.gateway }}
+{{- $name := required "existing private Gateway name required" $gateway.name }}
+{{- $namespace := required "existing private Gateway namespace required" $gateway.namespace }}
+{{- $listener := required "existing HTTPS listener name required" $gateway.httpsListener }}
+{{- $ca := required "existing same-namespace backend CA ConfigMap required" $gateway.existingBackendCaConfigMap }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .Release.Name }}-console-private
+spec:
+  parentRefs:
+    - name: {{ $name | quote }}
+      namespace: {{ $namespace | quote }}
+      sectionName: {{ $listener | quote }}
+  hostnames: [{{ .Values.privateShared.host | quote }}]
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - name: {{ .Release.Name }}-console-private
+          port: 443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: {{ .Release.Name }}-console-private
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: {{ .Release.Name }}-console-private
+      sectionName: https
+  validation:
+    hostname: {{ .Values.privateShared.host | quote }}
+    caCertificateRefs:
+      - group: ""
+        kind: ConfigMap
+        name: {{ $ca | quote }}
+{{- end }}

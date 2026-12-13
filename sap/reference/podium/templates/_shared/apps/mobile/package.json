@@ -1,0 +1,50 @@
+{
+  "name": "@__SAPLINGS_APP_NAME__/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "dev": "react-native start",
+    "android": "react-native run-android",
+    "ios": "react-native run-ios",
+    "typecheck": "tsc --noEmit",
+    "build": "pnpm typecheck && node scripts/bundle.mjs",
+    "test": "node --test secure-queue.test.mjs runtime.test.mjs features.test.mjs && node --test src/data/repository.test.mjs && node --test src/navigation/routes.test.mjs",
+    "doctor": "react-native doctor"
+  },
+  "dependencies": {
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "@react-navigation/native": "^7.1.0",
+    "@react-navigation/native-stack": "^7.3.0",
+    "react-native-screens": "^4.10.0",
+    "react-native-safe-area-context": "^5.4.0",
+    "react-native-keychain": "^11.0.0",
+    "react-native-get-random-values": "^1.11.0",
+    "uuid": "^11.1.0",
+    "@react-native-community/netinfo": "^11.4.1",
+    "react-native-url-polyfill": "^2.0.0",
+    "@saplings/sdk": "__SAPLINGS_SDK_VERSION__",
+    "@saplings/murph-appui": "__SAPLINGS_MURPH_VERSION__",
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@saplings/observability": "__SAPLINGS_OBSERVABILITY_VERSION__",
+    "@saplings/uikit": "__SAPLINGS_UIKIT_VERSION__"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.3.0",
+    "typescript": "^5.9.3",
+    "@react-native-community/cli": "20.0.0",
+    "@react-native-community/cli-platform-android": "20.0.0",
+    "@react-native-community/cli-platform-ios": "20.0.0",
+    "@react-native/babel-preset": "0.88.1",
+    "@react-native/metro-config": "0.88.1",
+    "@react-native/typescript-config": "0.88.1",
+    "@react-native/gradle-plugin": "0.88.1",
+    "@react-native/codegen": "0.88.1",
+    "@babel/core": "^7.25.2",
+    "@babel/runtime": "^7.25.0",
+    "@babel/plugin-transform-class-static-block": "^7.28.0",
+    "@babel/plugin-transform-export-namespace-from": "^7.27.1"
+  }
+}

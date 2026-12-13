@@ -1,0 +1,8 @@
+# Starter-specific wiring only. Load starter/examples/observability/compose.yaml first.
+services:
+  api:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://observability:4318
+  worker:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://observability:4318
