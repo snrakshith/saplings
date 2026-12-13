@@ -91,17 +91,19 @@ GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs
 
 | Feature | Initial working scope | Remaining original capability parity |
 | --- | --- | --- |
-| Configuration | Version create/list/latest, tenant scoped | Rollout targeting, export, additional management |
-| DCS | Flag create/list/enable/disable, account allow/deny overrides, evaluation | Rich targeting rules and rollout percentages |
-| CMS | Document drafts, publishing, archiving | Rich editing, revisions, publishing delivery |
-| Forma | Form questions, lifecycle, authenticated responses and response list | Public links, rich controls, export, analytics |
-| LMS | Course lessons, publish, per-user lesson completion | Enrollment administration, assessments, certificates |
-| TaskMaster | Tasks and state transitions | Assignment, boards, comments, reminders |
+| Configuration | Version create/list/latest, tenant scoped | Config export/history and targeting pending |
+| DCS | Flag create/list/enable/disable, account allow/deny overrides, evaluation | Rule expressions beyond account overrides and stable rollout remain |
+| CMS | Document drafts, publishing, archiving, revision history and opt-in public text delivery | Rich block editing and assets |
+| Forma | Form questions, publication snapshots, authenticated/public response submission, per-revision analytics | Rich controls, CSV/export and integrations |
+| LMS | Course lessons, publishing, enrollment approvals, assessments, grading, certificates, reporting | Cohorts, chapters/sections, attendance, question banks and external assignments |
+| TaskMaster | Tasks, states, revision history, comments and due/priority fields | Assignment, boards, favorites, duplication, reminders |
 | Vaulta | Small text files, trash/restore | Binary upload/download, folders, sharing, search |
-| Content Studio | Article draft/review/publish | Rich editor, assets, scheduling, publishing delivery |
-| Web Builder | Structured page blocks and lifecycle | Visual editing, preview, hosting and deployment |
+| Content Studio | Article draft/review/publish, revision history and public text delivery | Rich editor, assets, scheduling |
+| Web Builder | Structured page blocks, editing, history and public preview | Visual editor, project-level hosting/deployment |
 | Business Suite | CRM lead pipeline | Remaining CRM operations and 20+ business/governance modules |
 
-Every new feature uses typed validation, tenant-scoped persistence, editable records with state-dependent restrictions, explicit state transitions and optimistic revision checks. These are real initial workflows, not full original feature parity. No original data is migrated. New tenant-scoped collections deliberately do not import the previous development preview records. Audit and outbox now share MongoDB transactions with HTTP mutations. Form/course state is read in the transaction; strict concurrent publication fencing remains a separate check. Keep production disabled. Full closure requires these gaps and external OIDC to be resolved and tests to pass.
+Every new feature uses typed validation, tenant-scoped persistence, editable records with state-dependent restrictions, explicit state transitions and optimistic revision checks. These are real initial workflows, not full original feature parity. No original data is migrated. New tenant-scoped collections deliberately do not import the previous development preview records. Audit/outbox share MongoDB transactions with HTTP mutations. Form submission and learning progress write a publication interaction fence in the same transaction; responses reference immutable revision snapshots. Keep production disabled. Full closure requires these gaps and external OIDC to be resolved and tests to pass.
 
 Batch 04 evidence: [49144039418](https://github.com/snrakshith/saplings/actions/runs/49144039418) passed replica-set Mongo transactions, invitation/recovery, tenant isolation, rollback and browser checks. OIDC uses openid-client with PKCE, nonce, browser-bound state, signature verification and explicit prelinked subject; no email auto-link. Local integration uses an injected provider; live provider registration is not configured. Production remains disabled.
+
+OIDC candidate [49144245688](https://github.com/snrakshith/saplings/actions/runs/49144245688) passed 11 unit/HTTP, 4 Mongo integration, 4 browser checks and audit (zero vulnerabilities); only the reviewed lockfile gate failed. The generated lockfile is now committed, Git blob 2586661246cc9ae0f0036c2af2c53daa20bd68ff; CI uses frozen npm ci again. New Siza functionality needs its own qualification run.

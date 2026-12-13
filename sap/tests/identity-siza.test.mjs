@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hashPassword, verifyPassword, issueToken, digestToken } from '../server/identity/credentials.ts';
 import { permits, validPassword } from '../shared/identity.ts';
-import { features, featureInput, transitionAllowed } from '../shared/siza.ts';
+import { features, featureInput, transitionAllowed, evaluateFlag } from '../shared/siza.ts';
 
 test('passwords salted and verified; token digest does not expose bearer', async () => {
   const password = 'example-only-password';
@@ -32,4 +32,12 @@ test('every Siza capability has distinct input validation and transition graph',
   }
   assert.equal(transitionAllowed('content-studio', 'draft', 'published'), false);
   assert.equal(transitionAllowed('vaulta', 'trashed', 'active'), true);
+});
+
+test('rollout percentage is bounded, stable and overrides take precedence', () => {
+  const row = { id: 'flag', state: 'enabled', data: { rolloutPercent: 0, enabledAccounts: ['allowed'], disabledAccounts: ['blocked'] } };
+  assert.equal(evaluateFlag(row, 'allowed'), true);
+  assert.equal(evaluateFlag(row, 'other'), false);
+  assert.equal(evaluateFlag({ ...row, data: { rolloutPercent: 100, disabledAccounts: ['blocked'] } }, 'blocked'), false);
+  assert.equal(featureInput('flags', { name: 'flag', data: { description: 'test', rolloutPercent: 101 } }), null);
 });

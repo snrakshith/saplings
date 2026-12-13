@@ -20,10 +20,10 @@ const strings = (value: unknown) => Array.isArray(value) && value.length > 0 && 
 export function featureInput(feature: FeatureId, value: unknown): { name: string; data: JsonObject } | null {
   if (!jsonObject(value) || !validName(value.name) || !jsonObject(value.data)) return null;
   const d = value.data;
-  const valid = feature === 'flags' ? text(d.description) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
-    feature === 'task-master' ? text(d.description) :
+  const valid = feature === 'flags' ? text(d.description) && (d.rolloutPercent === undefined || (typeof d.rolloutPercent === 'number' && Number.isInteger(d.rolloutPercent) && d.rolloutPercent >= 0 && d.rolloutPercent <= 100)) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
+    feature === 'task-master' ? text(d.description) && (d.priority === undefined || ['low', 'normal', 'high', 'urgent'].includes(String(d.priority))) && (d.dueAt === undefined || (typeof d.dueAt === 'string' && Number.isFinite(Date.parse(d.dueAt)))) :
     feature === 'cms' || feature === 'content-studio' ? text(d.body) :
-    feature === 'forma' ? strings(d.questions) :
+    feature === 'forma' ? strings(d.questions) && (d.public === undefined || typeof d.public === 'boolean') :
     feature === 'lms' ? strings(d.lessons) :
     feature === 'vaulta' ? text(d.content) :
     feature === 'web-builder' ? strings(d.blocks) : text(d.contact);
@@ -49,5 +49,10 @@ export function evaluateFlag(record: SizaRecord, account: string): boolean {
   const enabled = record.data.enabledAccounts;
   if (Array.isArray(disabled) && disabled.includes(account)) return false;
   if (Array.isArray(enabled) && enabled.includes(account)) return true;
-  return record.state === 'enabled';
+  if (record.state !== 'enabled') return false;
+  const percent = record.data.rolloutPercent;
+  if (typeof percent !== 'number') return true;
+  let hash = 2166136261;
+  for (const ch of record.id + ':' + account) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
+  return (hash >>> 0) % 100 < percent;
 }

@@ -1,0 +1,33 @@
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { validName } from '../../../shared/validation.ts';
+import { asyncRoute, HttpError } from '../../app/errors.ts';
+import type { Repositories } from '../../db/contracts.ts';
+
+export function publicSizaRouter(repos: Repositories): Router {
+  const router = Router();
+  router.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
+  router.get('/:tenant/:feature/:id', asyncRoute(async (req, res) => {
+    const { tenant, feature, id } = req.params;
+    if (!validName(tenant) || !validName(id) || (feature !== 'forma' && feature !== 'cms' && feature !== 'content-studio' && feature !== 'web-builder')) throw new HttpError(404, 'publication_not_found');
+    if (!(await repos.identity.tenantStatus(tenant)).active) throw new HttpError(404, 'publication_not_found');
+    const row = await repos.siza.publicRecord(tenant, feature, id);
+    // Explicit projection; never expose tenant metadata, draft fields, author IDs or hidden form answers.
+    const content = feature === 'forma' ? row.data.questions : feature === 'web-builder' ? row.data.blocks : row.data.body;
+    res.set('Cache-Control', 'no-store').json({ name: row.name, feature, revision: row.revision, content });
+  }));
+  router.post('/:tenant/forma/:id', asyncRoute(async (req, res) => {
+    const { tenant, id } = req.params;
+    const { answers, revision } = req.body ?? {};
+    if (!validName(tenant) || !validName(id) || !Number.isSafeInteger(revision) || revision < 1 || !Array.isArray(answers) || answers.length > 50 || !answers.every(x => typeof x === 'string' && x.length <= 2000)) throw new HttpError(400, 'invalid_answers');
+    const actor = { tenantId: tenant, userId: 'anonymous', email: '', role: 'viewer' as const, sessionId: 'public' };
+    const result = await repos.transaction(async () => {
+      if (!(await repos.identity.tenantStatus(tenant)).active) throw new HttpError(404, 'publication_not_found');
+      const result = await repos.siza.submit(actor, id, answers, true, revision);
+      await repos.identity.record(actor, 'siza.forma.public_submit', result.id);
+      return result;
+    });
+    res.set('Cache-Control', 'no-store').status(201).json(result);
+  }));
+  return router;
+}

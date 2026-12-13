@@ -14,7 +14,10 @@ export interface EventRepository {
 }
 import type { Transaction } from './transaction.ts';
 
+import type { LearningRepository } from '../modules/siza/learning.ts';
+
 export interface Repositories {
+  learning: LearningRepository;
   transaction: Transaction;
   identity: IdentityRepository;
   siza: SizaRepository;

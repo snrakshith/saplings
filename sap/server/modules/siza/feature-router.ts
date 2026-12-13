@@ -58,6 +58,25 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     if (!validName(req.params.id) || !validName(req.query.account)) throw new HttpError(400, 'invalid_flag_query');
     res.json(await repo.evaluate(principal(res).tenantId, req.params.id, req.query.account));
   }));
+  router.get('/:feature/:id/history', requirePermission('write'), asyncRoute(async (req, res) => {
+    const feature = findFeature(req.params.feature);
+    if (!feature || !validName(req.params.id)) throw new HttpError(400, 'invalid_id');
+    res.json({ items: await repo.history(principal(res).tenantId, feature.id, req.params.id) });
+  }));
+  router.get('/forma/:id/stats', requirePermission('write'), asyncRoute(async (req, res) => {
+    if (!validName(req.params.id)) throw new HttpError(400, 'invalid_id');
+    res.json(await repo.stats(principal(res).tenantId, req.params.id));
+  }));
+  router.get('/task-master/:id/comments', asyncRoute(async (req, res) => {
+    if (!validName(req.params.id)) throw new HttpError(400, 'invalid_id');
+    res.json({ items: await repo.comments(principal(res).tenantId, req.params.id) });
+  }));
+  router.post('/task-master/:id/comments', requirePermission('write'), asyncRoute(async (req, res) => {
+    const body = req.body?.body;
+    if (!validName(req.params.id) || typeof body !== 'string' || !body.trim() || body.length > 4000) throw new HttpError(400, 'invalid_comment');
+    const actor = principal(res);
+    res.status(201).json(await transaction(async () => { const result = await repo.addComment(actor, req.params.id, body); await identity.record(actor, 'siza.task.comment', result.id); return result; }));
+  }));
   router.post('/forma/:id/submit', asyncRoute(async (req, res) => {
     const answers: unknown = req.body?.answers;
     if (!validName(req.params.id) || !Array.isArray(answers) || answers.length > 50 || !answers.every((x) => typeof x === 'string' && x.length <= 2000)) throw new HttpError(400, 'invalid_answers');

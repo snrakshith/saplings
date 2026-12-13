@@ -1,0 +1,51 @@
+import { Router } from 'express';
+import { validName } from '../../../shared/validation.ts';
+import { assessmentInput } from '../../../shared/learning.ts';
+import { principal, requirePermission } from '../../identity/router.ts';
+import { asyncRoute, HttpError } from '../../app/errors.ts';
+import type { Repositories } from '../../db/contracts.ts';
+
+export function learningRouter(repos: Repositories) {
+  const router = Router();
+  router.get('/:id/assessment', asyncRoute(async (req,res) => {
+    if (!validName(req.params.id)) throw new HttpError(400, 'invalid_course');
+    res.json(await repos.learning.assessment(principal(res), req.params.id));
+  }));
+  router.post('/:id/assessment', requirePermission('write'), asyncRoute(async (req,res) => {
+    const input = assessmentInput(req.body);
+    if (!validName(req.params.id) || !input) throw new HttpError(400, 'invalid_assessment');
+    const actor = principal(res);
+    res.json(await repos.transaction(async () => { const result = await repos.learning.setAssessment(actor, req.params.id, input); await repos.identity.record(actor, 'siza.lms.assessment', req.params.id); return result; }));
+  }));
+  router.post('/:id/enroll', asyncRoute(async (req,res) => {
+    if (!validName(req.params.id)) throw new HttpError(400, 'invalid_course');
+    const actor = principal(res);
+    res.json(await repos.transaction(async () => { const result = await repos.learning.enroll(actor, req.params.id); await repos.identity.record(actor, 'siza.lms.enroll', req.params.id); return result; }));
+  }));
+  router.post('/:id/approve', requirePermission('write'), asyncRoute(async (req,res) => {
+    const actor = principal(res), userId = req.body?.userId;
+    if (!validName(req.params.id) || !validName(userId) || !(await repos.identity.members(actor.tenantId)).some(m => m.userId === userId && m.active)) throw new HttpError(400, 'invalid_learner');
+    res.json(await repos.transaction(async () => { const result = await repos.learning.approve(actor, req.params.id, userId); await repos.identity.record(actor, 'siza.lms.approve', userId); return result; }));
+  }));
+  router.post('/:id/attempt', asyncRoute(async (req,res) => {
+    const answers: unknown = req.body?.answers;
+    if (!validName(req.params.id) || !Array.isArray(answers) || !answers.length || answers.length > 30 || !answers.every(x => Number.isInteger(x) && x >= 0)) throw new HttpError(400, 'invalid_answers');
+    const actor = principal(res);
+    res.json(await repos.transaction(async () => { const result = await repos.learning.attempt(actor, req.params.id, answers); await repos.identity.record(actor, 'siza.lms.attempt', result.id); return result; }));
+  }));
+  router.post('/:id/certificate', asyncRoute(async (req,res) => {
+    if (!validName(req.params.id)) throw new HttpError(400, 'invalid_course');
+    const actor = principal(res);
+    res.json(await repos.transaction(async () => { const result = await repos.learning.certificate(actor, req.params.id); await repos.identity.record(actor, 'siza.lms.certificate', result.id); return result; }));
+  }));
+  router.get('/:id/report', requirePermission('write'), asyncRoute(async (req,res) => {
+    if (!validName(req.params.id)) throw new HttpError(400, 'invalid_course');
+    res.json(await repos.learning.report(principal(res), req.params.id));
+  }));
+  router.post('/:id/certificate/:certificate/revoke', requirePermission('write'), asyncRoute(async (req,res) => {
+    if (!validName(req.params.id) || !validName(req.params.certificate)) throw new HttpError(400, 'invalid_id');
+    const actor = principal(res);
+    res.json(await repos.transaction(async () => { const result = await repos.learning.revoke(actor, req.params.id, req.params.certificate); await repos.identity.record(actor, 'siza.lms.certificate.revoke', req.params.certificate); return result; }));
+  }));
+  return router;
+}

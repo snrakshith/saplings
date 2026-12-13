@@ -65,7 +65,7 @@ test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workfl
   for (const feature of features) {
     const path = '/siza/features/' + feature.id;
     assert.equal((await call(path, viewer.token, { name: 'sample', data: feature.example })).status, 403);
-    const created = await call(path, a.token, { name: 'sample', data: feature.example });
+    const created = await call(path, a.token, { name: 'sample', data: feature.id === 'forma' ? { ...feature.example, public: true } : feature.example });
     assert.equal(created.status, 201);
     const item = await created.json();
     assert.equal(item.state, feature.initial);
@@ -81,10 +81,21 @@ test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workfl
       assert.deepEqual(await (await call(path + '/' + item.id + '/evaluate?account=allowed', a.token)).json(), { enabled: true });
       assert.equal((await call(path + '/' + item.id + '/evaluate?account=allowed', b.token)).status, 404);
     }
+    assert.equal((await (await call(path + '/' + item.id + '/history', a.token)).json()).items.length >= 2, true);
+    if (feature.id === 'task-master') {
+      assert.equal((await call(path + '/' + item.id + '/comments', a.token, { body: 'Review' })).status, 201);
+      assert.equal((await (await call(path + '/' + item.id + '/comments', b.token)).json()).items.length, 0);
+    }
     if (feature.id === 'forma') {
       assert.equal((await call(path + '/' + item.id + '/submit', viewer.token, { answers: ['yes'] })).status, 201);
       assert.equal((await call(path + '/' + item.id + '/submit', b.token, { answers: ['yes'] })).status, 404);
       assert.equal((await (await call(path + '/' + item.id + '/submissions', a.token)).json()).items.length, 1);
+      const publicPath = '/public/siza/a/forma/' + item.id;
+      const publication = await (await call(publicPath, null)).json();
+      assert.deepEqual(publication.content, feature.example.questions);
+      assert.equal((await call(publicPath, null, { answers: ['public'], revision: publication.revision })).status, 201);
+      assert.equal((await call('/public/siza/b/forma/' + item.id, null)).status, 404);
+      assert.equal((await (await call(path + '/' + item.id + '/stats', a.token)).json()).total, 2);
     }
     if (feature.id === 'lms') {
       const learned = await call(path + '/' + item.id + '/learn', viewer.token, { lesson: 0 });

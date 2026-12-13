@@ -7,16 +7,23 @@ import type { JsonObject } from '../../../shared/contracts.ts';
 import { transactionOptions } from '../../db/transaction.ts';
 import { HttpError } from '../../app/errors.ts';
 
-interface Stored extends SizaRecord { tenantId: string }
-interface Submission { id: string; tenantId: string; formId: string; userId: string; answers: string[]; at: string }
-interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string }
+interface Stored extends SizaRecord { tenantId: string; interactions?: number }
+interface History extends Stored { snapshotAt: string }
+interface Comment { id: string; tenantId: string; taskId: string; author: string; body: string; at: string }
+interface Submission { id: string; tenantId: string; formId: string; userId: string; answers: string[]; at: string; formRevision: number }
+interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
 export interface SizaRepository {
+  history(tenantId: string, feature: FeatureId, id: string): Promise<SizaRecord[]>;
+  publicRecord(tenantId: string, feature: 'forma' | 'cms' | 'content-studio' | 'web-builder', id: string): Promise<SizaRecord>;
+  stats(tenantId: string, id: string): Promise<{ total: number; byRevision: Array<{ revision: number; count: number }> }>;
+  addComment(actor: Principal, id: string, body: string): Promise<{ id: string }>;
+  comments(tenantId: string, id: string): Promise<Array<Omit<Comment, 'tenantId'>>>;
   list(tenantId: string, feature: FeatureId): Promise<SizaRecord[]>;
   create(actor: Principal, feature: FeatureId, input: { name: string; data: JsonObject }): Promise<SizaRecord>;
   transition(actor: Principal, feature: FeatureId, id: string, revision: number, to: string): Promise<SizaRecord>;
   update(actor: Principal, feature: FeatureId, id: string, revision: number, input: { name: string; data: JsonObject }): Promise<SizaRecord>;
   evaluate(tenantId: string, id: string, account: string): Promise<{ enabled: boolean }>;
-  submit(actor: Principal, id: string, answers: string[]): Promise<{ id: string }>;
+  submit(actor: Principal, id: string, answers: string[], publicOnly?: boolean, revision?: number): Promise<{ id: string }>;
   submissions(tenantId: string, id: string): Promise<Array<Omit<Submission, 'tenantId'>>>;
   learn(actor: Principal, id: string, lesson: number): Promise<{ completed: number[] }>;
 }
@@ -25,14 +32,20 @@ const present = ({ id, feature, name, data, state, revision, updatedAt, updatedB
 export class MongoSizaRepository implements SizaRepository {
   readonly records: Collection<Stored>;
   readonly responses: Collection<Submission>;
+  readonly historyRows: Collection<History>;
+  readonly commentRows: Collection<Comment>;
   readonly enrollments: Collection<Enrollment>;
   constructor(db: Db) {
     this.records = db.collection<Stored>('sap_siza_records');
     this.responses = db.collection<Submission>('sap_siza_responses');
+    this.historyRows = db.collection<History>('sap_siza_history');
+    this.commentRows = db.collection<Comment>('sap_siza_task_comments');
     this.enrollments = db.collection<Enrollment>('sap_siza_learning');
   }
   async initialize() {
     await Promise.all([
+      this.historyRows.createIndex({ tenantId: 1, feature: 1, id: 1, revision: 1 }, { unique: true }),
+      this.commentRows.createIndex({ tenantId: 1, taskId: 1, at: -1 }),
       this.records.createIndex({ tenantId: 1, feature: 1, id: 1 }, { unique: true }),
       this.records.createIndex({ tenantId: 1, feature: 1, updatedAt: -1, id: 1 }),
       this.responses.createIndex({ tenantId: 1, formId: 1, at: -1 }),
@@ -48,6 +61,7 @@ export class MongoSizaRepository implements SizaRepository {
     const doc: Stored = { ...input, tenantId: actor.tenantId, id: randomUUID(), feature, state: definition.initial,
       revision: 1, updatedAt: new Date().toISOString(), updatedBy: actor.userId };
     await this.records.insertOne(doc, transactionOptions());
+    await this.snapshot(doc);
     return present(doc);
   }
   async transition(actor: Principal, feature: FeatureId, id: string, revision: number, to: string) {
@@ -58,6 +72,7 @@ export class MongoSizaRepository implements SizaRepository {
     if (!transitionAllowed(feature, current.state, to)) throw new HttpError(409, 'invalid_transition');
     const next = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { state: to, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!next) throw new HttpError(409, 'revision_conflict');
+    await this.snapshot(next);
     return present(next);
   }
   async update(actor: Principal, feature: FeatureId, id: string, revision: number, input: { name: string; data: JsonObject }) {
@@ -69,32 +84,58 @@ export class MongoSizaRepository implements SizaRepository {
     if (['published', 'archived', 'closed', 'trashed', 'won', 'lost'].includes(current.state)) throw new HttpError(409, 'record_not_editable');
     const item = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { ...input, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!item) throw new HttpError(409, 'revision_conflict');
+    await this.snapshot(item);
     return present(item);
+  }
+  async snapshot(item: Stored) {
+    await this.historyRows.insertOne({ ...present(item), tenantId: item.tenantId, snapshotAt: new Date().toISOString() }, transactionOptions());
+  }
+  async history(tenantId: string, feature: FeatureId, id: string) {
+    return (await this.historyRows.find({ tenantId, feature, id }, transactionOptions()).sort({ revision: -1 }).limit(50).toArray()).map(present);
+  }
+  async publicRecord(tenantId: string, feature: 'forma' | 'cms' | 'content-studio' | 'web-builder', id: string) {
+    const row = await this.records.findOne({ tenantId, feature, id, state: 'published', 'data.public': true }, transactionOptions());
+    if (!row) throw new HttpError(404, 'publication_not_found');
+    return present(row);
+  }
+  async stats(tenantId: string, id: string) {
+    const rows = await this.responses.aggregate<{ revision: number; count: number }>([{ $match: { tenantId, formId: id } }, { $group: { _id: '$formRevision', count: { $sum: 1 } } }, { $project: { _id: 0, revision: '$_id', count: 1 } }, { $sort: { revision: -1 } }], transactionOptions()).toArray();
+    return { total: rows.reduce((n, x) => n + x.count, 0), byRevision: rows };
+  }
+  async addComment(actor: Principal, id: string, body: string) {
+    if (!(await this.records.findOne({ tenantId: actor.tenantId, feature: 'task-master', id }, transactionOptions()))) throw new HttpError(404, 'task_not_found');
+    const comment = { id: randomUUID(), tenantId: actor.tenantId, taskId: id, author: actor.userId, body, at: new Date().toISOString() };
+    await this.commentRows.insertOne(comment, transactionOptions());
+    return { id: comment.id };
+  }
+  async comments(tenantId: string, id: string) {
+    return (await this.commentRows.find({ tenantId, taskId: id }, transactionOptions()).sort({ at: -1 }).limit(100).toArray()).map(({ id: commentId, taskId, author, body, at }) => ({ id: commentId, taskId, author, body, at }));
   }
   async evaluate(tenantId: string, id: string, account: string) {
     const record = await this.records.findOne({ tenantId, feature: 'flags', id }, transactionOptions());
     if (!record) throw new HttpError(404, 'not_found');
     return { enabled: evaluateFlag(present(record), account) };
   }
-  async submit(actor: Principal, id: string, answers: string[]) {
-    const form = await this.records.findOne({ tenantId: actor.tenantId, feature: 'forma', id, state: 'published' }, transactionOptions());
+  async submit(actor: Principal, id: string, answers: string[], publicOnly = false, revision?: number) {
+    const form = await this.records.findOneAndUpdate({ tenantId: actor.tenantId, feature: 'forma', id, state: 'published', ...(publicOnly ? { 'data.public': true } : {}), ...(revision === undefined ? {} : { revision }) }, { $inc: { interactions: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!form) throw new HttpError(404, 'published_form_not_found');
     if (!Array.isArray(form.data.questions) || answers.length !== form.data.questions.length) throw new HttpError(400, 'answer_count');
-    const response = { id: randomUUID(), tenantId: actor.tenantId, formId: id, userId: actor.userId, answers, at: new Date().toISOString() };
+    const response = { id: randomUUID(), tenantId: actor.tenantId, formId: id, userId: actor.userId, answers, formRevision: form.revision, at: new Date().toISOString() };
     await this.responses.insertOne(response, transactionOptions());
     return { id: response.id };
   }
   async submissions(tenantId: string, id: string) {
     return (await this.responses.find({ tenantId, formId: id }, transactionOptions()).sort({ at: -1 }).limit(100).toArray())
-      .map(({ id: responseId, formId, userId, answers, at }) => ({ id: responseId, formId, userId, answers, at }));
+      .map(({ id: responseId, formId, userId, answers, at, formRevision }) => ({ id: responseId, formId, userId, answers, at, formRevision }));
   }
   async learn(actor: Principal, id: string, lesson: number) {
-    const course = await this.records.findOne({ tenantId: actor.tenantId, feature: 'lms', id, state: 'published' }, transactionOptions());
+    const course = await this.records.findOneAndUpdate({ tenantId: actor.tenantId, feature: 'lms', id, state: 'published' }, { $inc: { interactions: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!course) throw new HttpError(404, 'published_course_not_found');
     if (!Array.isArray(course.data.lessons) || lesson >= course.data.lessons.length) throw new HttpError(400, 'invalid_lesson');
     const filter = { tenantId: actor.tenantId, courseId: id, userId: actor.userId };
+    if (course.data.enrollmentApproval === true && !(await this.enrollments.findOne({ ...filter, approved: true }, transactionOptions()))) throw new HttpError(403, 'enrollment_approval_required');
     try {
-      await this.enrollments.updateOne(filter, { $setOnInsert: { ...filter, at: new Date().toISOString() }, $addToSet: { completed: lesson } }, { ...transactionOptions(), upsert: true });
+      await this.enrollments.updateOne(filter, { $setOnInsert: { ...filter, approved: true, at: new Date().toISOString() }, $addToSet: { completed: lesson } }, { ...transactionOptions(), upsert: true });
     } catch (error) {
       if (!(typeof error === 'object' && error && 'code' in error && error.code === 11000)) throw error;
       if (transactionOptions().session) throw new HttpError(409, 'learning_retry');

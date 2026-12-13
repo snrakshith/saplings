@@ -1,0 +1,103 @@
+import { randomUUID } from 'node:crypto';
+import type { Collection, Db } from 'mongodb';
+import type { Principal } from '../../../shared/identity.ts';
+import type { AssessmentInput } from '../../../shared/learning.ts';
+import type { SizaRecord } from '../../../shared/siza.ts';
+import { transactionOptions } from '../../db/transaction.ts';
+import { HttpError } from '../../app/errors.ts';
+
+type Course = SizaRecord & { tenantId: string; interactions?: number };
+interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
+interface Assessment extends AssessmentInput { tenantId: string; courseId: string }
+interface Attempt { id: string; tenantId: string; courseId: string; userId: string; score: number; passed: boolean; at: string }
+interface Certificate { id: string; tenantId: string; courseId: string; userId: string; courseName: string; at: string; revoked?: boolean }
+export class LearningRepository {
+  readonly courses: Collection<Course>;
+  readonly enrollments: Collection<Enrollment>;
+  readonly assessments: Collection<Assessment>;
+  readonly attempts: Collection<Attempt>;
+  readonly certificates: Collection<Certificate>;
+  constructor(db: Db) {
+    this.courses = db.collection<Course>('sap_siza_records');
+    this.enrollments = db.collection<Enrollment>('sap_siza_learning');
+    this.assessments = db.collection<Assessment>('sap_siza_assessments');
+    this.attempts = db.collection<Attempt>('sap_siza_attempts');
+    this.certificates = db.collection<Certificate>('sap_siza_certificates');
+  }
+  async initialize() {
+    await Promise.all([
+      this.assessments.createIndex({ tenantId: 1, courseId: 1 }, { unique: true }),
+      this.attempts.createIndex({ tenantId: 1, courseId: 1, userId: 1, at: -1 }),
+      this.certificates.createIndex({ tenantId: 1, courseId: 1, userId: 1 }, { unique: true }),
+      this.certificates.createIndex({ tenantId: 1, id: 1 }, { unique: true }),
+    ]);
+  }
+  async course(actor: Principal, courseId: string, state: 'draft' | 'published') {
+    const row = await this.courses.findOneAndUpdate({ tenantId: actor.tenantId, feature: 'lms', id: courseId, state }, { $inc: { interactions: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
+    if (!row) throw new HttpError(404, 'course_not_found');
+    return row;
+  }
+  async setAssessment(actor: Principal, courseId: string, input: AssessmentInput) {
+    await this.course(actor, courseId, 'draft');
+    const filter = { tenantId: actor.tenantId, courseId };
+    await this.assessments.replaceOne(filter, { ...filter, ...input }, { ...transactionOptions(), upsert: true });
+    return { configured: true };
+  }
+  async assessment(actor: Principal, courseId: string) {
+    if (!(await this.courses.findOne({ tenantId: actor.tenantId, feature: 'lms', id: courseId, state: 'published' }, transactionOptions()))) throw new HttpError(404, 'course_not_found');
+    const row = await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions());
+    if (!row) return { questions: [], passPercent: 0 };
+    return { questions: row.questions.map(({ prompt, choices }) => ({ prompt, choices })), passPercent: row.passPercent };
+  }
+  async enroll(actor: Principal, courseId: string) {
+    const course = await this.course(actor, courseId, 'published');
+    const filter = { tenantId: actor.tenantId, courseId, userId: actor.userId };
+    await this.enrollments.updateOne(filter, { $setOnInsert: { ...filter, completed: [], approved: course.data.enrollmentApproval !== true, at: new Date().toISOString() } }, { ...transactionOptions(), upsert: true });
+    const row = await this.enrollments.findOne(filter, transactionOptions());
+    return { approved: row?.approved === true };
+  }
+  async approve(actor: Principal, courseId: string, userId: string) {
+    await this.course(actor, courseId, 'published');
+    const filter = { tenantId: actor.tenantId, courseId, userId };
+    await this.enrollments.updateOne(filter, { $set: { approved: true }, $setOnInsert: { ...filter, completed: [], at: new Date().toISOString() } }, { ...transactionOptions(), upsert: true });
+    return { approved: true };
+  }
+  async attempt(actor: Principal, courseId: string, answers: number[]) {
+    const course = await this.course(actor, courseId, 'published');
+    const filter = { tenantId: actor.tenantId, courseId, userId: actor.userId };
+    const enrollment = await this.enrollments.findOne(filter, transactionOptions());
+    if (!enrollment || (course.data.enrollmentApproval === true && enrollment.approved !== true) || !Array.isArray(course.data.lessons) || enrollment.completed.length !== course.data.lessons.length) throw new HttpError(409, 'lessons_incomplete');
+    const assessment = await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions());
+    if (!assessment || assessment.questions.length !== answers.length || answers.some((x,i) => x >= assessment.questions[i].choices.length)) throw new HttpError(400, 'invalid_assessment');
+    if (await this.attempts.countDocuments(filter, transactionOptions()) >= 10) throw new HttpError(409, 'attempt_limit');
+    const score = Math.floor(100 * answers.filter((answer, i) => answer === assessment.questions[i].correct).length / answers.length);
+    const passed = score >= assessment.passPercent;
+    const item = { ...filter, id: randomUUID(), score, passed, at: new Date().toISOString() };
+    await this.attempts.insertOne(item, transactionOptions());
+    return { id: item.id, score, passed };
+  }
+  async certificate(actor: Principal, courseId: string) {
+    const course = await this.course(actor, courseId, 'published');
+    const filter = { tenantId: actor.tenantId, courseId, userId: actor.userId };
+    const enrollment = await this.enrollments.findOne(filter, transactionOptions());
+    if (!enrollment || (course.data.enrollmentApproval === true && enrollment.approved !== true) || !Array.isArray(course.data.lessons) || enrollment.completed.length !== course.data.lessons.length) throw new HttpError(409, 'lessons_incomplete');
+    if (await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions()) && !(await this.attempts.findOne({ ...filter, passed: true }, transactionOptions()))) throw new HttpError(409, 'assessment_required');
+    const row = await this.certificates.findOneAndUpdate(filter, { $setOnInsert: { ...filter, id: randomUUID(), courseName: course.name, at: new Date().toISOString() } }, { ...transactionOptions(), upsert: true, returnDocument: 'after' });
+    if (!row || row.revoked) throw new HttpError(409, 'certificate_revoked');
+    return { id: row.id, courseName: row.courseName, issuedAt: row.at };
+  }
+  async report(actor: Principal, courseId: string) {
+    const filter = { tenantId: actor.tenantId, courseId };
+    const [learners, attempts, certificates] = await Promise.all([
+      this.enrollments.find(filter, { projection: { _id: 0, tenantId: 0 } }).limit(200).toArray(),
+      this.attempts.find(filter, { projection: { _id: 0, tenantId: 0 } }).limit(200).toArray(),
+      this.certificates.find(filter, { projection: { _id: 0, tenantId: 0 } }).limit(200).toArray(),
+    ]);
+    return { learners, attempts, certificates };
+  }
+  async revoke(actor: Principal, courseId: string, id: string) {
+    const result = await this.certificates.updateOne({ tenantId: actor.tenantId, courseId, id }, { $set: { revoked: true } }, transactionOptions());
+    if (!result.matchedCount) throw new HttpError(404, 'certificate_not_found');
+    return { revoked: true };
+  }
+}

@@ -20,16 +20,20 @@ function Feature({ feature }: { feature: FeatureId }) {
   const [data, setData] = useState(JSON.stringify(definition.example, null, 2));
   const [items, setItems] = useState<SizaRecord[]>([]);
   const [editing, setEditing] = useState<SizaRecord | null>(null);
+  const [comment, setComment] = useState('');
   const [account, setAccount] = useState('');
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<unknown>(null);
   const [answers, setAnswers] = useState('[]');
+  const [assessment, setAssessment] = useState('{"questions":[{"prompt":"What did you learn?","choices":["A","B"],"correct":0}],"passPercent":100}');
+  const [quizAnswers, setQuizAnswers] = useState('[0]');
+  const [learner, setLearner] = useState('');
   const [lesson, setLesson] = useState(0);
   const base = '/siza/features/' + feature;
   const writable = principal && permits(principal.role, 'write');
   async function refresh() { const value = await run<{ items: SizaRecord[] }>(base); if (value) setItems(value.items); }
   return <Panel title={definition.name}>
-    <p>Native initial workflow · {definition.label}</p>
+    <p>Native workflow · {definition.label}</p>{['forma', 'cms', 'content-studio', 'web-builder'].includes(feature) && <p>Set public to true in record data before publishing to enable a public link. Published content is rendered as text.</p>}
     <form onSubmit={async (e) => {
       e.preventDefault(); setMessage('');
       let input; try { input = featureInput(feature, { name, data: JSON.parse(data) }); } catch { input = null; }
@@ -42,12 +46,17 @@ function Feature({ feature }: { feature: FeatureId }) {
       {editing && <Button type="button" onClick={() => { setEditing(null); setName(''); setData(JSON.stringify(definition.example, null, 2)); }}>Cancel edit</Button>}
       <Button type="button" disabled={!token || busy} onClick={refresh}>Refresh records</Button></div>
     </form>
+    {feature === 'task-master' && <Field label="Task comment"><textarea maxLength={4000} value={comment} onChange={e => setComment(e.target.value)} /></Field>}
     {feature === 'flags' && <Field label="Account to evaluate"><input value={account} onChange={(e) => setAccount(e.target.value)} /></Field>}
     {feature === 'forma' && <Field label="Answers (JSON array)"><textarea value={answers} onChange={(e) => setAnswers(e.target.value)} /></Field>}
-    {feature === 'lms' && <Field label="Lesson index (starts at 0)"><input type="number" min={0} value={lesson} onChange={(e) => setLesson(Number(e.target.value))} /></Field>}
+    {feature === 'lms' && <><Field label="Lesson index (starts at 0)"><input type="number" min={0} value={lesson} onChange={(e) => setLesson(Number(e.target.value))} /></Field>{writable && <><Field label="Assessment JSON"><textarea value={assessment} onChange={e => setAssessment(e.target.value)} /></Field><Field label="Learner member ID"><input value={learner} onChange={e => setLearner(e.target.value)} /></Field></>}<Field label="Quiz answer indexes (JSON)"><input value={quizAnswers} onChange={e => setQuizAnswers(e.target.value)} /></Field></>}
     {items.map((item) => <article className="module-card" key={item.id}>
-      <strong>{item.name}</strong><span>{item.state} · revision {item.revision}</span><Result value={item.data} />
+      <strong>{item.name}</strong>
+      {item.state === 'published' && item.data.public === true && principal && ['forma', 'cms', 'content-studio', 'web-builder'].includes(feature) && <a href={'/public/' + encodeURIComponent(principal.tenantId) + '/' + feature + '/' + item.id} target="_blank" rel="noreferrer">Open public publication</a>}<span>{item.state} · revision {item.revision}</span><Result value={item.data} />
       <div className="actions"><Button disabled={!writable || busy || ['published', 'archived', 'closed', 'trashed', 'won', 'lost'].includes(item.state)} onClick={() => { setEditing(item); setName(item.name); setData(JSON.stringify(item.data, null, 2)); }}>Edit</Button>
+      {writable && <Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/history'))}>Revision history</Button>}
+      {feature === 'task-master' && <><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/comments'))}>View comments</Button><Button disabled={!writable || busy || !comment.trim()} onClick={async () => { const response = await run(base + '/' + item.id + '/comments', { body: comment }); if (response) { setComment(''); setResult(await run(base + '/' + item.id + '/comments')); } }}>Add comment</Button></>}
+      {feature === 'forma' && writable && <Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/stats'))}>Response analytics</Button>}
       {feature === 'flags' && <Button disabled={!token || busy || !account} onClick={async () => setResult(await run(base + '/' + item.id + '/evaluate?' + new URLSearchParams({ account })))}>Evaluate flag</Button>}
       {definition.states.filter((state) => transitionAllowed(feature, item.state, state)).map((state) =>
         <Button key={state} disabled={!writable || busy} onClick={async () => {
@@ -57,7 +66,8 @@ function Feature({ feature }: { feature: FeatureId }) {
         try { setResult(await run(base + '/' + item.id + '/submit', { answers: JSON.parse(answers) })); } catch { setMessage('Invalid answers JSON.'); }
       }}>Submit answers</Button>}
       {feature === 'forma' && writable && <Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/submissions'))}>View responses</Button>}
-      {feature === 'lms' && item.state === 'published' && <Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/learn', { lesson }))}>Complete lesson</Button>}</div>
+      {feature === 'lms' && item.state === 'draft' && writable && <Button disabled={busy} onClick={async () => { try { setResult(await run('/siza/learning/' + item.id + '/assessment', JSON.parse(assessment))); } catch { setMessage('Invalid assessment JSON.'); } }}>Save assessment</Button>}
+      {feature === 'lms' && item.state === 'published' && <><Button disabled={!token || busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/enroll', {}))}>Enroll</Button><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/learn', { lesson }))}>Complete lesson</Button><Button disabled={!token || busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/assessment'))}>View assessment</Button><Button disabled={!token || busy} onClick={async () => { try { setResult(await run('/siza/learning/' + item.id + '/attempt', { answers: JSON.parse(quizAnswers) })); } catch { setMessage('Invalid answer JSON.'); } }}>Submit assessment</Button><Button disabled={!token || busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/certificate', {}))}>Issue certificate</Button>{writable && <><Button disabled={busy || !learner} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/approve', { userId: learner }))}>Approve learner</Button><Button disabled={busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/report'))}>Learning report</Button></>}</>}</div>
     </article>)}
     {(message || error) && <Notice error>{message || error}</Notice>}<Result value={result} />
   </Panel>;

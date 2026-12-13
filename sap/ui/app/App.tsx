@@ -5,6 +5,7 @@ import { modules, modulePath } from '../../shared/modules.ts';
 import type { ModuleDefinition } from '../../shared/modules.ts';
 import { useSession } from './session.tsx';
 import Settings from './Settings.tsx';
+import PublicPage from '../modules/siza/PublicPage.tsx';
 import OidcCallback from './OidcCallback.tsx';
 import { Shell } from './Shell.tsx';
 import { Notice, Panel } from '../components/primitives.tsx';
@@ -36,6 +37,7 @@ function ProductPage({ module }: { module: ModuleDefinition }) {
 export function App() {
   const { principal } = useSession();
   return <Routes>
+    <Route path="/public/:tenant/:feature/:id" element={<PublicPage />} />
     <Route element={<Shell />}>
       <Route index element={<Overview />} />
       <Route path="/oidc/callback" element={<OidcCallback />} />
