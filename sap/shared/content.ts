@@ -1,8 +1,8 @@
-import { jsonObject } from './validation.ts';
+import { jsonObject, validName } from './validation.ts';
 import type { Json } from './contracts.ts';
-export const blockKinds = ['heading','paragraph','quote','list'] as const;
+export const blockKinds = ['heading','paragraph','quote','list','image'] as const;
 export type BlockKind = (typeof blockKinds)[number];
-export interface ContentBlock { kind: BlockKind; text: string }
+export interface ContentBlock { kind: BlockKind; text: string; assetId?:string }
 export const questionKinds = ['text','textarea','select','radio','checkbox','rating'] as const;
 export type QuestionKind = (typeof questionKinds)[number];
 export interface FormQuestion { label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string } }
@@ -13,7 +13,8 @@ export function normalizeBlocks(value: unknown): ContentBlock[] | null {
   for (const item of value) {
     if (text(item,16000)) { result.push({ kind:'paragraph',text:item }); continue; }
     if (!jsonObject(item) || !blockKinds.some(k => k === item.kind) || !text(item.text,16000)) return null;
-    result.push({kind:item.kind as BlockKind,text:item.text});
+    if(item.kind==='image'&&!validName(item.assetId))return null;
+    result.push({kind:item.kind as BlockKind,text:item.text,...(item.kind==='image'?{assetId:item.assetId as string}:{})});
   }
   return result;
 }
@@ -58,8 +59,8 @@ export function validAnswers(questions: unknown, answers: string[]): boolean {
 export function publicationBlocks(data: Record<string, Json>): ContentBlock[] {
   return normalizeBlocks(data.blocks) ?? (typeof data.body === 'string' ? [{kind:'paragraph',text:data.body}] : []);
 }
-export function staticHtml(title: string, blocks: ContentBlock[]): string {
+export function staticHtml(title: string, blocks: ContentBlock[], images:Record<string,string> = {}): string {
   const escape = (v:string) => v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
-  const body = blocks.map(b => b.kind === 'list' ? '<ul>' + b.text.split('\n').filter(Boolean).map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>' : b.kind === 'heading' ? '<h2>'+escape(b.text)+'</h2>' : b.kind === 'quote' ? '<blockquote>'+escape(b.text)+'</blockquote>' : '<p>'+escape(b.text)+'</p>').join('\n');
+  const body = blocks.map(b => b.kind==='image' ? (b.assetId && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(images[b.assetId]??'') ? '<figure><img alt="'+escape(b.text)+'" src="'+escape(images[b.assetId])+'"></figure>' : '<p>'+escape(b.text)+'</p>') : b.kind === 'list' ? '<ul>' + b.text.split('\n').filter(Boolean).map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>' : b.kind === 'heading' ? '<h2>'+escape(b.text)+'</h2>' : b.kind === 'quote' ? '<blockquote>'+escape(b.text)+'</blockquote>' : '<p>'+escape(b.text)+'</p>').join('\n');
   return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><main><h1>'+escape(title)+'</h1>'+body+'</main></html>';
 }

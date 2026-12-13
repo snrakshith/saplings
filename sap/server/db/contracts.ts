@@ -23,7 +23,9 @@ import type { BusinessRepository } from '../modules/siza/business.ts';
 
 import type { SizaScheduler } from '../modules/siza/scheduler.ts';
 import type { SdkKeys } from '../modules/siza/sdk-keys.ts';
+import type { PublishingRepository } from '../modules/siza/publishing.ts';
 export interface Repositories {
+  publishing: PublishingRepository;
   sdkKeys: SdkKeys;
   scheduler: SizaScheduler;
   business: BusinessRepository;

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import {validSlug} from './publishing.ts';
 import { publicationBlocks, staticHtml } from '../../../shared/content.ts';
 import { validName } from '../../../shared/validation.ts';
 import { asyncRoute, HttpError } from '../../app/errors.ts';
@@ -12,6 +13,15 @@ export function publicSizaRouter(repos: Repositories): Router {
     const token=req.body?.token;if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token))throw new HttpError(404,'share_not_found');
     const file=await repos.vaulta.publicDownload(token,async tenant=>(await repos.identity.tenantStatus(tenant)).active);
     res.set('Cache-Control','no-store').json(file);
+  }));
+  router.get('/asset/:tenant/:id',asyncRoute(async(req,res)=>{
+    if(!validName(req.params.tenant)||!validName(req.params.id)||!(await repos.identity.tenantStatus(req.params.tenant)).active)throw new HttpError(404,'asset_not_found');
+    const item=await repos.publishing.asset(req.params.tenant,req.params.id,true);
+    res.set('Cache-Control','no-store').type(item.mime).send(Buffer.from(item.base64,'base64'));
+  }));
+  router.get('/site/:tenant/:slug/:page',asyncRoute(async(req,res)=>{
+    const {tenant,slug,page}=req.params;if(!validName(tenant)||!validSlug(slug)||!validSlug(page)||!(await repos.identity.tenantStatus(tenant)).active)throw new HttpError(404,'site_not_found');
+    res.set('Cache-Control','no-store').type('html').send(await repos.publishing.page(tenant,slug,page));
   }));
   router.get('/:tenant/:feature/:id', asyncRoute(async (req, res) => {
     const { tenant, feature, id } = req.params;
@@ -26,7 +36,7 @@ export function publicSizaRouter(repos: Repositories): Router {
     const {tenant,feature,id}=req.params;
     if (!validName(tenant) || !validName(id) || (feature !== 'cms' && feature !== 'content-studio' && feature !== 'web-builder') || !(await repos.identity.tenantStatus(tenant)).active) throw new HttpError(404,'publication_not_found');
     const row=await repos.siza.publicRecord(tenant,feature,id);
-    res.set('Cache-Control','no-store').attachment(row.name+'.html').type('html').send(staticHtml(row.name,publicationBlocks(row.data)));
+    res.set('Cache-Control','no-store').attachment(row.name+'.html').type('html').send(staticHtml(row.name,publicationBlocks(row.data),await repos.publishing.images(tenant,publicationBlocks(row.data),true)));
   }));
   router.post('/:tenant/forma/:id', asyncRoute(async (req, res) => {
     const { tenant, id } = req.params;

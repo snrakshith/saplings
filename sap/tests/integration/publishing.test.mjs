@@ -1,0 +1,22 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {randomUUID} from 'node:crypto';import {MongoClient} from 'mongodb';import {createRepositories} from '../../server/db/mongo.ts';
+test('asset snapshots and multi-page local deployments enforce public scope and rollback',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),a={tenantId:'a',userId:'owner',role:'owner',email:'',sessionId:'s'};
+ const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZ1sAAAAASUVORK5CYII=';
+ const file=await r.transaction(()=>r.vaulta.create(a,'pixel.png',null,png));
+ const privateAsset=await r.transaction(()=>r.publishing.registerAsset(a,r,file.id,false));await assert.rejects(r.publishing.asset('a',privateAsset.id,true),{code:'asset_not_found'});
+ const asset=await r.transaction(()=>r.publishing.registerAsset(a,r,file.id,true));await assert.rejects(r.publishing.asset('b',asset.id,true),{code:'asset_not_found'});
+ const page=await r.transaction(()=>r.siza.create(a,'web-builder',{name:'home',data:{public:true,blocks:[{kind:'heading',text:'First'},{kind:'image',text:'Pixel',assetId:asset.id}]}}));
+ const published=await r.transaction(()=>r.siza.transition(a,'web-builder',page.id,1,'published'));
+ const first=await r.transaction(()=>r.publishing.deploy(a,r,'demo',0,[{slug:'home',recordId:page.id,revision:published.revision}]));
+ assert.match(await r.publishing.page('a','demo','home'),/data:image\/png;base64/);
+ await assert.rejects(r.publishing.page('b','demo','home'),{code:'site_not_published'});
+ await r.transaction(()=>r.siza.transition(a,'web-builder',page.id,published.revision,'draft'));
+ const edit=await r.transaction(()=>r.siza.update(a,'web-builder',page.id,published.revision+1,{name:'home',data:{public:true,blocks:['Second']}}));
+ const next=await r.transaction(()=>r.siza.transition(a,'web-builder',page.id,edit.revision,'published'));
+ const second=await r.transaction(()=>r.publishing.deploy(a,r,'demo',1,[{slug:'home',recordId:page.id,revision:next.revision}]));
+ assert.match(await r.publishing.page('a','demo','home'),/Second/);
+ await r.transaction(()=>r.publishing.activate(a,'demo',first.id,second.revision));
+ assert.match(await r.publishing.page('a','demo','home'),/First/);
+ await r.transaction(()=>r.publishing.activate(a,'demo',null,3));await assert.rejects(r.publishing.page('a','demo','home'),{code:'site_not_published'});
+});
