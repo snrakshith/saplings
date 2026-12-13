@@ -16,7 +16,13 @@ import type { Transaction } from './transaction.ts';
 
 import type { LearningRepository } from '../modules/siza/learning.ts';
 
+import type { VaultaRepository } from '../modules/siza/vaulta.ts';
+
+import type { BusinessRepository } from '../modules/siza/business.ts';
+
 export interface Repositories {
+  business: BusinessRepository;
+  vaulta: VaultaRepository;
   learning: LearningRepository;
   transaction: Transaction;
   identity: IdentityRepository;

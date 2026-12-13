@@ -1,0 +1,130 @@
+import { randomUUID } from 'node:crypto';
+import type { Collection, Db, Filter } from 'mongodb';
+import type { Principal } from '../../../shared/identity.ts';
+import type { JsonObject } from '../../../shared/contracts.ts';
+import { businessCatalog, canBusiness, ownsBusinessRecord, isBusinessAdmin, initialBusinessState, businessTransitions, businessEditable, referenceFields } from '../../../shared/business.ts';
+import type { BusinessRecord, BusinessResource } from '../../../shared/business.ts';
+import { transactionOptions } from '../../db/transaction.ts';
+import { HttpError } from '../../app/errors.ts';
+
+interface Stored extends BusinessRecord { tenantId: string; converted?: { requestId: string; opportunityId: string; amountMinor: number; currency: string; name: string }; measurementTotal?: number }
+interface Measurement { id: string; tenantId: string; campaignId: string; requestId: string; kind: string; costMinor: number; at: string }
+const present = ({ id, resource, name, ownerId, state, data, revision, updatedAt }: Stored): BusinessRecord =>
+  ({ id, resource, name, ownerId, state, data, revision, updatedAt });
+export class BusinessRepository {
+  readonly rows: Collection<Stored>;
+  readonly measurements: Collection<Measurement>;
+  constructor(db: Db) { this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
+  async initialize() {
+    await Promise.all([
+      this.rows.createIndex({ tenantId: 1, resource: 1, id: 1 }, { unique: true }),
+      this.rows.createIndex({ tenantId: 1, resource: 1, updatedAt: -1, id: 1 }),
+      this.rows.createIndex({ tenantId: 1, resource: 1, ownerId: 1 }),
+      this.measurements.createIndex({ tenantId: 1, requestId: 1 }, { unique: true }),
+      this.measurements.createIndex({ tenantId: 1, campaignId: 1, at: -1 }),
+    ]);
+  }
+  authorize(actor: Principal, resource: BusinessResource, action: 'read' | 'write') {
+    if (!canBusiness(actor, resource, action)) throw new HttpError(403, 'forbidden');
+  }
+  filter(actor: Principal, resource: BusinessResource, action: 'read' | 'write'): Filter<Stored> {
+    this.authorize(actor, resource, action);
+    return { tenantId: actor.tenantId, resource, ...(ownsBusinessRecord(actor, resource, '') ? {} : { ownerId: actor.userId }) };
+  }
+  catalog(actor: Principal) {
+    return Object.entries(businessCatalog).filter(([key]) => canBusiness(actor, key as BusinessResource, 'read'))
+      .map(([id, definition]) => ({ id, ...definition, writable: canBusiness(actor, id as BusinessResource, 'write') }));
+  }
+  async list(actor: Principal, resource: BusinessResource, query = '', max = 100) {
+    const filter = this.filter(actor, resource, 'read');
+    if (query) filter.name = { $regex: query.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+    return (await this.rows.find(filter, transactionOptions()).sort({ updatedAt: -1, id: 1 }).limit(max).toArray()).map(present);
+  }
+  async get(actor: Principal, resource: BusinessResource, id: string, action: 'read' | 'write' = 'read') {
+    const row = await this.rows.findOne({ ...this.filter(actor, resource, action), id }, transactionOptions());
+    if (!row) throw new HttpError(404, 'record_not_found');
+    return row;
+  }
+  async verifyReferences(actor: Principal, data: JsonObject) {
+    for (const [key, value] of Object.entries(data)) {
+      const resource = referenceFields[key];
+      if (!resource || typeof value !== 'string') continue;
+      if (!canBusiness(actor, resource, 'read')) throw new HttpError(403, 'reference_forbidden');
+      const ref = await this.rows.findOne({ ...this.filter(actor, resource, 'read'), id: value }, transactionOptions());
+      if (!ref || ['cancelled','disqualified','lost'].includes(ref.state)) throw new HttpError(400, 'invalid_reference');
+      if (key === 'debitAccountId' || key === 'creditAccountId') {
+        if (ref.data.currency !== data.currency) throw new HttpError(400, 'currency_mismatch');
+      }
+    }
+  }
+  async create(actor: Principal, resource: BusinessResource, input: { name: string; data: JsonObject }) {
+    this.authorize(actor, resource, 'write');
+    await this.verifyReferences(actor, input.data);
+    const row: Stored = { ...input, tenantId: actor.tenantId, resource, id: randomUUID(), ownerId: actor.userId, state: initialBusinessState(resource), revision: 1, updatedAt: new Date().toISOString() };
+    await this.rows.insertOne(row, transactionOptions());
+    return present(row);
+  }
+  async change(actor: Principal, resource: BusinessResource, id: string, revision: number, input?: { name: string; data: JsonObject }, state?: string) {
+    const row = await this.get(actor, resource, id, 'write');
+    if (row.revision !== revision) throw new HttpError(409, 'revision_conflict');
+    if (input && !businessEditable(resource, row.state)) throw new HttpError(409, 'record_not_editable');
+    if (state && !businessTransitions(resource, row.state, isBusinessAdmin(actor)).includes(state)) throw new HttpError(409, 'invalid_transition');
+    if (resource === 'campaigns' && state === 'running' && (!row.data.budgetMinor || typeof row.data.endAt !== 'string' || Date.parse(row.data.endAt) <= Date.now())) throw new HttpError(409, 'invalid_campaign');
+    if (input) await this.verifyReferences(actor, input.data);
+    const changed = await this.rows.findOneAndUpdate({ ...this.filter(actor, resource, 'write'), id, revision }, { $set: { ...(input ?? {}), ...(state ? { state } : {}), updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
+    if (!changed) throw new HttpError(409, 'revision_conflict');
+    return present(changed);
+  }
+  async report(actor: Principal, resource: BusinessResource) {
+    return this.rows.aggregate<{ state: string; count: number }>([{ $match: this.filter(actor, resource, 'read') }, { $group: { _id: '$state', count: { $sum: 1 } } }, { $project: { _id: 0, state: '$_id', count: 1 } }, { $sort: { state: 1 } }], transactionOptions()).toArray();
+  }
+  async convertLead(actor: Principal, leadId: string, input: { requestId: string; name: string; amountMinor: number; currency: string }) {
+    this.authorize(actor, 'opportunities', 'write');
+    const lead = await this.get(actor, 'leads', leadId, 'write');
+    if (lead.converted) {
+      if (lead.converted.requestId !== input.requestId || lead.converted.amountMinor !== input.amountMinor || lead.converted.currency !== input.currency || lead.converted.name !== input.name) throw new HttpError(409, 'already_converted');
+      return { id: lead.converted.opportunityId, replayed: true };
+    }
+    if (lead.state !== 'qualified') throw new HttpError(409, 'qualification_required');
+    const op: Stored = { tenantId: actor.tenantId, id: randomUUID(), ownerId: lead.ownerId, resource: 'opportunities', name: input.name, data: { leadId, amountMinor: input.amountMinor, currency: input.currency, probability: 20 }, state: 'qualification', revision: 1, updatedAt: new Date().toISOString() };
+    const changed = await this.rows.updateOne({ ...this.filter(actor, 'leads', 'write'), id: leadId, revision: lead.revision, state: 'qualified' }, { $set: { state: 'converted', converted: { ...input, opportunityId: op.id }, updatedAt: op.updatedAt }, $inc: { revision: 1 } }, transactionOptions());
+    if (!changed.modifiedCount) throw new HttpError(409, 'conversion_conflict');
+    await this.rows.insertOne(op, transactionOptions());
+    return { id: op.id, replayed: false };
+  }
+  async forecast(actor: Principal) {
+    const rows = await this.rows.find({ ...this.filter(actor, 'opportunities', 'read'), state: { $nin: ['won','lost'] } }, transactionOptions()).limit(1001).toArray();
+    if (rows.length > 1000) throw new HttpError(409, 'report_limit_exceeded');
+    const totals = new Map<string, { state: string; currency: string; count: number; amountMinor: number; weightedMinor: number }>();
+    for (const row of rows) {
+      const currency = String(row.data.currency), key = row.state + ':' + currency;
+      const item = totals.get(key) ?? { state: row.state, currency, count: 0, amountMinor: 0, weightedMinor: 0 };
+      item.count++; item.amountMinor += Number(row.data.amountMinor); item.weightedMinor += Math.round(Number(row.data.amountMinor) * Number(row.data.probability) / 100);
+      if (!Number.isSafeInteger(item.amountMinor) || !Number.isSafeInteger(item.weightedMinor)) throw new HttpError(409, 'report_overflow');
+      totals.set(key, item);
+    }
+    return [...totals.values()];
+  }
+  async measure(actor: Principal, campaignId: string, input: { requestId: string; kind: string; costMinor: number }) {
+    const row = await this.get(actor, 'campaigns', campaignId, 'write');
+    const previous = await this.measurements.findOne({ tenantId: actor.tenantId, requestId: input.requestId }, transactionOptions());
+    if (previous) {
+      if (previous.campaignId !== campaignId || previous.kind !== input.kind || previous.costMinor !== input.costMinor) throw new HttpError(409, 'request_conflict');
+      return { id: previous.id, replayed: true, mode: 'mock' };
+    }
+    const now = Date.now();
+    if (row.state !== 'running' || now < Date.parse(String(row.data.startAt)) || now >= Date.parse(String(row.data.endAt))) throw new HttpError(409, 'campaign_not_running');
+    const spent = row.measurementTotal ?? 0;
+    if (spent + input.costMinor > Number(row.data.budgetMinor)) throw new HttpError(409, 'budget_exceeded');
+    const result = await this.rows.updateOne({ ...this.filter(actor, 'campaigns', 'write'), id: campaignId, revision: row.revision, state: 'running' }, { $inc: { measurementTotal: input.costMinor, revision: 1 } }, transactionOptions());
+    if (!result.matchedCount) throw new HttpError(409, 'revision_conflict');
+    const entry = { ...input, tenantId: actor.tenantId, campaignId, id: randomUUID(), at: new Date().toISOString() };
+    await this.measurements.insertOne(entry, transactionOptions());
+    return { id: entry.id, replayed: false, mode: 'mock' };
+  }
+  async campaignReport(actor: Principal, id: string) {
+    const campaign = await this.get(actor, 'campaigns', id);
+    const rows = await this.measurements.aggregate([{ $match: { tenantId: actor.tenantId, campaignId: id } }, { $group: { _id: '$kind', count: { $sum: 1 }, costMinor: { $sum: '$costMinor' } } }, { $project: { _id: 0, kind: '$_id', count: 1, costMinor: 1 } }], transactionOptions()).toArray();
+    return { mode: 'mock', currency: campaign.data.currency, rows };
+  }
+}

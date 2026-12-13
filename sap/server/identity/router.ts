@@ -3,7 +3,8 @@ import rateLimit from 'express-rate-limit';
 import type { RequestHandler, Response } from 'express';
 import { roles, permits, validEmail, validPassword } from '../../shared/identity.ts';
 import type { Principal, Permission } from '../../shared/identity.ts';
-import { validName } from '../../shared/validation.ts';
+import { businessCapabilities } from '../../shared/business.ts';
+import { jsonObject, validName } from '../../shared/validation.ts';
 import { asyncRoute, HttpError } from '../app/errors.ts';
 import type { IdentityRepository } from './repository.ts';
 
@@ -65,6 +66,12 @@ export function identityRouter(repo: IdentityRepository, transaction: Transactio
     res.set('Cache-Control', 'no-store').json(await oidc.finish(code, state, browserProof));
   }));
   router.use(sessionAuth(repo));
+  router.post('/members/:id/business-grants', requirePermission('members'), asyncRoute(async (req, res) => {
+    const grants = req.body?.grants;
+    if (!validName(req.params.id) || !jsonObject(grants) || Object.keys(grants).some(k => !businessCapabilities.includes(k)) || Object.values(grants).some(v => v !== 'read' && v !== 'write')) throw new HttpError(400, 'invalid_grants');
+    await transaction(() => repo.setBusinessGrants(principal(res), req.params.id, grants as Record<string, 'read' | 'write'>));
+    res.json({ changed: true });
+  }));
   router.post('/members/:id/oidc', requirePermission('members'), asyncRoute(async (req, res) => {
     const subject = req.body?.subject;
     if (!oidc) throw new HttpError(404, 'oidc_disabled');

@@ -8,8 +8,14 @@ import { featureRouter } from '../modules/siza/feature-router.ts';
 
 import { learningRouter } from '../modules/siza/learning-router.ts';
 
+import { vaultaRouter } from '../modules/siza/vaulta-router.ts';
+
+import { businessRouter } from '../modules/siza/business-router.ts';
+
 export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Router>> {
   const siza = sizaRouter(repos.configs, repos.identity, repos.transaction);
+  siza.use('/business', businessRouter(repos));
+  siza.use('/vaulta', vaultaRouter(repos));
   siza.use('/learning', learningRouter(repos));
   siza.use('/features', featureRouter(repos.siza, repos.identity, repos.transaction));
   return { siza, pulse: pulseRouter(repos.events, repos.identity, repos.transaction) };

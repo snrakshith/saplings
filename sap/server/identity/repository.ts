@@ -5,7 +5,7 @@ import type { Principal, Role, SessionView } from '../../shared/identity.ts';
 import { transactionOptions } from '../db/transaction.ts';
 import { HttpError } from '../app/errors.ts';
 
-interface Member { tenantId: string; userId: string; email: string; password: string; role: Role; active: boolean; invited?: boolean; epoch?: number; oidcIssuer?: string; oidcSubject?: string }
+interface Member { tenantId: string; userId: string; email: string; password: string; role: Role; active: boolean; invited?: boolean; epoch?: number; oidcIssuer?: string; oidcSubject?: string; businessGrants?: Record<string, 'read' | 'write'> }
 interface Session { id: string; tenantId: string; userId: string; digest: string; expiresAt: Date; epoch?: number; tenantEpoch?: number }
 interface Tenant { id: string; active: boolean; createdAt: Date; epoch?: number }
 interface Challenge { digest: string; tenantId: string; userId: string; purpose: 'invite' | 'recovery'; expiresAt: Date }
@@ -17,6 +17,7 @@ export interface IdentityRepository {
   redeem(tenantId: string, code: string, password: string): Promise<void>;
   tenantStatus(tenantId: string): Promise<{ id: string; active: boolean }>;
   suspend(actor: Principal): Promise<void>;
+  setBusinessGrants(actor: Principal, userId: string, grants: Record<string, 'read' | 'write'>): Promise<void>;
   loginOidc(tenantId: string, issuer: string, subject: string): Promise<SessionView | null>;
   linkOidc(actor: Principal, userId: string, issuer: string, subject: string): Promise<void>;
   login(tenantId: string, email: string, password: string): Promise<SessionView | null>;
@@ -89,6 +90,13 @@ export class MongoIdentityRepository implements IdentityRepository {
     const tenant = await this.tenants.findOne({ id: tenantId, active: true }, transactionOptions());
     return member && tenant ? this.createSession(member, tenant, 'session.oidc') : null;
   }
+  async setBusinessGrants(actor: Principal, userId: string, grants: Record<string, 'read' | 'write'>) {
+    if (actor.role !== 'owner' && actor.role !== 'admin') throw new HttpError(403, 'forbidden');
+    const result = await this.users.updateOne({ tenantId: actor.tenantId, userId, role: { $in: ['editor','viewer'] }, active: true }, { $set: { businessGrants: grants }, $inc: { epoch: 1 } }, transactionOptions());
+    if (!result.matchedCount) throw new HttpError(404, 'member_not_found');
+    await this.sessions.deleteMany({ tenantId: actor.tenantId, userId }, transactionOptions());
+    await this.record(actor, 'member.business_grants', userId);
+  }
   async linkOidc(actor: Principal, userId: string, issuer: string, subject: string) {
     if (actor.role !== 'owner' && actor.role !== 'admin') throw new HttpError(403, 'forbidden');
     const roles: Role[] = actor.role === 'owner' ? ['owner', 'admin', 'editor', 'viewer'] : ['editor', 'viewer'];
@@ -111,7 +119,7 @@ export class MongoIdentityRepository implements IdentityRepository {
     return { token, principal, expiresAt: session.expiresAt.toISOString() };
   }
   principal(member: Member, sessionId: string): Principal {
-    return { tenantId: member.tenantId, userId: member.userId, email: member.email, role: member.role, sessionId };
+    return { tenantId: member.tenantId, userId: member.userId, email: member.email, role: member.role, sessionId, businessGrants: member.businessGrants ?? {} };
   }
   async resolve(token: string): Promise<Principal | null> {
     const session = await this.sessions.findOne({ digest: digestToken(token), expiresAt: { $gt: new Date() } }, transactionOptions());
@@ -145,7 +153,7 @@ export class MongoIdentityRepository implements IdentityRepository {
   }
   async members(tenantId: string): Promise<Array<Omit<Member, 'password'>>> {
     return (await this.users.find({ tenantId }, transactionOptions()).sort({ email: 1 }).limit(200).toArray())
-      .map(({ tenantId, userId, email, role, active }) => ({ tenantId, userId, email, role, active }));
+      .map(({ tenantId, userId, email, role, active, businessGrants }) => ({ tenantId, userId, email, role, active, businessGrants: businessGrants ?? {} }));
   }
   async addMember(actor: Principal, email: string, password: string, role: Exclude<Role, 'owner'>) {
     if (actor.role !== 'owner' && (actor.role !== 'admin' || role === 'admin')) throw new HttpError(403, 'forbidden');

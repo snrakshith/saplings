@@ -11,14 +11,20 @@ import { transactionRunner } from './transaction.ts';
 
 import { LearningRepository } from '../modules/siza/learning.ts';
 
+import { VaultaRepository } from '../modules/siza/vaulta.ts';
+
+import { BusinessRepository } from '../modules/siza/business.ts';
+
 export async function createRepositories(db: Db): Promise<Repositories & { identity: MongoIdentityRepository }> {
   const configs = new MongoConfigRepository(db);
   const events = new MongoEventRepository(db);
   const identity = new MongoIdentityRepository(db);
   const siza = new MongoSizaRepository(db);
   const learning = new LearningRepository(db);
-  await Promise.all([configs.initialize(), events.initialize(), identity.initialize(), siza.initialize(), learning.initialize()]);
-  return { transaction: transactionRunner(db), learning, identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
+  const vaulta = new VaultaRepository(db);
+  const business = new BusinessRepository(db);
+  await Promise.all([configs.initialize(), events.initialize(), identity.initialize(), siza.initialize(), learning.initialize(), vaulta.initialize(), business.initialize()]);
+  return { transaction: transactionRunner(db), business, vaulta, learning, identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
 }
 export async function connectMongo(uri: string, database: string) {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000, maxPoolSize: 20 });

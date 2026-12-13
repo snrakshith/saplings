@@ -1,3 +1,5 @@
+import { BusinessWorkspace } from './BusinessWorkspace.tsx';
+import { VaultaWorkspace } from './VaultaWorkspace.tsx';
 import { useState } from 'react';
 import { useSession } from '../../app/session.tsx';
 import { useApi } from '../../app/api.ts';
@@ -10,7 +12,7 @@ export function FeatureWorkspace() {
   const [selected, setSelected] = useState<FeatureId>('flags');
   return <section><h2>Siza applications</h2><div className="actions" aria-label="Siza applications">{features.map((f) =>
     <Button key={f.id} aria-pressed={selected === f.id} onClick={() => setSelected(f.id)}>{f.name}</Button>)}</div>
-    <Feature key={selected} feature={selected} /></section>;
+    {selected === 'vaulta' ? <VaultaWorkspace /> : selected === 'business-suite' ? <BusinessWorkspace /> : <Feature key={selected} feature={selected} />}</section>;
 }
 function Feature({ feature }: { feature: FeatureId }) {
   const definition = features.find((f) => f.id === feature)!;

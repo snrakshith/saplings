@@ -22,7 +22,7 @@ Source baseline: [source-baseline.json](source-baseline.json). The initial copy 
 | 01 | Source preservation and boundaries | Complete | Source-preservation checks passed in SAP qualification |
 | 02 | Unified React UI | Complete | Typecheck, build and three browser tests passed against reviewed lockfile |
 | 03 | Express and MongoDB | Complete | Reviewed lockfile committed; unit/HTTP/Mongo tests and dependency audit passed |
-| 04 | Identity, RBAC, tenancy | Partial | Local identity, invitations/recovery, tenant lifecycle, transactional audit/outbox implemented; OIDC authorization-code adapter implemented; provider qualification pending |
+| 04 | Identity, RBAC, tenancy | Partial | Local identity, invitations/recovery, tenant lifecycle, transactional audit/outbox and OIDC adapter implemented; live provider qualification pending |
 | 05 | Siza | Partial | Native initial workflows across nine features; detailed original capability parity pending |
 | 06 | Podium | Planned | Project APIs, delivery workers, storage, templates, provisioning |
 | 07 | Harbor | Planned | Gateway routing, admin, metrics, policy and authorization |
@@ -97,13 +97,15 @@ GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs
 | Forma | Form questions, publication snapshots, authenticated/public response submission, per-revision analytics | Rich controls, CSV/export and integrations |
 | LMS | Course lessons, publishing, enrollment approvals, assessments, grading, certificates, reporting | Cohorts, chapters/sections, attendance, question banks and external assignments |
 | TaskMaster | Tasks, states, revision history, comments and due/priority fields | Assignment, boards, favorites, duplication, reminders |
-| Vaulta | Small text files, trash/restore | Binary upload/download, folders, sharing, search |
+| Vaulta | Native binary files (128 KiB), folders, owner access, member sharing, search, stars, copy/move/rename, trash/restore | Large object storage, recursive folder operations, public sharing and quotas |
 | Content Studio | Article draft/review/publish, revision history and public text delivery | Rich editor, assets, scheduling |
 | Web Builder | Structured page blocks, editing, history and public preview | Visual editor, project-level hosting/deployment |
-| Business Suite | CRM lead pipeline | Remaining CRM operations and 20+ business/governance modules |
+| Business Suite | 105 resource definitions across 23 capabilities, domain grants, owner scoping, validated references, create/edit/lifecycle/search/report/export, CRM conversion/forecast and simulated ad budgets | Full original domain-specific guards/actions, integrations and tailored screens |
 
 Every new feature uses typed validation, tenant-scoped persistence, editable records with state-dependent restrictions, explicit state transitions and optimistic revision checks. These are real initial workflows, not full original feature parity. No original data is migrated. New tenant-scoped collections deliberately do not import the previous development preview records. Audit/outbox share MongoDB transactions with HTTP mutations. Form submission and learning progress write a publication interaction fence in the same transaction; responses reference immutable revision snapshots. Keep production disabled. Full closure requires these gaps and external OIDC to be resolved and tests to pass.
 
 Batch 04 evidence: [49144039418](https://github.com/snrakshith/saplings/actions/runs/49144039418) passed replica-set Mongo transactions, invitation/recovery, tenant isolation, rollback and browser checks. OIDC uses openid-client with PKCE, nonce, browser-bound state, signature verification and explicit prelinked subject; no email auto-link. Local integration uses an injected provider; live provider registration is not configured. Production remains disabled.
 
 OIDC candidate [49144245688](https://github.com/snrakshith/saplings/actions/runs/49144245688) passed 11 unit/HTTP, 4 Mongo integration, 4 browser checks and audit (zero vulnerabilities); only the reviewed lockfile gate failed. The generated lockfile is now committed, Git blob 2586661246cc9ae0f0036c2af2c53daa20bd68ff; CI uses frozen npm ci again. New Siza functionality needs its own qualification run.
+
+Vaulta and Business Suite now have separate native workspaces. The Business Suite catalog is based on the original 105-resource registry (23 capabilities), with explicit native schema definitions, tenant and record ownership, per-capability grants and extra private-HR grant. This is broad resource-management coverage, not evidence that all original domain-specific workflow guards or actions are implemented. Financial data is local bookkeeping; campaign measurement is explicitly a mock provider, no live spend. Vaulta uses bounded MongoDB binary payloads and read-only member sharing; large files, recursive trees and externally accessible links are not implemented. Additional Mongo integration tests are included.

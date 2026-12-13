@@ -10,6 +10,12 @@ import type { Transaction } from '../../db/transaction.ts';
 
 export function featureRouter(repo: SizaRepository, identity: IdentityRepository, transaction: Transaction): Router {
   const router = Router();
+  // Historical preview records are owner/admin-only. Native Vaulta and Business APIs have finer policy.
+  router.use((req, res, next) => {
+    const feature = req.path.split('/')[1];
+    if ((feature === 'vaulta' || feature === 'business-suite') && !['owner','admin'].includes(principal(res).role)) return next(new HttpError(403, 'use_native_workspace'));
+    next();
+  });
   router.get('/:feature', asyncRoute(async (req, res) => {
     const feature = findFeature(req.params.feature);
     if (!feature) throw new HttpError(404, 'unknown_feature');
