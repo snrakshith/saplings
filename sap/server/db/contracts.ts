@@ -21,7 +21,9 @@ import type { VaultaRepository } from '../modules/siza/vaulta.ts';
 
 import type { BusinessRepository } from '../modules/siza/business.ts';
 
+import type { SizaScheduler } from '../modules/siza/scheduler.ts';
 export interface Repositories {
+  scheduler: SizaScheduler;
   business: BusinessRepository;
   vaulta: VaultaRepository;
   learning: LearningRepository;

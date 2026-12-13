@@ -12,8 +12,10 @@ import { vaultaRouter } from '../modules/siza/vaulta-router.ts';
 
 import { businessRouter } from '../modules/siza/business-router.ts';
 
+import { schedulerRouter } from '../modules/siza/scheduler-router.ts';
 export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Router>> {
   const siza = sizaRouter(repos.configs, repos.identity, repos.transaction);
+  siza.use('/scheduler',schedulerRouter(repos));
   siza.use('/business', businessRouter(repos));
   siza.use('/vaulta', vaultaRouter(repos));
   siza.use('/learning', learningRouter(repos));

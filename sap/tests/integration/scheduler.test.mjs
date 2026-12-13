@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {MongoClient} from 'mongodb';
+import {createRepositories} from '../../server/db/mongo.ts';
+test('scheduled publication, stale revision, reminder inbox and duplicate worker safety',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db);
+ await r.identity.bootstrap('a','owner@example.invalid','example-only-password');
+ const session=await r.identity.login('a','owner@example.invalid','example-only-password');const a=session.principal;
+ const doc=await r.transaction(()=>r.siza.create(a,'cms',{name:'article',data:{body:'hello',public:true}}));
+ const task=await r.transaction(()=>r.siza.create(a,'task-master',{name:'task',data:{description:'review',assigneeId:a.userId}}));
+ const stale=await r.transaction(()=>r.siza.create(a,'cms',{name:'stale',data:{body:'old'}}));
+ const dueAt=new Date(Date.now()+1000);
+ for(const [feature,item,kind] of [['cms',doc,'publish'],['task-master',task,'remind'],['cms',stale,'publish']]) await r.transaction(()=>r.scheduler.enqueue(a,r,{feature,targetId:item.id,revision:item.revision,kind,dueAt}));
+ await r.transaction(()=>r.siza.update(a,'cms',stale.id,1,{name:'stale',data:{body:'new'}}));
+ const now=new Date(Date.now()+2000);
+ await Promise.all([r.scheduler.tick(r,now),r.scheduler.tick(r,now)]);
+ assert.equal((await r.siza.get('a','cms',doc.id)).state,'published');
+ assert.equal((await r.siza.get('a','cms',stale.id)).state,'draft');
+ assert.equal((await r.scheduler.list(a)).filter(x=>x.state==='done').length,2);
+ const inbox=await r.scheduler.inbox(a);assert.equal(inbox.length,1);
+ assert.equal((await r.scheduler.inbox({...a,userId:'other'})).length,0);
+ await r.transaction(()=>r.scheduler.markRead(a,inbox[0].id));assert.ok((await r.scheduler.inbox(a))[0].readAt);
+});

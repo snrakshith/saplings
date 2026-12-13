@@ -15,6 +15,7 @@ interface Comment { id: string; tenantId: string; taskId: string; author: string
 interface Submission { id: string; tenantId: string; formId: string; userId: string; answers: string[]; at: string; formRevision: number }
 interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
 export interface SizaRepository {
+  get(tenantId: string, feature: FeatureId, id: string): Promise<SizaRecord | null>;
   taskBoard(tenantId: string, userId: string): Promise<{ todo: SizaRecord[]; doing: SizaRecord[]; done: SizaRecord[]; favorites: string[]; overdue: number }>;
   favoriteTask(actor: Principal, id: string, favorite: boolean): Promise<void>;
   duplicateTask(actor: Principal, id: string, name: string): Promise<SizaRecord>;
@@ -59,6 +60,10 @@ export class MongoSizaRepository implements SizaRepository {
       this.responses.createIndex({ tenantId: 1, formId: 1, at: -1 }),
       this.enrollments.createIndex({ tenantId: 1, courseId: 1, userId: 1 }, { unique: true }),
     ]);
+  }
+  async get(tenantId: string, feature: FeatureId, id: string) {
+    const row = await this.records.findOne({tenantId,feature,id:{$eq:id}},transactionOptions());
+    return row ? present(row) : null;
   }
   async list(tenantId: string, feature: FeatureId) {
     return (await this.records.find({ tenantId, feature }, transactionOptions()).sort({ updatedAt: -1, id: 1 }).limit(100).toArray()).map(present);

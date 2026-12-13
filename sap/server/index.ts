@@ -14,15 +14,22 @@ try {
   await oidc?.initialize();
   const app = createApp(repositories, fileURLToPath(new URL('../dist/', import.meta.url)), oidc);
   const server = app.listen(config.port, config.host, () => console.log('SAP listening on ' + config.host + ':' + config.port));
+  let running: Promise<unknown> | undefined;
+  const timer = setInterval(() => {
+    if (running) return;
+    running = repositories.scheduler.tick(repositories).catch(() => console.error('SAP scheduled work failed; will retry')).finally(() => { running = undefined; });
+  }, 5000);
+  timer.unref();
   let closing = false;
   const stop = () => {
     if (closing) return;
     closing = true;
+    clearInterval(timer);
     const deadline = setTimeout(() => { server.closeAllConnections(); }, 5000);
     deadline.unref();
     server.close(async (error) => {
       clearTimeout(deadline);
-      try { await client.close(); } catch { process.exitCode = 1; }
+      try { await running; await client.close(); } catch { process.exitCode = 1; }
       if (error) process.exitCode = 1;
     });
   };
