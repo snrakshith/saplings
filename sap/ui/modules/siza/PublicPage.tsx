@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button, Field, Notice, Panel } from '../../components/primitives.tsx';
-import { normalizeBlocks, normalizeQuestions, validAnswers } from '../../../shared/content.ts';
+import { normalizeBlocks, normalizeQuestions, validAnswers, visibleQuestions } from '../../../shared/content.ts';
 import { RenderBlocks } from './ContentEditor.tsx';
 interface Publication { name: string; feature: string; revision: number; content: unknown }
 export default function PublicPage() {
@@ -25,7 +25,7 @@ export default function PublicPage() {
   if(!publication)return <Notice error={!!error}>{error||'Loading publication…'}</Notice>;
   const questions=publication.feature==='forma'?normalizeQuestions(publication.content):null;
   const blocks=typeof publication.content==='string'?[{kind:'paragraph' as const,text:publication.content}]:normalizeBlocks(publication.content);
-  const answer=(i:number,value:string)=>setAnswers(old=>old.map((x,j)=>j===i?value:x));
+  const answer=(i:number,value:string)=>setAnswers(old=>{const next=old.map((x,j)=>j===i?value:x);const visible=visibleQuestions(questions??[],next);return next.map((x,j)=>visible[j]?x:'');});
   return <main className="main"><Panel title={publication.name}>
     {publication.feature==='forma'?questions?sent?<Notice>Response submitted.</Notice>:<form onSubmit={async e=>{
       e.preventDefault();setError('');
@@ -34,6 +34,7 @@ export default function PublicPage() {
       try{const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answers,revision:publication.revision})});if(!response.ok)throw Error('Submission unavailable. Reload and try again.');setSent(true);}
       catch(e){setError(e instanceof Error?e.message:'Submission failed');}finally{setBusy(false);}
     }}>{questions.map((q,i)=>{
+      if(!visibleQuestions(questions,answers)[i])return null;
       const value=answers[i]??'';
       if(q.kind==='checkbox'){let selected:string[]=[];try{selected=JSON.parse(value||'[]') as string[];}catch{/* invalid selection */}return <fieldset key={i}><legend>{q.label}{q.required?' (required)':''}</legend>{q.options?.map(option=><label key={option}><input type="checkbox" checked={selected.includes(option)} onChange={e=>answer(i,JSON.stringify(e.target.checked?[...selected,option]:selected.filter(x=>x!==option)))}/>{option}</label>)}</fieldset>;}
       if(q.kind==='radio')return <fieldset key={i}><legend>{q.label}</legend>{q.options?.map(option=><label key={option}><input type="radio" name={'question-'+i} required={q.required} checked={value===option} onChange={()=>answer(i,option)}/>{option}</label>)}</fieldset>;

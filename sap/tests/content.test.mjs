@@ -41,3 +41,12 @@ test('targeting rules use ordered, explicit attribute matches',async()=>{
  assert.equal(evaluateFlag(record,'account',{}),false);
  assert.equal(flagRules([{attribute:'plan',operator:'regex',values:['.*'],enabled:true}]),null);
 });
+
+test('conditional form branches cannot submit hidden fields',()=>{
+ const q=[{label:'More?',kind:'radio',required:true,options:['yes','no']},{label:'Details',kind:'text',required:true,showWhen:{question:0,equals:'yes'}}];
+ assert.equal(validAnswers(q,['no','']),true);
+ assert.equal(validAnswers(q,['no','hidden']),false);
+ assert.equal(validAnswers(q,['yes','']),false);
+ assert.equal(validAnswers(q,['yes','detail']),true);
+ assert.equal(normalizeQuestions([{...q[1],showWhen:{question:0,equals:'yes'}}]),null);
+});

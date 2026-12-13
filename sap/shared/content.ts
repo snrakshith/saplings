@@ -5,7 +5,7 @@ export type BlockKind = (typeof blockKinds)[number];
 export interface ContentBlock { kind: BlockKind; text: string }
 export const questionKinds = ['text','textarea','select','radio','checkbox','rating'] as const;
 export type QuestionKind = (typeof questionKinds)[number];
-export interface FormQuestion { label: string; kind: QuestionKind; required: boolean; options?: string[] }
+export interface FormQuestion { label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string } }
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;
 export function normalizeBlocks(value: unknown): ContentBlock[] | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > 100) return null;
@@ -27,16 +27,25 @@ export function normalizeQuestions(value: unknown): FormQuestion[] | null {
     const selectable = ['select','radio','checkbox'].includes(kind);
     const options = item.options;
     if (selectable && (!Array.isArray(options) || options.length < 2 || options.length > 20 || !options.every((x): x is string => text(x,300)) || new Set(options).size !== options.length)) return null;
-    result.push({label:item.label,kind,required:item.required,...(selectable ? {options:options as string[]} : {})});
+    const rule=item.showWhen;
+    if(rule!==undefined && (!jsonObject(rule)||typeof rule.question!=='number'||!Number.isInteger(rule.question)||rule.question<0||rule.question>=result.length||typeof rule.equals!=='string'||rule.equals.length>2000||result[rule.question].kind==='checkbox'))return null;
+    result.push({label:item.label,kind,required:item.required,...(selectable ? {options:options as string[]} : {}),...(rule===undefined?{}:{showWhen:rule as unknown as NonNullable<FormQuestion['showWhen']>})});
   }
   return result;
+}
+export function visibleQuestions(rows: FormQuestion[], answers: string[]): boolean[] {
+ const visible:boolean[]=[];
+ for(const q of rows) visible.push(!q.showWhen || (visible[q.showWhen.question]===true && answers[q.showWhen.question]===q.showWhen.equals));
+ return visible;
 }
 export function validAnswers(questions: unknown, answers: string[]): boolean {
   const rows = normalizeQuestions(questions);
   if (!rows || rows.length !== answers.length) return false;
+  const visible=visibleQuestions(rows,answers);
   return rows.every((q,i) => {
     const answer = answers[i];
     if (typeof answer !== 'string' || answer.length > 2000) return false;
+    if (!visible[i]) return answer === '';
     if (q.kind === 'checkbox') {
       try { const values: unknown = JSON.parse(answer || '[]'); return Array.isArray(values) && (!q.required || values.length > 0) && new Set(values).size === values.length && values.every(x => typeof x === 'string' && q.options?.includes(x)); } catch { return false; }
     }

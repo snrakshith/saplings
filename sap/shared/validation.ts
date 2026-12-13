@@ -26,9 +26,11 @@ function record(value: unknown): Record<string, unknown> | undefined {
 export function configInput(value: unknown): ConfigInput | null {
   const body = record(value);
   if (!body || !validName(body.name) || !jsonObject(body.data)) return null;
+  const environment = body.environment;
+  if (environment !== undefined && !environments.some(x => x === environment)) return null;
   const bump = body.bumpType;
   if (bump !== undefined && bump !== 'major' && bump !== 'minor' && bump !== 'patch') return null;
-  return { name: body.name, data: body.data, bumpType: bump };
+  return { name: body.name, data: body.data, bumpType: bump, ...(environment === undefined ? {} : { environment: environment as (typeof environments)[number] }) };
 }
 export function eventScope(value: unknown): EventScope | null {
   const body = record(value);

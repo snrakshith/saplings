@@ -1,13 +1,13 @@
 import type { Collection, Db, WithId } from 'mongodb';
-import type { ConfigInput, ConfigVersion } from '../../../shared/contracts.ts';
+import type { ConfigInput, ConfigVersion, Environment } from '../../../shared/contracts.ts';
 import type { ConfigRepository } from '../../db/contracts.ts';
 import { transactionOptions } from '../../db/transaction.ts';
 import { HttpError } from '../../app/errors.ts';
 import { nextVersion } from './version.ts';
 
-type ConfigDocument = Omit<ConfigVersion, 'createdAt'> & { createdAt: Date; tenantId: string };
+type ConfigDocument = Omit<ConfigVersion, 'createdAt'> & { createdAt: Date; tenantId: string; environment: Environment };
 const present = (doc: WithId<ConfigDocument>): ConfigVersion => ({
-  name: doc.name, data: doc.data, revision: doc.revision, version: doc.version, createdAt: doc.createdAt.toISOString(),
+  name: doc.name, environment: doc.environment ?? 'development', data: doc.data, revision: doc.revision, version: doc.version, createdAt: doc.createdAt.toISOString(),
 });
 function duplicate(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
@@ -16,11 +16,15 @@ export class MongoConfigRepository implements ConfigRepository {
   readonly collection: Collection<ConfigDocument>;
   constructor(db: Db) { this.collection = db.collection<ConfigDocument>('sap_tenant_config_versions'); }
   async initialize() {
-    await this.collection.createIndex({ tenantId: 1, name: 1, revision: -1 }, { unique: true });
+    await this.collection.updateMany({ environment: { $exists: false } }, { $set: { environment: 'development' } });
+    await this.collection.createIndex({ tenantId: 1, environment: 1, name: 1, revision: -1 }, { unique: true });
+    // Drop the obsolete greenfield index only after the replacement is ready.
+    const indexes = await this.collection.indexes();
+    if (indexes.some(x => x.name === 'tenantId_1_name_1_revision_-1')) await this.collection.dropIndex('tenantId_1_name_1_revision_-1');
   }
-  async list(tenantId: string): Promise<ConfigVersion[]> {
+  async list(tenantId: string, environment: Environment = 'development'): Promise<ConfigVersion[]> {
     const rows = await this.collection.aggregate<WithId<ConfigDocument>>([
-      { $match: { tenantId } },
+      { $match: { tenantId, environment } },
       { $sort: { name: 1, revision: -1 } },
       { $group: { _id: '$name', item: { $first: '$$ROOT' } } },
       { $replaceRoot: { newRoot: '$item' } },
@@ -28,18 +32,18 @@ export class MongoConfigRepository implements ConfigRepository {
     ], transactionOptions()).toArray();
     return rows.map(present);
   }
-  async latest(tenantId: string, name: string): Promise<ConfigVersion | null> {
-    const row = await this.collection.findOne({ tenantId, name }, { ...transactionOptions(), sort: { revision: -1 } });
+  async latest(tenantId: string, name: string, environment: Environment = 'development'): Promise<ConfigVersion | null> {
+    const row = await this.collection.findOne({ tenantId, name, environment }, { ...transactionOptions(), sort: { revision: -1 } });
     return row ? present(row) : null;
   }
-  async history(tenantId: string, name: string) {
-    return (await this.collection.find({ tenantId, name }, transactionOptions()).sort({ revision: -1 }).limit(100).toArray()).map(present);
+  async history(tenantId: string, name: string, environment: Environment = 'development') {
+    return (await this.collection.find({ tenantId, name, environment }, transactionOptions()).sort({ revision: -1 }).limit(100).toArray()).map(present);
   }
   async create(tenantId: string, input: ConfigInput, expectedRevision?: number): Promise<ConfigVersion> {
     for (let attempt = 0; attempt < 8; attempt++) {
-      const latest = await this.latest(tenantId, input.name);
+      const latest = await this.latest(tenantId, input.name, input.environment ?? 'development');
       if (expectedRevision !== undefined && (latest?.revision ?? 0) !== expectedRevision) throw new HttpError(409, 'revision_conflict');
-      const doc: ConfigDocument = { tenantId, name: input.name, data: input.data, revision: (latest?.revision ?? 0) + 1,
+      const doc: ConfigDocument = { tenantId, environment: input.environment ?? 'development', name: input.name, data: input.data, revision: (latest?.revision ?? 0) + 1,
         version: nextVersion(latest?.version, input.bumpType), createdAt: new Date() };
       try {
         const result = await this.collection.insertOne(doc, transactionOptions());

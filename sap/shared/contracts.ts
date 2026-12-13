@@ -5,11 +5,13 @@ export type Environment = (typeof environments)[number];
 export type BumpType = 'major' | 'minor' | 'patch';
 
 export interface ConfigInput {
+  environment?: Environment;
   name: string;
   data: JsonObject;
   bumpType?: BumpType;
 }
 export interface ConfigVersion {
+  environment?: Environment;
   name: string;
   data: JsonObject;
   revision: number;
