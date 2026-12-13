@@ -1,0 +1,56 @@
+import { jsonObject } from './validation.ts';
+import type { Json } from './contracts.ts';
+export const blockKinds = ['heading','paragraph','quote','list'] as const;
+export type BlockKind = (typeof blockKinds)[number];
+export interface ContentBlock { kind: BlockKind; text: string }
+export const questionKinds = ['text','textarea','select','radio','checkbox','rating'] as const;
+export type QuestionKind = (typeof questionKinds)[number];
+export interface FormQuestion { label: string; kind: QuestionKind; required: boolean; options?: string[] }
+const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;
+export function normalizeBlocks(value: unknown): ContentBlock[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 100) return null;
+  const result: ContentBlock[] = [];
+  for (const item of value) {
+    if (text(item,16000)) { result.push({ kind:'paragraph',text:item }); continue; }
+    if (!jsonObject(item) || !blockKinds.some(k => k === item.kind) || !text(item.text,16000)) return null;
+    result.push({kind:item.kind as BlockKind,text:item.text});
+  }
+  return result;
+}
+export function normalizeQuestions(value: unknown): FormQuestion[] | null {
+  if (!Array.isArray(value) || !value.length || value.length > 50) return null;
+  const result: FormQuestion[] = [];
+  for (const item of value) {
+    if (text(item,500)) { result.push({label:item,kind:'text',required:true}); continue; }
+    if (!jsonObject(item) || !text(item.label,500) || !questionKinds.some(k => k === item.kind) || typeof item.required !== 'boolean') return null;
+    const kind = item.kind as QuestionKind;
+    const selectable = ['select','radio','checkbox'].includes(kind);
+    const options = item.options;
+    if (selectable && (!Array.isArray(options) || options.length < 2 || options.length > 20 || !options.every((x): x is string => text(x,300)) || new Set(options).size !== options.length)) return null;
+    result.push({label:item.label,kind,required:item.required,...(selectable ? {options:options as string[]} : {})});
+  }
+  return result;
+}
+export function validAnswers(questions: unknown, answers: string[]): boolean {
+  const rows = normalizeQuestions(questions);
+  if (!rows || rows.length !== answers.length) return false;
+  return rows.every((q,i) => {
+    const answer = answers[i];
+    if (typeof answer !== 'string' || answer.length > 2000) return false;
+    if (q.kind === 'checkbox') {
+      try { const values: unknown = JSON.parse(answer || '[]'); return Array.isArray(values) && (!q.required || values.length > 0) && new Set(values).size === values.length && values.every(x => typeof x === 'string' && q.options?.includes(x)); } catch { return false; }
+    }
+    if (!answer.trim()) return !q.required;
+    if (q.kind === 'select' || q.kind === 'radio') return q.options?.includes(answer) === true;
+    if (q.kind === 'rating') return /^[1-5]$/.test(answer);
+    return true;
+  });
+}
+export function publicationBlocks(data: Record<string, Json>): ContentBlock[] {
+  return normalizeBlocks(data.blocks) ?? (typeof data.body === 'string' ? [{kind:'paragraph',text:data.body}] : []);
+}
+export function staticHtml(title: string, blocks: ContentBlock[]): string {
+  const escape = (v:string) => v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+  const body = blocks.map(b => b.kind === 'list' ? '<ul>' + b.text.split('\n').filter(Boolean).map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>' : b.kind === 'heading' ? '<h2>'+escape(b.text)+'</h2>' : b.kind === 'quote' ? '<blockquote>'+escape(b.text)+'</blockquote>' : '<p>'+escape(b.text)+'</p>').join('\n');
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><main><h1>'+escape(title)+'</h1>'+body+'</main></html>';
+}

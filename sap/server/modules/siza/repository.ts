@@ -32,9 +32,13 @@ export class MongoConfigRepository implements ConfigRepository {
     const row = await this.collection.findOne({ tenantId, name }, { ...transactionOptions(), sort: { revision: -1 } });
     return row ? present(row) : null;
   }
-  async create(tenantId: string, input: ConfigInput): Promise<ConfigVersion> {
+  async history(tenantId: string, name: string) {
+    return (await this.collection.find({ tenantId, name }, transactionOptions()).sort({ revision: -1 }).limit(100).toArray()).map(present);
+  }
+  async create(tenantId: string, input: ConfigInput, expectedRevision?: number): Promise<ConfigVersion> {
     for (let attempt = 0; attempt < 8; attempt++) {
       const latest = await this.latest(tenantId, input.name);
+      if (expectedRevision !== undefined && (latest?.revision ?? 0) !== expectedRevision) throw new HttpError(409, 'revision_conflict');
       const doc: ConfigDocument = { tenantId, name: input.name, data: input.data, revision: (latest?.revision ?? 0) + 1,
         version: nextVersion(latest?.version, input.bumpType), createdAt: new Date() };
       try {

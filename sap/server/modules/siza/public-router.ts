@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { publicationBlocks, staticHtml } from '../../../shared/content.ts';
 import { validName } from '../../../shared/validation.ts';
 import { asyncRoute, HttpError } from '../../app/errors.ts';
 import type { Repositories } from '../../db/contracts.ts';
@@ -13,8 +14,14 @@ export function publicSizaRouter(repos: Repositories): Router {
     if (!(await repos.identity.tenantStatus(tenant)).active) throw new HttpError(404, 'publication_not_found');
     const row = await repos.siza.publicRecord(tenant, feature, id);
     // Explicit projection; never expose tenant metadata, draft fields, author IDs or hidden form answers.
-    const content = feature === 'forma' ? row.data.questions : feature === 'web-builder' ? row.data.blocks : row.data.body;
+    const content = feature === 'forma' ? row.data.questions : feature === 'web-builder' || row.data.blocks !== undefined ? publicationBlocks(row.data) : row.data.body;
     res.set('Cache-Control', 'no-store').json({ name: row.name, feature, revision: row.revision, content });
+  }));
+  router.get('/:tenant/:feature/:id/html', asyncRoute(async (req,res) => {
+    const {tenant,feature,id}=req.params;
+    if (!validName(tenant) || !validName(id) || (feature !== 'cms' && feature !== 'content-studio' && feature !== 'web-builder') || !(await repos.identity.tenantStatus(tenant)).active) throw new HttpError(404,'publication_not_found');
+    const row=await repos.siza.publicRecord(tenant,feature,id);
+    res.set('Cache-Control','no-store').attachment(row.name+'.html').type('html').send(staticHtml(row.name,publicationBlocks(row.data)));
   }));
   router.post('/:tenant/forma/:id', asyncRoute(async (req, res) => {
     const { tenant, id } = req.params;

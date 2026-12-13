@@ -85,6 +85,9 @@ test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workfl
     if (feature.id === 'task-master') {
       assert.equal((await call(path + '/' + item.id + '/comments', a.token, { body: 'Review' })).status, 201);
       assert.equal((await (await call(path + '/' + item.id + '/comments', b.token)).json()).items.length, 0);
+      assert.equal((await call(path + '/' + item.id + '/favorite', viewer.token, { favorite: true })).status, 200);
+      assert.ok((await (await call(path + '/board', viewer.token)).json()).favorites.includes(item.id));
+      assert.equal((await call(path + '/' + item.id + '/duplicate', a.token, { name: 'copy' })).status, 201);
     }
     if (feature.id === 'forma') {
       assert.equal((await call(path + '/' + item.id + '/submit', viewer.token, { answers: ['yes'] })).status, 201);

@@ -5,14 +5,19 @@ import type { FeatureId, SizaRecord } from '../../../shared/siza.ts';
 import { findFeature, transitionAllowed, evaluateFlag } from '../../../shared/siza.ts';
 import type { JsonObject } from '../../../shared/contracts.ts';
 import { transactionOptions } from '../../db/transaction.ts';
+import { validAnswers } from '../../../shared/content.ts';
 import { HttpError } from '../../app/errors.ts';
 
 interface Stored extends SizaRecord { tenantId: string; interactions?: number }
 interface History extends Stored { snapshotAt: string }
+interface TaskPreference { tenantId: string; taskId: string; userId: string; favorite: boolean }
 interface Comment { id: string; tenantId: string; taskId: string; author: string; body: string; at: string }
 interface Submission { id: string; tenantId: string; formId: string; userId: string; answers: string[]; at: string; formRevision: number }
 interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
 export interface SizaRepository {
+  taskBoard(tenantId: string, userId: string): Promise<{ todo: SizaRecord[]; doing: SizaRecord[]; done: SizaRecord[]; favorites: string[]; overdue: number }>;
+  favoriteTask(actor: Principal, id: string, favorite: boolean): Promise<void>;
+  duplicateTask(actor: Principal, id: string, name: string): Promise<SizaRecord>;
   history(tenantId: string, feature: FeatureId, id: string): Promise<SizaRecord[]>;
   publicRecord(tenantId: string, feature: 'forma' | 'cms' | 'content-studio' | 'web-builder', id: string): Promise<SizaRecord>;
   stats(tenantId: string, id: string): Promise<{ total: number; byRevision: Array<{ revision: number; count: number }> }>;
@@ -32,18 +37,21 @@ const present = ({ id, feature, name, data, state, revision, updatedAt, updatedB
 export class MongoSizaRepository implements SizaRepository {
   readonly records: Collection<Stored>;
   readonly responses: Collection<Submission>;
+  readonly taskPreferences: Collection<TaskPreference>;
   readonly historyRows: Collection<History>;
   readonly commentRows: Collection<Comment>;
   readonly enrollments: Collection<Enrollment>;
   constructor(db: Db) {
     this.records = db.collection<Stored>('sap_siza_records');
     this.responses = db.collection<Submission>('sap_siza_responses');
+    this.taskPreferences = db.collection<TaskPreference>('sap_siza_task_preferences');
     this.historyRows = db.collection<History>('sap_siza_history');
     this.commentRows = db.collection<Comment>('sap_siza_task_comments');
     this.enrollments = db.collection<Enrollment>('sap_siza_learning');
   }
   async initialize() {
     await Promise.all([
+      this.taskPreferences.createIndex({ tenantId: 1, userId: 1, taskId: 1 }, { unique: true }),
       this.historyRows.createIndex({ tenantId: 1, feature: 1, id: 1, revision: 1 }, { unique: true }),
       this.commentRows.createIndex({ tenantId: 1, taskId: 1, at: -1 }),
       this.records.createIndex({ tenantId: 1, feature: 1, id: 1 }, { unique: true }),
@@ -87,6 +95,21 @@ export class MongoSizaRepository implements SizaRepository {
     await this.snapshot(item);
     return present(item);
   }
+  async taskBoard(tenantId: string, userId: string) {
+    const rows = await this.list(tenantId, 'task-master');
+    const favorites = (await this.taskPreferences.find({ tenantId, userId, favorite: true }, transactionOptions()).limit(200).toArray()).map(x => x.taskId);
+    return { todo: rows.filter(x => x.state === 'todo'), doing: rows.filter(x => x.state === 'doing'), done: rows.filter(x => x.state === 'done'), favorites, overdue: rows.filter(x => x.state !== 'done' && typeof x.data.dueAt === 'string' && Date.parse(x.data.dueAt) < Date.now()).length };
+  }
+  async favoriteTask(actor: Principal, id: string, favorite: boolean) {
+    if (!(await this.records.findOne({ tenantId: actor.tenantId, feature: 'task-master', id }, transactionOptions()))) throw new HttpError(404, 'task_not_found');
+    const filter = { tenantId: actor.tenantId, userId: actor.userId, taskId: id };
+    await this.taskPreferences.updateOne(filter, { $set: { favorite }, $setOnInsert: filter }, { ...transactionOptions(), upsert: true });
+  }
+  async duplicateTask(actor: Principal, id: string, name: string) {
+    const row = await this.records.findOne({ tenantId: actor.tenantId, feature: 'task-master', id }, transactionOptions());
+    if (!row) throw new HttpError(404, 'task_not_found');
+    return this.create(actor, 'task-master', { name, data: row.data });
+  }
   async snapshot(item: Stored) {
     await this.historyRows.insertOne({ ...present(item), tenantId: item.tenantId, snapshotAt: new Date().toISOString() }, transactionOptions());
   }
@@ -119,7 +142,7 @@ export class MongoSizaRepository implements SizaRepository {
   async submit(actor: Principal, id: string, answers: string[], publicOnly = false, revision?: number) {
     const form = await this.records.findOneAndUpdate({ tenantId: actor.tenantId, feature: 'forma', id, state: 'published', ...(publicOnly ? { 'data.public': true } : {}), ...(revision === undefined ? {} : { revision }) }, { $inc: { interactions: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!form) throw new HttpError(404, 'published_form_not_found');
-    if (!Array.isArray(form.data.questions) || answers.length !== form.data.questions.length) throw new HttpError(400, 'answer_count');
+    if (!validAnswers(form.data.questions, answers)) throw new HttpError(400, 'invalid_answers');
     const response = { id: randomUUID(), tenantId: actor.tenantId, formId: id, userId: actor.userId, answers, formRevision: form.revision, at: new Date().toISOString() };
     await this.responses.insertOne(response, transactionOptions());
     return { id: response.id };

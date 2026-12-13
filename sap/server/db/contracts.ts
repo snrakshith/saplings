@@ -5,8 +5,9 @@ import type { SizaRepository } from '../modules/siza/workflows.ts';
 
 export interface ConfigRepository {
   list(tenantId: string): Promise<ConfigVersion[]>;
+  history(tenantId: string, name: string): Promise<ConfigVersion[]>;
   latest(tenantId: string, name: string): Promise<ConfigVersion | null>;
-  create(tenantId: string, input: ConfigInput): Promise<ConfigVersion>;
+  create(tenantId: string, input: ConfigInput, expectedRevision?: number): Promise<ConfigVersion>;
 }
 export interface EventRepository {
   list(tenantId: string, scope: EventScope): Promise<ProductEvent[]>;

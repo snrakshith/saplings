@@ -15,6 +15,10 @@ export function sizaRouter(repo: ConfigRepository, identity: IdentityRepository,
     const configs = await repo.list(principal(res).tenantId);
     res.json({ count: configs.length, configs });
   }));
+  router.get('/config/:name/history', asyncRoute(async (req, res) => {
+    if (!validName(req.params.name)) throw new HttpError(400, 'invalid_name');
+    res.json({ items: await repo.history(principal(res).tenantId, req.params.name) });
+  }));
   router.get('/config/:name/latest', asyncRoute(async (req, res) => {
     if (!validName(req.params.name)) throw new HttpError(400, 'invalid_name');
     const item = await repo.latest(principal(res).tenantId, req.params.name);
@@ -24,9 +28,11 @@ export function sizaRouter(repo: ConfigRepository, identity: IdentityRepository,
   router.post('/config', requirePermission('write'), asyncRoute(async (req, res) => {
     const input = configInput(req.body);
     if (!input) throw new HttpError(400, 'invalid_config');
+    const expectedRevision = req.body?.expectedRevision;
+    if (expectedRevision !== undefined && (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)) throw new HttpError(400, 'invalid_revision');
     const actor = principal(res);
     const result = await transaction(async () => {
-      const item = await repo.create(actor.tenantId, input);
+      const item = await repo.create(actor.tenantId, input, expectedRevision);
       await identity.record(actor, 'siza.config.create', item.name + ':' + item.revision);
       return item;
     });

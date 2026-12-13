@@ -1,3 +1,4 @@
+import { BlockEditor, QuestionEditor } from './ContentEditor.tsx';
 import { BusinessWorkspace } from './BusinessWorkspace.tsx';
 import { VaultaWorkspace } from './VaultaWorkspace.tsx';
 import { useState } from 'react';
@@ -32,10 +33,13 @@ function Feature({ feature }: { feature: FeatureId }) {
   const [learner, setLearner] = useState('');
   const [lesson, setLesson] = useState(0);
   const base = '/siza/features/' + feature;
+  let draft: Record<string, unknown> = {}; try { const parsed=JSON.parse(data); if(parsed && typeof parsed==='object' && !Array.isArray(parsed)) draft=parsed; } catch { /* preserve invalid JSON for correction */ }
+  const changeDraft=(patch:Record<string,unknown>)=>setData(JSON.stringify({...draft,...patch},null,2));
+  const blockFeature=['cms','content-studio','web-builder'].includes(feature);
   const writable = principal && permits(principal.role, 'write');
   async function refresh() { const value = await run<{ items: SizaRecord[] }>(base); if (value) setItems(value.items); }
   return <Panel title={definition.name}>
-    <p>Native workflow · {definition.label}</p>{['forma', 'cms', 'content-studio', 'web-builder'].includes(feature) && <p>Set public to true in record data before publishing to enable a public link. Published content is rendered as text.</p>}
+    <p>Native workflow · {definition.label}</p>{['forma', 'cms', 'content-studio', 'web-builder'].includes(feature) && <p>Set public to true in record data before publishing to enable a public link. Published content uses escaped structured blocks.</p>}
     <form onSubmit={async (e) => {
       e.preventDefault(); setMessage('');
       let input; try { input = featureInput(feature, { name, data: JSON.parse(data) }); } catch { input = null; }
@@ -44,10 +48,14 @@ function Feature({ feature }: { feature: FeatureId }) {
     }}>
       <Field label={definition.label + ' name'}><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label={definition.label + ' data'}><textarea value={data} onChange={(e) => setData(e.target.value)} /></Field>
+      {blockFeature && <BlockEditor value={draft.blocks ?? (typeof draft.body==='string'?[draft.body]:undefined)} onChange={blocks=>changeDraft({blocks})} />}
+      {feature==='forma' && <QuestionEditor value={draft.questions} onChange={questions=>changeDraft({questions})} />}
+      {(blockFeature || feature==='forma') && <Field label="Enable public publication"><input type="checkbox" checked={draft.public===true} onChange={e=>changeDraft({public:e.target.checked})}/></Field>}
       <div className="actions"><Button disabled={!writable || busy}>{editing ? 'Save changes' : 'Create ' + definition.label.toLowerCase()}</Button>
       {editing && <Button type="button" onClick={() => { setEditing(null); setName(''); setData(JSON.stringify(definition.example, null, 2)); }}>Cancel edit</Button>}
       <Button type="button" disabled={!token || busy} onClick={refresh}>Refresh records</Button></div>
     </form>
+    {feature === 'task-master' && <Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/board'))}>Task board and overdue summary</Button>}
     {feature === 'task-master' && <Field label="Task comment"><textarea maxLength={4000} value={comment} onChange={e => setComment(e.target.value)} /></Field>}
     {feature === 'flags' && <Field label="Account to evaluate"><input value={account} onChange={(e) => setAccount(e.target.value)} /></Field>}
     {feature === 'forma' && <Field label="Answers (JSON array)"><textarea value={answers} onChange={(e) => setAnswers(e.target.value)} /></Field>}
@@ -57,7 +65,7 @@ function Feature({ feature }: { feature: FeatureId }) {
       {item.state === 'published' && item.data.public === true && principal && ['forma', 'cms', 'content-studio', 'web-builder'].includes(feature) && <a href={'/public/' + encodeURIComponent(principal.tenantId) + '/' + feature + '/' + item.id} target="_blank" rel="noreferrer">Open public publication</a>}<span>{item.state} · revision {item.revision}</span><Result value={item.data} />
       <div className="actions"><Button disabled={!writable || busy || ['published', 'archived', 'closed', 'trashed', 'won', 'lost'].includes(item.state)} onClick={() => { setEditing(item); setName(item.name); setData(JSON.stringify(item.data, null, 2)); }}>Edit</Button>
       {writable && <Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/history'))}>Revision history</Button>}
-      {feature === 'task-master' && <><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/comments'))}>View comments</Button><Button disabled={!writable || busy || !comment.trim()} onClick={async () => { const response = await run(base + '/' + item.id + '/comments', { body: comment }); if (response) { setComment(''); setResult(await run(base + '/' + item.id + '/comments')); } }}>Add comment</Button></>}
+      {feature === 'task-master' && <><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/favorite', { favorite: true }))}>Favorite</Button><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/favorite', { favorite: false }))}>Unfavorite</Button><Button disabled={!writable || busy} onClick={async () => { if (await run(base + '/' + item.id + '/duplicate', { name: item.name.slice(0, 110) + '-copy' })) await refresh(); }}>Duplicate task</Button><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/comments'))}>View comments</Button><Button disabled={!writable || busy || !comment.trim()} onClick={async () => { const response = await run(base + '/' + item.id + '/comments', { body: comment }); if (response) { setComment(''); setResult(await run(base + '/' + item.id + '/comments')); } }}>Add comment</Button></>}
       {feature === 'forma' && writable && <Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/stats'))}>Response analytics</Button>}
       {feature === 'flags' && <Button disabled={!token || busy || !account} onClick={async () => setResult(await run(base + '/' + item.id + '/evaluate?' + new URLSearchParams({ account })))}>Evaluate flag</Button>}
       {definition.states.filter((state) => transitionAllowed(feature, item.state, state)).map((state) =>

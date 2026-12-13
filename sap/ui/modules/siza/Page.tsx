@@ -14,6 +14,7 @@ export default function SizaPage() {
   const { run, busy, error } = useApi();
   const [name, setName] = useState('');
   const [data, setData] = useState('{}');
+  const [expected, setExpected] = useState('');
   const [bumpType, setBump] = useState<BumpType>('patch');
   const [result, setResult] = useState<ConfigList | ConfigVersion | null>(null);
   const [validation, setValidation] = useState('');
@@ -25,7 +26,7 @@ export default function SizaPage() {
     try { parsed = JSON.parse(data); } catch { setValidation('Enter valid JSON.'); return; }
     const input = configInput({ name, data: parsed, bumpType });
     if (!input) { setValidation('Enter a valid name and JSON object without reserved keys.'); return; }
-    setResult(await run<ConfigVersion>('/siza/config', input) ?? null);
+    setResult(await run<ConfigVersion>('/siza/config', { ...input, ...(expected === '' ? {} : { expectedRevision: Number(expected) }) }) ?? null);
   }
   async function list() { setValidation(''); setResult(await run<ConfigList>('/siza/config') ?? null); }
   async function latest() { setValidation(''); setResult(await run<ConfigVersion>('/siza/config/' + encodeURIComponent(name) + '/latest') ?? null); }
@@ -35,10 +36,12 @@ export default function SizaPage() {
       <Field label="Configuration name"><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="Configuration JSON"><textarea required value={data} onChange={(e) => setData(e.target.value)} /></Field>
       <Field label="Version bump"><select value={bumpType} onChange={(e) => setBump(e.target.value as BumpType)}><option>patch</option><option>minor</option><option>major</option></select></Field>
+      <Field label="Expected revision (optional)"><input type="number" min={0} value={expected} onChange={e => setExpected(e.target.value)} /></Field>
       <div className="actions">
         <Button disabled={!canWrite || busy}>Save new version</Button>
         <Button type="button" disabled={!token || busy} onClick={list}>List configurations</Button>
         <Button type="button" disabled={!token || busy || !name} onClick={latest}>Latest version</Button>
+        <Button type="button" disabled={busy || !token || !name} onClick={async () => { const history = await run<{ items: ConfigVersion[] }>('/siza/config/' + encodeURIComponent(name) + '/history'); if (history) setResult({ count: history.items.length, configs: history.items }); }}>Version history</Button>
       </div>
     </form>
     {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}<Result value={result} />

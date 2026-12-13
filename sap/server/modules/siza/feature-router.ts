@@ -16,6 +16,15 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     if ((feature === 'vaulta' || feature === 'business-suite') && !['owner','admin'].includes(principal(res).role)) return next(new HttpError(403, 'use_native_workspace'));
     next();
   });
+  router.get('/task-master/board', asyncRoute(async (_req, res) => { const actor = principal(res); res.json(await repo.taskBoard(actor.tenantId, actor.userId)); }));
+  router.post('/task-master/:id/favorite', asyncRoute(async (req, res) => {
+    if (!validName(req.params.id) || typeof req.body?.favorite !== 'boolean') throw new HttpError(400, 'invalid_favorite');
+    const actor = principal(res); await transaction(async () => { await repo.favoriteTask(actor, req.params.id, req.body.favorite); await identity.record(actor, 'siza.task.favorite', req.params.id); }); res.json({ favorite: req.body.favorite });
+  }));
+  router.post('/task-master/:id/duplicate', requirePermission('write'), asyncRoute(async (req, res) => {
+    if (!validName(req.params.id) || !validName(req.body?.name)) throw new HttpError(400, 'invalid_task');
+    const actor = principal(res); res.status(201).json(await transaction(async () => { const item = await repo.duplicateTask(actor, req.params.id, req.body.name); await identity.record(actor, 'siza.task.duplicate', item.id); return item; }));
+  }));
   router.get('/:feature', asyncRoute(async (req, res) => {
     const feature = findFeature(req.params.feature);
     if (!feature) throw new HttpError(404, 'unknown_feature');
@@ -27,6 +36,7 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     const input = featureInput(feature.id, req.body);
     if (!input) throw new HttpError(400, 'invalid_feature_input');
     const actor = principal(res);
+    if (feature.id === 'task-master' && input.data.assigneeId !== undefined && !(await identity.members(actor.tenantId)).some(m => m.userId === input.data.assigneeId && m.active)) throw new HttpError(400, 'invalid_assignee');
     const item = await transaction(async () => {
       const changed = await repo.create(actor, feature.id, input);
       await identity.record(actor, 'siza.' + feature.id + '.create', changed.id);
@@ -53,6 +63,7 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     const input = featureInput(feature.id, req.body);
     if (!input) throw new HttpError(400, 'invalid_feature_input');
     const actor = principal(res);
+    if (feature.id === 'task-master' && input.data.assigneeId !== undefined && !(await identity.members(actor.tenantId)).some(m => m.userId === input.data.assigneeId && m.active)) throw new HttpError(400, 'invalid_assignee');
     const item = await transaction(async () => {
       const changed = await repo.update(actor, feature.id, req.params.id, revision, input);
       await identity.record(actor, 'siza.' + feature.id + '.update', changed.id);

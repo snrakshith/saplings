@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+test.beforeEach(async ({page})=>{await page.route('**/api/identity/oidc/status',route=>route.fulfill({json:{enabled:false}}));});
 
 test('seven module links, deep links, back navigation and planned state', async ({ page }) => {
   await page.goto('/');
@@ -56,4 +57,27 @@ test('Siza exposes nine native feature workspaces', async ({ page }) => {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   }
+});
+
+test('structured editing retains earlier blocks while adding an empty draft block',async ({page})=>{
+ await page.goto('/siza');
+ await page.getByRole('button',{name:'CMS editor',exact:true}).click();
+ await page.getByLabel('Block 1 text').fill('First paragraph');
+ await page.getByRole('button',{name:'Add block'}).click();
+ await page.getByLabel('Block 2 text').fill('Second paragraph');
+ await expect(page.getByLabel('Block 1 text')).toHaveValue('First paragraph');
+ await expect(page.getByLabel('Block 2 text')).toHaveValue('Second paragraph');
+});
+test('public rich form renders controls and submits revision-bound answers',async ({page})=>{
+ await page.route('**/api/public/siza/local/forma/demo',async route=>{
+  if(route.request().method()==='POST'){
+    expect(route.request().postDataJSON()).toEqual({answers:['A','["X"]'],revision:3});
+    await route.fulfill({status:201,json:{id:'response'}});
+  }else await route.fulfill({json:{name:'Survey',feature:'forma',revision:3,content:[{label:'Choice',kind:'select',required:true,options:['A','B']},{label:'Tags',kind:'checkbox',required:true,options:['X','Y']}]}});
+ });
+ await page.goto('/public/local/forma/demo');
+ await page.getByLabel('Choice').selectOption('A');
+ await page.getByLabel('X',{exact:true}).check();
+ await page.getByRole('button',{name:'Submit response'}).click();
+ await expect(page.getByText('Response submitted.')).toBeVisible();
 });

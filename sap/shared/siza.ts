@@ -1,3 +1,4 @@
+import { normalizeBlocks, normalizeQuestions } from './content.ts';
 import { jsonObject, validName } from './validation.ts';
 import type { JsonObject } from './contracts.ts';
 
@@ -21,12 +22,12 @@ export function featureInput(feature: FeatureId, value: unknown): { name: string
   if (!jsonObject(value) || !validName(value.name) || !jsonObject(value.data)) return null;
   const d = value.data;
   const valid = feature === 'flags' ? text(d.description) && (d.rolloutPercent === undefined || (typeof d.rolloutPercent === 'number' && Number.isInteger(d.rolloutPercent) && d.rolloutPercent >= 0 && d.rolloutPercent <= 100)) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
-    feature === 'task-master' ? text(d.description) && (d.priority === undefined || ['low', 'normal', 'high', 'urgent'].includes(String(d.priority))) && (d.dueAt === undefined || (typeof d.dueAt === 'string' && Number.isFinite(Date.parse(d.dueAt)))) :
-    feature === 'cms' || feature === 'content-studio' ? text(d.body) :
-    feature === 'forma' ? strings(d.questions) && (d.public === undefined || typeof d.public === 'boolean') :
+    feature === 'task-master' ? text(d.description) && (d.assigneeId === undefined || validName(d.assigneeId)) && (d.priority === undefined || ['low', 'normal', 'high', 'urgent'].includes(String(d.priority))) && (d.dueAt === undefined || (typeof d.dueAt === 'string' && Number.isFinite(Date.parse(d.dueAt)))) :
+    feature === 'cms' || feature === 'content-studio' ? (d.blocks === undefined ? text(d.body) : !!normalizeBlocks(d.blocks)) && (d.public === undefined || typeof d.public === 'boolean') :
+    feature === 'forma' ? !!normalizeQuestions(d.questions) && (d.public === undefined || typeof d.public === 'boolean') :
     feature === 'lms' ? strings(d.lessons) :
     feature === 'vaulta' ? text(d.content) :
-    feature === 'web-builder' ? strings(d.blocks) : text(d.contact);
+    feature === 'web-builder' ? !!normalizeBlocks(d.blocks) && (d.public === undefined || typeof d.public === 'boolean') : text(d.contact);
   return valid ? { name: value.name, data: d } : null;
 }
 export function transitionAllowed(feature: FeatureId, from: string, to: string): boolean {

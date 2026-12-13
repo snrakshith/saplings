@@ -26,6 +26,9 @@ test('Mongo indexes, concurrent config versions, idempotency, scope and persiste
   assert.equal((await repos.events.list('a', { projectId: 'demo', environment: 'production' })).length, 0);
   assert.equal(await repos.configs.latest('b', 'alpha'), null);
   assert.equal((await repos.events.list('b', { projectId: 'demo', environment: 'development' })).length, 0);
+  assert.equal((await repos.configs.history('a', 'alpha')).length, 4);
+  assert.equal((await repos.configs.history('b', 'alpha')).length, 0);
+  await assert.rejects(repos.configs.create('a', { name: 'alpha', data: {} }, 1), { code: 'revision_conflict' });
   const reopened = await createRepositories(db);
   assert.equal((await reopened.configs.list('a')).length, 1);
   assert.equal((await reopened.events.list('a', { projectId: 'demo', environment: 'development' })).length, 1);
