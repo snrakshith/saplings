@@ -5,6 +5,7 @@ import { modules, modulePath } from '../../shared/modules.ts';
 import type { ModuleDefinition } from '../../shared/modules.ts';
 import { useSession } from './session.tsx';
 import Settings from './Settings.tsx';
+import SharedFile from '../modules/siza/SharedFile.tsx';
 import PublicPage from '../modules/siza/PublicPage.tsx';
 import OidcCallback from './OidcCallback.tsx';
 import { Shell } from './Shell.tsx';
@@ -37,6 +38,7 @@ function ProductPage({ module }: { module: ModuleDefinition }) {
 export function App() {
   const { principal } = useSession();
   return <Routes>
+    <Route path="/share/vaulta" element={<SharedFile />} />
     <Route path="/public/:tenant/:feature/:id" element={<PublicPage />} />
     <Route element={<Shell />}>
       <Route index element={<Overview />} />

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { validName } from '../../../shared/validation.ts';
+import { MAX_VAULTA_FILE } from './vaulta.ts';
 import { validFileName, validFolderId } from '../../../shared/vaulta.ts';
 import { principal, requirePermission } from '../../identity/router.ts';
 import { asyncRoute, HttpError } from '../../app/errors.ts';
@@ -17,6 +18,39 @@ export function vaultaRouter(repos: Repositories) {
     if (!validFileName(name) || !validFolderId(parentId) || (base64 !== undefined && (typeof base64 !== 'string' || base64.length > 174764 || Buffer.from(base64, 'base64').toString('base64') !== base64 || Buffer.from(base64, 'base64').length > 131072))) throw new HttpError(400, 'invalid_file');
     const actor = principal(res);
     res.status(201).json(await repos.transaction(async () => { const item = await repos.vaulta.create(actor, name, parentId, base64); await repos.identity.record(actor, 'siza.vaulta.create', item.id); return item; }));
+  }));
+  router.get('/usage',asyncRoute(async(_req,res)=>res.json(await repos.vaulta.usage(principal(res).tenantId))));
+  router.post('/uploads',requirePermission('write'),asyncRoute(async(req,res)=>{
+    const {name,parentId=null,size}=req.body??{};
+    if(!validFileName(name)||!validFolderId(parentId)||!Number.isSafeInteger(size)||size<1||size>MAX_VAULTA_FILE)throw new HttpError(400,'invalid_upload');
+    const actor=principal(res);res.status(201).json(await repos.transaction(()=>repos.vaulta.beginUpload(actor,name,parentId,size)));
+  }));
+  router.post('/uploads/:id/chunk',requirePermission('write'),asyncRoute(async(req,res)=>{
+    const {offset,base64}=req.body??{};
+    if(!validName(req.params.id)||!Number.isSafeInteger(offset)||offset<0||typeof base64!=='string'||base64.length>174764)throw new HttpError(400,'invalid_chunk');
+    const actor=principal(res);res.json(await repos.transaction(()=>repos.vaulta.chunk(actor,req.params.id,offset,base64)));
+  }));
+  router.post('/uploads/:id/finish',requirePermission('write'),asyncRoute(async(req,res)=>{
+    if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);
+    res.status(201).json(await repos.transaction(async()=>{const file=await repos.vaulta.finishUpload(actor,req.params.id);await repos.identity.record(actor,'siza.vaulta.upload',file.id);return file;}));
+  }));
+  router.post('/uploads/:id/abort',requirePermission('write'),asyncRoute(async(req,res)=>{
+    if(!validName(req.params.id))throw new HttpError(400,'invalid_id');res.json(await repos.transaction(()=>repos.vaulta.abortUpload(principal(res),req.params.id)));
+  }));
+  router.post('/:id/purge',requirePermission('write'),asyncRoute(async(req,res)=>{
+    const revision=req.body?.revision;if(!validName(req.params.id)||!Number.isSafeInteger(revision)||revision<1||req.body?.confirm!==req.params.id)throw new HttpError(400,'confirmation_required');
+    const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.vaulta.purge(actor,req.params.id,revision);await repos.identity.record(actor,'siza.vaulta.purge',req.params.id);return result;}));
+  }));
+  router.get('/:id/public-shares',requirePermission('write'),asyncRoute(async(req,res)=>{
+    if(!validName(req.params.id))throw new HttpError(400,'invalid_id');res.json({items:await repos.vaulta.listShares(principal(res),req.params.id)});
+  }));
+  router.post('/:id/public-shares',requirePermission('write'),asyncRoute(async(req,res)=>{
+    const hours=req.body?.hours;if(!validName(req.params.id)||!Number.isInteger(hours)||hours<1||hours>168)throw new HttpError(400,'invalid_expiry');
+    const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const result=await repos.vaulta.issueShare(actor,req.params.id,hours);await repos.identity.record(actor,'siza.vaulta.public_share',result.id);return result;}));
+  }));
+  router.post('/:id/public-shares/:share/revoke',requirePermission('write'),asyncRoute(async(req,res)=>{
+    if(!validName(req.params.id)||!validName(req.params.share))throw new HttpError(400,'invalid_id');const actor=principal(res);
+    res.json(await repos.transaction(async()=>{const result=await repos.vaulta.revokeShare(actor,req.params.id,req.params.share);await repos.identity.record(actor,'siza.vaulta.public_revoke',req.params.share);return result;}));
   }));
   router.get('/:id/download', asyncRoute(async (req, res) => {
     if (!validName(req.params.id)) throw new HttpError(400, 'invalid_id');

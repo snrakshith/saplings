@@ -8,6 +8,11 @@ import type { Repositories } from '../../db/contracts.ts';
 export function publicSizaRouter(repos: Repositories): Router {
   const router = Router();
   router.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
+  router.post('/vaulta/download',asyncRoute(async(req,res)=>{
+    const token=req.body?.token;if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token))throw new HttpError(404,'share_not_found');
+    const file=await repos.vaulta.publicDownload(token,async tenant=>(await repos.identity.tenantStatus(tenant)).active);
+    res.set('Cache-Control','no-store').json(file);
+  }));
   router.get('/:tenant/:feature/:id', asyncRoute(async (req, res) => {
     const { tenant, feature, id } = req.params;
     if (!validName(tenant) || !validName(id) || (feature !== 'forma' && feature !== 'cms' && feature !== 'content-studio' && feature !== 'web-builder')) throw new HttpError(404, 'publication_not_found');

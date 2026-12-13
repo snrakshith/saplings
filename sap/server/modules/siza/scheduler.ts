@@ -51,12 +51,12 @@ export class SizaScheduler {
         const row=await this.jobs.findOne({tenantId:candidate.tenantId,id:candidate.id,state:'pending',dueAt:{$lte:now}},transactionOptions());
         if(!row)return;
         const tenant=await repos.identity.tenantStatus(row.tenantId);
-        if(!tenant.active)return;
+
         const members=await repos.identity.members(row.tenantId);
         const member=members.find(m=>m.userId===row.actorId&&m.active);
         const actor:Principal={tenantId:row.tenantId,userId:row.actorId,email:member?.email??'',role:member?.role??'viewer',sessionId:'scheduled-job'};
         const target=await repos.siza.get(row.tenantId,row.feature,row.targetId);
-        const valid=!!member&&permits(member.role,'write')&&!!target&&target.revision===row.revision;
+        const valid=tenant.active&&!!member&&permits(member.role,'write')&&!!target&&target.revision===row.revision;
         const recipient=target?.data.assigneeId;
         const canPublish=valid&&row.kind==='publish'&&((row.feature==='content-studio'&&target?.state==='review')||(['cms','web-builder'].includes(row.feature)&&target?.state==='draft'));
         const canRemind=valid&&row.kind==='remind'&&target?.state!=='done'&&typeof recipient==='string'&&members.some(m=>m.userId===recipient&&m.active);

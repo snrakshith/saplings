@@ -33,3 +33,32 @@ test('Vaulta binary roundtrip, folder isolation, sharing, trash and revisions', 
   await assert.rejects(r.transaction(() => r.vaulta.mutate(a, file.id, 1, 'rename', 'wrong')), { code: 'revision_conflict' });
   assert.equal((await r.transaction(() => r.vaulta.mutate(a, file.id, restored.revision, 'rename', 'new.bin'))).name, 'new.bin');
 });
+
+test('chunk upload, recursive trash/restore, quota accounting and revocable links',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db);const a={tenantId:'a',userId:'alice',role:'owner',email:'',sessionId:'s'},b={...a,tenantId:'b'};
+ const folder=await r.transaction(()=>r.vaulta.create(a,'folder',null));
+ const child=await r.transaction(()=>r.vaulta.create(a,'child',folder.id));
+ const bytes=Buffer.alloc(200000,42);
+ const up=await r.transaction(()=>r.vaulta.beginUpload(a,'file.bin',child.id,bytes.length));
+ await assert.rejects(r.transaction(()=>r.vaulta.chunk(b,up.id,0,bytes.subarray(0,131072).toString('base64'))),{code:'upload_not_found'});
+ await r.transaction(()=>r.vaulta.chunk(a,up.id,0,bytes.subarray(0,131072).toString('base64')));
+ await assert.rejects(r.transaction(()=>r.vaulta.finishUpload(a,up.id)),{code:'upload_incomplete'});
+ await r.transaction(()=>r.vaulta.chunk(a,up.id,131072,bytes.subarray(131072).toString('base64')));
+ const file=await r.transaction(()=>r.vaulta.finishUpload(a,up.id));
+ assert.deepEqual(Buffer.from((await r.vaulta.download(a,file.id)).base64,'base64'),bytes);
+ assert.equal((await r.vaulta.usage('a')).bytes,200000);
+ const link=await r.transaction(()=>r.vaulta.issueShare(a,file.id,1));
+ assert.equal((await r.vaulta.publicDownload(link.token,async()=>true)).size,200000);
+ await assert.rejects(r.vaulta.publicDownload(link.token,async()=>false),{code:'share_not_found'});
+ const root=(await r.vaulta.list(a,null,'folder'))[0];
+ await assert.rejects(r.transaction(()=>r.vaulta.mutate(a,folder.id,root.revision,'move',child.id)),{code:'invalid_parent'});
+ const trash=await r.transaction(()=>r.vaulta.mutate(a,folder.id,root.revision,'trash'));
+ await assert.rejects(r.vaulta.download(a,file.id),{code:'file_not_found'});
+ await assert.rejects(r.vaulta.publicDownload(link.token,async()=>true),{code:'share_not_found'});
+ const restored=await r.transaction(()=>r.vaulta.mutate(a,folder.id,trash.revision,'restore'));
+ assert.equal((await r.vaulta.download(a,file.id)).size,200000);
+ const again=await r.transaction(()=>r.vaulta.mutate(a,folder.id,restored.revision,'trash'));
+ assert.equal((await r.transaction(()=>r.vaulta.purge(a,folder.id,again.revision))).deleted,3);
+ assert.equal((await r.vaulta.usage('a')).bytes,0);
+});

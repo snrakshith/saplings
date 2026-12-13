@@ -1,22 +1,126 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import type { Collection, Db, Filter } from 'mongodb';
 import type { Principal } from '../../../shared/identity.ts';
 import type { VaultaItem } from '../../../shared/vaulta.ts';
 import { transactionOptions } from '../../db/transaction.ts';
+import { digestToken } from '../../identity/credentials.ts';
 import { HttpError } from '../../app/errors.ts';
 
-interface Stored extends Omit<VaultaItem, 'starred'> { tenantId: string; base64?: string; starredBy: string[]; sharedWith: string[] }
+interface Stored extends Omit<VaultaItem, 'starred'> { tenantId: string; base64?: string; starredBy: string[]; sharedWith: string[]; trashRoot?: string }
+interface Upload {tenantId:string;id:string;ownerId:string;name:string;parentId:string|null;size:number;received:number;parts:string[];expiresAt:Date}
+interface Share {tenantId:string;id:string;fileId:string;digest:string;expiresAt:Date;ownerId:string}
+interface Fence {tenantId:string;version:number}
+export const MAX_VAULTA_FILE=8*1024*1024;
+export const VAULTA_QUOTA=64*1024*1024;
 const admin = (actor: Principal) => actor.role === 'owner' || actor.role === 'admin';
 export class VaultaRepository {
   readonly items: Collection<Stored>;
-  constructor(db: Db) { this.items = db.collection<Stored>('sap_vaulta_items'); }
+  readonly uploads:Collection<Upload>;
+  readonly shares:Collection<Share>;
+  readonly fences:Collection<Fence>;
+  constructor(db: Db) { this.items = db.collection<Stored>('sap_vaulta_items');this.uploads=db.collection<Upload>('sap_vaulta_uploads');this.shares=db.collection<Share>('sap_vaulta_shares');this.fences=db.collection<Fence>('sap_vaulta_fences'); }
   async initialize() {
     await Promise.all([
+      this.fences.createIndex({tenantId:1},{unique:true}),
+      this.uploads.createIndex({tenantId:1,id:1},{unique:true}),
+      this.uploads.createIndex({expiresAt:1},{expireAfterSeconds:0}),
+      this.shares.createIndex({digest:1},{unique:true}),
+      this.shares.createIndex({tenantId:1,fileId:1,id:1}),
+      this.shares.createIndex({expiresAt:1},{expireAfterSeconds:0}),
       this.items.createIndex({ tenantId: 1, id: 1 }, { unique: true }),
       this.items.createIndex({ tenantId: 1, ownerId: 1, parentId: 1, name: 1 }, { unique: true, partialFilterExpression: { trashed: false } }),
       this.items.createIndex({ tenantId: 1, parentId: 1, trashed: 1 }),
       this.items.createIndex({ tenantId: 1, sharedWith: 1, trashed: 1 }),
     ]);
+  }
+  async fence(tenantId:string){
+    if(!transactionOptions().session)throw new Error('Vaulta mutations require a transaction');
+    await this.fences.updateOne({tenantId:{$eq:tenantId}},{$inc:{version:1},$setOnInsert:{tenantId}},{...transactionOptions(),upsert:true});
+  }
+  async usage(tenantId:string){
+    const rows=await this.items.aggregate<{bytes:number;items:number}>([{$match:{tenantId}},{$group:{_id:null,bytes:{$sum:'$size'},items:{$sum:1}}}],transactionOptions()).toArray();
+    return {bytes:rows[0]?.bytes??0,items:rows[0]?.items??0,quotaBytes:VAULTA_QUOTA,maxItems:1000,maxFileBytes:MAX_VAULTA_FILE};
+  }
+  async reserve(actor:Principal,bytes:number){
+    const usage=await this.usage(actor.tenantId);
+    if(usage.bytes+bytes>VAULTA_QUOTA||usage.items>=1000)throw new HttpError(409,'quota_exceeded');
+  }
+  async beginUpload(actor:Principal,name:string,parentId:string|null,size:number){
+    await this.fence(actor.tenantId);await this.reserve(actor,size);
+    if(size<1||size>MAX_VAULTA_FILE||!Number.isSafeInteger(size))throw new HttpError(400,'invalid_size');
+    if(await this.uploads.countDocuments({tenantId:actor.tenantId,expiresAt:{$gt:new Date()}},transactionOptions())>=8)throw new HttpError(409,'upload_limit');
+    await this.parent(actor,parentId,actor.userId);
+    const id=randomUUID();await this.uploads.insertOne({tenantId:actor.tenantId,id,ownerId:actor.userId,name,parentId,size,received:0,parts:[],expiresAt:new Date(Date.now()+3600000)},transactionOptions());
+    return {id,offset:0,maxChunkBytes:131072};
+  }
+  async chunk(actor:Principal,id:string,offset:number,base64:string){
+    const bytes=Buffer.from(base64,'base64').length;
+    if(bytes<1||bytes>131072||Buffer.from(base64,'base64').toString('base64')!==base64)throw new HttpError(400,'invalid_chunk');
+    const filter={tenantId:actor.tenantId,ownerId:actor.userId,id:{$eq:id},expiresAt:{$gt:new Date()}};
+    const row=await this.uploads.findOne(filter,transactionOptions());
+    if(!row)throw new HttpError(404,'upload_not_found');
+    if(row.received!==offset||row.received+bytes>row.size||row.parts.length>=64)throw new HttpError(409,'upload_offset_conflict');
+    const next=await this.uploads.updateOne({...filter,received:{$eq:offset}},{$push:{parts:base64},$inc:{received:bytes}},transactionOptions());
+    if(!next.modifiedCount)throw new HttpError(409,'upload_offset_conflict');
+    return {offset:offset+bytes};
+  }
+  async finishUpload(actor:Principal,id:string){
+    const filter={tenantId:actor.tenantId,ownerId:actor.userId,id:{$eq:id},expiresAt:{$gt:new Date()}};
+    const row=await this.uploads.findOne(filter,transactionOptions());
+    if(!row)throw new HttpError(404,'upload_not_found');
+    if(row.received!==row.size)throw new HttpError(409,'upload_incomplete');
+    const bytes=Buffer.concat(row.parts.map(x=>Buffer.from(x,'base64')));
+    if(bytes.length!==row.size)throw new HttpError(409,'upload_incomplete');
+    const file=await this.create(actor,row.name,row.parentId,bytes.toString('base64'));
+    await this.uploads.deleteOne(filter,transactionOptions());return file;
+  }
+  async abortUpload(actor:Principal,id:string){
+    await this.uploads.deleteOne({tenantId:actor.tenantId,ownerId:actor.userId,id:{$eq:id}},transactionOptions());return {aborted:true};
+  }
+  async descendants(tenantId:string,id:string){
+    const result:Stored[]=[];let frontier=[id];const seen=new Set(frontier);
+    while(frontier.length){
+      const rows=await this.items.find({tenantId,parentId:{$in:frontier}},{projection:{base64:0},...transactionOptions()}).limit(501).toArray();
+      frontier=[];
+      for(const row of rows){if(seen.has(row.id)||result.length>=500)throw new HttpError(409,'folder_tree_limit');seen.add(row.id);result.push(row);frontier.push(row.id);}
+    }
+    return result;
+  }
+  async issueShare(actor:Principal,id:string,hours:number){
+    await this.fence(actor.tenantId);
+    const row=await this.items.findOne({...this.owned(actor),id:{$eq:id},kind:'file',trashed:false},transactionOptions());
+    if(!row)throw new HttpError(404,'file_not_found');
+    if(await this.shares.countDocuments({tenantId:actor.tenantId,fileId:id,expiresAt:{$gt:new Date()}},transactionOptions())>=10)throw new HttpError(409,'share_limit');
+    const token=randomBytes(32).toString('base64url'),shareId=randomUUID(),expiresAt=new Date(Date.now()+hours*3600000);
+    await this.shares.insertOne({tenantId:actor.tenantId,id:shareId,fileId:id,digest:await digestToken(token),expiresAt,ownerId:row.ownerId},transactionOptions());
+    return {id:shareId,token,expiresAt};
+  }
+  async listShares(actor:Principal,id:string){
+    if(!await this.items.findOne({...this.owned(actor),id:{$eq:id},kind:'file'},transactionOptions()))throw new HttpError(404,'file_not_found');
+    return this.shares.find({tenantId:actor.tenantId,fileId:{$eq:id},expiresAt:{$gt:new Date()}},{projection:{_id:0,digest:0,tenantId:0,ownerId:0}}).limit(10).toArray();
+  }
+  async revokeShare(actor:Principal,id:string,shareId:string){
+    await this.fence(actor.tenantId);
+    if(!await this.items.findOne({...this.owned(actor),id:{$eq:id},kind:'file'},transactionOptions()))throw new HttpError(404,'file_not_found');
+    await this.shares.deleteOne({tenantId:actor.tenantId,fileId:{$eq:id},id:{$eq:shareId}},transactionOptions());return {revoked:true};
+  }
+  async publicDownload(token:string,active:(tenantId:string)=>Promise<boolean>){
+    const share=await this.shares.findOne({digest:await digestToken(token),expiresAt:{$gt:new Date()}},transactionOptions());
+    if(!share||!await active(share.tenantId))throw new HttpError(404,'share_not_found');
+    const row=await this.items.findOne({tenantId:share.tenantId,id:share.fileId,kind:'file',trashed:false},transactionOptions());
+    if(!row||row.base64===undefined)throw new HttpError(404,'share_not_found');
+    return {name:row.name,base64:row.base64,size:row.size};
+  }
+  async purge(actor:Principal,id:string,revision:number){
+    await this.fence(actor.tenantId);
+    const row=await this.items.findOne({...this.owned(actor),id:{$eq:id},revision:{$eq:revision},trashed:true},transactionOptions());
+    if(!row)throw new HttpError(404,'item_not_found');
+    const children=row.kind==='folder'?await this.descendants(actor.tenantId,row.id):[];
+    if(children.some(x=>!x.trashed))throw new HttpError(409,'folder_not_trashed');
+    const ids=[row.id,...children.map(x=>x.id)];
+    await this.items.deleteMany({tenantId:actor.tenantId,id:{$in:ids}},transactionOptions());
+    await this.shares.deleteMany({tenantId:actor.tenantId,fileId:{$in:ids}},transactionOptions());
+    return {deleted:ids.length};
   }
   visible(actor: Principal): Filter<Stored> {
     return { tenantId: actor.tenantId, ...(admin(actor) ? {} : { $or: [{ ownerId: actor.userId }, { sharedWith: actor.userId }] }) };
@@ -44,6 +148,10 @@ export class VaultaRepository {
     return (await this.items.find(filter, { projection: { base64: 0 }, ...transactionOptions() }).sort({ kind: -1, name: 1, id: 1 }).limit(200).toArray()).map(x => this.view(actor, x));
   }
   async create(actor: Principal, name: string, parentId: string | null, base64?: string) {
+    await this.fence(actor.tenantId);
+    const size=base64===undefined?0:Buffer.from(base64,'base64').length;
+    if(size>MAX_VAULTA_FILE)throw new HttpError(400,'invalid_size');
+    await this.reserve(actor,size);
     await this.parent(actor, parentId, actor.userId);
     const row: Stored = { tenantId: actor.tenantId, ownerId: actor.userId, id: randomUUID(), kind: base64 === undefined ? 'folder' : 'file', name, parentId, size: base64 === undefined ? 0 : Buffer.from(base64, 'base64').length,
       ...(base64 === undefined ? {} : { base64 }), trashed: false, starredBy: [], sharedWith: [], revision: 1, updatedAt: new Date().toISOString() };
@@ -60,6 +168,7 @@ export class VaultaRepository {
     return { name: row.name, base64: row.base64, size: row.size };
   }
   async mutate(actor: Principal, id: string, revision: number, action: 'rename' | 'move' | 'trash' | 'restore' | 'copy', value?: string | null) {
+    await this.fence(actor.tenantId);
     const row = await this.items.findOne({ ...this.owned(actor), id }, transactionOptions());
     if (!row) throw new HttpError(404, 'item_not_found');
     if (row.revision !== revision) throw new HttpError(409, 'revision_conflict');
@@ -69,15 +178,18 @@ export class VaultaRepository {
       if (row.kind !== 'file' || row.base64 === undefined || typeof value !== 'string') throw new HttpError(400, 'invalid_copy');
       return this.create(actor, value, row.ownerId === actor.userId ? row.parentId : null, row.base64);
     }
-    if (action === 'move' && row.kind === 'folder') {
-      // Folder moves are restricted to empty folders to avoid recursive cycles.
-      if (await this.items.findOne({ tenantId: actor.tenantId, parentId: id }, transactionOptions())) throw new HttpError(409, 'folder_not_empty');
-      if (value === id) throw new HttpError(409, 'invalid_parent');
-    }
-    if (action === 'trash' && row.kind === 'folder' && await this.items.findOne({ tenantId: actor.tenantId, parentId: id, trashed: false }, transactionOptions())) throw new HttpError(409, 'folder_not_empty');
+    const children=row.kind==='folder'&&['move','trash','restore'].includes(action)?await this.descendants(actor.tenantId,row.id):[];
+    if(action==='move'&&(value===id||children.some(x=>x.id===value)))throw new HttpError(409,'invalid_parent');
+    if(action==='restore'&&row.trashRoot&&row.trashRoot!==row.id)throw new HttpError(409,'restore_parent_first');
     if (action === 'move') await this.parent(actor, value ?? null, row.ownerId);
     if (action === 'restore') await this.parent(actor, row.parentId, row.ownerId);
-    const patch = action === 'rename' ? { name: String(value) } : action === 'move' ? { parentId: value == null ? null : String(value) } : { trashed: action === 'trash' };
+    const patch = action === 'rename' ? { name: String(value) } : action === 'move' ? { parentId: value == null ? null : String(value) } : action==='trash'?{trashed:true,trashRoot:row.id}:{trashed:false,trashRoot:''};
+    if(action==='trash'){
+      const ids=[row.id,...children.filter(x=>!x.trashed).map(x=>x.id)];
+      await this.items.updateMany({tenantId:actor.tenantId,id:{$in:ids.filter(x=>x!==row.id)},trashed:false},{$set:{trashed:true,trashRoot:row.id,updatedAt:new Date().toISOString()},$inc:{revision:1}},transactionOptions());
+      await this.shares.deleteMany({tenantId:actor.tenantId,fileId:{$in:ids}},transactionOptions());
+    }
+    if(action==='restore')await this.items.updateMany({tenantId:actor.tenantId,id:{$in:children.filter(x=>x.trashRoot===row.id).map(x=>x.id)},trashed:true},{$set:{trashed:false,trashRoot:'',updatedAt:new Date().toISOString()},$inc:{revision:1}},transactionOptions());
     try {
       const next = await this.items.findOneAndUpdate({ ...this.owned(actor), id: { $eq: String(id) }, revision: { $eq: Number(revision) } }, { $set: { ...patch, updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
       if (!next) throw new HttpError(409, 'revision_conflict');

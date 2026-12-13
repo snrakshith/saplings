@@ -17,6 +17,11 @@ export function VaultaWorkspace() {
   const [file, setFile] = useState<File | null>(null);
   const [target, setTarget] = useState('');
   const [recipient, setRecipient] = useState('');
+  const [usage,setUsage]=useState<{bytes:number;quotaBytes:number;items:number;maxItems:number}|null>(null);
+  const [shareLink,setShareLink]=useState('');
+  const [shares,setShares]=useState<{fileId:string;id:string;expiresAt:string}[]>([]);
+  const [uploading,setUploading]=useState(false);
+  const [confirm,setConfirm]=useState('');
   const [message, setMessage] = useState('');
   async function refresh(nextMode = mode, parent = folder) {
     const params = new URLSearchParams({ mode: nextMode, q: query });
@@ -27,13 +32,26 @@ export function VaultaWorkspace() {
   async function create() {
     setMessage('');
     if (!name && !file) { setMessage('Enter a folder name or choose a file.'); return; }
-    let base64: string | undefined;
-    if (file) {
-      if (file.size > 131072) { setMessage('File limit is 128 KiB.'); return; }
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      base64 = btoa(Array.from(bytes, n => String.fromCharCode(n)).join(''));
-    }
-    if (await run('/siza/vaulta', { name: name || file?.name, parentId: folder, base64 })) { setName(''); setFile(null); await refresh('folder'); }
+    if(file&&file.size>8*1024*1024){setMessage('File limit is 8 MiB.');return;}
+    setUploading(true);
+    try{
+      let saved:unknown;
+      if(file&&file.size>131072){
+        const upload=await run<{id:string}>('/siza/vaulta/uploads',{name:name||file.name,parentId:folder,size:file.size});
+        if(!upload)return;
+        for(let offset=0;offset<file.size;offset+=131072){
+          const bytes=new Uint8Array(await file.slice(offset,offset+131072).arrayBuffer());
+          const part=await run('/siza/vaulta/uploads/'+upload.id+'/chunk',{offset,base64:btoa(Array.from(bytes,n=>String.fromCharCode(n)).join(''))});
+          if(!part){setMessage('Upload interrupted; incomplete data expires automatically.');return;}
+        }
+        saved=await run('/siza/vaulta/uploads/'+upload.id+'/finish',{});
+      }else{
+        const base64=file?btoa(Array.from(new Uint8Array(await file.arrayBuffer()),n=>String.fromCharCode(n)).join('')):undefined;
+        saved=await run('/siza/vaulta',{name:name||file?.name,parentId:folder,base64});
+      }
+      if(saved){setName('');setFile(null);await refresh('folder');}
+    }finally{setUploading(false);}
+
   }
   async function mutate(item: VaultaItem, action: string, value?: string | null) {
     if (await run('/siza/vaulta/' + item.id + '/mutate', { revision: item.revision, action, value })) await refresh();
@@ -47,26 +65,29 @@ export function VaultaWorkspace() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <Panel title="Vaulta">
-    <p>Tenant-scoped file and folder storage, with per-owner access and explicit read sharing. Files up to 128 KiB.</p>
-    <div className="actions">{['folder','trash','starred','shared','search'].map(x => <Button key={x} disabled={!token || busy} aria-pressed={mode === x} onClick={() => { setMode(x); if (x !== 'search') void refresh(x); }}>{x}</Button>)}<Button disabled={!token || busy} onClick={() => { setFolder(null); setMode('folder'); void refresh('folder', null); }}>Root</Button></div>
+    <p>Tenant-scoped file and folder storage, with per-owner access and explicit read sharing. Files up to 8 MiB, 64 MiB per tenant, recursive folder operations and revocable public download links.</p>
+    <div className="actions">{['folder','trash','starred','shared','search'].map(x => <Button key={x} disabled={!token || busy || uploading} aria-pressed={mode === x} onClick={() => { setMode(x); if (x !== 'search') void refresh(x); }}>{x}</Button>)}<Button disabled={!token || busy || uploading} onClick={() => { setFolder(null); setMode('folder'); void refresh('folder', null); }}>Root</Button></div>
     {mode === 'search' && <Field label="Search filename"><input value={query} onChange={e => setQuery(e.target.value)} /></Field>}
-    <Button disabled={!token || busy} onClick={() => void refresh()}>Refresh files</Button>
+    <Button disabled={!token || busy || uploading} onClick={() => void refresh()}>Refresh files</Button><Button disabled={!token||busy||uploading} onClick={async()=>{const value=await run<NonNullable<typeof usage>>('/siza/vaulta/usage');if(value)setUsage(value);}}>Storage usage</Button>{usage&&<p>{usage.bytes} / {usage.quotaBytes} bytes; {usage.items} / {usage.maxItems} items</p>}
     {writable && <form onSubmit={e => { e.preventDefault(); void create(); }}>
       <Field label="File or folder name"><input value={name} onChange={e => setName(e.target.value)} /></Field>
       <Field label="Binary file (optional)"><input key={file?.name ?? 'empty'} type="file" onChange={e => setFile(e.target.files?.[0] ?? null)} /></Field>
-      <Button disabled={busy}>Create folder or upload file</Button>
+      <Button disabled={busy||uploading}>{uploading?'Uploading…':'Create folder or upload file'}</Button>
     </form>}
     <Field label="Rename / copy name or destination folder ID"><input value={target} onChange={e => setTarget(e.target.value)} /></Field>
     <Field label="Share recipient member ID"><input value={recipient} onChange={e => setRecipient(e.target.value)} /></Field>
+    {mode==='trash'&&<Field label="Confirm permanent deletion by item ID"><input value={confirm} onChange={e=>setConfirm(e.target.value)}/></Field>}
+    {shareLink&&<Field label="Public share link (copy now)"><input readOnly value={shareLink}/></Field>}
+    {shares.map(s=><article key={s.id}><span>Share {s.id} · expires {new Date(s.expiresAt).toLocaleString()}</span><Button disabled={busy||uploading} onClick={async()=>{if(await run('/siza/vaulta/'+s.fileId+'/public-shares/'+s.id+'/revoke',{})){setShares(old=>old.filter(x=>x.id!==s.id));setShareLink('');}}}>Revoke public link</Button></article>)}
     {items.map(item => <article className="module-card" key={item.id}><strong>{item.name}</strong><span>{item.kind} · {item.size} bytes · {item.id}</span>
       <div className="actions">{!item.trashed && item.kind === 'folder' && <Button onClick={() => { setFolder(item.id); setMode('folder'); void refresh('folder', item.id); }}>Open folder</Button>}
-        {!item.trashed && item.kind === 'file' && <Button disabled={busy} onClick={() => void download(item)}>Download</Button>}
-        {!item.trashed && <Button disabled={busy} onClick={async () => { if (await run('/siza/vaulta/' + item.id + '/star', { enabled: !item.starred })) await refresh(); }}>{item.starred ? 'Unstar' : 'Star'}</Button>}
-        {writable && (principal.userId === item.ownerId || ['owner','admin'].includes(principal.role)) && (item.trashed ? <Button disabled={busy} onClick={() => void mutate(item,'restore')}>Restore</Button> : <>
+        {!item.trashed && item.kind === 'file' && <Button disabled={busy||uploading} onClick={() => void download(item)}>Download</Button>}
+        {!item.trashed && <Button disabled={busy||uploading} onClick={async () => { if (await run('/siza/vaulta/' + item.id + '/star', { enabled: !item.starred })) await refresh(); }}>{item.starred ? 'Unstar' : 'Star'}</Button>}
+        {writable && (principal.userId === item.ownerId || ['owner','admin'].includes(principal.role)) && (item.trashed ? <><Button disabled={busy||uploading} onClick={() => void mutate(item,'restore')}>Restore</Button><Button disabled={busy||confirm!==item.id} onClick={async()=>{if(await run('/siza/vaulta/'+item.id+'/purge',{revision:item.revision,confirm})){setConfirm('');await refresh();}}}>Permanently delete</Button></> : <>
           <Button disabled={busy || !target} onClick={() => void mutate(item,'rename',target)}>Rename</Button>
-          <Button disabled={busy} onClick={() => void mutate(item,'move',target || null)}>Move</Button>
-          {item.kind === 'file' && <><Button disabled={busy || !target} onClick={() => void mutate(item,'copy',target)}>Copy</Button>{[true,false].map(enabled => <Button key={String(enabled)} disabled={busy || !recipient} onClick={async () => { await run('/siza/vaulta/' + item.id + '/share', { userId: recipient, enabled }); }}>{enabled ? 'Share read access' : 'Revoke share'}</Button>)}</>}
-          <Button disabled={busy} onClick={() => void mutate(item,'trash')}>Trash</Button>
+          <Button disabled={busy||uploading} onClick={() => void mutate(item,'move',target || null)}>Move</Button>
+          {item.kind === 'file' && <><Button disabled={busy||uploading} onClick={async()=>{const value=await run<{token:string}>('/siza/vaulta/'+item.id+'/public-shares',{hours:24});if(value)setShareLink(location.origin+'/share/vaulta#'+value.token);}}>Create 24-hour public link</Button><Button disabled={busy||uploading} onClick={async()=>{const value=await run<{items:typeof shares}>('/siza/vaulta/'+item.id+'/public-shares');if(value)setShares(value.items);}}>List public links</Button><Button disabled={busy || !target} onClick={() => void mutate(item,'copy',target)}>Copy</Button>{[true,false].map(enabled => <Button key={String(enabled)} disabled={busy || !recipient} onClick={async () => { await run('/siza/vaulta/' + item.id + '/share', { userId: recipient, enabled }); }}>{enabled ? 'Share read access' : 'Revoke share'}</Button>)}</>}
+          <Button disabled={busy||uploading} onClick={() => void mutate(item,'trash')}>Trash</Button>
         </>)}
       </div></article>)}
     {(message || error) && <Notice error>{message || error}</Notice>}
