@@ -42,3 +42,24 @@ test('business catalog covers 105 resources and CRM conversion, grants, referenc
   assert.equal((await r.transaction(() => r.business.measure(editor,campaign.id,{requestId:'event',kind:'click',costMinor:80}))).replayed,true);
   await assert.rejects(r.transaction(() => r.business.measure(editor,campaign.id,{requestId:'event2',kind:'click',costMinor:21})),{code:'budget_exceeded'});
 });
+
+test('workforce guard enforces availability, overlap, approved shift and leave balance',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db);const a={tenantId:'a',userId:'owner',role:'owner',email:'',sessionId:'s'};
+ const create=(resource,data)=>r.transaction(()=>r.business.create(a,resource,{name:resource,data}));
+ const state=(row,to)=>r.transaction(()=>r.business.change(a,row.resource,row.id,row.revision,undefined,to));
+ const employee=await state(await create('employees',{email:'e@example.invalid',department:'IT',jobTitle:'Engineer'}),'active');
+ const shiftData={employeeId:employee.id,startAt:'2030-01-01T09:00:00Z',endAt:'2030-01-01T17:00:00Z'};
+ await assert.rejects(create('workforce_shifts',shiftData),{code:'availability_required'});
+ await state(await create('workforce_availability',shiftData),'active');
+ const shift=await state(await state(await create('workforce_shifts',shiftData),'pending'),'approved');
+ await assert.rejects(create('workforce_shifts',shiftData),{code:'overlapping_schedule'});
+ const time=await state(await state(await state(await create('time_entries',{...shiftData,shiftId:shift.id,breakMinutes:30}),'pending'),'approved'),'completed');
+ assert.equal(time.state,'completed');
+ const sheet=await state(await create('timesheets',{...shiftData,minutes:449}),'pending');
+ await assert.rejects(state(sheet,'approved'),{code:'timesheet_minutes_mismatch'});
+ const policy=await state(await create('leave_policies',{leaveType:'annual',annualDays:2}),'active');
+ assert.equal(policy.state,'active');
+ const leave=await state(await create('leave_requests',{employeeId:employee.id,startDate:'2030-01-02',endDate:'2030-01-04',leaveType:'annual'}),'pending');
+ await assert.rejects(state(leave,'approved'),{code:'leave_entitlement_exceeded'});
+});

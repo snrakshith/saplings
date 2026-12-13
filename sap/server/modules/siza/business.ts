@@ -5,6 +5,7 @@ import type { JsonObject } from '../../../shared/contracts.ts';
 import { businessCatalog, canBusiness, ownsBusinessRecord, isBusinessAdmin, initialBusinessState, businessTransitions, businessEditable, referenceFields } from '../../../shared/business.ts';
 import type { BusinessRecord, BusinessResource } from '../../../shared/business.ts';
 import { transactionOptions } from '../../db/transaction.ts';
+import { guardBusiness } from './business-guards.ts';
 import { HttpError } from '../../app/errors.ts';
 
 interface Stored extends BusinessRecord { tenantId: string; converted?: { requestId: string; opportunityId: string; amountMinor: number; currency: string; name: string }; measurementTotal?: number }
@@ -12,11 +13,13 @@ interface Measurement { id: string; tenantId: string; campaignId: string; reques
 const present = ({ id, resource, name, ownerId, state, data, revision, updatedAt }: Stored): BusinessRecord =>
   ({ id, resource, name, ownerId, state, data, revision, updatedAt });
 export class BusinessRepository {
+  readonly fences: Collection<{tenantId:string;version:number}>;
   readonly rows: Collection<Stored>;
   readonly measurements: Collection<Measurement>;
-  constructor(db: Db) { this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
+  constructor(db: Db) { this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
   async initialize() {
     await Promise.all([
+      this.fences.createIndex({tenantId:1},{unique:true}),
       this.rows.createIndex({ tenantId: 1, resource: 1, id: 1 }, { unique: true }),
       this.rows.createIndex({ tenantId: 1, resource: 1, updatedAt: -1, id: 1 }),
       this.rows.createIndex({ tenantId: 1, resource: 1, ownerId: 1 }),
@@ -57,20 +60,28 @@ export class BusinessRepository {
       }
     }
   }
+  async fence(tenantId:string){
+    if(!transactionOptions().session)throw new Error('Business mutations require a transaction');
+    await this.fences.updateOne({tenantId:{$eq:tenantId}},{$inc:{version:1},$setOnInsert:{tenantId}},{...transactionOptions(),upsert:true});
+  }
   async create(actor: Principal, resource: BusinessResource, input: { name: string; data: JsonObject }) {
     this.authorize(actor, resource, 'write');
+    await this.fence(actor.tenantId);
     await this.verifyReferences(actor, input.data);
     const row: Stored = { ...input, tenantId: actor.tenantId, resource, id: randomUUID(), ownerId: actor.userId, state: initialBusinessState(resource), revision: 1, updatedAt: new Date().toISOString() };
+    await guardBusiness(this.rows,actor.tenantId,resource,null,input.data,row.state);
     await this.rows.insertOne(row, transactionOptions());
     return present(row);
   }
   async change(actor: Principal, resource: BusinessResource, id: string, revision: number, input?: { name: string; data: JsonObject }, state?: string) {
+    await this.fence(actor.tenantId);
     const row = await this.get(actor, resource, id, 'write');
     if (row.revision !== revision) throw new HttpError(409, 'revision_conflict');
     if (input && !businessEditable(resource, row.state)) throw new HttpError(409, 'record_not_editable');
     if (state && !businessTransitions(resource, row.state, isBusinessAdmin(actor)).includes(state)) throw new HttpError(409, 'invalid_transition');
     if (resource === 'campaigns' && state === 'running' && (!row.data.budgetMinor || typeof row.data.endAt !== 'string' || Date.parse(row.data.endAt) <= Date.now())) throw new HttpError(409, 'invalid_campaign');
     if (input) await this.verifyReferences(actor, input.data);
+    await guardBusiness(this.rows,actor.tenantId,resource,id,input?.data??row.data,state??row.state);
     const changed = await this.rows.findOneAndUpdate({ ...this.filter(actor, resource, 'write'), id: { $eq: String(id) }, revision: { $eq: Number(revision) } }, { $set: { ...(input ? { name: input.name, data: input.data } : {}), ...(state ? { state: String(state) } : {}), updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!changed) throw new HttpError(409, 'revision_conflict');
     return present(changed);

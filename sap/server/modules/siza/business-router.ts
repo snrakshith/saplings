@@ -50,6 +50,7 @@ export function businessRouter(repos: Repositories) {
     const input = businessInput(resource, req.body);
     if (!input) throw new HttpError(400, 'invalid_business_data');
     const actor = principal(res);
+    if(resource==='demo_requests'&&!(await repos.identity.members(actor.tenantId)).some(m=>m.active&&m.userId===input.data.presenterId))throw new HttpError(400,'invalid_presenter');
     res.status(201).json(await repos.transaction(async () => { const item = await repos.business.create(actor, resource, input); await repos.identity.record(actor, 'siza.business.' + resource + '.create', item.id); return item; }));
   }));
   router.post('/:resource/:id/change', requirePermission('write'), asyncRoute(async (req,res) => {
@@ -59,6 +60,7 @@ export function businessRouter(repos: Repositories) {
     const data = input === undefined ? undefined : businessInput(resource, input);
     if (data === null) throw new HttpError(400, 'invalid_business_data');
     const actor = principal(res);
+    if(resource==='demo_requests'&&data&&!(await repos.identity.members(actor.tenantId)).some(m=>m.active&&m.userId===data.data.presenterId))throw new HttpError(400,'invalid_presenter');
     res.json(await repos.transaction(async () => { const item = await repos.business.change(actor, resource, req.params.id, revision, data, state); await repos.identity.record(actor, 'siza.business.' + resource + '.change', item.id); return item; }));
   }));
   return router;
