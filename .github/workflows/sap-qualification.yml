@@ -39,28 +39,8 @@ jobs:
           else
             npm run verify:baseline
           fi
-      - name: Generate candidate lockfile when missing
-        id: generate
-        if: hashFiles('sap/package-lock.json') == ''
-        run: npm install --package-lock-only --ignore-scripts --workspaces=false --registry=https://registry.npmjs.org
-      - name: Emit public dependency lockfile for review
-        if: steps.generate.outcome == 'success'
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync } from 'node:fs';
-          import { createHash } from 'node:crypto';
-          const data = readFileSync('package-lock.json', 'utf8');
-          console.log('SAP_LOCK_SHA256:' + createHash('sha256').update(data).digest('hex'));
-          for (let i = 0; i < data.length; i += 1000) console.log('SAP_LOCK_PART:' + (i / 1000) + ':' + JSON.stringify(data.slice(i, i + 1000)));
-          console.log('SAP_LOCK_END:' + Math.ceil(data.length / 1000));
-          NODE
-      - name: Publish candidate lockfile
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: hashFiles('sap/package-lock.json') != ''
-        with:
-          name: sap-package-lock
-          path: sap/package-lock.json
-          if-no-files-found: error
+      - name: Require committed lockfile
+        run: git ls-files --error-unmatch package-lock.json
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --workspaces=false
       - name: Typecheck
@@ -79,5 +59,3 @@ jobs:
         run: npm run test:browser
       - name: Dependency audit
         run: npm audit --audit-level=high --workspaces=false
-      - name: Require committed lockfile
-        run: git ls-files --error-unmatch package-lock.json

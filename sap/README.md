@@ -6,7 +6,7 @@ SAP is a greenfield modular monolith. The original seven products are retained u
 
 Use Node 22.13+ (Node 26 recommended to match the repository) and Docker. From sap/:
 
-1. Run npm install --workspaces=false (standalone package; root pnpm workspace intentionally unchanged).
+1. Run npm ci --ignore-scripts --workspaces=false (standalone package; root pnpm workspace intentionally unchanged).
 2. Run docker compose up -d.
 3. Copy .env.example to .env and generate a strong local operator token (for example, with openssl rand -hex 32). Set SAP_OPERATOR_TOKEN.
 4. Run npm run server and, in another terminal, npm run dev. Open http://127.0.0.1:5180.
@@ -16,7 +16,7 @@ Run npm run test:mongo with SAP_TEST_MONGO_URI pointing to a disposable MongoDB 
 
 ## Runtime
 
-One React root and sidebar, one Express process, one MongoDB database (sap by default). Native slices: Siza configuration version creation, list/latest and Pulse scoped event ingestion/list with event-ID deduplication. The other five module navigation entries accurately show pending migration, not fake dashboards. New API contracts are not drop-in compatibility with legacy applications. No old data is read or migrated. Existing package and workspace build configuration is unchanged. The standalone SAP Qualification workflow provisions MongoDB, installs locked dependencies, runs typecheck, unit/HTTP, build, Mongo integration and Chromium browser tests, audits dependencies and requires a committed lockfile. If missing, it generates a candidate lockfile artifact without granting write permissions; that file must be reviewed and committed before qualification can pass.
+One React root and sidebar, one Express process, one MongoDB database (sap by default). Native slices: Siza configuration version creation, list/latest and Pulse scoped event ingestion/list with event-ID deduplication. The other five module navigation entries accurately show pending migration, not fake dashboards. New API contracts are not drop-in compatibility with legacy applications. No old data is read or migrated. Existing package and workspace build configuration is unchanged. The standalone SAP Qualification workflow provisions MongoDB, installs locked dependencies, runs typecheck, unit/HTTP, build, Mongo integration and Chromium browser tests, audits dependencies and requires a committed lockfile. The generated lockfile is committed; qualification requires it and does not resolve new dependency versions in CI.
 
 Run npm run verify:baseline from a full Git checkout to verify original and historical source hashes and the SAP-only change boundary. If main is rebased, pass the new main merge-base explicitly: npm run verify:baseline -- <commit>.
 

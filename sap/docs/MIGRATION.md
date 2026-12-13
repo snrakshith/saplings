@@ -19,9 +19,9 @@ Source baseline: [source-baseline.json](source-baseline.json). The initial copy 
 
 | Batch | Scope | Status | Remaining work |
 | --- | --- | --- | --- |
-| 01 | Source preservation and boundaries | Complete | CI execution of guards pending |
-| 02 | Unified React UI | Partial | Implementation and browser tests authored; browser/build execution pending |
-| 03 | Express and MongoDB | Partial | Implementation and HTTP/Mongo tests authored; dependency lockfile and runtime verification pending |
+| 01 | Source preservation and boundaries | Complete | Source-preservation checks passed in SAP qualification |
+| 02 | Unified React UI | Complete | Typecheck, build and three browser tests passed against reviewed lockfile |
+| 03 | Express and MongoDB | Complete | Reviewed lockfile committed; unit/HTTP/Mongo tests and dependency audit passed |
 | 04 | Identity, RBAC, tenancy | Planned | OIDC/session, tenant permissions, scoped queries and auditing |
 | 05 | Siza | Partial | Flags, CMS, Forma, LMS, TaskMaster, Vaulta, Content Studio, Web Builder, Business Suite |
 | 06 | Podium | Planned | Project APIs, delivery workers, storage, templates, provisioning |
@@ -47,8 +47,8 @@ Functional parity refers to behavior, not legacy route/schema compatibility. The
 | SAP-02-04 | Memory-only operator session and typed cancellable API client | Implemented |
 | SAP-02-05 | Separate native Siza/Pulse screens; truthful planned states | Implemented |
 | SAP-02-06 | Lazy loading, route error boundaries and unknown-route handling | Implemented |
-| SAP-02-07 | Browser tests for routing, interactions and mobile layout | Authored; dedicated SAP qualification workflow configured |
-| SAP-02-08 | Dependency-backed typecheck and production build | Awaiting SAP qualification run |
+| SAP-02-07 | Browser tests for routing, interactions and mobile layout | Complete — passed on audited dependency set |
+| SAP-02-08 | Dependency-backed typecheck and production build | Complete — passed on audited dependency set |
 
 ## Batch 03 — Native Express/MongoDB foundation
 
@@ -61,7 +61,7 @@ Functional parity refers to behavior, not legacy route/schema compatibility. The
 | SAP-03-05 | Local-only startup, graceful shutdown, request IDs, auth, rate limiting and error handling | Implemented |
 | SAP-03-06 | Health, readiness, static UI and API-not-found separation | Implemented |
 | SAP-03-07 | Unit, HTTP contract and real Mongo integration tests | Authored; execution pending |
-| SAP-03-08 | Generated standalone dependency lockfile | Pending — candidate lockfile generation and artifact collection configured in GitHub Actions |
+| SAP-03-08 | Generated standalone dependency lockfile | Complete — generated, verified and committed |
 | SAP-03-09 | Dependency-backed typecheck, HTTP/Mongo verification | Awaiting SAP qualification run |
 
 The preview remains restricted to loopback and refuses production mode until Batch 04 establishes real identity and tenant boundaries. The operator token is not a tenant authorization system. Config bump defaults to patch; an explicitly selected minor bump now follows standard semver. Event ID reuse with changed payload is rejected. No old application or schema compatibility is needed.
@@ -69,3 +69,7 @@ The preview remains restricted to loopback and refuses production mode until Bat
 ### Qualification evidence (first SAP run)
 
 GitHub Actions [49142160375](https://github.com/snrakshith/saplings/actions/runs/49142160375), commit fb81ee008f1d7f1e9219754082c4cf2ce17a43cb: source verification, TypeScript, 8 unit/HTTP tests, production build, 1 real MongoDB test and 3 Chromium tests passed. Audit failed on the MongoDB 6.x driver and React Router 6.x. Upgrade to the audit-recommended mongodb 7.10.0 and react-router-dom 7.18.7; repeat all checks on the replacement lockfile before marking the batches complete.
+
+### Batch 02–03 closure evidence
+
+GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs/49142402006), commit b8bcde609af247c44438099e7ab77da2e2b1bf47: source verification, npm ci, strict typecheck, 8 unit/HTTP tests, build, 1 Mongo integration test, 3 Playwright browser tests, and high-severity audit passed. The run's only failed gate was the requirement for a committed lockfile. This is resolved by committing the exact artifact lockfile, Git blob b867df6af39dcbbc1af00b815a98ad465fc07c0e, SHA-256 14cd5a041f8a1657d2fd8a1eba675e706492b31546cb4e4e2251859deeba4818. The bootstrap lockfile generation is removed; future runs require the committed lockfile and use npm ci. The final commit is subject to normal CI rerun. Other repository-wide security findings remain separate from SAP foundation qualification; no existing application or security workflow is modified.
