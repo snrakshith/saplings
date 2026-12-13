@@ -1,6 +1,6 @@
 # SAP — unified platform
 
-Additive migration from main commit 0e01309c481815bd0cf888a45fec47cabf895b7d. Nothing outside sap is modified. Atlas is excluded; Pigeon lives under Kingsmen and is copied once. The six complete Git source trees in reference/ include the seven logical products, their docs, assets, tests and configurations. Reference trees are migration inputs, not executable SAP modules. No old services are started or proxied.
+SAP is a greenfield modular monolith. The original seven products are retained unchanged in their existing locations. Exact copies were captured in the first PR commit; the active SAP tree deliberately has no duplicate reference applications, compatibility paths, legacy proxies or child processes. Source provenance is recorded in docs/source-baseline.json. Atlas is excluded.
 
 ## Run locally
 
@@ -18,4 +18,6 @@ The Mongo Compose service is local development only. Do not expose MongoDB or th
 
 One React root and sidebar, one Express process, one MongoDB database (sap by default). Native slices: Siza configuration version creation, list/latest and Pulse scoped event ingestion/list with event-ID deduplication. The other five module navigation entries accurately show pending migration, not fake dashboards. New API contracts are not drop-in compatibility with legacy applications. No old data is read or migrated. Existing package and workspace build configuration is unchanged; the standalone dependency lock and full CI qualification are pending.
 
-See docs/MIGRATION.md for closure criteria.
+Run npm run verify:baseline from a full Git checkout to verify original and historical source hashes and the SAP-only change boundary. If main is rebased, pass the new main merge-base explicitly: npm run verify:baseline -- <commit>.
+
+See docs/MIGRATION.md for closure criteria and docs/GREENFIELD.md for the architecture rules.

@@ -1,0 +1,46 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const cwd = fileURLToPath(new URL('../../', import.meta.url));
+const manifest = JSON.parse(readFileSync(new URL('../docs/source-baseline.json', import.meta.url), 'utf8'));
+const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const invariant = (condition, message) => { if (!condition) throw new Error(message); };
+const entries = (revision) => new Map(git('ls-tree', '-z', revision).split('\0').filter(Boolean).map((line) => {
+  const separator = line.indexOf('\t');
+  return [line.slice(separator + 1), line.slice(0, separator)];
+}));
+const tree = (revision, path) => git('rev-parse', revision + ':' + path);
+
+// The baseline records historical inputs; the comparison base defaults to the
+// original main commit and can be set to a new main merge-base after a rebase.
+const comparison = process.argv[2] ?? manifest.baseline;
+try {
+  git('cat-file', '-e', manifest.baseline + '^{commit}');
+  git('cat-file', '-e', manifest.snapshotCommit + '^{commit}');
+  git('cat-file', '-e', comparison + '^{commit}');
+} catch {
+  throw new Error('Baseline history unavailable. Fetch the original commits and use a non-shallow checkout.');
+}
+invariant(git('merge-base', comparison, 'HEAD') === git('rev-parse', comparison), 'Comparison base is not an ancestor of HEAD');
+const originalRoot = entries(comparison);
+const currentRoot = entries('HEAD');
+originalRoot.delete('sap');
+currentRoot.delete('sap');
+invariant(originalRoot.size === currentRoot.size, 'Unexpected root additions or removals outside sap/');
+for (const [path, value] of originalRoot) invariant(currentRoot.get(path) === value, 'Original path changed: ' + path);
+
+for (const product of manifest.products) {
+  invariant(tree(manifest.baseline, product.original) === product.tree, 'Historical source mismatch: ' + product.id);
+  invariant(tree(manifest.snapshotCommit, product.snapshot) === product.tree, 'Historical copy mismatch: ' + product.id);
+  const original = tree(comparison, product.original);
+  invariant(tree('HEAD', product.original) === original, 'Original product changed: ' + product.id);
+}
+for (const path of manifest.excluded) {
+  invariant(tree('HEAD', path) === tree(comparison, path), 'Excluded product changed: ' + path);
+}
+const sapPaths = git('ls-tree', '--name-only', 'HEAD:sap').split('\n');
+for (const forbidden of ['reference', 'legacy', 'atlas', 'apps', 'platforms']) {
+  invariant(!sapPaths.includes(forbidden), 'Duplicate or excluded runtime tree: sap/' + forbidden);
+}
+console.log('SAP source baseline verified: seven products, unchanged original tree, no duplicate source roots.');

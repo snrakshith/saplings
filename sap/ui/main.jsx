@@ -51,7 +51,7 @@ function App() {
           <label>Distinct ID<input required value={identity} onChange={(e) => setIdentity(e.target.value)} /></label>
           <button disabled={busy || !token}>Record event</button>
           <button type="button" disabled={busy || !token} onClick={() => request('pulse/events?' + new URLSearchParams({ projectId, environment }))}>List events</button>
-        </form></section> : <section><h3>Migration pending</h3><p>Source preserved at <code>{module.snapshot}</code>. No legacy runtime is launched or proxied.</p></section>}
+        </form></section> : <section><h3>Implementation planned</h3><p>This product will be implemented as a native SAP module.</p></section>}
       {error && <p role="alert">{error}</p>}
       {result && <pre aria-live="polite">{JSON.stringify(result, null, 2)}</pre>}
     </main>
