@@ -8,7 +8,7 @@ import { transactionOptions } from '../../db/transaction.ts';
 import { guardBusiness } from './business-guards.ts';
 import { HttpError } from '../../app/errors.ts';
 
-interface Stored extends BusinessRecord { tenantId: string; converted?: { requestId: string; opportunityId: string; amountMinor: number; currency: string; name: string }; measurementTotal?: number }
+interface Stored extends BusinessRecord { tenantId: string; converted?: { requestId: string; opportunityId: string; amountMinor: number; currency: string; name: string }; measurementTotal?: number; handoffAt?: string; handoffBy?:string }
 interface Measurement { id: string; tenantId: string; campaignId: string; requestId: string; kind: string; costMinor: number; at: string }
 const present = ({ id, resource, name, ownerId, state, data, revision, updatedAt }: Stored): BusinessRecord =>
   ({ id, resource, name, ownerId, state, data, revision, updatedAt });
@@ -102,6 +102,36 @@ export class BusinessRepository {
     if (!changed.modifiedCount) throw new HttpError(409, 'conversion_conflict');
     await this.rows.insertOne(op, transactionOptions());
     return { id: op.id, replayed: false };
+  }
+  async handoff(actor:Principal,id:string){
+    if(!isBusinessAdmin(actor))throw new HttpError(403,'commercial_approval_required');
+    await this.fence(actor.tenantId);
+    const proposal=await this.get(actor,'proposals',id,'write');
+    const opportunity=await this.get(actor,'opportunities',String(proposal.data.opportunityId),'write');
+    if(proposal.state==='completed'&&proposal.handoffAt)return {id,opportunityId:opportunity.id,replayed:true};
+    if(proposal.state!=='approved')throw new HttpError(409,'approved_proposal_required');
+    if(opportunity.state!=='negotiation')throw new HttpError(409,'negotiation_required');
+    if(opportunity.data.currency!==proposal.data.currency||opportunity.data.amountMinor!==proposal.data.amountMinor)throw new HttpError(409,'commercial_terms_mismatch');
+    const now=new Date().toISOString();
+    await this.rows.updateOne({tenantId:actor.tenantId,resource:'proposals',id:{$eq:id},revision:proposal.revision},{$set:{state:'completed',handoffAt:now,handoffBy:actor.userId,updatedAt:now},$inc:{revision:1}},transactionOptions());
+    await this.rows.updateOne({tenantId:actor.tenantId,resource:'opportunities',id:opportunity.id,revision:opportunity.revision},{$set:{state:'won',updatedAt:now},$inc:{revision:1}},transactionOptions());
+    return {id,opportunityId:opportunity.id,replayed:false};
+  }
+  async coverage(actor:Principal,start:number,end:number){
+    const requirements=await this.rows.find({...this.filter(actor,'coverage_requirements','read'),state:'active'}).limit(1001).toArray();
+    const shifts=await this.rows.find({...this.filter(actor,'workforce_shifts','read'),state:{$in:['approved','completed']}}).limit(1001).toArray();
+    if(requirements.length>1000||shifts.length>1000)throw new HttpError(409,'report_limit_exceeded');
+    return requirements.filter(r=>Date.parse(String(r.data.startAt))>=start&&Date.parse(String(r.data.startAt))<end).map(r=>{
+      const assignedCount=new Set(shifts.filter(s=>Date.parse(String(s.data.startAt))<=Date.parse(String(r.data.startAt))&&Date.parse(String(s.data.endAt))>=Date.parse(String(r.data.endAt))).map(s=>s.data.employeeId)).size;
+      return {id:r.id,name:r.name,startAt:r.data.startAt,endAt:r.data.endAt,requiredCount:r.data.requiredCount,assignedCount,shortfall:Math.max(0,Number(r.data.requiredCount)-assignedCount),skillConstraintNotEvaluated:!!r.data.skill};
+    });
+  }
+  async leaveSummary(actor:Principal,year:number){
+    const rows=await this.rows.find({...this.filter(actor,'leave_requests','read'),state:{$in:['approved','completed']}}).limit(1001).toArray();
+    if(rows.length>1000)throw new HttpError(409,'report_limit_exceeded');
+    const totals=new Map<string,{employeeId:string;leaveType:string;usedDays:number}>();
+    for(const row of rows){if(!String(row.data.startDate).startsWith(String(year))||!String(row.data.endDate).startsWith(String(year)))continue;const employeeId=String(row.data.employeeId),leaveType=String(row.data.leaveType),key=JSON.stringify([employeeId,leaveType]);const item=totals.get(key)??{employeeId,leaveType,usedDays:0};item.usedDays+=Math.round((Date.parse(String(row.data.endDate))-Date.parse(String(row.data.startDate)))/86400000)+1;totals.set(key,item);}
+    return [...totals.values()];
   }
   async forecast(actor: Principal) {
     const rows = await this.rows.find({ ...this.filter(actor, 'opportunities', 'read'), state: { $nin: ['won','lost'] } }, transactionOptions()).limit(1001).toArray();

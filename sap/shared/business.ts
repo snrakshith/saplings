@@ -608,16 +608,18 @@ export function businessInput(resource: BusinessResource, body: unknown): { name
   if (resource === 'audience_rules' && data.consentRequired !== true) return null;
   if (resource === 'journal_entries' && (data.debitAccountId === data.creditAccountId || !data.amountMinor)) return null;
   if (resource === 'shift_swap_requests' && data.employeeId === data.targetEmployeeId) return null;
+  if (resource === 'tickets' && !['low','normal','high','urgent'].includes(String(data.priority))) return null;
   if (resource === 'proposals' && Number(data.version) < 1) return null;
   return { name: body.name.trim(), data };
 }
 const approvals = new Set(['campaigns','quotes','proposals','leave_requests','workforce_shifts','time_entries','timesheets','shift_swap_requests','compensation_records','expenses','expense_approvals','purchase_orders','journal_entries','approval_requests']);
-export function initialBusinessState(resource: BusinessResource): string { return resource === 'leads' ? 'new' : resource === 'opportunities' ? 'qualification' : 'draft'; }
+export function initialBusinessState(resource: BusinessResource): string { return resource === 'leads' ? 'new' : resource === 'opportunities' ? 'qualification' : resource === 'tickets' ? 'open' : 'draft'; }
 export function businessTransitions(resource: BusinessResource, state: string, admin: boolean): string[] {
+  if (resource === 'tickets') return ({open:['pending','resolved'],pending:['open','resolved'],resolved:['open','closed'],closed:[]} as Record<string,string[]>)[state]??[];
   if (resource === 'leads') return ({new:['qualified','disqualified'],qualified:['disqualified'],disqualified:[],converted:[]} as Record<string,string[]>)[state] ?? [];
   if (resource === 'opportunities') return ({qualification:['discovery','lost'],discovery:['proposal','lost'],proposal:['negotiation','lost'],negotiation:['won','lost'],won:[],lost:[]} as Record<string,string[]>)[state] ?? [];
   if (resource === 'campaigns') return ({draft:['pending'],pending:admin?['approved','rejected']:[],rejected:['draft'],approved:admin?['running']:[],running:admin?['paused','completed']:[],paused:admin?['running','completed']:[]} as Record<string,string[]>)[state] ?? [];
   if (approvals.has(resource)) return ({draft:['pending'],pending:admin?['approved','rejected']:[],rejected:['draft'],approved:admin?['completed']:[]} as Record<string,string[]>)[state] ?? [];
   return ({draft:['active','cancelled'],active:['completed','cancelled'],completed:[],cancelled:[]} as Record<string,string[]>)[state] ?? [];
 }
-export const businessEditable = (resource: BusinessResource, state: string) => approvals.has(resource) ? ['draft','rejected'].includes(state) : !['completed','cancelled','won','lost','converted','disqualified'].includes(state);
+export const businessEditable = (resource: BusinessResource, state: string) => approvals.has(resource) ? ['draft','rejected'].includes(state) : !['completed','cancelled','won','lost','converted','disqualified','closed'].includes(state);

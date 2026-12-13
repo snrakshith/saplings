@@ -20,6 +20,7 @@ export function BusinessWorkspace() {
   const [message, setMessage] = useState('');
   const [amount, setAmount] = useState('0');
   const [currency, setCurrency] = useState('INR');
+  const [ticketMessage,setTicketMessage]=useState(''),[internal,setInternal]=useState(false),[tags,setTags]=useState(''),[priority,setPriority]=useState('high');
   const [requestId, setRequestId] = useState('');
   const definition = catalog.find(x => x.id === resource);
   const base = '/siza/business/' + resource;
@@ -63,10 +64,15 @@ export function BusinessWorkspace() {
         {editing && <Button type="button" onClick={() => { setEditing(null); setName(''); setData('{}'); }}>Cancel</Button>}
       </form>}
       {resource === 'leads' && definition?.writable && <><Field label="Opportunity amount in minor units"><input type="number" min={0} value={amount} onChange={e => setAmount(e.target.value)} /></Field><Field label="Currency"><input maxLength={3} value={currency} onChange={e => setCurrency(e.target.value)} /></Field></>}
+      {resource==='coverage_requirements'&&<Button disabled={busy} onClick={async()=>setResult(await run('/siza/business/wfm/coverage'))}>Coverage report</Button>}
+      {resource==='leave_requests'&&<Button disabled={busy} onClick={async()=>setResult(await run('/siza/business/hrms/leave-summary'))}>Leave summary</Button>}
+      {resource==='tickets'&&definition?.writable&&<><Field label="Ticket message or escalation reason"><textarea value={ticketMessage} onChange={e=>setTicketMessage(e.target.value)}/></Field><Field label="Internal note"><input type="checkbox" checked={internal} onChange={e=>setInternal(e.target.checked)}/></Field><Field label="Ticket tags (comma-separated)"><input value={tags} onChange={e=>setTags(e.target.value)}/></Field><Field label="Escalation priority"><select value={priority} onChange={e=>setPriority(e.target.value)}><option>high</option><option>urgent</option></select></Field></>}
       {items.map(item => <article className="module-card" key={item.id}><strong>{item.name}</strong><span>{item.state} · {item.id} · revision {item.revision}</span><Result value={item.data}/>
         <div className="actions">{definition?.writable && <><Button disabled={busy || !businessEditable(resource,item.state)} onClick={() => { setEditing(item); setName(item.name); setData(JSON.stringify(item.data,null,2)); }}>Edit</Button>
           {businessTransitions(resource,item.state,admin).map(state => <Button key={state} disabled={busy} onClick={async () => { if (await run(base + '/' + item.id + '/change', { revision: item.revision, state })) await refresh(); }}>{state}</Button>)}
           {resource === 'leads' && item.state === 'qualified' && <Button disabled={busy} onClick={() => void convert(item)}>Convert to opportunity</Button>}</>}
+          {resource==='proposals'&&admin&&item.state==='approved'&&<Button disabled={busy} onClick={async()=>{const r=await run('/siza/business/presales/proposals/'+item.id+'/handoff',{});if(r){setResult(r);await refresh();}}}>Commercial handoff</Button>}
+          {resource==='tickets'&&<><Button disabled={busy} onClick={async()=>setResult(await run('/siza/support/tickets/'+item.id))}>Ticket conversation</Button>{definition?.writable&&<><Button disabled={busy||!ticketMessage.trim()||item.state==='closed'} onClick={async()=>{if(await run('/siza/support/tickets/'+item.id+'/messages',{body:ticketMessage,internal})){setTicketMessage('');setResult(await run('/siza/support/tickets/'+item.id));}}}>Add message</Button><Button disabled={busy} onClick={async()=>setResult(await run('/siza/support/tickets/'+item.id+'/tags',{tags:tags.split(',').map(x=>x.trim()).filter(Boolean)}))}>Save tags</Button><Button disabled={busy||!ticketMessage.trim()} onClick={async()=>{if(await run('/siza/support/tickets/'+item.id+'/escalate',{priority,reason:ticketMessage}))await refresh();}}>Escalate</Button></>}</>}
           {resource === 'campaigns' && <Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/measurements'))}>Campaign report</Button>}
         </div></article>)}
     </>}

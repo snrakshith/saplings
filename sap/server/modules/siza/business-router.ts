@@ -11,6 +11,19 @@ export function businessRouter(repos: Repositories) {
   const router = Router();
   router.get('/catalog', (_req, res) => res.json({ items: repos.business.catalog(principal(res)) }));
   router.get('/crm/forecast', asyncRoute(async (_req,res) => res.json({ items: await repos.business.forecast(principal(res)) })));
+  router.post('/presales/proposals/:id/handoff',requirePermission('write'),asyncRoute(async(req,res)=>{
+    if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);
+    res.json(await repos.transaction(async()=>{const result=await repos.business.handoff(actor,req.params.id);if(!result.replayed){await repos.identity.record(actor,'siza.presales.handoff',result.id);await repos.identity.record(actor,'siza.crm.won',result.opportunityId);}return result;}));
+  }));
+  router.get('/wfm/coverage',asyncRoute(async(req,res)=>{
+    const start=req.query.start===undefined?Date.now():Number(req.query.start),end=req.query.end===undefined?start+7*86400000:Number(req.query.end);
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end<=start||end-start>90*86400000)throw new HttpError(400,'invalid_window');
+    res.json({items:await repos.business.coverage(principal(res),start,end)});
+  }));
+  router.get('/hrms/leave-summary',asyncRoute(async(req,res)=>{
+    const year=req.query.year===undefined?new Date().getUTCFullYear():Number(req.query.year);if(!Number.isInteger(year)||year<2000||year>2100)throw new HttpError(400,'invalid_year');
+    res.json({items:await repos.business.leaveSummary(principal(res),year)});
+  }));
   router.post('/crm/leads/:id/convert', requirePermission('write'), asyncRoute(async (req,res) => {
     const { requestId, name, amountMinor, currency: code } = req.body ?? {};
     if (!validName(req.params.id) || !validName(requestId) || typeof name !== 'string' || !name.trim() || name.length > 256 || !money(amountMinor) || !currency(code)) throw new HttpError(400, 'invalid_conversion');
