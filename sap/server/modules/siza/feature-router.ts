@@ -117,8 +117,10 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
   }));
   router.get('/forma/:id/export', requirePermission('write'), asyncRoute(async (req,res)=>{
     if(!validName(req.params.id))throw new HttpError(400,'invalid_id');
-    const rows=await repo.submissions(principal(res).tenantId,req.params.id);
-    res.json({count:rows.length,limit:100,csv:csvRows([['response_id','form_revision','submitted_at','answers_json'],...rows.map(row=>[row.id,row.formRevision,row.at,JSON.stringify(row.answers)])])});
+    const after=req.query.after??'';
+    if(after!==''&&!validName(after))throw new HttpError(400,'invalid_cursor');
+    const page=await repo.responsePage(principal(res).tenantId,req.params.id,after as string,100);
+    res.json({count:page.items.length,limit:100,nextCursor:page.nextCursor,csv:csvRows([['response_id','form_revision','submitted_at','answers_json'],...page.items.map(row=>[row.id,row.formRevision,row.at,JSON.stringify(row.answers)])])});
   }));
   router.post('/lms/:id/learn', asyncRoute(async (req, res) => {
     const lesson = req.body?.lesson;

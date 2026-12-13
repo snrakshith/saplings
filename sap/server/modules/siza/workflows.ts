@@ -30,6 +30,8 @@ export interface SizaRepository {
   update(actor: Principal, feature: FeatureId, id: string, revision: number, input: { name: string; data: JsonObject }): Promise<SizaRecord>;
   evaluate(tenantId: string, id: string, account: string, attributes?: Record<string,string>): Promise<{ enabled: boolean }>;
   submit(actor: Principal, id: string, answers: string[], publicOnly?: boolean, revision?: number): Promise<{ id: string }>;
+  submission(tenantId:string,formId:string,id:string):Promise<Omit<Submission,'tenantId'>|null>;
+  responsePage(tenantId:string,formId:string,after:string,limit:number):Promise<{items:Array<Omit<Submission,'tenantId'>>;nextCursor:string|null}>;
   submissions(tenantId: string, id: string): Promise<Array<Omit<Submission, 'tenantId'>>>;
   learn(actor: Principal, id: string, lesson: number): Promise<{ completed: number[] }>;
 }
@@ -58,6 +60,7 @@ export class MongoSizaRepository implements SizaRepository {
       this.records.createIndex({ tenantId: 1, feature: 1, id: 1 }, { unique: true }),
       this.records.createIndex({ tenantId: 1, feature: 1, updatedAt: -1, id: 1 }),
       this.responses.createIndex({ tenantId: 1, formId: 1, at: -1 }),
+      this.responses.createIndex({tenantId:1,formId:1,id:1},{unique:true}),
       this.enrollments.createIndex({ tenantId: 1, courseId: 1, userId: 1 }, { unique: true }),
     ]);
   }
@@ -151,6 +154,15 @@ export class MongoSizaRepository implements SizaRepository {
     const response = { id: randomUUID(), tenantId: actor.tenantId, formId: id, userId: actor.userId, answers, formRevision: form.revision, at: new Date().toISOString() };
     await this.responses.insertOne(response, transactionOptions());
     return { id: response.id };
+  }
+  async submission(tenantId:string,formId:string,id:string){
+    const row=await this.responses.findOne({tenantId,formId:{$eq:formId},id:{$eq:id}},transactionOptions());
+    return row?{id:row.id,formId:row.formId,userId:row.userId,answers:row.answers,at:row.at,formRevision:row.formRevision}:null;
+  }
+  async responsePage(tenantId:string,formId:string,after:string,limit:number){
+    const rows=await this.responses.find({tenantId,formId:{$eq:formId},...(after?{id:{$gt:after}}:{})},transactionOptions()).sort({id:1}).limit(limit+1).toArray();
+    const items=rows.slice(0,limit).map(({id,formId,userId,answers,at,formRevision})=>({id,formId,userId,answers,at,formRevision}));
+    return {items,nextCursor:rows.length>limit?items[items.length-1].id:null};
   }
   async submissions(tenantId: string, id: string) {
     return (await this.responses.find({ tenantId, formId: id }, transactionOptions()).sort({ at: -1 }).limit(100).toArray())

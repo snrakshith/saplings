@@ -25,7 +25,9 @@ import type { SizaScheduler } from '../modules/siza/scheduler.ts';
 import type { SdkKeys } from '../modules/siza/sdk-keys.ts';
 import type { PublishingRepository } from '../modules/siza/publishing.ts';
 import type {LearningAdmin} from '../modules/siza/learning-admin.ts';
+import type {SizaIntegrations} from '../modules/siza/integrations.ts';
 export interface Repositories {
+  integrations:SizaIntegrations;
   learningAdmin:LearningAdmin;
   publishing: PublishingRepository;
   sdkKeys: SdkKeys;

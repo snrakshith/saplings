@@ -16,8 +16,10 @@ import { schedulerRouter } from '../modules/siza/scheduler-router.ts';
 import {sdkAdminRouter} from '../modules/siza/sdk-router.ts';
 import {publishingRouter} from '../modules/siza/publishing-router.ts';
 import {learningAdminRouter} from '../modules/siza/learning-admin-router.ts';
+import {integrationRouter} from '../modules/siza/integration-router.ts';
 export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Router>> {
   const siza = sizaRouter(repos.configs, repos.identity, repos.transaction);
+  siza.use('/integrations',integrationRouter(repos));
   siza.use('/publishing',publishingRouter(repos));
   siza.use('/sdk',sdkAdminRouter(repos));
   siza.use('/scheduler',schedulerRouter(repos));
