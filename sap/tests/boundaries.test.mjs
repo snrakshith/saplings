@@ -3,7 +3,7 @@ import test from 'node:test';
 import { existsSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
 import { dirname, join, resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { modules } from '../shared/modules.mjs';
+import { modules } from '../shared/modules.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const runtimeRoots = ['ui', 'server', 'shared'];

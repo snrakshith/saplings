@@ -1,0 +1,40 @@
+import { Component, Suspense, lazy } from 'react';
+import type { ReactNode } from 'react';
+import { Link, Route, Routes } from 'react-router-dom';
+import { modules, modulePath } from '../../shared/modules.ts';
+import type { ModuleDefinition } from '../../shared/modules.ts';
+import { Shell } from './Shell.tsx';
+import { Notice, Panel } from '../components/primitives.tsx';
+
+const Siza = lazy(() => import('../modules/siza/Page.tsx'));
+const Pulse = lazy(() => import('../modules/pulse/Page.tsx'));
+class RouteBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed ? <Notice error>Unable to load this page. Reload or select another module.</Notice> : this.props.children;
+  }
+}
+function Overview() {
+  return <><h1>Workspace overview</h1><p>One application for seven native product modules.</p>
+    <div className="module-grid">{modules.map((m) => <Link className="module-card" to={modulePath(m.id)} key={m.id}>
+      <strong>{m.name}</strong><span>{m.scope}</span><small className={'status ' + m.status}>{m.status}</small>
+    </Link>)}</div></>;
+}
+function ProductPage({ module }: { module: ModuleDefinition }) {
+  return <><h1>{module.name}</h1><p>{module.scope}</p>
+    <RouteBoundary key={module.id}><Suspense fallback={<Notice>Loading module…</Notice>}>
+      {module.id === 'siza' ? <Siza /> : module.id === 'pulse' ? <Pulse /> :
+        <Panel title="Implementation planned"><p>This module is not yet available. Its native capabilities are tracked separately.</p></Panel>}
+    </Suspense></RouteBoundary>
+  </>;
+}
+export function App() {
+  return <Routes>
+    <Route element={<Shell />}>
+      <Route index element={<Overview />} />
+      {modules.map((m) => <Route key={m.id} path={modulePath(m.id)} element={<ProductPage module={m} />} />)}
+      <Route path="*" element={<><h1>Page not found</h1><Link to="/">Return to overview</Link></>} />
+    </Route>
+  </Routes>;
+}

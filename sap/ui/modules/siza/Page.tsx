@@ -1,0 +1,43 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useApi } from '../../app/api.ts';
+import { useSession } from '../../app/session.tsx';
+import { Button, Field, Notice, Panel, Result } from '../../components/primitives.tsx';
+import { configInput } from '../../../shared/validation.ts';
+import type { BumpType, ConfigList, ConfigVersion } from '../../../shared/contracts.ts';
+
+export default function SizaPage() {
+  const { token } = useSession();
+  const { run, busy, error } = useApi();
+  const [name, setName] = useState('');
+  const [data, setData] = useState('{}');
+  const [bumpType, setBump] = useState<BumpType>('patch');
+  const [result, setResult] = useState<ConfigList | ConfigVersion | null>(null);
+  const [validation, setValidation] = useState('');
+  useEffect(() => { setResult(null); }, [token]);
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setValidation(''); setResult(null);
+    let parsed: unknown;
+    try { parsed = JSON.parse(data); } catch { setValidation('Enter valid JSON.'); return; }
+    const input = configInput({ name, data: parsed, bumpType });
+    if (!input) { setValidation('Enter a valid name and JSON object without reserved keys.'); return; }
+    setResult(await run<ConfigVersion>('/siza/config', input) ?? null);
+  }
+  async function list() { setValidation(''); setResult(await run<ConfigList>('/siza/config') ?? null); }
+  async function latest() { setValidation(''); setResult(await run<ConfigVersion>('/siza/config/' + encodeURIComponent(name) + '/latest') ?? null); }
+  return <Panel title="Configuration versions">
+    {!token && <Notice>Enter the local operator token to use this module.</Notice>}
+    <form onSubmit={save}>
+      <Field label="Configuration name"><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      <Field label="Configuration JSON"><textarea required value={data} onChange={(e) => setData(e.target.value)} /></Field>
+      <Field label="Version bump"><select value={bumpType} onChange={(e) => setBump(e.target.value as BumpType)}><option>patch</option><option>minor</option><option>major</option></select></Field>
+      <div className="actions">
+        <Button disabled={!token || busy}>Save new version</Button>
+        <Button type="button" disabled={!token || busy} onClick={list}>List configurations</Button>
+        <Button type="button" disabled={!token || busy || !name} onClick={latest}>Latest version</Button>
+      </div>
+    </form>
+    {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}<Result value={result} />
+  </Panel>;
+}

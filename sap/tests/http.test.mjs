@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import test from 'node:test';
+import { createApp } from '../server/app/create-app.ts';
+import { nextVersion } from '../server/modules/siza/version.ts';
+
+const token = 'test-operator-credential-'.padEnd(40, 'x');
+
+test('HTTP contract: authorization, native routes, errors, config, scoped events and readiness', async (t) => {
+  const configs = [];
+  const events = [];
+  let ready = true;
+  const repos = {
+    configs: {
+      async list() { return configs.filter((x, i) => !configs.slice(i + 1).some((y) => y.name === x.name)); },
+      async latest(name) { return configs.findLast((x) => x.name === name) ?? null; },
+      async create(input) {
+        const previous = await this.latest(input.name);
+        const doc = { name: input.name, data: input.data, revision: (previous?.revision ?? 0) + 1, version: nextVersion(previous?.version, input.bumpType), createdAt: new Date().toISOString() };
+        configs.push(doc);
+        return doc;
+      },
+    },
+    events: {
+      async list(scope) { return events.filter((x) => x.projectId === scope.projectId && x.environment === scope.environment); },
+      async record(event) {
+        const found = events.some((x) => x.projectId === event.projectId && x.environment === event.environment && x.eventId === event.eventId);
+        if (!found) events.push(event);
+        return { eventId: event.eventId, accepted: !found };
+      },
+    },
+    async ping() { if (!ready) throw new Error('offline'); },
+  };
+  const server = createApp(repos, token).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const request = (path, body, authorized = true) => fetch(origin + path, {
+    headers: { ...(authorized ? { Authorization: 'Bearer ' + token } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
+  });
+  assert.equal((await request('/api/health', undefined, false)).status, 200);
+  assert.equal((await request('/api/ready', undefined, false)).status, 200);
+  ready = false;
+  assert.equal((await request('/api/ready', undefined, false)).status, 503);
+  const denied = await request('/api/modules', undefined, false);
+  assert.equal(denied.status, 401);
+  assert.equal((await denied.json()).requestId, denied.headers.get('x-request-id'));
+  assert.equal((await (await request('/api/modules')).json()).modules.length, 7);
+  assert.equal((await request('/api/podium/projects')).status, 404);
+  assert.equal((await request('/api/atlas')).status, 404);
+  assert.equal((await request('/api/siza/config', { name: {}, data: {} })).status, 400);
+  assert.equal((await request('/api/siza/config', { name: 'alpha', data: { enabled: true } })).status, 201);
+  assert.equal((await (await request('/api/siza/config', { name: 'alpha', data: {}, bumpType: 'minor' })).json()).version, '1.1.0');
+  assert.equal((await (await request('/api/siza/config/alpha/latest')).json()).revision, 2);
+  assert.equal((await request('/api/siza/config/missing/latest')).status, 404);
+  const event = { projectId: 'demo', environment: 'development', event: 'visit', distinctId: 'user', eventId: 'e1' };
+  assert.equal((await request('/api/pulse/events', event)).status, 202);
+  assert.equal((await request('/api/pulse/events', event)).status, 200);
+  assert.equal((await (await request('/api/pulse/events?projectId=demo&environment=development')).json()).items.length, 1);
+  assert.equal((await (await request('/api/pulse/events?projectId=other&environment=development')).json()).items.length, 0);
+  assert.equal((await request('/api/pulse/events?projectId=demo&environment=invalid')).status, 400);
+});

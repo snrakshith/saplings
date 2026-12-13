@@ -4,25 +4,36 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "server": "node --env-file-if-exists=.env server/index.mjs",
-    "build": "vite build",
-    "start": "node --env-file-if-exists=.env server/index.mjs",
-    "test": "node --test tests/*.test.mjs",
-    "verify:baseline": "node scripts/verify-baseline.mjs"
+    "server": "node --experimental-strip-types --env-file-if-exists=.env server/index.ts",
+    "start": "node --experimental-strip-types --env-file-if-exists=.env server/index.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:mongo": "node --experimental-strip-types --test tests/integration/*.test.mjs",
+    "test:browser": "playwright test",
+    "verify:baseline": "node scripts/verify-baseline.mjs",
+    "check": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "express": "^4.21.2",
+    "express-rate-limit": "^8.3.2",
     "helmet": "^8.0.0",
     "mongodb": "^6.15.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "express-rate-limit": "^8.3.2"
+    "react-router-dom": "^6.30.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.51.1",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.13.0",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "typescript": "~5.9.3",
     "vite": "^7.2.2"
   }
 }

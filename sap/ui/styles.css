@@ -1,19 +1,58 @@
-:root { font-family: system-ui, sans-serif; color: #19233a; background: #f5f7fb; }
+:root {
+  font-family: system-ui, sans-serif;
+  color: #18243a;
+  background: #f5f7fb;
+  --surface: #fff;
+  --line: #d9e1ec;
+  --muted: #46566e;
+  --accent: #2459a6;
+  --radius: 8px;
+}
 * { box-sizing: border-box; }
 body { margin: 0; }
-.shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
-aside { background: #18243b; color: #fff; padding: 24px; }
-aside h1 { margin: 0; }
-nav { display: grid; gap: 8px; margin-top: 24px; }
-nav button { text-align: left; background: transparent; color: white; border: 1px solid #536078; display: flex; justify-content: space-between; }
-nav button[aria-current] { background: #435777; }
-main { padding: 32px; max-width: 900px; width: 100%; }
-section { background: white; padding: 24px; border: 1px solid #dbe1ea; border-radius: 8px; }
-label { display: grid; gap: 6px; margin-bottom: 14px; }
-input, textarea, select, button { font: inherit; padding: 9px 12px; border: 1px solid #aeb9cb; border-radius: 5px; }
-textarea { min-height: 100px; }
-button { cursor: pointer; margin-right: 6px; }
-button:disabled { cursor: not-allowed; opacity: .6; }
-.notice { border-left: 3px solid #b57a23; padding: 10px; }
-pre { overflow: auto; background: white; padding: 16px; }
-@media (max-width: 650px) { .shell { grid-template-columns: 1fr; } main { padding: 16px; } nav { grid-template-columns: repeat(2, 1fr); } }
+a { color: var(--accent); }
+button, input, textarea, select { font: inherit; }
+:focus-visible { outline: 3px solid #bf741a; outline-offset: 3px; }
+.shell { min-height: 100vh; display: grid; grid-template-columns: 230px minmax(0, 1fr); }
+.sidebar { background: #18243b; color: white; padding: 24px 16px; }
+.brand { color: white; text-decoration: none; display: block; font-size: 1.5rem; font-weight: 700; }
+.brand span { display: block; font-size: .85rem; font-weight: 400; }
+nav { display: grid; gap: 6px; margin-top: 26px; }
+nav a { display: flex; align-items: center; justify-content: space-between; color: white; text-decoration: none; padding: 10px; border-radius: var(--radius); }
+nav a:hover, nav a[aria-current='page'] { background: #435777; }
+.status { padding: 3px 7px; border-radius: 999px; background: #e7ebf2; color: #33415c; font-size: .72rem; }
+.status.partial { background: #f9e8c6; color: #654510; }
+.status.implemented { background: #dcefe3; color: #21583a; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); padding: 12px 24px; background: var(--surface); }
+.preview { font-size: .88rem; color: var(--muted); }
+.session { display: flex; align-items: end; gap: 10px; }
+.session .field { margin: 0; }
+.main { padding: 30px; max-width: 1120px; margin: auto; }
+h1 { margin: 0 0 8px; }
+h2 { margin: 0 0 18px; font-size: 1.2rem; }
+.panel, .module-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 20px; }
+.module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.module-card { display: grid; gap: 10px; text-decoration: none; color: inherit; }
+.module-card:hover { border-color: var(--accent); }
+.module-card .status { justify-self: start; }
+.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.field span { font-weight: 600; font-size: .9rem; }
+input, textarea, select { width: 100%; padding: 9px 12px; border: 1px solid #9fadc0; border-radius: 6px; background: white; color: inherit; }
+textarea { min-height: 110px; resize: vertical; }
+.button { border: 1px solid var(--accent); background: white; color: var(--accent); padding: 9px 12px; border-radius: 6px; cursor: pointer; }
+.button:disabled { cursor: not-allowed; opacity: .55; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notice { padding: 10px; border-left: 3px solid var(--accent); background: #edf3fb; }
+.notice.error { border-color: #b12222; background: #fff0f0; }
+.result { overflow: auto; max-height: 420px; background: #f4f6fa; padding: 16px; border-radius: 6px; }
+.empty { color: var(--muted); padding: 16px; }
+.skip-link { position: absolute; left: -9999px; }
+.skip-link:focus { top: 8px; left: 8px; z-index: 5; padding: 10px; background: white; }
+@media (max-width: 700px) {
+  .shell { grid-template-columns: 1fr; }
+  nav { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+  .topbar { flex-wrap: wrap; padding: 12px 16px; }
+  .main { padding: 18px 16px; }
+  .session { width: 100%; }
+  .session .field { flex: 1; min-width: 0; }
+}

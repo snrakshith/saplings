@@ -1,0 +1,44 @@
+import express from 'express';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { modules } from '../../shared/modules.ts';
+import type { Repositories } from '../db/contracts.ts';
+import { asyncRoute, errorHandler } from './errors.ts';
+import { operatorAuth, requestContext } from './middleware.ts';
+import { moduleRouters } from './registry.ts';
+
+export function createApp(repos: Repositories, token: string, dist?: string) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(requestContext, helmet());
+  app.get('/api/health', (_req, res) => res.set('Cache-Control', 'no-store').json({ status: 'alive' }));
+  app.get('/api/ready', asyncRoute(async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try { await repos.ping(); res.json({ status: 'ready' }); }
+    catch { res.status(503).json({ status: 'not_ready' }); }
+  }));
+  app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false,
+    handler: (_req, res) => res.status(429).json({ error: 'rate_limited', requestId: res.locals.requestId }) }));
+  app.use('/api', operatorAuth(token), express.json({ limit: '256kb' }));
+  app.get('/api/modules', (_req, res) => res.json({ modules }));
+  const routers = moduleRouters(repos);
+  for (const module of modules) {
+    const router = routers[module.id];
+    if (router) app.use('/api/' + module.id, router);
+  }
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'not_implemented_or_not_found', requestId: res.locals.requestId }));
+  if (dist && existsSync(resolve(dist, 'index.html'))) {
+    app.use(express.static(dist, { index: false }));
+    // Deep links work; missing static assets must not get an HTML response.
+    app.get(['/', ...modules.map(({ id }) => '/' + id)], (_req, res) => res.sendFile(resolve(dist, 'index.html')));
+    app.get('*', (req, res, next) => {
+      if (!req.accepts('html') || /\.[^/]+$/.test(req.path)) return next();
+      res.sendFile(resolve(dist, 'index.html'));
+    });
+  }
+  app.use((_req, res) => res.status(404).json({ error: 'not_found', requestId: res.locals.requestId }));
+  app.use(errorHandler);
+  return app;
+}

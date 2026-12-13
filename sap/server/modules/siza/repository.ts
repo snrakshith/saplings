@@ -1,0 +1,47 @@
+import type { Collection, Db, WithId } from 'mongodb';
+import type { ConfigInput, ConfigVersion } from '../../../shared/contracts.ts';
+import type { ConfigRepository } from '../../db/contracts.ts';
+import { HttpError } from '../../app/errors.ts';
+import { nextVersion } from './version.ts';
+
+type ConfigDocument = Omit<ConfigVersion, 'createdAt'> & { createdAt: Date };
+const present = (doc: WithId<ConfigDocument>): ConfigVersion => ({
+  name: doc.name, data: doc.data, revision: doc.revision, version: doc.version, createdAt: doc.createdAt.toISOString(),
+});
+function duplicate(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
+}
+export class MongoConfigRepository implements ConfigRepository {
+  readonly collection: Collection<ConfigDocument>;
+  constructor(db: Db) { this.collection = db.collection<ConfigDocument>('siza_config_versions'); }
+  async initialize() {
+    await this.collection.createIndex({ name: 1, revision: -1 }, { unique: true });
+  }
+  async list(): Promise<ConfigVersion[]> {
+    const rows = await this.collection.aggregate<WithId<ConfigDocument>>([
+      { $sort: { name: 1, revision: -1 } },
+      { $group: { _id: '$name', item: { $first: '$$ROOT' } } },
+      { $replaceRoot: { newRoot: '$item' } },
+      { $sort: { name: 1 } }, { $limit: 200 },
+    ]).toArray();
+    return rows.map(present);
+  }
+  async latest(name: string): Promise<ConfigVersion | null> {
+    const row = await this.collection.findOne({ name }, { sort: { revision: -1 } });
+    return row ? present(row) : null;
+  }
+  async create(input: ConfigInput): Promise<ConfigVersion> {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const latest = await this.latest(input.name);
+      const doc: ConfigDocument = { name: input.name, data: input.data, revision: (latest?.revision ?? 0) + 1,
+        version: nextVersion(latest?.version, input.bumpType), createdAt: new Date() };
+      try {
+        const result = await this.collection.insertOne(doc);
+        return present({ ...doc, _id: result.insertedId });
+      } catch (error) {
+        if (!duplicate(error)) throw error;
+      }
+    }
+    throw new HttpError(409, 'concurrent_update_retry');
+  }
+}

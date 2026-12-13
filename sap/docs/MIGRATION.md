@@ -20,8 +20,8 @@ Source baseline: [source-baseline.json](source-baseline.json). The initial copy 
 | Batch | Scope | Status | Remaining work |
 | --- | --- | --- | --- |
 | 01 | Source preservation and boundaries | Complete | CI execution of guards pending |
-| 02 | Unified React UI | Partial | Typed shell, module routes, design system, layout, browser coverage |
-| 03 | Express and MongoDB | Partial | Typed contracts, module router registry, repositories, lockfile, integration tests |
+| 02 | Unified React UI | Partial | Implementation and browser tests authored; browser/build execution pending |
+| 03 | Express and MongoDB | Partial | Implementation and HTTP/Mongo tests authored; dependency lockfile and runtime verification pending |
 | 04 | Identity, RBAC, tenancy | Planned | OIDC/session, tenant permissions, scoped queries and auditing |
 | 05 | Siza | Partial | Flags, CMS, Forma, LMS, TaskMaster, Vaulta, Content Studio, Web Builder, Business Suite |
 | 06 | Podium | Planned | Project APIs, delivery workers, storage, templates, provisioning |
@@ -36,3 +36,32 @@ Source baseline: [source-baseline.json](source-baseline.json). The initial copy 
 | 15 | Production readiness | Planned | Security, CI, observability, deployment and operational checks |
 
 Functional parity refers to behavior, not legacy route/schema compatibility. The preview is not production-ready. No live migration or deployment is authorized. Root CI is unchanged. Qualification remains separate from implementation.
+
+## Batch 02 — Native React foundation
+
+| ID | Item | Implementation |
+| --- | --- | --- |
+| SAP-02-01 | Strict TypeScript entry point and persistent layout | Implemented |
+| SAP-02-02 | Seven native deep-link routes, active navigation and overview | Implemented |
+| SAP-02-03 | Shared responsive styling, accessible controls, panels and errors | Implemented |
+| SAP-02-04 | Memory-only operator session and typed cancellable API client | Implemented |
+| SAP-02-05 | Separate native Siza/Pulse screens; truthful planned states | Implemented |
+| SAP-02-06 | Lazy loading, route error boundaries and unknown-route handling | Implemented |
+| SAP-02-07 | Browser tests for routing, interactions and mobile layout | Authored; execution pending |
+| SAP-02-08 | Dependency-backed typecheck and production build | Pending |
+
+## Batch 03 — Native Express/MongoDB foundation
+
+| ID | Item | Implementation |
+| --- | --- | --- |
+| SAP-03-01 | Typed app composition and module router registry | Implemented |
+| SAP-03-02 | Shared API contracts and runtime request validation | Implemented |
+| SAP-03-03 | Central Mongo connection, repository interfaces and indexes | Implemented |
+| SAP-03-04 | Config version concurrency and event deduplication/conflict detection | Implemented |
+| SAP-03-05 | Local-only startup, graceful shutdown, request IDs, auth, rate limiting and error handling | Implemented |
+| SAP-03-06 | Health, readiness, static UI and API-not-found separation | Implemented |
+| SAP-03-07 | Unit, HTTP contract and real Mongo integration tests | Authored; execution pending |
+| SAP-03-08 | Generated standalone dependency lockfile | Pending — npm registry inaccessible in execution environment |
+| SAP-03-09 | Dependency-backed typecheck, HTTP/Mongo verification | Pending |
+
+The preview remains restricted to loopback and refuses production mode until Batch 04 establishes real identity and tenant boundaries. The operator token is not a tenant authorization system. Config bump defaults to patch; an explicitly selected minor bump now follows standard semver. Event ID reuse with changed payload is rejected. No old application or schema compatibility is needed.
