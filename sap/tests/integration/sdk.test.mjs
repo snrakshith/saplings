@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {MongoClient} from 'mongodb';
+import {createRepositories} from '../../server/db/mongo.ts';
+import {createApp} from '../../server/app/create-app.ts';
+import {createSizaClient} from '../../shared/siza-client.ts';
+test('SDK keys enforce environment, revocation and grouped segment evaluation',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db);await r.identity.bootstrap('a','owner@example.invalid','example-only-password');
+ const a=(await r.identity.login('a','owner@example.invalid','example-only-password')).principal;
+ await r.configs.create('a',{name:'alpha',environment:'staging',data:{enabled:true}});
+ await r.configs.create('a',{name:'alpha',environment:'development',data:{enabled:false}});
+ const flag=await r.transaction(()=>r.siza.create(a,'flags',{name:'flag',data:{description:'test',environment:'staging',rolloutPercent:0,segments:[{mode:'all',conditions:[{attribute:'plan',operator:'eq',values:['pro']},{attribute:'region',operator:'eq',values:['EU']}],enabled:true}]}}));
+ await r.transaction(()=>r.siza.transition(a,'flags',flag.id,1,'enabled'));
+ const key=await r.transaction(()=>r.sdkKeys.issue(a,'app','staging',1));
+ const server=createApp(r).listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const sdk=createSizaClient({baseUrl:'http://127.0.0.1:'+server.address().port,token:key.token});
+ assert.equal((await sdk.config('alpha')).data.enabled,true);
+ assert.equal(await sdk.flag(flag.id,'account',{plan:'pro',region:'EU'}),true);
+ assert.equal(await sdk.flag(flag.id,'account',{plan:'pro'}),false);
+ await r.transaction(()=>r.sdkKeys.revoke(a,key.id));
+ await assert.rejects(sdk.config('alpha'),/401/);
+ assert.equal(await sdk.flag(flag.id,'account',{},false),false);
+});

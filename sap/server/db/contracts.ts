@@ -22,7 +22,9 @@ import type { VaultaRepository } from '../modules/siza/vaulta.ts';
 import type { BusinessRepository } from '../modules/siza/business.ts';
 
 import type { SizaScheduler } from '../modules/siza/scheduler.ts';
+import type { SdkKeys } from '../modules/siza/sdk-keys.ts';
 export interface Repositories {
+  sdkKeys: SdkKeys;
   scheduler: SizaScheduler;
   business: BusinessRepository;
   vaulta: VaultaRepository;

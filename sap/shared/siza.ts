@@ -1,5 +1,6 @@
 import { normalizeBlocks, normalizeQuestions } from './content.ts';
 import { jsonObject, validName } from './validation.ts';
+import { environments } from './contracts.ts';
 import type { JsonObject } from './contracts.ts';
 
 export const features = [
@@ -32,10 +33,23 @@ export function flagAttributes(value:unknown): Record<string,string> | null {
   if(!jsonObject(value)||Object.keys(value).length>50||Object.entries(value).some(([k,v])=>!validName(k)||typeof v!=='string'||v.length>200))return null;
   return value as Record<string,string>;
 }
+export interface FlagSegment { mode: 'all'|'any'; conditions: Omit<FlagRule,'enabled'>[]; enabled:boolean }
+export function flagSegments(value:unknown):FlagSegment[]|null {
+ if(!Array.isArray(value)||value.length>20)return null;
+ const result:FlagSegment[]=[];
+ for(const segment of value){
+  if(!jsonObject(segment)||(segment.mode!=='all'&&segment.mode!=='any')||typeof segment.enabled!=='boolean'||!Array.isArray(segment.conditions)||!segment.conditions.length||segment.conditions.length>20)return null;
+  if(!segment.conditions.every(c=>jsonObject(c)))return null;
+  const conditions=flagRules(segment.conditions.map(c=>({...c as JsonObject,enabled:true})));
+  if(!conditions)return null;
+  result.push({mode:segment.mode,enabled:segment.enabled,conditions:conditions.map(({attribute,operator,values})=>({attribute,operator,values}))});
+ }
+ return result;
+}
 export function featureInput(feature: FeatureId, value: unknown): { name: string; data: JsonObject } | null {
   if (!jsonObject(value) || !validName(value.name) || !jsonObject(value.data)) return null;
   const d = value.data;
-  const valid = feature === 'flags' ? text(d.description) && (d.rules === undefined || flagRules(d.rules) !== null) && (d.rolloutPercent === undefined || (typeof d.rolloutPercent === 'number' && Number.isInteger(d.rolloutPercent) && d.rolloutPercent >= 0 && d.rolloutPercent <= 100)) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
+  const valid = feature === 'flags' ? text(d.description) && (d.environment===undefined||environments.some(x=>x===d.environment)) && (d.segments===undefined||flagSegments(d.segments)!==null) && (d.rules === undefined || flagRules(d.rules) !== null) && (d.rolloutPercent === undefined || (typeof d.rolloutPercent === 'number' && Number.isInteger(d.rolloutPercent) && d.rolloutPercent >= 0 && d.rolloutPercent <= 100)) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
     feature === 'task-master' ? text(d.description) && (d.assigneeId === undefined || validName(d.assigneeId)) && (d.priority === undefined || ['low', 'normal', 'high', 'urgent'].includes(String(d.priority))) && (d.dueAt === undefined || (typeof d.dueAt === 'string' && Number.isFinite(Date.parse(d.dueAt)))) :
     feature === 'cms' || feature === 'content-studio' ? (d.blocks === undefined ? text(d.body) : !!normalizeBlocks(d.blocks)) && (d.public === undefined || typeof d.public === 'boolean') :
     feature === 'forma' ? !!normalizeQuestions(d.questions) && (d.public === undefined || typeof d.public === 'boolean') :
@@ -65,6 +79,13 @@ export function evaluateFlag(record: SizaRecord, account: string, attributes: Re
   if (Array.isArray(disabled) && disabled.includes(account)) return false;
   if (Array.isArray(enabled) && enabled.includes(account)) return true;
   if (record.state !== 'enabled') return false;
+  const matches=(rule:Omit<FlagRule,'enabled'>)=>{
+    if(!Object.hasOwn(attributes,rule.attribute))return false;
+    return rule.operator==='neq'?attributes[rule.attribute]!==rule.values[0]:rule.values.includes(attributes[rule.attribute]);
+  };
+  for(const segment of flagSegments(record.data.segments)??[]){
+    if(segment.mode==='all'?segment.conditions.every(matches):segment.conditions.some(matches))return segment.enabled;
+  }
   for(const rule of flagRules(record.data.rules)??[]) {
     if(!Object.hasOwn(attributes,rule.attribute))continue;
     const value=attributes[rule.attribute];
