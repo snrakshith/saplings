@@ -35,6 +35,12 @@ test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workfl
   assert.equal((await call('/identity/login', null, { tenantId: 'a', email: 'owner@example.invalid', password: 'wrong-password' })).status, 401);
   assert.equal((await call('/identity/members', a.token, { email: 'viewer@example.invalid', password, role: 'viewer' })).status, 201);
   const viewer = await login('a', 'viewer@example.invalid');
+  const second = await login('a');
+  const sessions = (await (await call('/identity/sessions', a.token)).json()).items;
+  assert.equal(sessions.length, 2);
+  assert.equal((await call('/identity/sessions/' + b.principal.sessionId + '/revoke', a.token, {})).status, 404);
+  assert.equal((await call('/identity/sessions/' + second.principal.sessionId + '/revoke', a.token, {})).status, 204);
+  assert.equal((await call('/identity/me', second.token)).status, 401);
   const members = (await (await call('/identity/members', a.token)).json()).items;
   assert.equal(members.length, 2);
   assert.ok(members.every(m => !('password' in m)));
@@ -58,6 +64,12 @@ test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workfl
     const changed = await call(path + '/' + item.id + '/transition', a.token, { revision: 1, state: next });
     assert.equal(changed.status, 200);
     assert.equal((await call(path + '/' + item.id + '/transition', a.token, { revision: 1, state: next })).status, 409);
+    if (feature.id === 'flags') {
+      assert.equal((await call(path + '/' + item.id + '/update', a.token, { revision: 2, name: 'sample', data: { description: 'Test', disabledAccounts: ['blocked'] } })).status, 200);
+      assert.deepEqual(await (await call(path + '/' + item.id + '/evaluate?account=blocked', a.token)).json(), { enabled: false });
+      assert.deepEqual(await (await call(path + '/' + item.id + '/evaluate?account=allowed', a.token)).json(), { enabled: true });
+      assert.equal((await call(path + '/' + item.id + '/evaluate?account=allowed', b.token)).status, 404);
+    }
     if (feature.id === 'forma') {
       assert.equal((await call(path + '/' + item.id + '/submit', viewer.token, { answers: ['yes'] })).status, 201);
       assert.equal((await call(path + '/' + item.id + '/submit', b.token, { answers: ['yes'] })).status, 404);
@@ -71,6 +83,8 @@ test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workfl
   assert.equal((await call('/identity/members/' + viewer.principal.userId + '/change', a.token, { role: 'editor', active: false })).status, 200);
   assert.equal((await call('/identity/me', viewer.token)).status, 401);
   assert.ok((await (await call('/identity/audit', a.token)).json()).items.length > 10);
+  assert.equal((await call('/identity/password', b.token, { current: password, replacement: 'new-example-only-password' })).status, 200);
+  assert.equal((await call('/identity/me', b.token)).status, 401);
   assert.equal((await call('/identity/logout', a.token, {})).status, 204);
   assert.equal((await call('/identity/me', a.token)).status, 401);
 });

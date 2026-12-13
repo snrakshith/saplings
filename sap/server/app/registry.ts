@@ -7,7 +7,7 @@ import { pulseRouter } from '../modules/pulse/router.ts';
 import { featureRouter } from '../modules/siza/feature-router.ts';
 
 export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Router>> {
-  const siza = sizaRouter(repos.configs);
+  const siza = sizaRouter(repos.configs, repos.identity);
   siza.use('/features', featureRouter(repos.siza, repos.identity));
-  return { siza, pulse: pulseRouter(repos.events) };
+  return { siza, pulse: pulseRouter(repos.events, repos.identity) };
 }

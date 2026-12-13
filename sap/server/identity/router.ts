@@ -43,6 +43,18 @@ export function identityRouter(repo: IdentityRepository): Router {
   router.use(sessionAuth(repo));
   router.get('/me', (_req, res) => res.json(principal(res)));
   router.post('/logout', asyncRoute(async (_req, res) => { await repo.revoke(principal(res)); res.status(204).end(); }));
+  router.get('/sessions', asyncRoute(async (_req, res) => res.json({ items: await repo.listSessions(principal(res)) })));
+  router.post('/sessions/:id/revoke', asyncRoute(async (req, res) => {
+    if (!validName(req.params.id)) throw new HttpError(400, 'invalid_session');
+    await repo.revokeSession(principal(res), req.params.id);
+    res.status(204).end();
+  }));
+  router.post('/password', rateLimit({ windowMs: 60_000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false }), asyncRoute(async (req, res) => {
+    const { current, replacement } = req.body ?? {};
+    if (!validPassword(current) || !validPassword(replacement) || current === replacement) throw new HttpError(400, 'invalid_password');
+    await repo.changePassword(principal(res), current, replacement);
+    res.json({ changed: true });
+  }));
   router.get('/members', requirePermission('members'), asyncRoute(async (_req, res) => res.json({ items: await repo.members(principal(res).tenantId) })));
   router.post('/members', requirePermission('members'), asyncRoute(async (req, res) => {
     const { email, password, role } = req.body ?? {};

@@ -19,6 +19,8 @@ function Feature({ feature }: { feature: FeatureId }) {
   const [name, setName] = useState('');
   const [data, setData] = useState(JSON.stringify(definition.example, null, 2));
   const [items, setItems] = useState<SizaRecord[]>([]);
+  const [editing, setEditing] = useState<SizaRecord | null>(null);
+  const [account, setAccount] = useState('');
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<unknown>(null);
   const [answers, setAnswers] = useState('[]');
@@ -32,18 +34,22 @@ function Feature({ feature }: { feature: FeatureId }) {
       e.preventDefault(); setMessage('');
       let input; try { input = featureInput(feature, { name, data: JSON.parse(data) }); } catch { input = null; }
       if (!input) { setMessage('Invalid name or feature data. Use the example format.'); return; }
-      if (await run(base, input)) await refresh();
+      if (await run(editing ? base + '/' + editing.id + '/update' : base, editing ? { ...input, revision: editing.revision } : input)) { setEditing(null); setName(''); setData(JSON.stringify(definition.example, null, 2)); await refresh(); }
     }}>
       <Field label={definition.label + ' name'}><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label={definition.label + ' data'}><textarea value={data} onChange={(e) => setData(e.target.value)} /></Field>
-      <div className="actions"><Button disabled={!writable || busy}>Create {definition.label.toLowerCase()}</Button>
+      <div className="actions"><Button disabled={!writable || busy}>{editing ? 'Save changes' : 'Create ' + definition.label.toLowerCase()}</Button>
+      {editing && <Button type="button" onClick={() => { setEditing(null); setName(''); setData(JSON.stringify(definition.example, null, 2)); }}>Cancel edit</Button>}
       <Button type="button" disabled={!token || busy} onClick={refresh}>Refresh records</Button></div>
     </form>
+    {feature === 'flags' && <Field label="Account to evaluate"><input value={account} onChange={(e) => setAccount(e.target.value)} /></Field>}
     {feature === 'forma' && <Field label="Answers (JSON array)"><textarea value={answers} onChange={(e) => setAnswers(e.target.value)} /></Field>}
     {feature === 'lms' && <Field label="Lesson index (starts at 0)"><input type="number" min={0} value={lesson} onChange={(e) => setLesson(Number(e.target.value))} /></Field>}
     {items.map((item) => <article className="module-card" key={item.id}>
       <strong>{item.name}</strong><span>{item.state} · revision {item.revision}</span><Result value={item.data} />
-      <div className="actions">{definition.states.filter((state) => transitionAllowed(feature, item.state, state)).map((state) =>
+      <div className="actions"><Button disabled={!writable || busy || ['published', 'archived', 'closed', 'trashed', 'won', 'lost'].includes(item.state)} onClick={() => { setEditing(item); setName(item.name); setData(JSON.stringify(item.data, null, 2)); }}>Edit</Button>
+      {feature === 'flags' && <Button disabled={!token || busy || !account} onClick={async () => setResult(await run(base + '/' + item.id + '/evaluate?' + new URLSearchParams({ account })))}>Evaluate flag</Button>}
+      {definition.states.filter((state) => transitionAllowed(feature, item.state, state)).map((state) =>
         <Button key={state} disabled={!writable || busy} onClick={async () => {
           if (await run(base + '/' + item.id + '/transition', { revision: item.revision, state })) await refresh();
         }}>{state}</Button>)}

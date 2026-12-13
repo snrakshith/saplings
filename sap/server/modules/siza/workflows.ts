@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Collection, Db } from 'mongodb';
 import type { Principal } from '../../../shared/identity.ts';
 import type { FeatureId, SizaRecord } from '../../../shared/siza.ts';
-import { findFeature, transitionAllowed } from '../../../shared/siza.ts';
+import { findFeature, transitionAllowed, evaluateFlag } from '../../../shared/siza.ts';
 import type { JsonObject } from '../../../shared/contracts.ts';
 import { HttpError } from '../../app/errors.ts';
 
@@ -13,6 +13,8 @@ export interface SizaRepository {
   list(tenantId: string, feature: FeatureId): Promise<SizaRecord[]>;
   create(actor: Principal, feature: FeatureId, input: { name: string; data: JsonObject }): Promise<SizaRecord>;
   transition(actor: Principal, feature: FeatureId, id: string, revision: number, to: string): Promise<SizaRecord>;
+  update(actor: Principal, feature: FeatureId, id: string, revision: number, input: { name: string; data: JsonObject }): Promise<SizaRecord>;
+  evaluate(tenantId: string, id: string, account: string): Promise<{ enabled: boolean }>;
   submit(actor: Principal, id: string, answers: string[]): Promise<{ id: string }>;
   submissions(tenantId: string, id: string): Promise<Array<Omit<Submission, 'tenantId'>>>;
   learn(actor: Principal, id: string, lesson: number): Promise<{ completed: number[] }>;
@@ -56,6 +58,22 @@ export class MongoSizaRepository implements SizaRepository {
     const next = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { state: to, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { returnDocument: 'after' });
     if (!next) throw new HttpError(409, 'revision_conflict');
     return present(next);
+  }
+  async update(actor: Principal, feature: FeatureId, id: string, revision: number, input: { name: string; data: JsonObject }) {
+    const filter = { tenantId: actor.tenantId, feature, id };
+    const current = await this.records.findOne(filter);
+    if (!current) throw new HttpError(404, 'not_found');
+    if (current.revision !== revision) throw new HttpError(409, 'revision_conflict');
+    // Published/closed records are immutable until returned to draft; preserve answer and lesson indexes.
+    if (['published', 'archived', 'closed', 'trashed', 'won', 'lost'].includes(current.state)) throw new HttpError(409, 'record_not_editable');
+    const item = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { ...input, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { returnDocument: 'after' });
+    if (!item) throw new HttpError(409, 'revision_conflict');
+    return present(item);
+  }
+  async evaluate(tenantId: string, id: string, account: string) {
+    const record = await this.records.findOne({ tenantId, feature: 'flags', id });
+    if (!record) throw new HttpError(404, 'not_found');
+    return { enabled: evaluateFlag(present(record), account) };
   }
   async submit(actor: Principal, id: string, answers: string[]) {
     const form = await this.records.findOne({ tenantId: actor.tenantId, feature: 'forma', id, state: 'published' });

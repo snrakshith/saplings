@@ -6,7 +6,7 @@ import type { Role } from '../../shared/identity.ts';
 import { Button, Field, Notice, Panel, Result } from '../components/primitives.tsx';
 
 export default function Settings() {
-  const { principal } = useSession();
+  const { principal, logout } = useSession();
   const { run, busy, error } = useApi();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,8 +14,21 @@ export default function Settings() {
   const [id, setId] = useState('');
   const [active, setActive] = useState(true);
   const [result, setResult] = useState<unknown>(null);
+  const [sessionId, setSessionId] = useState('');
+  const [current, setCurrent] = useState('');
+  const [replacement, setReplacement] = useState('');
   if (!principal) return <Notice>Sign in to manage your workspace.</Notice>;
-  return <><h1>Workspace settings</h1><Panel title="My account"><p>{principal.email} · {principal.role} · {principal.tenantId}</p></Panel>
+  return <><h1>Workspace settings</h1><Panel title="My account"><p>{principal.email} · {principal.role} · {principal.tenantId}</p>
+      <Button disabled={busy} onClick={async () => setResult(await run('/identity/sessions'))}>List my sessions</Button>
+      <form onSubmit={async (e) => { e.preventDefault(); const value = await run('/identity/sessions/' + encodeURIComponent(sessionId) + '/revoke', {}); if (value !== undefined) { if (sessionId === principal.sessionId) await logout(); else setResult(await run('/identity/sessions')); } }}>
+        <Field label="Session ID"><input required value={sessionId} onChange={(e) => setSessionId(e.target.value)} /></Field><Button disabled={busy}>Revoke session</Button>
+      </form>
+      <form onSubmit={async (e) => { e.preventDefault(); const value = await run('/identity/password', { current, replacement }); setCurrent(''); setReplacement(''); if (value) await logout(); }}>
+        <Field label="Current password"><input type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
+        <Field label="New password"><input type="password" required minLength={12} autoComplete="new-password" value={replacement} onChange={(e) => setReplacement(e.target.value)} /></Field><Button disabled={busy}>Change password</Button>
+      </form>
+      {!permits(principal.role, 'members') && <>{error && <Notice error>{error}</Notice>}<Result value={result} /></>}
+    </Panel>
     {permits(principal.role, 'members') && <Panel title="Members">
       <Button disabled={busy} onClick={async () => setResult(await run('/identity/members'))}>List members</Button>
       <form onSubmit={async (e) => { e.preventDefault(); setResult(await run('/identity/members', { email, password, role })); setPassword(''); }}>

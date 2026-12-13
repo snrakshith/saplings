@@ -79,11 +79,11 @@ GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs
 | ID | Scope | State |
 | --- | --- | --- |
 | SAP-04-01 | Bootstrap tenant owner and local account credentials (scrypt) | Implemented |
-| SAP-04-02 | Opaque session issuance, hashed persistence, expiry and logout | Implemented |
+| SAP-04-02 | Opaque session issuance, hashed persistence, expiry, inventory, individual revocation and logout | Implemented |
 | SAP-04-03 | Owner/admin/editor/viewer permissions and member administration | Implemented |
 | SAP-04-04 | Tenant-scoped config, events and Siza repositories | Implemented |
-| SAP-04-05 | Shared sign-in, sign-out, settings and role-aware actions | Implemented |
-| SAP-04-06 | Audit events for identity and feature mutations | Partial — atomic audit/outbox, config/Pulse audit and session inventory remain |
+| SAP-04-05 | Shared sign-in, sign-out, password change, session settings and role-aware actions | Implemented |
+| SAP-04-06 | Audit events for identity and feature mutations | Partial — atomic audit/outbox remains; config/Pulse events now recorded |
 | SAP-04-07 | External OIDC, account recovery, invitation and tenant lifecycle | Planned |
 | SAP-04-08 | Real Mongo isolation, role and session qualification | Tests authored; execution pending |
 
@@ -92,7 +92,7 @@ GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs
 | Feature | Initial working scope | Remaining original capability parity |
 | --- | --- | --- |
 | Configuration | Version create/list/latest, tenant scoped | Rollout targeting, export, additional management |
-| DCS | Flag create/list/enable/disable | Rules, account targeting and evaluation API |
+| DCS | Flag create/list/enable/disable, account allow/deny overrides, evaluation | Rich targeting rules and rollout percentages |
 | CMS | Document drafts, publishing, archiving | Rich editing, revisions, publishing delivery |
 | Forma | Form questions, lifecycle, authenticated responses and response list | Public links, rich controls, export, analytics |
 | LMS | Course lessons, publish, per-user lesson completion | Enrollment administration, assessments, certificates |
@@ -102,4 +102,4 @@ GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs
 | Web Builder | Structured page blocks and lifecycle | Visual editing, preview, hosting and deployment |
 | Business Suite | CRM lead pipeline | Remaining CRM operations and 20+ business/governance modules |
 
-Every new feature uses typed validation, tenant-scoped persistence, explicit state transitions and optimistic revision checks. These are real initial workflows, not full original feature parity. No original data is migrated. New tenant-scoped collections deliberately do not import the previous development preview records. Audit persistence is not transactional with feature mutation; form/course publication checks are not transactional with submissions/progress. Keep production disabled. Full closure requires these gaps and external OIDC to be resolved and tests to pass.
+Every new feature uses typed validation, tenant-scoped persistence, editable records with state-dependent restrictions, explicit state transitions and optimistic revision checks. These are real initial workflows, not full original feature parity. No original data is migrated. New tenant-scoped collections deliberately do not import the previous development preview records. Audit persistence is not transactional with feature mutation; form/course publication checks are not transactional with submissions/progress. Keep production disabled. Full closure requires these gaps and external OIDC to be resolved and tests to pass.

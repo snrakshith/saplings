@@ -20,7 +20,8 @@ const strings = (value: unknown) => Array.isArray(value) && value.length > 0 && 
 export function featureInput(feature: FeatureId, value: unknown): { name: string; data: JsonObject } | null {
   if (!jsonObject(value) || !validName(value.name) || !jsonObject(value.data)) return null;
   const d = value.data;
-  const valid = feature === 'flags' || feature === 'task-master' ? text(d.description) :
+  const valid = feature === 'flags' ? text(d.description) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
+    feature === 'task-master' ? text(d.description) :
     feature === 'cms' || feature === 'content-studio' ? text(d.body) :
     feature === 'forma' ? strings(d.questions) :
     feature === 'lms' ? strings(d.lessons) :
@@ -41,4 +42,12 @@ export function transitionAllowed(feature: FeatureId, from: string, to: string):
     'business-suite': { new: ['qualified', 'lost'], qualified: ['won', 'lost'] },
   };
   return graph[feature][from]?.includes(to) ?? false;
+}
+
+export function evaluateFlag(record: SizaRecord, account: string): boolean {
+  const disabled = record.data.disabledAccounts;
+  const enabled = record.data.enabledAccounts;
+  if (Array.isArray(disabled) && disabled.includes(account)) return false;
+  if (Array.isArray(enabled) && enabled.includes(account)) return true;
+  return record.state === 'enabled';
 }

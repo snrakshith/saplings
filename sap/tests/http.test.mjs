@@ -12,7 +12,7 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
   const events = [];
   let ready = true;
   const repos = {
-    identity: { async resolve(value) { return value === token ? actor : null; } },
+    identity: { async record() {}, async resolve(value) { return value === token ? actor : null; } },
     siza: {},
     configs: {
       async list() { return configs.filter((x, i) => !configs.slice(i + 1).some((y) => y.name === x.name)); },

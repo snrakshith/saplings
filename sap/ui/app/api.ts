@@ -13,7 +13,7 @@ export async function apiRequest<T>(path: string, token: string, signal: AbortSi
     headers: { Authorization: 'Bearer ' + token, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
     ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
   });
-  const data: unknown = await response.json().catch(() => null);
+  const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const failure = data as ApiErrorBody | null;
     throw new ApiError(response.status, response.status === 401 ? 'Session expired or invalid. Sign in again.' : failure?.error ?? 'Request failed');

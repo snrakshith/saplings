@@ -32,6 +32,21 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     await identity.record(actor, 'siza.' + feature.id + '.transition', item.id);
     res.json(item);
   }));
+  router.post('/:feature/:id/update', requirePermission('write'), asyncRoute(async (req, res) => {
+    const feature = findFeature(req.params.feature);
+    const revision = req.body?.revision;
+    if (!feature || !validName(req.params.id) || !Number.isSafeInteger(revision) || revision < 1) throw new HttpError(400, 'invalid_revision');
+    const input = featureInput(feature.id, req.body);
+    if (!input) throw new HttpError(400, 'invalid_feature_input');
+    const actor = principal(res);
+    const item = await repo.update(actor, feature.id, req.params.id, revision, input);
+    await identity.record(actor, 'siza.' + feature.id + '.update', item.id);
+    res.json(item);
+  }));
+  router.get('/flags/:id/evaluate', asyncRoute(async (req, res) => {
+    if (!validName(req.params.id) || !validName(req.query.account)) throw new HttpError(400, 'invalid_flag_query');
+    res.json(await repo.evaluate(principal(res).tenantId, req.params.id, req.query.account));
+  }));
   router.post('/forma/:id/submit', asyncRoute(async (req, res) => {
     const answers: unknown = req.body?.answers;
     if (!validName(req.params.id) || !Array.isArray(answers) || answers.length > 50 || !answers.every((x) => typeof x === 'string' && x.length <= 2000)) throw new HttpError(400, 'invalid_answers');

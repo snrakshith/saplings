@@ -11,6 +11,9 @@ export interface IdentityRepository {
   login(tenantId: string, email: string, password: string): Promise<SessionView | null>;
   resolve(token: string): Promise<Principal | null>;
   revoke(principal: Principal): Promise<void>;
+  listSessions(principal: Principal): Promise<Array<{ id: string; expiresAt: string; current: boolean }>>;
+  revokeSession(principal: Principal, id: string): Promise<void>;
+  changePassword(principal: Principal, current: string, replacement: string): Promise<void>;
   members(tenantId: string): Promise<Array<Omit<Member, 'password'>>>;
   addMember(actor: Principal, email: string, password: string, role: Exclude<Role, 'owner'>): Promise<void>;
   changeMember(actor: Principal, userId: string, role: Exclude<Role, 'owner'>, active: boolean): Promise<void>;
@@ -34,6 +37,7 @@ export class MongoIdentityRepository implements IdentityRepository {
       this.users.createIndex({ tenantId: 1, userId: 1 }, { unique: true }),
       this.users.createIndex({ tenantId: 1, role: 1 }, { unique: true, partialFilterExpression: { role: 'owner' } }),
       this.sessions.createIndex({ digest: 1 }, { unique: true }),
+      this.sessions.createIndex({ id: 1 }, { unique: true }),
       this.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       this.sessions.createIndex({ tenantId: 1, userId: 1 }),
       this.audits.createIndex({ tenantId: 1, at: -1 }),
@@ -70,6 +74,24 @@ export class MongoIdentityRepository implements IdentityRepository {
   async revoke(actor: Principal) {
     await this.sessions.deleteOne({ id: actor.sessionId, tenantId: actor.tenantId, userId: actor.userId });
     await this.record(actor, 'session.logout', actor.sessionId);
+  }
+  async listSessions(actor: Principal) {
+    const rows = await this.sessions.find({ tenantId: actor.tenantId, userId: actor.userId, expiresAt: { $gt: new Date() } }).sort({ expiresAt: -1 }).limit(100).toArray();
+    return rows.map(({ id, expiresAt }) => ({ id, expiresAt: expiresAt.toISOString(), current: id === actor.sessionId }));
+  }
+  async revokeSession(actor: Principal, id: string) {
+    const result = await this.sessions.deleteOne({ tenantId: actor.tenantId, userId: actor.userId, id });
+    if (!result.deletedCount) throw new HttpError(404, 'session_not_found');
+    await this.record(actor, 'session.revoke', id);
+  }
+  async changePassword(actor: Principal, current: string, replacement: string) {
+    const filter = { tenantId: actor.tenantId, userId: actor.userId, active: true };
+    const member = await this.users.findOne(filter);
+    if (!member || !(await verifyPassword(current, member.password))) throw new HttpError(403, 'invalid_credentials');
+    const result = await this.users.updateOne({ ...filter, password: member.password }, { $set: { password: await hashPassword(replacement) } });
+    if (!result.modifiedCount) throw new HttpError(409, 'credential_conflict');
+    await this.sessions.deleteMany({ tenantId: actor.tenantId, userId: actor.userId });
+    await this.record(actor, 'account.password_changed', actor.userId);
   }
   async members(tenantId: string): Promise<Array<Omit<Member, 'password'>>> {
     return (await this.users.find({ tenantId }).sort({ email: 1 }).limit(200).toArray())
