@@ -53,7 +53,7 @@ export function featureInput(feature: FeatureId, value: unknown): { name: string
     feature === 'task-master' ? text(d.description) && (d.assigneeId === undefined || validName(d.assigneeId)) && (d.priority === undefined || ['low', 'normal', 'high', 'urgent'].includes(String(d.priority))) && (d.dueAt === undefined || (typeof d.dueAt === 'string' && Number.isFinite(Date.parse(d.dueAt)))) :
     feature === 'cms' || feature === 'content-studio' ? (d.blocks === undefined ? text(d.body) : !!normalizeBlocks(d.blocks)) && (d.public === undefined || typeof d.public === 'boolean') :
     feature === 'forma' ? !!normalizeQuestions(d.questions) && (d.public === undefined || typeof d.public === 'boolean') :
-    feature === 'lms' ? strings(d.lessons) :
+    feature === 'lms' ? strings(d.lessons) && (d.sections===undefined || (Array.isArray(d.sections) && d.sections.length>0 && d.sections.length<=50 && d.sections.every((section,i)=>jsonObject(section)&&text(section.title)&&typeof section.start==='number'&&Number.isInteger(section.start)&&section.start>=0&&section.start<(d.lessons as unknown[]).length&&(i===0?section.start===0:(d.sections as JsonObject[])[i-1].start!==undefined&&Number((d.sections as JsonObject[])[i-1].start)<section.start)))) :
     feature === 'vaulta' ? text(d.content) :
     feature === 'web-builder' ? !!normalizeBlocks(d.blocks) && (d.public === undefined || typeof d.public === 'boolean') : text(d.contact);
   return valid ? { name: value.name, data: d } : null;

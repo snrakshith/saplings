@@ -18,7 +18,9 @@ import { BusinessRepository } from '../modules/siza/business.ts';
 import { SizaScheduler } from '../modules/siza/scheduler.ts';
 import {SdkKeys} from '../modules/siza/sdk-keys.ts';
 import {PublishingRepository} from '../modules/siza/publishing.ts';
+import {LearningAdmin} from '../modules/siza/learning-admin.ts';
 export async function createRepositories(db: Db): Promise<Repositories & { identity: MongoIdentityRepository }> {
+  const learningAdmin=new LearningAdmin(db);
   const publishing=new PublishingRepository(db);
   const sdkKeys=new SdkKeys(db);
   const scheduler = new SizaScheduler(db);
@@ -29,8 +31,8 @@ export async function createRepositories(db: Db): Promise<Repositories & { ident
   const learning = new LearningRepository(db);
   const vaulta = new VaultaRepository(db);
   const business = new BusinessRepository(db);
-  await Promise.all([configs.initialize(), events.initialize(), identity.initialize(), siza.initialize(), learning.initialize(), vaulta.initialize(), business.initialize(), scheduler.initialize(),sdkKeys.initialize(),publishing.initialize()]);
-  return { publishing,sdkKeys,scheduler, transaction: transactionRunner(db), business, vaulta, learning, identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
+  await Promise.all([configs.initialize(), events.initialize(), identity.initialize(), siza.initialize(), learning.initialize(), vaulta.initialize(), business.initialize(), scheduler.initialize(),sdkKeys.initialize(),publishing.initialize(),learningAdmin.initialize()]);
+  return { learningAdmin,publishing,sdkKeys,scheduler, transaction: transactionRunner(db), business, vaulta, learning, identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
 }
 export async function connectMongo(uri: string, database: string) {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000, maxPoolSize: 20 });

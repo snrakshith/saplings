@@ -15,6 +15,7 @@ import { businessRouter } from '../modules/siza/business-router.ts';
 import { schedulerRouter } from '../modules/siza/scheduler-router.ts';
 import {sdkAdminRouter} from '../modules/siza/sdk-router.ts';
 import {publishingRouter} from '../modules/siza/publishing-router.ts';
+import {learningAdminRouter} from '../modules/siza/learning-admin-router.ts';
 export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Router>> {
   const siza = sizaRouter(repos.configs, repos.identity, repos.transaction);
   siza.use('/publishing',publishingRouter(repos));
@@ -22,6 +23,7 @@ export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Rou
   siza.use('/scheduler',schedulerRouter(repos));
   siza.use('/business', businessRouter(repos));
   siza.use('/vaulta', vaultaRouter(repos));
+  siza.use('/learning-admin',learningAdminRouter(repos));
   siza.use('/learning', learningRouter(repos));
   siza.use('/features', featureRouter(repos.siza, repos.identity, repos.transaction));
   return { siza, pulse: pulseRouter(repos.events, repos.identity, repos.transaction) };

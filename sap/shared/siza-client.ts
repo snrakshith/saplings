@@ -1,3 +1,4 @@
+import {validName} from './validation.ts';
 import type {ConfigVersion} from './contracts.ts';
 /** Server-side client. Never bundle a service credential in public frontend code. */
 export function createSizaClient(options:{baseUrl:string;token:string;timeoutMs?:number;fetch?:typeof fetch}){
@@ -12,9 +13,9 @@ export function createSizaClient(options:{baseUrl:string;token:string;timeoutMs?
   return await response.json() as T;
  };
  return {
-  config(name:string){return request<ConfigVersion>('/config/'+encodeURIComponent(name));},
+  config(name:string){if(!validName(name))throw new Error('Invalid configuration name');return request<ConfigVersion>('/config/'+encodeURIComponent(name));},
   async flag(id:string,account:string,attributes:Record<string,string>={},fallback=false){
-   try{return (await request<{enabled:boolean}>('/flags/'+encodeURIComponent(id)+'/evaluate',{account,attributes})).enabled===true;}catch{return fallback;}
+   try{if(!validName(id)||!validName(account))throw new Error('Invalid evaluation identity');return (await request<{enabled:boolean}>('/flags/'+encodeURIComponent(id)+'/evaluate',{account,attributes})).enabled===true;}catch{return fallback;}
   },
  };
 }

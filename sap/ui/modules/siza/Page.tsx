@@ -1,4 +1,5 @@
 import { downloadText } from '../../app/download.ts';
+import {LearningAdminWorkspace} from './LearningAdminWorkspace.tsx';
 import {PublishingWorkspace} from './PublishingWorkspace.tsx';
 import {SdkWorkspace} from './SdkWorkspace.tsx';
 import { ScheduleWorkspace } from './ScheduleWorkspace.tsx';
@@ -52,5 +53,5 @@ export default function SizaPage() {
       </div>
     </form>
     {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}{result && <Button type="button" onClick={()=>downloadText('siza-config.json',JSON.stringify(result,null,2),'application/json')}>Export displayed configurations</Button>}<Result value={result} />
-  </Panel><FeatureWorkspace /><ScheduleWorkspace /><SdkWorkspace /><PublishingWorkspace /></>;
+  </Panel><FeatureWorkspace /><ScheduleWorkspace /><SdkWorkspace /><PublishingWorkspace /><LearningAdminWorkspace /></>;
 }
