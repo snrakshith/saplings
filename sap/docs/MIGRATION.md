@@ -65,3 +65,7 @@ Functional parity refers to behavior, not legacy route/schema compatibility. The
 | SAP-03-09 | Dependency-backed typecheck, HTTP/Mongo verification | Awaiting SAP qualification run |
 
 The preview remains restricted to loopback and refuses production mode until Batch 04 establishes real identity and tenant boundaries. The operator token is not a tenant authorization system. Config bump defaults to patch; an explicitly selected minor bump now follows standard semver. Event ID reuse with changed payload is rejected. No old application or schema compatibility is needed.
+
+### Qualification evidence (first SAP run)
+
+GitHub Actions [49142160375](https://github.com/snrakshith/saplings/actions/runs/49142160375), commit fb81ee008f1d7f1e9219754082c4cf2ce17a43cb: source verification, TypeScript, 8 unit/HTTP tests, production build, 1 real MongoDB test and 3 Chromium tests passed. Audit failed on the MongoDB 6.x driver and React Router 6.x. Upgrade to the audit-recommended mongodb 7.10.0 and react-router-dom 7.18.7; repeat all checks on the replacement lockfile before marking the batches complete.
