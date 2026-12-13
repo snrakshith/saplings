@@ -30,14 +30,14 @@ export class VaultaRepository {
   }
   async parent(actor: Principal, parentId: string | null, ownerId: string) {
     if (parentId === null) return;
-    const folder = await this.items.findOne({ tenantId: actor.tenantId, ownerId, id: parentId, kind: 'folder', trashed: false }, transactionOptions());
+    const folder = await this.items.findOne({ tenantId: actor.tenantId, ownerId: { $eq: String(ownerId) }, id: { $eq: String(parentId) }, kind: 'folder', trashed: false }, transactionOptions());
     if (!folder) throw new HttpError(404, 'folder_not_found');
     // Fence a concurrent folder mutation, including trash.
-    await this.items.updateOne({ tenantId: actor.tenantId, id: parentId, revision: folder.revision, trashed: false }, { $inc: { revision: 1 } }, transactionOptions());
+    await this.items.updateOne({ tenantId: actor.tenantId, id: { $eq: String(parentId) }, revision: folder.revision, trashed: false }, { $inc: { revision: 1 } }, transactionOptions());
   }
   async list(actor: Principal, parentId: string | null, mode: 'folder' | 'trash' | 'starred' | 'shared' | 'search', query = '') {
     const filter: Filter<Stored> = { ...this.visible(actor), trashed: mode === 'trash' };
-    if (mode === 'folder') filter.parentId = parentId;
+    if (mode === 'folder') filter.parentId = { $eq: parentId === null ? null : String(parentId) };
     if (mode === 'shared') filter.sharedWith = actor.userId;
     if (mode === 'starred') filter.starredBy = actor.userId;
     if (mode === 'search') filter.name = { $regex: query.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&'), $options: 'i' };
@@ -77,9 +77,9 @@ export class VaultaRepository {
     if (action === 'trash' && row.kind === 'folder' && await this.items.findOne({ tenantId: actor.tenantId, parentId: id, trashed: false }, transactionOptions())) throw new HttpError(409, 'folder_not_empty');
     if (action === 'move') await this.parent(actor, value ?? null, row.ownerId);
     if (action === 'restore') await this.parent(actor, row.parentId, row.ownerId);
-    const patch = action === 'rename' ? { name: value as string } : action === 'move' ? { parentId: value ?? null } : { trashed: action === 'trash' };
+    const patch = action === 'rename' ? { name: String(value) } : action === 'move' ? { parentId: value == null ? null : String(value) } : { trashed: action === 'trash' };
     try {
-      const next = await this.items.findOneAndUpdate({ ...this.owned(actor), id, revision }, { $set: { ...patch, updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
+      const next = await this.items.findOneAndUpdate({ ...this.owned(actor), id: { $eq: String(id) }, revision: { $eq: Number(revision) } }, { $set: { ...patch, updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
       if (!next) throw new HttpError(409, 'revision_conflict');
       return this.view(actor, next);
     } catch (e) { this.conflict(e); }

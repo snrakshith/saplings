@@ -1,4 +1,4 @@
-import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
+import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 const derive = promisify(scrypt);
 export async function hashPassword(password: string): Promise<string> {
@@ -12,5 +12,6 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const key = await derive(password, salt, 64) as Buffer;
   return timingSafeEqual(key, Buffer.from(hex, 'hex'));
 }
-export const digestToken = (token: string) => createHash('sha256').update(token).digest('hex');
+// Random opaque tokens are domain-separated from account passwords. Use the async KDF so authentication never blocks the event loop.
+export const digestToken = async (token: string): Promise<string> => (await derive(token, 'sap-opaque-token-v2', 32) as Buffer).toString('hex');
 export const issueToken = () => randomBytes(32).toString('base64url');

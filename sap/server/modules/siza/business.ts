@@ -71,7 +71,7 @@ export class BusinessRepository {
     if (state && !businessTransitions(resource, row.state, isBusinessAdmin(actor)).includes(state)) throw new HttpError(409, 'invalid_transition');
     if (resource === 'campaigns' && state === 'running' && (!row.data.budgetMinor || typeof row.data.endAt !== 'string' || Date.parse(row.data.endAt) <= Date.now())) throw new HttpError(409, 'invalid_campaign');
     if (input) await this.verifyReferences(actor, input.data);
-    const changed = await this.rows.findOneAndUpdate({ ...this.filter(actor, resource, 'write'), id, revision }, { $set: { ...(input ?? {}), ...(state ? { state } : {}), updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
+    const changed = await this.rows.findOneAndUpdate({ ...this.filter(actor, resource, 'write'), id: { $eq: String(id) }, revision: { $eq: Number(revision) } }, { $set: { ...(input ? { name: input.name, data: input.data } : {}), ...(state ? { state: String(state) } : {}), updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!changed) throw new HttpError(409, 'revision_conflict');
     return present(changed);
   }
@@ -107,7 +107,7 @@ export class BusinessRepository {
   }
   async measure(actor: Principal, campaignId: string, input: { requestId: string; kind: string; costMinor: number }) {
     const row = await this.get(actor, 'campaigns', campaignId, 'write');
-    const previous = await this.measurements.findOne({ tenantId: actor.tenantId, requestId: input.requestId }, transactionOptions());
+    const previous = await this.measurements.findOne({ tenantId: actor.tenantId, requestId: { $eq: String(input.requestId) } }, transactionOptions());
     if (previous) {
       if (previous.campaignId !== campaignId || previous.kind !== input.kind || previous.costMinor !== input.costMinor) throw new HttpError(409, 'request_conflict');
       return { id: previous.id, replayed: true, mode: 'mock' };

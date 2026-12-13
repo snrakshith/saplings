@@ -61,11 +61,11 @@ export class OidcService {
     // Uniform response for unknown tenants; only prelinked, active accounts can finish.
     const state = issueToken(), nonce = issueToken(), verifier = issueToken();
     const url = await this.provider.authorize(state, nonce, verifier);
-    await this.pending.insertOne({ digest: digestToken(state), browserDigest: digestToken(browserProof), tenantId, nonce, verifier, expiresAt: new Date(Date.now() + 5 * 60_000) });
+    await this.pending.insertOne({ digest: await digestToken(state), browserDigest: await digestToken(browserProof), tenantId, nonce, verifier, expiresAt: new Date(Date.now() + 5 * 60_000) });
     return { url };
   }
   async finish(code: string, state: string, browserProof: string) {
-    const pending = await this.pending.findOneAndDelete({ digest: digestToken(state), browserDigest: digestToken(browserProof), expiresAt: { $gt: new Date() } });
+    const pending = await this.pending.findOneAndDelete({ digest: await digestToken(state), browserDigest: await digestToken(browserProof), expiresAt: { $gt: new Date() } });
     if (!pending) throw new HttpError(401, 'oidc_invalid_state');
     let subject: string;
     try { subject = await this.provider.exchange(code, state, pending.nonce, pending.verifier); }

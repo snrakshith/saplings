@@ -111,7 +111,7 @@ export class MongoIdentityRepository implements IdentityRepository {
   async createSession(member: Member, tenant: Tenant, action: string): Promise<SessionView> {
     const tenantId = member.tenantId;
     const token = issueToken();
-    const session = { id: randomUUID(), tenantId, userId: member.userId, digest: digestToken(token), epoch: member.epoch ?? 0, tenantEpoch: tenant.epoch ?? 0, expiresAt: new Date(Date.now() + 8 * 3600_000) };
+    const session = { id: randomUUID(), tenantId, userId: member.userId, digest: await digestToken(token), epoch: member.epoch ?? 0, tenantEpoch: tenant.epoch ?? 0, expiresAt: new Date(Date.now() + 8 * 3600_000) };
     const principal = this.principal(member, session.id);
     await this.sessions.insertOne(session, transactionOptions());
     try { await this.record(principal, action, session.id); }
@@ -122,7 +122,7 @@ export class MongoIdentityRepository implements IdentityRepository {
     return { tenantId: member.tenantId, userId: member.userId, email: member.email, role: member.role, sessionId, businessGrants: member.businessGrants ?? {} };
   }
   async resolve(token: string): Promise<Principal | null> {
-    const session = await this.sessions.findOne({ digest: digestToken(token), expiresAt: { $gt: new Date() } }, transactionOptions());
+    const session = await this.sessions.findOne({ digest: await digestToken(token), expiresAt: { $gt: new Date() } }, transactionOptions());
     if (!session) return null;
     const tenant = await this.tenants.findOne({ id: session.tenantId, active: true }, transactionOptions());
     if (!tenant || (tenant.epoch ?? 0) !== (session.tenantEpoch ?? 0)) return null;
@@ -190,7 +190,7 @@ export class MongoIdentityRepository implements IdentityRepository {
   async issueChallenge(actor: Principal, userId: string, purpose: Challenge['purpose']) {
     const code = issueToken();
     const expiresAt = new Date(Date.now() + 30 * 60_000);
-    await this.challenges.replaceOne({ tenantId: actor.tenantId, userId, purpose }, { tenantId: actor.tenantId, userId, purpose, digest: digestToken(code), expiresAt }, { ...transactionOptions(), upsert: true });
+    await this.challenges.replaceOne({ tenantId: actor.tenantId, userId, purpose }, { tenantId: actor.tenantId, userId, purpose, digest: await digestToken(code), expiresAt }, { ...transactionOptions(), upsert: true });
     await this.record(actor, 'account.' + purpose + '.issued', userId);
     return { code, expiresAt: expiresAt.toISOString() };
   }
@@ -209,7 +209,7 @@ export class MongoIdentityRepository implements IdentityRepository {
   }
   async redeem(tenantId: string, code: string, password: string) {
     if (!(await this.tenants.findOne({ id: tenantId, active: true }, transactionOptions()))) throw new HttpError(400, 'invalid_challenge');
-    const challenge = await this.challenges.findOneAndDelete({ tenantId, digest: digestToken(code), expiresAt: { $gt: new Date() } }, transactionOptions());
+    const challenge = await this.challenges.findOneAndDelete({ tenantId, digest: await digestToken(code), expiresAt: { $gt: new Date() } }, transactionOptions());
     if (!challenge) throw new HttpError(400, 'invalid_challenge');
     const filter = { tenantId, userId: challenge.userId, active: challenge.purpose === 'recovery', ...(challenge.purpose === 'invite' ? { invited: true } : {}) };
     const updated = await this.users.findOneAndUpdate(filter, { $set: { active: true, invited: false, password: await hashPassword(password) }, $inc: { epoch: 1 } }, { ...transactionOptions(), returnDocument: 'after' });

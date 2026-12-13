@@ -58,8 +58,8 @@ export class LearningRepository {
   }
   async approve(actor: Principal, courseId: string, userId: string) {
     await this.course(actor, courseId, 'published');
-    const filter = { tenantId: actor.tenantId, courseId, userId };
-    await this.enrollments.updateOne(filter, { $set: { approved: true }, $setOnInsert: { ...filter, completed: [], at: new Date().toISOString() } }, { ...transactionOptions(), upsert: true });
+    const filter = { tenantId: actor.tenantId, courseId: String(courseId), userId: String(userId) };
+    await this.enrollments.updateOne({ tenantId: { $eq: filter.tenantId }, courseId: { $eq: filter.courseId }, userId: { $eq: filter.userId } }, { $set: { approved: true }, $setOnInsert: { ...filter, completed: [], at: new Date().toISOString() } }, { ...transactionOptions(), upsert: true });
     return { approved: true };
   }
   async attempt(actor: Principal, courseId: string, answers: number[]) {

@@ -14,7 +14,8 @@ test('passwords salted and verified; token digest does not expose bearer', async
   assert.equal(validPassword('short'), false);
   const token = issueToken();
   assert.equal(token.length, 43);
-  assert.notEqual(digestToken(token), token);
+  assert.notEqual(await digestToken(token), token);
+  assert.equal(await digestToken(token), await digestToken(token));
 });
 test('role matrix denies unauthorized writes and membership management', () => {
   assert.equal(permits('viewer', 'read'), true);
