@@ -23,7 +23,7 @@ Source baseline: [source-baseline.json](source-baseline.json). The initial copy 
 | 02 | Unified React UI | Complete | Typecheck, build and three browser tests passed against reviewed lockfile |
 | 03 | Express and MongoDB | Complete | Reviewed lockfile committed; unit/HTTP/Mongo tests and dependency audit passed |
 | 04 | Identity, RBAC, tenancy | Implementation complete; external qualification pending | Live OIDC provider registration and credentialed browser verification; repository-wide SAST recheck |
-| 05 | Siza | Partial | All nine workspaces have native operations; remaining domain-specific parity and infrastructure dependencies are listed below |
+| 05 | Siza | Native closure priorities addressed; original parity partial | Ten remaining priority areas now have implementations. Original advanced-domain parity, infrastructure qualification and repository-wide gates remain open; see Batch 05 closure matrix |
 | 06 | Podium | Planned | Project APIs, delivery workers, storage, templates, provisioning |
 | 07 | Harbor | Planned | Gateway routing, admin, metrics, policy and authorization |
 | 08 | Kingsman | Planned | Mongo-backed identity and policy, enforcement across modules |
@@ -89,18 +89,20 @@ GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs
 
 ## Batch 05 — Siza native implementation
 
-| Feature | Initial working scope | Remaining original capability parity |
-| --- | --- | --- |
-| Configuration | Version create/list/latest/history, expected-revision guard, displayed JSON export | Environment-specific configuration and targeting beyond DCS |
-| DCS | Flag create/list/enable/disable, account overrides, stable percentage rollout and ordered attribute rules (eq/neq/in) | Full original SDK/provider behavior and complex segment expressions |
-| CMS | Document drafts, publishing, archiving, revision history, structured block editor, public rendering and HTML export | Asset library and advanced original editor behavior |
-| Forma | Structured questions and six field types, revision-bound public submission, response analytics, bounded CSV export | Integrations, conditional form logic and unbounded/paginated exports |
-| LMS | Course lessons, publishing, enrollment approvals, assessments, grading, certificates, reporting | Cohorts, chapters/sections, attendance, question banks and external assignments |
-| TaskMaster | Tasks, states, revisions, comments, due/priority fields, member assignment, board summary, per-user favorites, duplication | Scheduled reminder delivery and advanced original workflows |
-| Vaulta | Native binary files (128 KiB), folders, owner access, member sharing, search, stars, copy/move/rename, trash/restore | Large object storage, recursive folder operations, public sharing and quotas |
-| Content Studio | Article draft/review/publish, revision history, structured blocks and public HTML export | Assets, scheduled publication and advanced editor behavior |
-| Web Builder | Structured page blocks, visual editing/preview, history and public HTML export | Project-level hosting/deployment, advanced layout/components |
-| Business Suite | 105 resource definitions across 23 capabilities, domain grants, owner scoping, validated references, create/edit/lifecycle/search/report/export, CRM conversion/forecast and simulated ad budgets | Full original domain-specific guards/actions, integrations and tailored screens |
+| ID | Priority | Native implementation delivered | Qualification / residual boundary |
+| --- | --- | --- | --- |
+| SAP-05-R01 | Configuration | Independent environment versions, optimistic revision checks and JSON export | Local qualified; original additional configuration dimensions not claimed |
+| SAP-05-R02 | DCS | Account rules, deterministic rollout, grouped AND/OR predicates, expiring/revocable environment SDK keys and typed server client | Local qualified; full original provider SDK/transport behavior not claimed |
+| SAP-05-R03 | CMS | Structured editor, revision snapshots, Vaulta-backed image registration, public rendering and HTML export | Local qualified; advanced original editing and asset types remain outside bounded implementation |
+| SAP-05-R04 | Forma | Conditional fields, server-side answer validation, paginated CSV and persisted-response CRM/support conversion with affirmative marketing consent | Local qualified; external integrations and original branching variants remain unverified |
+| SAP-05-R05 | LMS | Chapters/sections, cohorts, attendance, question bank, assessments, certificates and TaskMaster assignments, HR identity-linked enrollment and certificate sync | Local qualified; external learning providers and advanced original workflows remain unverified |
+| SAP-05-R06 | TaskMaster | Assignments, board, favorites, duplication, revision-bound scheduled reminders and recipient inbox | Local qualified; external reminder channels remain a separate integration |
+| SAP-05-R07 | Vaulta | 8 MiB files, chunk uploads, 64 MiB committed tenant quota, 1,000 items, bounded recursive move/trash/restore/purge, private sharing and expiring public links | Local qualified; distributed object storage, arbitrary-size files, recursive copy and production quotas remain |
+| SAP-05-R08 | Content Studio | Shared image assets, review/publication, revision-fenced persisted schedule and local delivery | Local qualified; external distribution and rich editor parity remain |
+| SAP-05-R09 | Web Builder | Multi-page immutable HTML snapshots, local hosting, version history, rollback and unpublish | Local qualified; cloud deployment, custom domains and advanced component/layout parity remain |
+| SAP-05-R10 | Business Suite | 105 resource definitions, 23 capabilities, role/record/tenant checks, workforce schedule/leave/time-entry guards, presales handoff, coverage/leave reports, ticket messages/tags/escalation, consent-aware CRM, CMS/knowledge and HR/LMS bridges, payroll preview | Local qualified for exercised scenarios; **partial** for complete original support portal, SLA/calendar/queues, attachments, merge/rating, advanced domain-specific workflows, campaign attribution and tailored UIs |
+
+All ten previously identified priority areas have native code. These are bounded local implementations, not an assertion of feature-for-feature parity with every original Siza route, screen and provider. The production deployment boundary remains closed. Do not mark Batch 05 complete on the basis of generic resource counts or passing local tests alone.
 
 Every new feature uses typed validation, tenant-scoped persistence, editable records with state-dependent restrictions, explicit state transitions and optimistic revision checks. These are real initial workflows, not full original feature parity. No original data is migrated. New tenant-scoped collections deliberately do not import the previous development preview records. Audit/outbox share MongoDB transactions with HTTP mutations. Form submission and learning progress write a publication interaction fence in the same transaction; responses reference immutable revision snapshots. Keep production disabled. Full closure requires these gaps and external OIDC to be resolved and tests to pass.
 
@@ -108,7 +110,7 @@ Batch 04 evidence: [49144039418](https://github.com/snrakshith/saplings/actions/
 
 OIDC candidate [49144245688](https://github.com/snrakshith/saplings/actions/runs/49144245688) passed 11 unit/HTTP, 4 Mongo integration, 4 browser checks and audit (zero vulnerabilities); only the reviewed lockfile gate failed. The generated lockfile is now committed, Git blob 2586661246cc9ae0f0036c2af2c53daa20bd68ff; CI uses frozen npm ci again. New Siza functionality needs its own qualification run.
 
-Vaulta and Business Suite now have separate native workspaces. The Business Suite catalog is based on the original 105-resource registry (23 capabilities), with explicit native schema definitions, tenant and record ownership, per-capability grants and extra private-HR grant. This is broad resource-management coverage, not evidence that all original domain-specific workflow guards or actions are implemented. Financial data is local bookkeeping; campaign measurement is explicitly a mock provider, no live spend. Vaulta uses bounded MongoDB binary payloads and read-only member sharing; large files, recursive trees and externally accessible links are not implemented. Additional Mongo integration tests are included.
+Vaulta and Business Suite now have separate native workspaces. The Business Suite catalog is based on the original 105-resource registry (23 capabilities), with explicit native schema definitions, tenant and record ownership, per-capability grants and extra private-HR grant. This is broad resource-management coverage, not evidence that all original domain-specific workflow guards or actions are implemented. Financial data is local bookkeeping; campaign measurement is explicitly a mock provider, no live spend. Vaulta originally used 128 KiB payloads and read-only member sharing. The later closure iteration implements bounded 8 MiB chunk uploads, recursive move/trash/restore/purge, quota accounting and revocable public download links; see the current matrix. Additional Mongo integration tests are included.
 
 ### Latest qualification and remaining gates
 
@@ -117,4 +119,23 @@ Vaulta and Business Suite now have separate native workspaces. The Business Suit
 - [49145819986](https://github.com/snrakshith/saplings/actions/runs/49145819986): 14 unit/HTTP, 7 real Mongo and 6 Chromium tests passed, typecheck/build, baseline preservation and dependency audit passed.
 - [49146011801](https://github.com/snrakshith/saplings/actions/runs/49146011801): SAP qualification passed after token/selector security hardening. Opaque token derivation uses a new version; existing local sessions, pending invitations/recovery and OIDC challenges must be reissued. Password hashes are unchanged. Broader SAST verification is separate.
 
-Latest targeting/export changes require their own CI run. No Batch 06 work has started. Batch 04's eight engineering checklist items have implementations and local qualification; live SSO remains an external gate, not a proven integration. Batch 05 remains partial for full original-domain parity, even though all nine workspaces are operational within their documented scope. Keep original apps and required security checks unchanged. Do not mark a mock campaign provider, local-only storage, generic resource registry or bounded report as equivalent to every original workflow.
+Targeting/export qualification passed in run 49146308385. No Batch 06 work has started. Batch 04's eight engineering checklist items have implementations and local qualification; live SSO remains an external gate, not a proven integration. Batch 05 remains partial for full original-domain parity, although all ten remaining priority areas now have native implementations. Keep original apps and required security checks unchanged. Do not mark a mock campaign provider, local-only storage, generic resource registry or bounded report as equivalent to every original workflow.
+
+### Batch 05 closure iteration evidence
+
+- [49147351931](https://github.com/snrakshith/saplings/actions/runs/49147351931): environment configuration, conditional forms and scheduled work passed.
+- [49147573161](https://github.com/snrakshith/saplings/actions/runs/49147573161): bounded chunk upload, recursive folder lifecycle and public sharing passed.
+- [49147806092](https://github.com/snrakshith/saplings/actions/runs/49147806092): workforce guards, SDK credentials and segment targeting passed.
+- [49147992493](https://github.com/snrakshith/saplings/actions/runs/49147992493): shared assets and versioned local hosting passed.
+- [49148120900](https://github.com/snrakshith/saplings/actions/runs/49148120900): LMS administration passed.
+- [49148260438](https://github.com/snrakshith/saplings/actions/runs/49148260438): internal integrations and response pagination passed.
+- [49148456978](https://github.com/snrakshith/saplings/actions/runs/49148456978): 17 unit/HTTP, 15 real MongoDB integration, 6 Chromium tests passed; source preservation, typecheck, build and dependency audit passed.
+- [49148646052](https://github.com/snrakshith/saplings/actions/runs/49148646052), implementation commit `c407cf94d79c7a26587a3c1c0553087f0a56b34b`: all substantive stages including source preservation, frozen install, typecheck, unit/HTTP tests, build, real Mongo integration, Chromium and dependency audit passed. Workflow completion and broader repository gates must be checked on the actual final PR head.
+
+### Engineering decisions and limits
+
+- Local storage is intentionally bounded; unfinished uploads expire after an hour. Committed quota includes trash; permanent purge requires confirmation. Public share links grant single-file read access until expiry or revocation. No cloud storage or external provider is enabled.
+- Image assets are immutable registered snapshots (PNG/JPEG, 128 KiB each). Deployed sites embed public asset snapshots; removing a library asset does not erase existing immutable site deployments. Unpublish or replace the affected site. Local site deployment does not provision a public cloud host.
+- Scheduler uses revision checks, tenant/member authorization and Mongo transactions, with local inbox delivery. Invalidated jobs become stale; this is not an external notification provider.
+- Integrations are explicit local transactional operations. Marketing consent is bound to the stored form revision. HR training completion requires a matching certificate. Payroll is preview-only; no financial transfer or external request is performed.
+- Remaining original support portal, queue/routing, SLA/calendar, merge/attachment/rating and advanced application-specific UX must be implemented and qualified before claiming complete original parity. Repository-wide CI and DevSecOps remain merge gates. No original application, existing security workflow, or Batch 06 implementation is modified by this iteration.
