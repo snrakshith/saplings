@@ -134,7 +134,7 @@ export class MongoSizaRepository implements SizaRepository {
   async comments(tenantId: string, id: string) {
     return (await this.commentRows.find({ tenantId, taskId: id }, transactionOptions()).sort({ at: -1 }).limit(100).toArray()).map(({ id: commentId, taskId, author, body, at }) => ({ id: commentId, taskId, author, body, at }));
   }
-  async evaluate(tenantId: string, id: string, account: string) {
+  async evaluate(tenantId: string, id: string, account: string, attributes?: Record<string,string>) {
     const record = await this.records.findOne({ tenantId, feature: 'flags', id }, transactionOptions());
     if (!record) throw new HttpError(404, 'not_found');
     return { enabled: evaluateFlag(present(record), account, attributes) };
