@@ -6,7 +6,9 @@ import { asyncRoute, HttpError } from '../../app/errors.ts';
 import type { SizaRepository } from './workflows.ts';
 import type { IdentityRepository } from '../../identity/repository.ts';
 
-export function featureRouter(repo: SizaRepository, identity: IdentityRepository): Router {
+import type { Transaction } from '../../db/transaction.ts';
+
+export function featureRouter(repo: SizaRepository, identity: IdentityRepository, transaction: Transaction): Router {
   const router = Router();
   router.get('/:feature', asyncRoute(async (req, res) => {
     const feature = findFeature(req.params.feature);
@@ -19,8 +21,11 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     const input = featureInput(feature.id, req.body);
     if (!input) throw new HttpError(400, 'invalid_feature_input');
     const actor = principal(res);
-    const item = await repo.create(actor, feature.id, input);
-    await identity.record(actor, 'siza.' + feature.id + '.create', item.id);
+    const item = await transaction(async () => {
+      const changed = await repo.create(actor, feature.id, input);
+      await identity.record(actor, 'siza.' + feature.id + '.create', changed.id);
+      return changed;
+    });
     res.status(201).json(item);
   }));
   router.post('/:feature/:id/transition', requirePermission('write'), asyncRoute(async (req, res) => {
@@ -28,8 +33,11 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     const { revision, state } = req.body ?? {};
     if (!feature || !validName(req.params.id) || !Number.isSafeInteger(revision) || revision < 1 || typeof state !== 'string') throw new HttpError(400, 'invalid_transition');
     const actor = principal(res);
-    const item = await repo.transition(actor, feature.id, req.params.id, revision, state);
-    await identity.record(actor, 'siza.' + feature.id + '.transition', item.id);
+    const item = await transaction(async () => {
+      const changed = await repo.transition(actor, feature.id, req.params.id, revision, state);
+      await identity.record(actor, 'siza.' + feature.id + '.transition', changed.id);
+      return changed;
+    });
     res.json(item);
   }));
   router.post('/:feature/:id/update', requirePermission('write'), asyncRoute(async (req, res) => {
@@ -39,8 +47,11 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     const input = featureInput(feature.id, req.body);
     if (!input) throw new HttpError(400, 'invalid_feature_input');
     const actor = principal(res);
-    const item = await repo.update(actor, feature.id, req.params.id, revision, input);
-    await identity.record(actor, 'siza.' + feature.id + '.update', item.id);
+    const item = await transaction(async () => {
+      const changed = await repo.update(actor, feature.id, req.params.id, revision, input);
+      await identity.record(actor, 'siza.' + feature.id + '.update', changed.id);
+      return changed;
+    });
     res.json(item);
   }));
   router.get('/flags/:id/evaluate', asyncRoute(async (req, res) => {
@@ -50,7 +61,12 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
   router.post('/forma/:id/submit', asyncRoute(async (req, res) => {
     const answers: unknown = req.body?.answers;
     if (!validName(req.params.id) || !Array.isArray(answers) || answers.length > 50 || !answers.every((x) => typeof x === 'string' && x.length <= 2000)) throw new HttpError(400, 'invalid_answers');
-    res.status(201).json(await repo.submit(principal(res), req.params.id, answers));
+    const actor = principal(res);
+    res.status(201).json(await transaction(async () => {
+      const result = await repo.submit(actor, req.params.id, answers);
+      await identity.record(actor, 'siza.forma.submit', result.id);
+      return result;
+    }));
   }));
   router.get('/forma/:id/submissions', requirePermission('write'), asyncRoute(async (req, res) => {
     if (!validName(req.params.id)) throw new HttpError(400, 'invalid_id');
@@ -59,7 +75,12 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
   router.post('/lms/:id/learn', asyncRoute(async (req, res) => {
     const lesson = req.body?.lesson;
     if (!validName(req.params.id) || !Number.isSafeInteger(lesson) || lesson < 0) throw new HttpError(400, 'invalid_lesson');
-    res.json(await repo.learn(principal(res), req.params.id, lesson));
+    const actor = principal(res);
+    res.json(await transaction(async () => {
+      const result = await repo.learn(actor, req.params.id, lesson);
+      await identity.record(actor, 'siza.lms.learn', req.params.id);
+      return result;
+    }));
   }));
   return router;
 }

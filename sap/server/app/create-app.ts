@@ -26,7 +26,7 @@ export function createApp(repos: Repositories, dist?: string) {
   app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false,
     handler: (_req, res) => res.status(429).json({ error: 'rate_limited', requestId: res.locals.requestId }) }));
   app.use('/api', express.json({ limit: '256kb' }));
-  app.use('/api/identity', identityRouter(repos.identity));
+  app.use('/api/identity', identityRouter(repos.identity, repos.transaction));
   app.use('/api', sessionAuth(repos.identity), requirePermission('read'));
   app.get('/api/modules', (_req, res) => res.json({ modules }));
   const routers = moduleRouters(repos);

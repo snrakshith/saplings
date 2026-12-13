@@ -7,7 +7,7 @@ SAP is a greenfield modular monolith. The original seven products are retained u
 Use Node 22.13+ (Node 26 recommended to match the repository) and Docker. From sap/:
 
 1. Run npm ci --ignore-scripts --workspaces=false (standalone package; root pnpm workspace intentionally unchanged).
-2. Run docker compose up -d.
+2. Run docker compose up -d --wait.
 3. Copy .env.example to .env. Set SAP_BOOTSTRAP_EMAIL, SAP_BOOTSTRAP_TENANT and a unique strong SAP_BOOTSTRAP_PASSWORD. The first startup creates the local tenant owner; subsequent startups do not overwrite credentials.
 4. Run npm run server and, in another terminal, npm run dev. Open http://127.0.0.1:5180.
 5. Run npm run check (typecheck, unit/HTTP tests and build). After building, npm start serves the same UI and API on port 5080.
@@ -26,4 +26,4 @@ See docs/MIGRATION.md for closure criteria and docs/GREENFIELD.md for the archit
 
 TypeScript React application in ui/app, ui/components and ui/modules; TypeScript Express composition in server/app, Mongo connection and repository contracts in server/db, and native Siza and Pulse routers and repositories in server/modules. Shared contracts and request validators live in shared/. Node runs the server using its type-stripping support. No duplicate legacy trees or processes.
 
-Local sign-in uses tenant, email and password. Workspace settings administer members and roles. Sessions expire after eight hours and are revoked on logout, password change or membership changes. Users can list and revoke their own sessions. External OIDC, account recovery and production readiness remain pending. The new tenant collections intentionally do not import previous preview records.
+Local sign-in uses tenant, email and password. Workspace settings administer members and roles. Sessions expire after eight hours and are revoked on logout, password change or membership changes. Users can list and revoke their own sessions. Account invitations and administrator-assisted recovery use short-lived single-use codes; distribute them privately, never in logs. Provision or resume a tenant with npm run tenant:admin -- provision or resume using explicit environment values. MongoDB must be a replica set for atomic audit/outbox. External OIDC and production readiness remain pending. The new tenant collections intentionally do not import previous preview records.

@@ -30,43 +30,73 @@ export function sessionAuth(repo: IdentityRepository): RequestHandler {
     }).catch(next);
   };
 }
-export function identityRouter(repo: IdentityRepository): Router {
+import type { Transaction } from '../db/transaction.ts';
+
+export function identityRouter(repo: IdentityRepository, transaction: Transaction): Router {
   const router = Router();
   router.post('/login', rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false }), asyncRoute(async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const { tenantId, email, password } = req.body ?? {};
     if (!validName(tenantId) || !validEmail(email) || !validPassword(password)) throw new HttpError(401, 'invalid_credentials');
-    const result = await repo.login(tenantId, email, password);
+    const result = await transaction(() => repo.login(tenantId, email, password));
     if (!result) throw new HttpError(401, 'invalid_credentials');
     res.json(result);
   }));
+  router.post('/redeem', rateLimit({ windowMs: 60_000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false }), asyncRoute(async (req, res) => {
+    const { tenantId, code, password } = req.body ?? {};
+    if (!validName(tenantId) || typeof code !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(code) || !validPassword(password)) throw new HttpError(400, 'invalid_challenge');
+    await transaction(() => repo.redeem(tenantId, code, password));
+    res.json({ redeemed: true });
+  }));
   router.use(sessionAuth(repo));
+  router.get('/tenant', asyncRoute(async (_req, res) => res.json(await repo.tenantStatus(principal(res).tenantId))));
+  router.post('/tenant/suspend', asyncRoute(async (req, res) => {
+    const actor = principal(res);
+    if (req.body?.confirmation !== actor.tenantId) throw new HttpError(400, 'confirmation_required');
+    await transaction(() => repo.suspend(actor));
+    res.status(204).end();
+  }));
+  router.post('/invite', requirePermission('members'), asyncRoute(async (req, res) => {
+    const { email, role } = req.body ?? {};
+    if (!validEmail(email) || !roles.some(r => r !== 'owner' && r === role)) throw new HttpError(400, 'invalid_member');
+    res.status(201).json(await transaction(() => repo.invite(principal(res), email, role)));
+  }));
+  router.post('/members/:id/recover', requirePermission('members'), asyncRoute(async (req, res) => {
+    if (!validName(req.params.id)) throw new HttpError(400, 'invalid_member');
+    res.json(await transaction(() => repo.recover(principal(res), req.params.id)));
+  }));
   router.get('/me', (_req, res) => res.json(principal(res)));
-  router.post('/logout', asyncRoute(async (_req, res) => { await repo.revoke(principal(res)); res.status(204).end(); }));
+  router.post('/logout', asyncRoute(async (_req, res) => { await transaction(() => repo.revoke(principal(res))); res.status(204).end(); }));
   router.get('/sessions', asyncRoute(async (_req, res) => res.json({ items: await repo.listSessions(principal(res)) })));
   router.post('/sessions/:id/revoke', asyncRoute(async (req, res) => {
     if (!validName(req.params.id)) throw new HttpError(400, 'invalid_session');
-    await repo.revokeSession(principal(res), req.params.id);
+    await transaction(() => repo.revokeSession(principal(res), req.params.id));
     res.status(204).end();
   }));
   router.post('/password', rateLimit({ windowMs: 60_000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false }), asyncRoute(async (req, res) => {
     const { current, replacement } = req.body ?? {};
     if (!validPassword(current) || !validPassword(replacement) || current === replacement) throw new HttpError(400, 'invalid_password');
-    await repo.changePassword(principal(res), current, replacement);
+    await transaction(() => repo.changePassword(principal(res), current, replacement));
     res.json({ changed: true });
   }));
   router.get('/members', requirePermission('members'), asyncRoute(async (_req, res) => res.json({ items: await repo.members(principal(res).tenantId) })));
   router.post('/members', requirePermission('members'), asyncRoute(async (req, res) => {
     const { email, password, role } = req.body ?? {};
     if (!validEmail(email) || !validPassword(password) || !roles.some((r) => r !== 'owner' && r === role)) throw new HttpError(400, 'invalid_member');
-    await repo.addMember(principal(res), email, password, role);
+    await transaction(() => repo.addMember(principal(res), email, password, role));
     res.status(201).json({ created: true });
   }));
   router.post('/members/:id/change', requirePermission('members'), asyncRoute(async (req, res) => {
     const { role, active } = req.body ?? {};
     if (!validName(req.params.id) || typeof active !== 'boolean' || !roles.some((r) => r !== 'owner' && r === role)) throw new HttpError(400, 'invalid_member');
-    await repo.changeMember(principal(res), req.params.id, role, active);
+    await transaction(() => repo.changeMember(principal(res), req.params.id, role, active));
     res.json({ changed: true });
+  }));
+  router.get('/audit/outbox', requirePermission('audit'), asyncRoute(async (_req, res) => res.json({ items: await repo.pendingAudit(principal(res).tenantId) })));
+  router.post('/audit/outbox/:id/ack', requirePermission('audit'), asyncRoute(async (req, res) => {
+    if (!validName(req.params.id)) throw new HttpError(400, 'invalid_id');
+    await transaction(() => repo.acknowledgeAudit(principal(res), req.params.id));
+    res.status(204).end();
   }));
   router.get('/audit', requirePermission('audit'), asyncRoute(async (_req, res) => res.json({ items: await repo.audit(principal(res).tenantId) })));
   return router;

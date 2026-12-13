@@ -15,13 +15,6 @@ jobs:
     defaults:
       run:
         working-directory: sap
-    services:
-      mongo:
-        image: mongo:8
-        ports: ['27017:27017']
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
-          --health-interval 10s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -49,10 +42,26 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+      - name: Start disposable Mongo replica set
+        run: |
+          docker run -d --name sap-qualification-mongo -p 127.0.0.1:27017:27017 mongo:8 --replSet saprs --bind_ip_all
+          for attempt in $(seq 1 60); do
+            if docker exec sap-qualification-mongo mongosh --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec sap-qualification-mongo mongosh --quiet --eval 'rs.initiate({_id:"saprs",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 60); do
+            if docker exec sap-qualification-mongo mongosh --quiet --eval 'if (!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
       - name: Real MongoDB integration
         env:
-          SAP_TEST_MONGO_URI: mongodb://127.0.0.1:27017
+          SAP_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=saprs
         run: npm run test:mongo
+      - name: Stop disposable Mongo
+        if: always()
+        run: docker rm -f sap-qualification-mongo || true
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Browser qualification

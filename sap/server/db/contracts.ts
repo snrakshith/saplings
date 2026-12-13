@@ -12,7 +12,10 @@ export interface EventRepository {
   list(tenantId: string, scope: EventScope): Promise<ProductEvent[]>;
   record(tenantId: string, event: ProductEvent): Promise<EventReceipt>;
 }
+import type { Transaction } from './transaction.ts';
+
 export interface Repositories {
+  transaction: Transaction;
   identity: IdentityRepository;
   siza: SizaRepository;
   configs: ConfigRepository;

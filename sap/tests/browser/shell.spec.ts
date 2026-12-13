@@ -30,6 +30,8 @@ test('Siza sends native API requests, preserves session across navigation and si
   await page.getByLabel('Email', { exact: true }).fill('owner@example.invalid');
   await page.getByLabel('Password', { exact: true }).fill('example-only-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save new version' })).toBeEnabled();
   await page.getByLabel('Configuration name').fill('alpha');
   await page.getByLabel('Configuration JSON').fill('{"enabled":true}');
   await page.getByRole('button', { name: 'Save new version' }).click();

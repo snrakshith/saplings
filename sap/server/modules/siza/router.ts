@@ -7,7 +7,9 @@ import { principal, requirePermission } from '../../identity/router.ts';
 
 import type { IdentityRepository } from '../../identity/repository.ts';
 
-export function sizaRouter(repo: ConfigRepository, identity: IdentityRepository): Router {
+import type { Transaction } from '../../db/transaction.ts';
+
+export function sizaRouter(repo: ConfigRepository, identity: IdentityRepository, transaction: Transaction): Router {
   const router = Router();
   router.get('/config', asyncRoute(async (_req, res) => {
     const configs = await repo.list(principal(res).tenantId);
@@ -23,8 +25,11 @@ export function sizaRouter(repo: ConfigRepository, identity: IdentityRepository)
     const input = configInput(req.body);
     if (!input) throw new HttpError(400, 'invalid_config');
     const actor = principal(res);
-    const result = await repo.create(actor.tenantId, input);
-    await identity.record(actor, 'siza.config.create', result.name + ':' + result.revision);
+    const result = await transaction(async () => {
+      const item = await repo.create(actor.tenantId, input);
+      await identity.record(actor, 'siza.config.create', item.name + ':' + item.revision);
+      return item;
+    });
     res.status(201).json(result);
   }));
   return router;

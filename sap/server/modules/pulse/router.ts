@@ -8,7 +8,9 @@ import { principal, requirePermission } from '../../identity/router.ts';
 
 import type { IdentityRepository } from '../../identity/repository.ts';
 
-export function pulseRouter(repo: EventRepository, identity: IdentityRepository): Router {
+import type { Transaction } from '../../db/transaction.ts';
+
+export function pulseRouter(repo: EventRepository, identity: IdentityRepository, transaction: Transaction): Router {
   const router = Router();
   router.get('/events', asyncRoute(async (req, res) => {
     const scope = eventScope(req.query);
@@ -19,9 +21,12 @@ export function pulseRouter(repo: EventRepository, identity: IdentityRepository)
     const input = eventInput(req.body);
     if (!input) throw new HttpError(400, 'invalid_event');
     const actor = principal(res);
-    const result = await repo.record(actor.tenantId, { ...input, eventId: input.eventId ?? randomUUID(),
-      properties: input.properties ?? {}, receivedAt: new Date().toISOString() });
-    if (result.accepted) await identity.record(actor, 'pulse.event.record', result.eventId);
+    const item = { ...input, eventId: input.eventId ?? randomUUID(), properties: input.properties ?? {}, receivedAt: new Date().toISOString() };
+    const result = await transaction(async () => {
+      const receipt = await repo.record(actor.tenantId, item);
+      if (receipt.accepted) await identity.record(actor, 'pulse.event.record', receipt.eventId);
+      return receipt;
+    });
     res.status(result.accepted ? 202 : 200).json(result);
   }));
   return router;

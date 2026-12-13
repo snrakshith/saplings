@@ -22,7 +22,7 @@ Source baseline: [source-baseline.json](source-baseline.json). The initial copy 
 | 01 | Source preservation and boundaries | Complete | Source-preservation checks passed in SAP qualification |
 | 02 | Unified React UI | Complete | Typecheck, build and three browser tests passed against reviewed lockfile |
 | 03 | Express and MongoDB | Complete | Reviewed lockfile committed; unit/HTTP/Mongo tests and dependency audit passed |
-| 04 | Identity, RBAC, tenancy | Partial | Local identity/session and tenant RBAC implemented; external OIDC, provisioning and qualification pending |
+| 04 | Identity, RBAC, tenancy | Partial | Local identity, invitations/recovery, tenant lifecycle, transactional audit/outbox implemented; external OIDC and latest qualification pending |
 | 05 | Siza | Partial | Native initial workflows across nine features; detailed original capability parity pending |
 | 06 | Podium | Planned | Project APIs, delivery workers, storage, templates, provisioning |
 | 07 | Harbor | Planned | Gateway routing, admin, metrics, policy and authorization |
@@ -83,8 +83,8 @@ GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs
 | SAP-04-03 | Owner/admin/editor/viewer permissions and member administration | Implemented |
 | SAP-04-04 | Tenant-scoped config, events and Siza repositories | Implemented |
 | SAP-04-05 | Shared sign-in, sign-out, password change, session settings and role-aware actions | Implemented |
-| SAP-04-06 | Audit events for identity and feature mutations | Partial — atomic audit/outbox remains; config/Pulse events now recorded |
-| SAP-04-07 | External OIDC, account recovery, invitation and tenant lifecycle | Planned |
+| SAP-04-06 | Audit events for identity and feature mutations | Implemented — replica-set transaction wraps identity/config/Pulse/Siza mutations and audit/outbox; qualification pending |
+| SAP-04-07 | External OIDC, account recovery, invitation and tenant lifecycle | Partial — invitation/recovery codes, CLI provisioning/resume, owner suspension implemented; OIDC pending |
 | SAP-04-08 | Real Mongo isolation, role and session qualification | Tests authored; execution pending |
 
 ## Batch 05 — Siza native implementation
@@ -102,4 +102,4 @@ GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs
 | Web Builder | Structured page blocks and lifecycle | Visual editing, preview, hosting and deployment |
 | Business Suite | CRM lead pipeline | Remaining CRM operations and 20+ business/governance modules |
 
-Every new feature uses typed validation, tenant-scoped persistence, editable records with state-dependent restrictions, explicit state transitions and optimistic revision checks. These are real initial workflows, not full original feature parity. No original data is migrated. New tenant-scoped collections deliberately do not import the previous development preview records. Audit persistence is not transactional with feature mutation; form/course publication checks are not transactional with submissions/progress. Keep production disabled. Full closure requires these gaps and external OIDC to be resolved and tests to pass.
+Every new feature uses typed validation, tenant-scoped persistence, editable records with state-dependent restrictions, explicit state transitions and optimistic revision checks. These are real initial workflows, not full original feature parity. No original data is migrated. New tenant-scoped collections deliberately do not import the previous development preview records. Audit and outbox now share MongoDB transactions with HTTP mutations. Form/course state is read in the transaction; strict concurrent publication fencing remains a separate check. Keep production disabled. Full closure requires these gaps and external OIDC to be resolved and tests to pass.

@@ -7,13 +7,15 @@ import { MongoEventRepository } from '../modules/pulse/repository.ts';
 import { MongoIdentityRepository } from '../identity/repository.ts';
 import { MongoSizaRepository } from '../modules/siza/workflows.ts';
 
+import { transactionRunner } from './transaction.ts';
+
 export async function createRepositories(db: Db): Promise<Repositories & { identity: MongoIdentityRepository }> {
   const configs = new MongoConfigRepository(db);
   const events = new MongoEventRepository(db);
   const identity = new MongoIdentityRepository(db);
   const siza = new MongoSizaRepository(db);
   await Promise.all([configs.initialize(), events.initialize(), identity.initialize(), siza.initialize()]);
-  return { identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
+  return { transaction: transactionRunner(db), identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
 }
 export async function connectMongo(uri: string, database: string) {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000, maxPoolSize: 20 });

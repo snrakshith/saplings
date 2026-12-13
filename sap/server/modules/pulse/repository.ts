@@ -1,6 +1,7 @@
 import type { Collection, Db } from 'mongodb';
 import type { EventScope, ProductEvent, EventReceipt } from '../../../shared/contracts.ts';
 import type { EventRepository } from '../../db/contracts.ts';
+import { transactionOptions } from '../../db/transaction.ts';
 import { HttpError } from '../../app/errors.ts';
 
 type EventDocument = Omit<ProductEvent, 'receivedAt'> & { receivedAt: Date; tenantId: string };
@@ -13,7 +14,7 @@ export class MongoEventRepository implements EventRepository {
     await this.collection.createIndex({ tenantId: 1, projectId: 1, environment: 1, receivedAt: -1, eventId: 1 });
   }
   async list(tenantId: string, scope: EventScope): Promise<ProductEvent[]> {
-    const rows = await this.collection.find({ tenantId, projectId: scope.projectId, environment: scope.environment })
+    const rows = await this.collection.find({ tenantId, projectId: scope.projectId, environment: scope.environment }, transactionOptions())
       .sort({ receivedAt: -1, eventId: 1 }).limit(100).toArray();
     return rows.map(({ projectId, environment, eventId, event, distinctId, properties, receivedAt }) =>
       ({ projectId, environment, eventId, event, distinctId, properties, receivedAt: receivedAt.toISOString() }));
@@ -23,12 +24,13 @@ export class MongoEventRepository implements EventRepository {
     const filter = { tenantId, projectId, environment, eventId };
     const doc: EventDocument = { ...item, tenantId, receivedAt: new Date(item.receivedAt) };
     try {
-      const result = await this.collection.updateOne(filter, { $setOnInsert: doc }, { upsert: true });
+      const result = await this.collection.updateOne(filter, { $setOnInsert: doc }, { ...transactionOptions(), upsert: true });
       if (result.upsertedCount) return { eventId, accepted: true };
     } catch (error) {
       if (!(typeof error === 'object' && error !== null && 'code' in error && error.code === 11000)) throw error;
+      if (transactionOptions().session) throw new HttpError(409, 'event_retry');
     }
-    const existing = await this.collection.findOne(filter);
+    const existing = await this.collection.findOne(filter, transactionOptions());
     if (!existing) throw new HttpError(409, 'event_retry');
     // A repeated ID cannot silently replace a different event.
     if (existing.event !== item.event || existing.distinctId !== item.distinctId ||

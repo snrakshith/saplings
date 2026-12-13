@@ -9,6 +9,8 @@ export function Shell() {
   const [tenant, setTenant] = useState('local');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [redeemMode, setRedeemMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function action(fn: () => Promise<void>) {
@@ -30,11 +32,11 @@ export function Shell() {
       <header className="topbar">
         <span className="preview">Local development preview</span>
         {principal ? <div className="session"><span>{principal.email} · {principal.tenantId} · {principal.role}</span><NavLink to="/settings">Settings</NavLink><Button disabled={busy} onClick={() => void action(logout)}>Sign out</Button></div> :
-        <form className="session" onSubmit={(e) => { e.preventDefault(); void action(() => login(tenant, email, password)); }}>
+        <form className="session" onSubmit={(e) => { e.preventDefault(); void action(async () => { if (!redeemMode) return login(tenant, email, password); const response = await fetch('/api/identity/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tenantId: tenant, code, password }) }); if (!response.ok) throw new Error('Invalid or expired code.'); setCode(''); setRedeemMode(false); }); }}>
           <Field label="Tenant"><input required value={tenant} onChange={(e) => setTenant(e.target.value)} /></Field>
-          <Field label="Email"><input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          {redeemMode ? <Field label="Invitation or recovery code"><input type="password" required value={code} onChange={e => setCode(e.target.value)} /></Field> : <Field label="Email"><input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>}
           <Field label="Password"><input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-          <Button disabled={busy}>Sign in</Button>
+          <Button disabled={busy}>{redeemMode ? 'Set password' : 'Sign in'}</Button><Button type="button" disabled={busy} onClick={() => { setRedeemMode(!redeemMode); setPassword(''); setCode(''); }}>{redeemMode ? 'Back to sign in' : 'Redeem code'}</Button>
         </form>}{error && <Notice error>{error}</Notice>}
       </header>
       <main id="main-content" tabIndex={-1} className="main"><Outlet /></main>

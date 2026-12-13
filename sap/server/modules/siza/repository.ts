@@ -1,6 +1,7 @@
 import type { Collection, Db, WithId } from 'mongodb';
 import type { ConfigInput, ConfigVersion } from '../../../shared/contracts.ts';
 import type { ConfigRepository } from '../../db/contracts.ts';
+import { transactionOptions } from '../../db/transaction.ts';
 import { HttpError } from '../../app/errors.ts';
 import { nextVersion } from './version.ts';
 
@@ -24,11 +25,11 @@ export class MongoConfigRepository implements ConfigRepository {
       { $group: { _id: '$name', item: { $first: '$$ROOT' } } },
       { $replaceRoot: { newRoot: '$item' } },
       { $sort: { name: 1 } }, { $limit: 200 },
-    ]).toArray();
+    ], transactionOptions()).toArray();
     return rows.map(present);
   }
   async latest(tenantId: string, name: string): Promise<ConfigVersion | null> {
-    const row = await this.collection.findOne({ tenantId, name }, { sort: { revision: -1 } });
+    const row = await this.collection.findOne({ tenantId, name }, { ...transactionOptions(), sort: { revision: -1 } });
     return row ? present(row) : null;
   }
   async create(tenantId: string, input: ConfigInput): Promise<ConfigVersion> {
@@ -37,10 +38,11 @@ export class MongoConfigRepository implements ConfigRepository {
       const doc: ConfigDocument = { tenantId, name: input.name, data: input.data, revision: (latest?.revision ?? 0) + 1,
         version: nextVersion(latest?.version, input.bumpType), createdAt: new Date() };
       try {
-        const result = await this.collection.insertOne(doc);
+        const result = await this.collection.insertOne(doc, transactionOptions());
         return present({ ...doc, _id: result.insertedId });
       } catch (error) {
         if (!duplicate(error)) throw error;
+        if (transactionOptions().session) throw new HttpError(409, 'concurrent_update_retry');
       }
     }
     throw new HttpError(409, 'concurrent_update_retry');

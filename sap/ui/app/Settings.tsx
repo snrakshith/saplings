@@ -14,6 +14,7 @@ export default function Settings() {
   const [id, setId] = useState('');
   const [active, setActive] = useState(true);
   const [result, setResult] = useState<unknown>(null);
+  const [confirmation, setConfirmation] = useState('');
   const [sessionId, setSessionId] = useState('');
   const [current, setCurrent] = useState('');
   const [replacement, setReplacement] = useState('');
@@ -36,13 +37,16 @@ export default function Settings() {
         <Field label="Initial password"><input type="password" required minLength={12} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         <Field label="Role"><select value={role} onChange={(e) => setRole(e.target.value as Role)}><option>viewer</option><option>editor</option>{principal.role === 'owner' && <option>admin</option>}</select></Field>
         <Button disabled={busy}>Add member</Button>
+        <Button type="button" disabled={busy || !email} onClick={async () => setResult(await run('/identity/invite', { email, role }))}>Issue invitation code</Button>
       </form>
       <form onSubmit={async (e) => { e.preventDefault(); setResult(await run('/identity/members/' + encodeURIComponent(id) + '/change', { role, active })); }}>
         <Field label="Member ID"><input required value={id} onChange={(e) => setId(e.target.value)} /></Field>
         <Field label="Active membership"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /></Field>
         <Button disabled={busy}>Update member</Button>
+        <Button type="button" disabled={busy || !id} onClick={async () => setResult(await run('/identity/members/' + encodeURIComponent(id) + '/recover', {}))}>Issue recovery code</Button>
       </form>
       <Button disabled={busy} onClick={async () => setResult(await run('/identity/audit'))}>View audit</Button>
+      {principal.role === 'owner' && <form onSubmit={async e => { e.preventDefault(); const value = await run('/identity/tenant/suspend', { confirmation }); if (value !== undefined) await logout(); }}><Field label="Confirm tenant ID to suspend"><input value={confirmation} onChange={e => setConfirmation(e.target.value)} /></Field><Button disabled={busy || confirmation !== principal.tenantId}>Suspend tenant</Button></form>}
       {error && <Notice error>{error}</Notice>}<Result value={result} />
     </Panel>}</>;
 }
