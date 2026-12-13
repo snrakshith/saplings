@@ -35,7 +35,7 @@ Source baseline: [source-baseline.json](source-baseline.json). The initial copy 
 | 14 | End-to-end functional parity | Planned | Inventory and map capabilities; contract, browser and concurrency tests |
 | 15 | Production readiness | Planned | Security, CI, observability, deployment and operational checks |
 
-Functional parity refers to behavior, not legacy route/schema compatibility. The preview is not production-ready. No live migration or deployment is authorized. Root CI is unchanged. Qualification remains separate from implementation.
+Functional parity refers to behavior, not legacy route/schema compatibility. The preview is not production-ready. No live migration or deployment is authorized. Existing CI gates are unchanged; a standalone SAP qualification workflow is added as the sole infrastructure exception to the SAP-only boundary. Qualification remains separate from implementation.
 
 ## Batch 02 — Native React foundation
 
@@ -47,8 +47,8 @@ Functional parity refers to behavior, not legacy route/schema compatibility. The
 | SAP-02-04 | Memory-only operator session and typed cancellable API client | Implemented |
 | SAP-02-05 | Separate native Siza/Pulse screens; truthful planned states | Implemented |
 | SAP-02-06 | Lazy loading, route error boundaries and unknown-route handling | Implemented |
-| SAP-02-07 | Browser tests for routing, interactions and mobile layout | Authored; execution pending |
-| SAP-02-08 | Dependency-backed typecheck and production build | Pending |
+| SAP-02-07 | Browser tests for routing, interactions and mobile layout | Authored; dedicated SAP qualification workflow configured |
+| SAP-02-08 | Dependency-backed typecheck and production build | Awaiting SAP qualification run |
 
 ## Batch 03 — Native Express/MongoDB foundation
 
@@ -61,7 +61,7 @@ Functional parity refers to behavior, not legacy route/schema compatibility. The
 | SAP-03-05 | Local-only startup, graceful shutdown, request IDs, auth, rate limiting and error handling | Implemented |
 | SAP-03-06 | Health, readiness, static UI and API-not-found separation | Implemented |
 | SAP-03-07 | Unit, HTTP contract and real Mongo integration tests | Authored; execution pending |
-| SAP-03-08 | Generated standalone dependency lockfile | Pending — npm registry inaccessible in execution environment |
-| SAP-03-09 | Dependency-backed typecheck, HTTP/Mongo verification | Pending |
+| SAP-03-08 | Generated standalone dependency lockfile | Pending — candidate lockfile generation and artifact collection configured in GitHub Actions |
+| SAP-03-09 | Dependency-backed typecheck, HTTP/Mongo verification | Awaiting SAP qualification run |
 
 The preview remains restricted to loopback and refuses production mode until Batch 04 establishes real identity and tenant boundaries. The operator token is not a tenant authorization system. Config bump defaults to patch; an explicitly selected minor bump now follows standard semver. Event ID reuse with changed payload is rejected. No old application or schema compatibility is needed.

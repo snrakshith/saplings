@@ -6,7 +6,7 @@
 - No imports from original applications, no compatibility routes, no legacy subprocesses, no reverse proxy to legacy application runtimes, and no duplicate source trees.
 - The original applications are untouched. Historical snapshots and source hashes are documentation/verification inputs, not runtime dependencies.
 - Existing shared libraries may be deliberately adopted by the new architecture after suitability and dependency review; never depend on old application entry points.
-- All new files and changes in this PR stay under sap/.
+- All application files and changes in this PR stay under sap/. The only infrastructure exception is .github/workflows/sap-qualification.yml; existing workflows are unchanged.
 
 ## Target native structure (planned for batches 02–03)
 

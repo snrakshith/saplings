@@ -6,7 +6,7 @@ const cwd = fileURLToPath(new URL('../../', import.meta.url));
 const manifest = JSON.parse(readFileSync(new URL('../docs/source-baseline.json', import.meta.url), 'utf8'));
 const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const invariant = (condition, message) => { if (!condition) throw new Error(message); };
-const entries = (revision) => new Map(git('ls-tree', '-z', revision).split('\0').filter(Boolean).map((line) => {
+const entries = (revision, recursive = false) => new Map(git('ls-tree', ...(recursive ? ['-r'] : []), '-z', revision).split('\0').filter(Boolean).map((line) => {
   const separator = line.indexOf('\t');
   return [line.slice(separator + 1), line.slice(0, separator)];
 }));
@@ -23,10 +23,14 @@ try {
   throw new Error('Baseline history unavailable. Fetch the original commits and use a non-shallow checkout.');
 }
 invariant(git('merge-base', comparison, 'HEAD') === git('rev-parse', comparison), 'Comparison base is not an ancestor of HEAD');
-const originalRoot = entries(comparison);
-const currentRoot = entries('HEAD');
-originalRoot.delete('sap');
-currentRoot.delete('sap');
+const originalRoot = entries(comparison, true);
+const currentRoot = entries('HEAD', true);
+// The only infrastructure exception is the standalone SAP qualification workflow.
+for (const entries of [originalRoot, currentRoot]) {
+  for (const path of entries.keys()) {
+    if (path.startsWith('sap/') || path === '.github/workflows/sap-qualification.yml') entries.delete(path);
+  }
+}
 invariant(originalRoot.size === currentRoot.size, 'Unexpected root additions or removals outside sap/');
 for (const [path, value] of originalRoot) invariant(currentRoot.get(path) === value, 'Original path changed: ' + path);
 

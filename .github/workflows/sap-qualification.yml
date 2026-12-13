@@ -1,0 +1,71 @@
+name: SAP Qualification
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sap-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: sap
+    services:
+      mongo:
+        image: mongo:8
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - name: Verify source preservation
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            npm run verify:baseline -- "$BASE_SHA"
+          else
+            npm run verify:baseline
+          fi
+      - name: Generate candidate lockfile when missing
+        if: hashFiles('sap/package-lock.json') == ''
+        run: npm install --package-lock-only --ignore-scripts --workspaces=false --registry=https://registry.npmjs.org
+      - name: Publish candidate lockfile
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: hashFiles('sap/package-lock.json') != ''
+        with:
+          name: sap-package-lock
+          path: sap/package-lock.json
+          if-no-files-found: error
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --workspaces=false
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit and HTTP contracts
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Real MongoDB integration
+        env:
+          SAP_TEST_MONGO_URI: mongodb://127.0.0.1:27017
+        run: npm run test:mongo
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser qualification
+        run: npm run test:browser
+      - name: Dependency audit
+        run: npm audit --audit-level=high --workspaces=false
+      - name: Require committed lockfile
+        run: git ls-files --error-unmatch package-lock.json

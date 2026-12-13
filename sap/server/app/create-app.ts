@@ -13,6 +13,8 @@ export function createApp(repos: Repositories, token: string, dist?: string) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext, helmet());
+  app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false,
+    handler: (_req, res) => res.status(429).json({ error: 'rate_limited', requestId: res.locals.requestId }) }));
   app.get('/api/health', (_req, res) => res.set('Cache-Control', 'no-store').json({ status: 'alive' }));
   app.get('/api/ready', asyncRoute(async (_req, res) => {
     res.set('Cache-Control', 'no-store');
