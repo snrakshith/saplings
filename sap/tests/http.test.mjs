@@ -4,26 +4,29 @@ import test from 'node:test';
 import { createApp } from '../server/app/create-app.ts';
 import { nextVersion } from '../server/modules/siza/version.ts';
 
-const token = 'test-operator-credential-'.padEnd(40, 'x');
+const token = 'x'.repeat(43);
+const actor = { userId: 'user', tenantId: 'local', email: 'owner@example.invalid', role: 'owner', sessionId: 'session' };
 
 test('HTTP contract: authorization, native routes, errors, config, scoped events and readiness', async (t) => {
   const configs = [];
   const events = [];
   let ready = true;
   const repos = {
+    identity: { async resolve(value) { return value === token ? actor : null; } },
+    siza: {},
     configs: {
       async list() { return configs.filter((x, i) => !configs.slice(i + 1).some((y) => y.name === x.name)); },
-      async latest(name) { return configs.findLast((x) => x.name === name) ?? null; },
-      async create(input) {
-        const previous = await this.latest(input.name);
+      async latest(_tenant, name) { return configs.findLast((x) => x.name === name) ?? null; },
+      async create(tenant, input) {
+        const previous = await this.latest(tenant, input.name);
         const doc = { name: input.name, data: input.data, revision: (previous?.revision ?? 0) + 1, version: nextVersion(previous?.version, input.bumpType), createdAt: new Date().toISOString() };
         configs.push(doc);
         return doc;
       },
     },
     events: {
-      async list(scope) { return events.filter((x) => x.projectId === scope.projectId && x.environment === scope.environment); },
-      async record(event) {
+      async list(_tenant, scope) { return events.filter((x) => x.projectId === scope.projectId && x.environment === scope.environment); },
+      async record(_tenant, event) {
         const found = events.some((x) => x.projectId === event.projectId && x.environment === event.environment && x.eventId === event.eventId);
         if (!found) events.push(event);
         return { eventId: event.eventId, accepted: !found };
@@ -31,7 +34,7 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
     },
     async ping() { if (!ready) throw new Error('offline'); },
   };
-  const server = createApp(repos, token).listen(0, '127.0.0.1');
+  const server = createApp(repos).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }));
   const origin = 'http://127.0.0.1:' + server.address().port;

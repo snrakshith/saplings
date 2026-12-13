@@ -3,25 +3,25 @@ import type { EventScope, ProductEvent, EventReceipt } from '../../../shared/con
 import type { EventRepository } from '../../db/contracts.ts';
 import { HttpError } from '../../app/errors.ts';
 
-type EventDocument = Omit<ProductEvent, 'receivedAt'> & { receivedAt: Date };
+type EventDocument = Omit<ProductEvent, 'receivedAt'> & { receivedAt: Date; tenantId: string };
 
 export class MongoEventRepository implements EventRepository {
   readonly collection: Collection<EventDocument>;
-  constructor(db: Db) { this.collection = db.collection<EventDocument>('pulse_events'); }
+  constructor(db: Db) { this.collection = db.collection<EventDocument>('sap_tenant_pulse_events'); }
   async initialize() {
-    await this.collection.createIndex({ projectId: 1, environment: 1, eventId: 1 }, { unique: true });
-    await this.collection.createIndex({ projectId: 1, environment: 1, receivedAt: -1, eventId: 1 });
+    await this.collection.createIndex({ tenantId: 1, projectId: 1, environment: 1, eventId: 1 }, { unique: true });
+    await this.collection.createIndex({ tenantId: 1, projectId: 1, environment: 1, receivedAt: -1, eventId: 1 });
   }
-  async list(scope: EventScope): Promise<ProductEvent[]> {
-    const rows = await this.collection.find({ projectId: scope.projectId, environment: scope.environment })
+  async list(tenantId: string, scope: EventScope): Promise<ProductEvent[]> {
+    const rows = await this.collection.find({ tenantId, projectId: scope.projectId, environment: scope.environment })
       .sort({ receivedAt: -1, eventId: 1 }).limit(100).toArray();
     return rows.map(({ projectId, environment, eventId, event, distinctId, properties, receivedAt }) =>
       ({ projectId, environment, eventId, event, distinctId, properties, receivedAt: receivedAt.toISOString() }));
   }
-  async record(item: ProductEvent): Promise<EventReceipt> {
+  async record(tenantId: string, item: ProductEvent): Promise<EventReceipt> {
     const { projectId, environment, eventId } = item;
-    const filter = { projectId, environment, eventId };
-    const doc: EventDocument = { ...item, receivedAt: new Date(item.receivedAt) };
+    const filter = { tenantId, projectId, environment, eventId };
+    const doc: EventDocument = { ...item, tenantId, receivedAt: new Date(item.receivedAt) };
     try {
       const result = await this.collection.updateOne(filter, { $setOnInsert: doc }, { upsert: true });
       if (result.upsertedCount) return { eventId, accepted: true };

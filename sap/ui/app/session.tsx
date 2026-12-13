@@ -1,11 +1,29 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useMemo, useState, useRef } from 'react';
 import type { ReactNode } from 'react';
+import type { SessionView, Principal } from '../../shared/identity.ts';
 
-interface Session { token: string; setToken: (value: string) => void }
+interface Session { token: string; principal: Principal | null; login: (tenantId: string, email: string, password: string) => Promise<void>; logout: () => Promise<void> }
 const Context = createContext<Session | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState('');
-  const value = useMemo(() => ({ token, setToken }), [token]);
+  const [session, setSession] = useState<SessionView | null>(null);
+  const generation = useRef(0);
+  const value = useMemo<Session>(() => ({
+    token: session?.token ?? '', principal: session?.principal ?? null,
+    async login(tenantId, email, password) {
+      const current = ++generation.current;
+      const response = await fetch('/api/identity/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tenantId, email, password }) });
+      if (!response.ok) throw new Error('Sign-in failed.');
+      const next = await response.json() as SessionView;
+      if (current === generation.current) setSession(next);
+    },
+    async logout() {
+      ++generation.current;
+      if (!session) return;
+      const response = await fetch('/api/identity/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + session.token } });
+      if (!response.ok && response.status !== 401) throw new Error('Sign-out failed. Try again.');
+      setSession(null);
+    },
+  }), [session]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useSession(): Session {

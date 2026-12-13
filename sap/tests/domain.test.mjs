@@ -29,7 +29,7 @@ test('event validation requires bounded identifiers and valid scope', () => {
   assert.equal(eventInput({ ...input, properties: { 'a.b': 1 } }), null);
 });
 test('configuration rejects invalid values and public preview deployment', () => {
-  const env = { SAP_MONGO_URI: 'mongodb://127.0.0.1:27017', SAP_OPERATOR_TOKEN: 'x'.repeat(32) };
+  const env = { SAP_MONGO_URI: 'mongodb://127.0.0.1:27017', SAP_BOOTSTRAP_EMAIL: 'owner@example.invalid', SAP_BOOTSTRAP_PASSWORD: 'x'.repeat(32) };
   assert.equal(loadConfig(env).port, 5080);
   assert.throws(() => loadConfig({ ...env, SAP_PORT: '0' }));
   assert.throws(() => loadConfig({ ...env, SAP_HOST: '0.0.0.0' }));

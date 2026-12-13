@@ -22,8 +22,8 @@ Source baseline: [source-baseline.json](source-baseline.json). The initial copy 
 | 01 | Source preservation and boundaries | Complete | Source-preservation checks passed in SAP qualification |
 | 02 | Unified React UI | Complete | Typecheck, build and three browser tests passed against reviewed lockfile |
 | 03 | Express and MongoDB | Complete | Reviewed lockfile committed; unit/HTTP/Mongo tests and dependency audit passed |
-| 04 | Identity, RBAC, tenancy | Planned | OIDC/session, tenant permissions, scoped queries and auditing |
-| 05 | Siza | Partial | Flags, CMS, Forma, LMS, TaskMaster, Vaulta, Content Studio, Web Builder, Business Suite |
+| 04 | Identity, RBAC, tenancy | Partial | Local identity/session and tenant RBAC implemented; external OIDC, provisioning and qualification pending |
+| 05 | Siza | Partial | Native initial workflows across nine features; detailed original capability parity pending |
 | 06 | Podium | Planned | Project APIs, delivery workers, storage, templates, provisioning |
 | 07 | Harbor | Planned | Gateway routing, admin, metrics, policy and authorization |
 | 08 | Kingsman | Planned | Mongo-backed identity and policy, enforcement across modules |
@@ -64,7 +64,7 @@ Functional parity refers to behavior, not legacy route/schema compatibility. The
 | SAP-03-08 | Generated standalone dependency lockfile | Complete — generated, verified and committed |
 | SAP-03-09 | Dependency-backed typecheck, HTTP/Mongo verification | Awaiting SAP qualification run |
 
-The preview remains restricted to loopback and refuses production mode until Batch 04 establishes real identity and tenant boundaries. The operator token is not a tenant authorization system. Config bump defaults to patch; an explicitly selected minor bump now follows standard semver. Event ID reuse with changed payload is rejected. No old application or schema compatibility is needed.
+Historical Batch 03 preview used an operator token; Batch 04 replaces it with local account sessions and tenant-scoped repositories. Production remains disabled. Config bump defaults to patch; an explicitly selected minor bump now follows standard semver. Event ID reuse with changed payload is rejected. No old application or schema compatibility is needed.
 
 ### Qualification evidence (first SAP run)
 
@@ -73,3 +73,33 @@ GitHub Actions [49142160375](https://github.com/snrakshith/saplings/actions/runs
 ### Batch 02–03 closure evidence
 
 GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs/49142402006), commit b8bcde609af247c44438099e7ab77da2e2b1bf47: source verification, npm ci, strict typecheck, 8 unit/HTTP tests, build, 1 Mongo integration test, 3 Playwright browser tests, and high-severity audit passed. The run's only failed gate was the requirement for a committed lockfile. This is resolved by committing the exact artifact lockfile, Git blob b867df6af39dcbbc1af00b815a98ad465fc07c0e, SHA-256 14cd5a041f8a1657d2fd8a1eba675e706492b31546cb4e4e2251859deeba4818. The bootstrap lockfile generation is removed; future runs require the committed lockfile and use npm ci. The final commit is subject to normal CI rerun. Other repository-wide security findings remain separate from SAP foundation qualification; no existing application or security workflow is modified.
+
+## Batch 04 — Identity, tenant boundaries and RBAC
+
+| ID | Scope | State |
+| --- | --- | --- |
+| SAP-04-01 | Bootstrap tenant owner and local account credentials (scrypt) | Implemented |
+| SAP-04-02 | Opaque session issuance, hashed persistence, expiry and logout | Implemented |
+| SAP-04-03 | Owner/admin/editor/viewer permissions and member administration | Implemented |
+| SAP-04-04 | Tenant-scoped config, events and Siza repositories | Implemented |
+| SAP-04-05 | Shared sign-in, sign-out, settings and role-aware actions | Implemented |
+| SAP-04-06 | Audit events for identity and feature mutations | Partial — atomic audit/outbox, config/Pulse audit and session inventory remain |
+| SAP-04-07 | External OIDC, account recovery, invitation and tenant lifecycle | Planned |
+| SAP-04-08 | Real Mongo isolation, role and session qualification | Tests authored; execution pending |
+
+## Batch 05 — Siza native implementation
+
+| Feature | Initial working scope | Remaining original capability parity |
+| --- | --- | --- |
+| Configuration | Version create/list/latest, tenant scoped | Rollout targeting, export, additional management |
+| DCS | Flag create/list/enable/disable | Rules, account targeting and evaluation API |
+| CMS | Document drafts, publishing, archiving | Rich editing, revisions, publishing delivery |
+| Forma | Form questions, lifecycle, authenticated responses and response list | Public links, rich controls, export, analytics |
+| LMS | Course lessons, publish, per-user lesson completion | Enrollment administration, assessments, certificates |
+| TaskMaster | Tasks and state transitions | Assignment, boards, comments, reminders |
+| Vaulta | Small text files, trash/restore | Binary upload/download, folders, sharing, search |
+| Content Studio | Article draft/review/publish | Rich editor, assets, scheduling, publishing delivery |
+| Web Builder | Structured page blocks and lifecycle | Visual editing, preview, hosting and deployment |
+| Business Suite | CRM lead pipeline | Remaining CRM operations and 20+ business/governance modules |
+
+Every new feature uses typed validation, tenant-scoped persistence, explicit state transitions and optimistic revision checks. These are real initial workflows, not full original feature parity. No original data is migrated. New tenant-scoped collections deliberately do not import the previous development preview records. Audit persistence is not transactional with feature mutation; form/course publication checks are not transactional with submissions/progress. Keep production disabled. Full closure requires these gaps and external OIDC to be resolved and tests to pass.

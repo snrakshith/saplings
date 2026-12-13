@@ -1,3 +1,5 @@
+import { FeatureWorkspace } from './FeatureWorkspace.tsx';
+import { permits } from '../../../shared/identity.ts';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useApi } from '../../app/api.ts';
@@ -7,7 +9,8 @@ import { configInput } from '../../../shared/validation.ts';
 import type { BumpType, ConfigList, ConfigVersion } from '../../../shared/contracts.ts';
 
 export default function SizaPage() {
-  const { token } = useSession();
+  const { token, principal } = useSession();
+  const canWrite = principal && permits(principal.role, 'write');
   const { run, busy, error } = useApi();
   const [name, setName] = useState('');
   const [data, setData] = useState('{}');
@@ -26,18 +29,18 @@ export default function SizaPage() {
   }
   async function list() { setValidation(''); setResult(await run<ConfigList>('/siza/config') ?? null); }
   async function latest() { setValidation(''); setResult(await run<ConfigVersion>('/siza/config/' + encodeURIComponent(name) + '/latest') ?? null); }
-  return <Panel title="Configuration versions">
-    {!token && <Notice>Enter the local operator token to use this module.</Notice>}
+  return <><Panel title="Configuration versions">
+    {!token && <Notice>Sign in to use this module.</Notice>}
     <form onSubmit={save}>
       <Field label="Configuration name"><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="Configuration JSON"><textarea required value={data} onChange={(e) => setData(e.target.value)} /></Field>
       <Field label="Version bump"><select value={bumpType} onChange={(e) => setBump(e.target.value as BumpType)}><option>patch</option><option>minor</option><option>major</option></select></Field>
       <div className="actions">
-        <Button disabled={!token || busy}>Save new version</Button>
+        <Button disabled={!canWrite || busy}>Save new version</Button>
         <Button type="button" disabled={!token || busy} onClick={list}>List configurations</Button>
         <Button type="button" disabled={!token || busy || !name} onClick={latest}>Latest version</Button>
       </div>
     </form>
     {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}<Result value={result} />
-  </Panel>;
+  </Panel><FeatureWorkspace /></>;
 }

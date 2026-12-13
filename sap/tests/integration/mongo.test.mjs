@@ -14,17 +14,19 @@ test('Mongo indexes, concurrent config versions, idempotency, scope and persiste
   t.after(async () => { try { await db.dropDatabase(); } finally { await client.close(); } });
   const repos = await createRepositories(db);
   await repos.ping();
-  const versions = await Promise.all(Array.from({ length: 4 }, () => repos.configs.create({ name: 'alpha', data: {} })));
+  const versions = await Promise.all(Array.from({ length: 4 }, () => repos.configs.create('a', { name: 'alpha', data: {} })));
   assert.deepEqual(versions.map((x) => x.revision).sort((a, b) => a - b), [1, 2, 3, 4]);
-  assert.equal((await repos.configs.latest('alpha')).version, '1.0.3');
+  assert.equal((await repos.configs.latest('a', 'alpha')).version, '1.0.3');
   const event = { projectId: 'demo', environment: 'development', event: 'visit', distinctId: 'user',
     eventId: 'e1', properties: { a: 1, b: 2 }, receivedAt: new Date().toISOString() };
-  const receipts = await Promise.all([repos.events.record(event), repos.events.record({ ...event, properties: { b: 2, a: 1 } })]);
+  const receipts = await Promise.all([repos.events.record('a', event), repos.events.record('a', { ...event, properties: { b: 2, a: 1 } })]);
   assert.equal(receipts.filter((x) => x.accepted).length, 1);
-  await assert.rejects(repos.events.record({ ...event, event: 'other' }), { code: 'event_id_conflict' });
-  assert.equal((await repos.events.list({ projectId: 'other', environment: 'development' })).length, 0);
-  assert.equal((await repos.events.list({ projectId: 'demo', environment: 'production' })).length, 0);
+  await assert.rejects(repos.events.record('a', { ...event, event: 'other' }), { code: 'event_id_conflict' });
+  assert.equal((await repos.events.list('a', { projectId: 'other', environment: 'development' })).length, 0);
+  assert.equal((await repos.events.list('a', { projectId: 'demo', environment: 'production' })).length, 0);
+  assert.equal(await repos.configs.latest('b', 'alpha'), null);
+  assert.equal((await repos.events.list('b', { projectId: 'demo', environment: 'development' })).length, 0);
   const reopened = await createRepositories(db);
-  assert.equal((await reopened.configs.list()).length, 1);
-  assert.equal((await reopened.events.list({ projectId: 'demo', environment: 'development' })).length, 1);
+  assert.equal((await reopened.configs.list('a')).length, 1);
+  assert.equal((await reopened.events.list('a', { projectId: 'demo', environment: 'development' })).length, 1);
 });

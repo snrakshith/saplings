@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { MongoClient } from 'mongodb';
+import { createRepositories } from '../../server/db/mongo.ts';
+import { createApp } from '../../server/app/create-app.ts';
+import { features } from '../../shared/siza.ts';
+
+test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workflows', async (t) => {
+  const uri = process.env.SAP_TEST_MONGO_URI;
+  assert.ok(uri);
+  const client = new MongoClient(uri);
+  await client.connect();
+  const db = client.db('sap_test_' + randomUUID().replaceAll('-', ''));
+  t.after(async () => { try { await db.dropDatabase(); } finally { await client.close(); } });
+  const repos = await createRepositories(db);
+  const password = 'example-only-password';
+  await repos.identity.bootstrap('a', 'owner@example.invalid', password);
+  await repos.identity.bootstrap('b', 'owner@example.invalid', password);
+  const server = createApp(repos).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  const origin = 'http://127.0.0.1:' + server.address().port + '/api';
+  const call = (path, token, body, headers = {}) => fetch(origin + path, {
+    headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+    ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
+  });
+  const login = async (tenantId, email = 'owner@example.invalid') => {
+    const res = await call('/identity/login', null, { tenantId, email, password });
+    assert.equal(res.status, 200);
+    return res.json();
+  };
+  const a = await login('a'), b = await login('b');
+  assert.equal((await call('/identity/login', null, { tenantId: 'a', email: 'owner@example.invalid', password: 'wrong-password' })).status, 401);
+  assert.equal((await call('/identity/members', a.token, { email: 'viewer@example.invalid', password, role: 'viewer' })).status, 201);
+  const viewer = await login('a', 'viewer@example.invalid');
+  const members = (await (await call('/identity/members', a.token)).json()).items;
+  assert.equal(members.length, 2);
+  assert.ok(members.every(m => !('password' in m)));
+  assert.equal((await call('/identity/members', viewer.token)).status, 403);
+  assert.equal((await call('/siza/config', viewer.token, { name: 'alpha', data: {} })).status, 403);
+  assert.equal((await call('/siza/config', a.token, { name: 'alpha', data: {} })).status, 201);
+  assert.equal((await (await call('/siza/config', b.token, undefined, { 'x-tenant-id': 'a' })).json()).count, 0);
+  const event = { projectId: 'demo', environment: 'development', event: 'visit', distinctId: 'user', eventId: 'e1' };
+  assert.equal((await call('/pulse/events', a.token, event)).status, 202);
+  assert.equal((await (await call('/pulse/events?projectId=demo&environment=development', b.token)).json()).items.length, 0);
+  for (const feature of features) {
+    const path = '/siza/features/' + feature.id;
+    assert.equal((await call(path, viewer.token, { name: 'sample', data: feature.example })).status, 403);
+    const created = await call(path, a.token, { name: 'sample', data: feature.example });
+    assert.equal(created.status, 201);
+    const item = await created.json();
+    assert.equal(item.state, feature.initial);
+    assert.equal((await (await call(path, b.token)).json()).items.length, 0);
+    const next = feature.states[1];
+    assert.equal((await call(path + '/' + item.id + '/transition', b.token, { revision: 1, state: next })).status, 404);
+    const changed = await call(path + '/' + item.id + '/transition', a.token, { revision: 1, state: next });
+    assert.equal(changed.status, 200);
+    assert.equal((await call(path + '/' + item.id + '/transition', a.token, { revision: 1, state: next })).status, 409);
+    if (feature.id === 'forma') {
+      assert.equal((await call(path + '/' + item.id + '/submit', viewer.token, { answers: ['yes'] })).status, 201);
+      assert.equal((await call(path + '/' + item.id + '/submit', b.token, { answers: ['yes'] })).status, 404);
+      assert.equal((await (await call(path + '/' + item.id + '/submissions', a.token)).json()).items.length, 1);
+    }
+    if (feature.id === 'lms') {
+      const learned = await call(path + '/' + item.id + '/learn', viewer.token, { lesson: 0 });
+      assert.deepEqual(await learned.json(), { completed: [0] });
+    }
+  }
+  assert.equal((await call('/identity/members/' + viewer.principal.userId + '/change', a.token, { role: 'editor', active: false })).status, 200);
+  assert.equal((await call('/identity/me', viewer.token)).status, 401);
+  assert.ok((await (await call('/identity/audit', a.token)).json()).items.length > 10);
+  assert.equal((await call('/identity/logout', a.token, {})).status, 204);
+  assert.equal((await call('/identity/me', a.token)).status, 401);
+});

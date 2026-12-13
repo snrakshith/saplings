@@ -1,0 +1,50 @@
+import { Router } from 'express';
+import { featureInput, findFeature } from '../../../shared/siza.ts';
+import { validName } from '../../../shared/validation.ts';
+import { principal, requirePermission } from '../../identity/router.ts';
+import { asyncRoute, HttpError } from '../../app/errors.ts';
+import type { SizaRepository } from './workflows.ts';
+import type { IdentityRepository } from '../../identity/repository.ts';
+
+export function featureRouter(repo: SizaRepository, identity: IdentityRepository): Router {
+  const router = Router();
+  router.get('/:feature', asyncRoute(async (req, res) => {
+    const feature = findFeature(req.params.feature);
+    if (!feature) throw new HttpError(404, 'unknown_feature');
+    res.json({ items: await repo.list(principal(res).tenantId, feature.id) });
+  }));
+  router.post('/:feature', requirePermission('write'), asyncRoute(async (req, res) => {
+    const feature = findFeature(req.params.feature);
+    if (!feature) throw new HttpError(404, 'unknown_feature');
+    const input = featureInput(feature.id, req.body);
+    if (!input) throw new HttpError(400, 'invalid_feature_input');
+    const actor = principal(res);
+    const item = await repo.create(actor, feature.id, input);
+    await identity.record(actor, 'siza.' + feature.id + '.create', item.id);
+    res.status(201).json(item);
+  }));
+  router.post('/:feature/:id/transition', requirePermission('write'), asyncRoute(async (req, res) => {
+    const feature = findFeature(req.params.feature);
+    const { revision, state } = req.body ?? {};
+    if (!feature || !validName(req.params.id) || !Number.isSafeInteger(revision) || revision < 1 || typeof state !== 'string') throw new HttpError(400, 'invalid_transition');
+    const actor = principal(res);
+    const item = await repo.transition(actor, feature.id, req.params.id, revision, state);
+    await identity.record(actor, 'siza.' + feature.id + '.transition', item.id);
+    res.json(item);
+  }));
+  router.post('/forma/:id/submit', asyncRoute(async (req, res) => {
+    const answers: unknown = req.body?.answers;
+    if (!validName(req.params.id) || !Array.isArray(answers) || answers.length > 50 || !answers.every((x) => typeof x === 'string' && x.length <= 2000)) throw new HttpError(400, 'invalid_answers');
+    res.status(201).json(await repo.submit(principal(res), req.params.id, answers));
+  }));
+  router.get('/forma/:id/submissions', requirePermission('write'), asyncRoute(async (req, res) => {
+    if (!validName(req.params.id)) throw new HttpError(400, 'invalid_id');
+    res.json({ items: await repo.submissions(principal(res).tenantId, req.params.id) });
+  }));
+  router.post('/lms/:id/learn', asyncRoute(async (req, res) => {
+    const lesson = req.body?.lesson;
+    if (!validName(req.params.id) || !Number.isSafeInteger(lesson) || lesson < 0) throw new HttpError(400, 'invalid_lesson');
+    res.json(await repo.learn(principal(res), req.params.id, lesson));
+  }));
+  return router;
+}

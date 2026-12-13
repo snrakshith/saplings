@@ -1,3 +1,4 @@
+import { permits } from '../../../shared/identity.ts';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useApi } from '../../app/api.ts';
@@ -8,7 +9,8 @@ import { environments } from '../../../shared/contracts.ts';
 import type { Environment, EventList, EventReceipt } from '../../../shared/contracts.ts';
 
 export default function PulsePage() {
-  const { token } = useSession();
+  const { token, principal } = useSession();
+  const canWrite = principal && permits(principal.role, 'write');
   const { run, busy, error } = useApi();
   const [projectId, setProject] = useState('demo');
   const [environment, setEnvironment] = useState<Environment>('development');
@@ -32,14 +34,14 @@ export default function PulsePage() {
     setResult(await run<EventList>('/pulse/events?' + new URLSearchParams({ projectId, environment })) ?? null);
   }
   return <Panel title="Product events">
-    {!token && <Notice>Enter the local operator token to use this module.</Notice>}
+    {!token && <Notice>Sign in to use this module.</Notice>}
     <form onSubmit={record}>
       <Field label="Project"><input required value={projectId} onChange={(e) => setProject(e.target.value)} /></Field>
       <Field label="Environment"><select value={environment} onChange={(e) => setEnvironment(e.target.value as Environment)}>{environments.map((value) => <option key={value}>{value}</option>)}</select></Field>
       <Field label="Event"><input required value={event} onChange={(e) => setEvent(e.target.value)} /></Field>
       <Field label="Distinct ID"><input required value={distinctId} onChange={(e) => setIdentity(e.target.value)} /></Field>
       <Field label="Event ID (optional)"><input value={eventId} onChange={(e) => setEventId(e.target.value)} /></Field>
-      <div className="actions"><Button disabled={busy || !token}>Record event</Button>
+      <div className="actions"><Button disabled={busy || !canWrite}>Record event</Button>
       <Button type="button" disabled={busy || !token} onClick={list}>List events</Button></div>
     </form>
     {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}<Result value={result} />

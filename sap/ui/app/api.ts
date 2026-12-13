@@ -16,7 +16,7 @@ export async function apiRequest<T>(path: string, token: string, signal: AbortSi
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const failure = data as ApiErrorBody | null;
-    throw new ApiError(response.status, response.status === 401 ? 'Invalid operator token.' : failure?.error ?? 'Request failed');
+    throw new ApiError(response.status, response.status === 401 ? 'Session expired or invalid. Sign in again.' : failure?.error ?? 'Request failed');
   }
   return data as T;
 }

@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { modules, modulePath } from '../../shared/modules.ts';
 import type { ModuleDefinition } from '../../shared/modules.ts';
+import { useSession } from './session.tsx';
+import Settings from './Settings.tsx';
 import { Shell } from './Shell.tsx';
 import { Notice, Panel } from '../components/primitives.tsx';
 
@@ -22,8 +24,9 @@ function Overview() {
     </Link>)}</div></>;
 }
 function ProductPage({ module }: { module: ModuleDefinition }) {
+  const { token } = useSession();
   return <><h1>{module.name}</h1><p>{module.scope}</p>
-    <RouteBoundary key={module.id}><Suspense fallback={<Notice>Loading module…</Notice>}>
+    <RouteBoundary key={module.id + ':' + token}><Suspense fallback={<Notice>Loading module…</Notice>}>
       {module.id === 'siza' ? <Siza /> : module.id === 'pulse' ? <Pulse /> :
         <Panel title="Implementation planned"><p>This module is not yet available. Its native capabilities are tracked separately.</p></Panel>}
     </Suspense></RouteBoundary>
@@ -33,6 +36,7 @@ export function App() {
   return <Routes>
     <Route element={<Shell />}>
       <Route index element={<Overview />} />
+      <Route path="/settings" element={<Settings />} />
       {modules.map((m) => <Route key={m.id} path={modulePath(m.id)} element={<ProductPage module={m} />} />)}
       <Route path="*" element={<><h1>Page not found</h1><Link to="/">Return to overview</Link></>} />
     </Route>

@@ -17,7 +17,9 @@ test('seven module links, deep links, back navigation and planned state', async 
   await page.goto('/atlas');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 });
-test('Siza sends native API requests, preserves session across navigation and clears token', async ({ page }) => {
+test('Siza sends native API requests, preserves session across navigation and signs out', async ({ page }) => {
+  await page.route('**/api/identity/login', route => route.fulfill({ json: { token: 'test-operator', principal: { userId: 'owner', tenantId: 'local', email: 'owner@example.invalid', role: 'owner', sessionId: 'session' }, expiresAt: '2099-01-01' } }));
+  await page.route('**/api/identity/logout', route => route.fulfill({ status: 204 }));
   await page.route('**/api/siza/config', async (route) => {
     expect(route.request().headers().authorization).toBe('Bearer test-operator');
     expect(route.request().postDataJSON()).toMatchObject({ name: 'alpha', data: { enabled: true } });
@@ -25,14 +27,16 @@ test('Siza sends native API requests, preserves session across navigation and cl
   });
   await page.goto('/siza');
   await expect(page.getByRole('button', { name: 'Save new version' })).toBeDisabled();
-  await page.getByLabel('Operator token').fill('test-operator');
+  await page.getByLabel('Email', { exact: true }).fill('owner@example.invalid');
+  await page.getByLabel('Password', { exact: true }).fill('example-only-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByLabel('Configuration name').fill('alpha');
   await page.getByLabel('Configuration JSON').fill('{"enabled":true}');
   await page.getByRole('button', { name: 'Save new version' }).click();
   await expect(page.locator('pre')).toContainText('1.0.0');
   await page.getByRole('navigation').getByRole('link', { name: /Pulse/ }).click();
-  await expect(page.getByLabel('Operator token')).toHaveValue('test-operator');
-  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Record event' })).toBeDisabled();
 });
 test('mobile navigation and keyboard access', async ({ page }) => {
@@ -42,4 +46,12 @@ test('mobile navigation and keyboard access', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await expect(page.getByRole('navigation')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('Siza exposes nine native feature workspaces', async ({ page }) => {
+  await page.goto('/siza');
+  for (const name of ['Dynamic configuration', 'CMS editor', 'Forma', 'LMS', 'TaskMaster', 'Vaulta', 'Content Studio', 'Web Builder', 'Business Suite']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  }
 });

@@ -4,6 +4,10 @@ import type { Repositories } from '../db/contracts.ts';
 import { sizaRouter } from '../modules/siza/router.ts';
 import { pulseRouter } from '../modules/pulse/router.ts';
 
+import { featureRouter } from '../modules/siza/feature-router.ts';
+
 export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Router>> {
-  return { siza: sizaRouter(repos.configs), pulse: pulseRouter(repos.events) };
+  const siza = sizaRouter(repos.configs);
+  siza.use('/features', featureRouter(repos.siza, repos.identity));
+  return { siza, pulse: pulseRouter(repos.events) };
 }

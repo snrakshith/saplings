@@ -1,10 +1,20 @@
+import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { modules, modulePath } from '../../shared/modules.ts';
 import { useSession } from './session.tsx';
-import { Field, Button } from '../components/primitives.tsx';
+import { Field, Button, Notice } from '../components/primitives.tsx';
 
 export function Shell() {
-  const { token, setToken } = useSession();
+  const { principal, login, logout } = useSession();
+  const [tenant, setTenant] = useState('local');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function action(fn: () => Promise<void>) {
+    setBusy(true); setError('');
+    try { await fn(); setPassword(''); } catch (e) { setError(e instanceof Error ? e.message : 'Request failed'); } finally { setBusy(false); }
+  }
   return <div className="shell">
     <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className="sidebar">
@@ -19,10 +29,13 @@ export function Shell() {
     <div className="workspace">
       <header className="topbar">
         <span className="preview">Local development preview</span>
-        <div className="session">
-          <Field label="Operator token"><input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} /></Field>
-          <Button type="button" onClick={() => setToken('')} disabled={!token}>Clear</Button>
-        </div>
+        {principal ? <div className="session"><span>{principal.email} · {principal.tenantId} · {principal.role}</span><NavLink to="/settings">Settings</NavLink><Button disabled={busy} onClick={() => void action(logout)}>Sign out</Button></div> :
+        <form className="session" onSubmit={(e) => { e.preventDefault(); void action(() => login(tenant, email, password)); }}>
+          <Field label="Tenant"><input required value={tenant} onChange={(e) => setTenant(e.target.value)} /></Field>
+          <Field label="Email"><input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          <Field label="Password"><input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+          <Button disabled={busy}>Sign in</Button>
+        </form>}{error && <Notice error>{error}</Notice>}
       </header>
       <main id="main-content" tabIndex={-1} className="main"><Outlet /></main>
     </div>

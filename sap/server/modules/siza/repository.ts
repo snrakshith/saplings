@@ -4,7 +4,7 @@ import type { ConfigRepository } from '../../db/contracts.ts';
 import { HttpError } from '../../app/errors.ts';
 import { nextVersion } from './version.ts';
 
-type ConfigDocument = Omit<ConfigVersion, 'createdAt'> & { createdAt: Date };
+type ConfigDocument = Omit<ConfigVersion, 'createdAt'> & { createdAt: Date; tenantId: string };
 const present = (doc: WithId<ConfigDocument>): ConfigVersion => ({
   name: doc.name, data: doc.data, revision: doc.revision, version: doc.version, createdAt: doc.createdAt.toISOString(),
 });
@@ -13,12 +13,13 @@ function duplicate(error: unknown): boolean {
 }
 export class MongoConfigRepository implements ConfigRepository {
   readonly collection: Collection<ConfigDocument>;
-  constructor(db: Db) { this.collection = db.collection<ConfigDocument>('siza_config_versions'); }
+  constructor(db: Db) { this.collection = db.collection<ConfigDocument>('sap_tenant_config_versions'); }
   async initialize() {
-    await this.collection.createIndex({ name: 1, revision: -1 }, { unique: true });
+    await this.collection.createIndex({ tenantId: 1, name: 1, revision: -1 }, { unique: true });
   }
-  async list(): Promise<ConfigVersion[]> {
+  async list(tenantId: string): Promise<ConfigVersion[]> {
     const rows = await this.collection.aggregate<WithId<ConfigDocument>>([
+      { $match: { tenantId } },
       { $sort: { name: 1, revision: -1 } },
       { $group: { _id: '$name', item: { $first: '$$ROOT' } } },
       { $replaceRoot: { newRoot: '$item' } },
@@ -26,14 +27,14 @@ export class MongoConfigRepository implements ConfigRepository {
     ]).toArray();
     return rows.map(present);
   }
-  async latest(name: string): Promise<ConfigVersion | null> {
-    const row = await this.collection.findOne({ name }, { sort: { revision: -1 } });
+  async latest(tenantId: string, name: string): Promise<ConfigVersion | null> {
+    const row = await this.collection.findOne({ tenantId, name }, { sort: { revision: -1 } });
     return row ? present(row) : null;
   }
-  async create(input: ConfigInput): Promise<ConfigVersion> {
+  async create(tenantId: string, input: ConfigInput): Promise<ConfigVersion> {
     for (let attempt = 0; attempt < 8; attempt++) {
-      const latest = await this.latest(input.name);
-      const doc: ConfigDocument = { name: input.name, data: input.data, revision: (latest?.revision ?? 0) + 1,
+      const latest = await this.latest(tenantId, input.name);
+      const doc: ConfigDocument = { tenantId, name: input.name, data: input.data, revision: (latest?.revision ?? 0) + 1,
         version: nextVersion(latest?.version, input.bumpType), createdAt: new Date() };
       try {
         const result = await this.collection.insertOne(doc);

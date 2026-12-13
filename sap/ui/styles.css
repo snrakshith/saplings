@@ -56,3 +56,8 @@ textarea { min-height: 110px; resize: vertical; }
   .session { width: 100%; }
   .session .field { flex: 1; min-width: 0; }
 }
+
+.session { flex-wrap: wrap; }
+.session .field { min-width: 90px; max-width: 210px; }
+.panel + .panel, .panel + section, .actions + .panel { margin-top: 16px; }
+button[aria-pressed='true'] { background: #2459a6; color: white; }

@@ -6,10 +6,12 @@ import { resolve } from 'node:path';
 import { modules } from '../../shared/modules.ts';
 import type { Repositories } from '../db/contracts.ts';
 import { asyncRoute, errorHandler } from './errors.ts';
-import { operatorAuth, requestContext } from './middleware.ts';
+import { requestContext } from './middleware.ts';
 import { moduleRouters } from './registry.ts';
 
-export function createApp(repos: Repositories, token: string, dist?: string) {
+import { identityRouter, sessionAuth, requirePermission } from '../identity/router.ts';
+
+export function createApp(repos: Repositories, dist?: string) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext, helmet());
@@ -23,7 +25,9 @@ export function createApp(repos: Repositories, token: string, dist?: string) {
   }));
   app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false,
     handler: (_req, res) => res.status(429).json({ error: 'rate_limited', requestId: res.locals.requestId }) }));
-  app.use('/api', operatorAuth(token), express.json({ limit: '256kb' }));
+  app.use('/api', express.json({ limit: '256kb' }));
+  app.use('/api/identity', identityRouter(repos.identity));
+  app.use('/api', sessionAuth(repos.identity), requirePermission('read'));
   app.get('/api/modules', (_req, res) => res.json({ modules }));
   const routers = moduleRouters(repos);
   for (const module of modules) {
