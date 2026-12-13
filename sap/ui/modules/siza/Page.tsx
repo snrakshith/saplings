@@ -1,3 +1,4 @@
+import { downloadText } from '../../app/download.ts';
 import { FeatureWorkspace } from './FeatureWorkspace.tsx';
 import { permits } from '../../../shared/identity.ts';
 import { useEffect, useState } from 'react';
@@ -44,6 +45,6 @@ export default function SizaPage() {
         <Button type="button" disabled={busy || !token || !name} onClick={async () => { const history = await run<{ items: ConfigVersion[] }>('/siza/config/' + encodeURIComponent(name) + '/history'); if (history) setResult({ count: history.items.length, configs: history.items }); }}>Version history</Button>
       </div>
     </form>
-    {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}<Result value={result} />
+    {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}{result && <Button type="button" onClick={()=>downloadText('siza-config.json',JSON.stringify(result,null,2),'application/json')}>Export displayed configurations</Button>}<Result value={result} />
   </Panel><FeatureWorkspace /></>;
 }

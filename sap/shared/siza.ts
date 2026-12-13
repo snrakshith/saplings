@@ -18,10 +18,24 @@ export interface SizaRecord { id: string; feature: FeatureId; name: string; data
 export const findFeature = (id: unknown) => features.find((f) => f.id === id);
 const text = (value: unknown) => typeof value === 'string' && value.trim().length > 0 && value.length <= 16000;
 const strings = (value: unknown) => Array.isArray(value) && value.length > 0 && value.length <= 50 && value.every(text);
+export interface FlagRule { attribute: string; operator: 'eq' | 'neq' | 'in'; values: string[]; enabled: boolean }
+export function flagRules(value: unknown): FlagRule[] | null {
+  if (!Array.isArray(value) || value.length > 50) return null;
+  const rows: FlagRule[] = [];
+  for(const rule of value) {
+    if(!jsonObject(rule)||!validName(rule.attribute)||!['eq','neq','in'].includes(String(rule.operator))||!Array.isArray(rule.values)||rule.values.length<1||rule.values.length>50||!rule.values.every(x=>typeof x==='string'&&x.length<=200)||typeof rule.enabled!=='boolean'||(rule.operator!=='in'&&rule.values.length!==1)) return null;
+    rows.push({attribute:rule.attribute,operator:rule.operator as FlagRule['operator'],values:rule.values as string[],enabled:rule.enabled});
+  }
+  return rows;
+}
+export function flagAttributes(value:unknown): Record<string,string> | null {
+  if(!jsonObject(value)||Object.keys(value).length>50||Object.entries(value).some(([k,v])=>!validName(k)||typeof v!=='string'||v.length>200))return null;
+  return value as Record<string,string>;
+}
 export function featureInput(feature: FeatureId, value: unknown): { name: string; data: JsonObject } | null {
   if (!jsonObject(value) || !validName(value.name) || !jsonObject(value.data)) return null;
   const d = value.data;
-  const valid = feature === 'flags' ? text(d.description) && (d.rolloutPercent === undefined || (typeof d.rolloutPercent === 'number' && Number.isInteger(d.rolloutPercent) && d.rolloutPercent >= 0 && d.rolloutPercent <= 100)) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
+  const valid = feature === 'flags' ? text(d.description) && (d.rules === undefined || flagRules(d.rules) !== null) && (d.rolloutPercent === undefined || (typeof d.rolloutPercent === 'number' && Number.isInteger(d.rolloutPercent) && d.rolloutPercent >= 0 && d.rolloutPercent <= 100)) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
     feature === 'task-master' ? text(d.description) && (d.assigneeId === undefined || validName(d.assigneeId)) && (d.priority === undefined || ['low', 'normal', 'high', 'urgent'].includes(String(d.priority))) && (d.dueAt === undefined || (typeof d.dueAt === 'string' && Number.isFinite(Date.parse(d.dueAt)))) :
     feature === 'cms' || feature === 'content-studio' ? (d.blocks === undefined ? text(d.body) : !!normalizeBlocks(d.blocks)) && (d.public === undefined || typeof d.public === 'boolean') :
     feature === 'forma' ? !!normalizeQuestions(d.questions) && (d.public === undefined || typeof d.public === 'boolean') :
@@ -45,12 +59,18 @@ export function transitionAllowed(feature: FeatureId, from: string, to: string):
   return graph[feature][from]?.includes(to) ?? false;
 }
 
-export function evaluateFlag(record: SizaRecord, account: string): boolean {
+export function evaluateFlag(record: SizaRecord, account: string, attributes: Record<string,string> = {}): boolean {
   const disabled = record.data.disabledAccounts;
   const enabled = record.data.enabledAccounts;
   if (Array.isArray(disabled) && disabled.includes(account)) return false;
   if (Array.isArray(enabled) && enabled.includes(account)) return true;
   if (record.state !== 'enabled') return false;
+  for(const rule of flagRules(record.data.rules)??[]) {
+    if(!Object.hasOwn(attributes,rule.attribute))continue;
+    const value=attributes[rule.attribute];
+    const matches=rule.operator==='neq'?value!==rule.values[0]:rule.values.includes(value);
+    if(matches)return rule.enabled;
+  }
   const percent = record.data.rolloutPercent;
   if (typeof percent !== 'number') return true;
   let hash = 2166136261;

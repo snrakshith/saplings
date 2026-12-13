@@ -22,8 +22,8 @@ Source baseline: [source-baseline.json](source-baseline.json). The initial copy 
 | 01 | Source preservation and boundaries | Complete | Source-preservation checks passed in SAP qualification |
 | 02 | Unified React UI | Complete | Typecheck, build and three browser tests passed against reviewed lockfile |
 | 03 | Express and MongoDB | Complete | Reviewed lockfile committed; unit/HTTP/Mongo tests and dependency audit passed |
-| 04 | Identity, RBAC, tenancy | Partial | Local identity, invitations/recovery, tenant lifecycle, transactional audit/outbox and OIDC adapter implemented; live provider qualification pending |
-| 05 | Siza | Partial | Native initial workflows across nine features; detailed original capability parity pending |
+| 04 | Identity, RBAC, tenancy | Implementation complete; external qualification pending | Live OIDC provider registration and credentialed browser verification; repository-wide SAST recheck |
+| 05 | Siza | Partial | All nine workspaces have native operations; remaining domain-specific parity and infrastructure dependencies are listed below |
 | 06 | Podium | Planned | Project APIs, delivery workers, storage, templates, provisioning |
 | 07 | Harbor | Planned | Gateway routing, admin, metrics, policy and authorization |
 | 08 | Kingsman | Planned | Mongo-backed identity and policy, enforcement across modules |
@@ -60,9 +60,9 @@ Functional parity refers to behavior, not legacy route/schema compatibility. The
 | SAP-03-04 | Config version concurrency and event deduplication/conflict detection | Implemented |
 | SAP-03-05 | Local-only startup, graceful shutdown, request IDs, auth, rate limiting and error handling | Implemented |
 | SAP-03-06 | Health, readiness, static UI and API-not-found separation | Implemented |
-| SAP-03-07 | Unit, HTTP contract and real Mongo integration tests | Authored; execution pending |
+| SAP-03-07 | Unit, HTTP contract and real Mongo integration tests | Passed |
 | SAP-03-08 | Generated standalone dependency lockfile | Complete — generated, verified and committed |
-| SAP-03-09 | Dependency-backed typecheck, HTTP/Mongo verification | Awaiting SAP qualification run |
+| SAP-03-09 | Dependency-backed typecheck, HTTP/Mongo verification | Passed |
 
 Historical Batch 03 preview used an operator token; Batch 04 replaces it with local account sessions and tenant-scoped repositories. Production remains disabled. Config bump defaults to patch; an explicitly selected minor bump now follows standard semver. Event ID reuse with changed payload is rejected. No old application or schema compatibility is needed.
 
@@ -83,23 +83,23 @@ GitHub Actions [49142402006](https://github.com/snrakshith/saplings/actions/runs
 | SAP-04-03 | Owner/admin/editor/viewer permissions and member administration | Implemented |
 | SAP-04-04 | Tenant-scoped config, events and Siza repositories | Implemented |
 | SAP-04-05 | Shared sign-in, sign-out, password change, session settings and role-aware actions | Implemented |
-| SAP-04-06 | Audit events for identity and feature mutations | Implemented — replica-set transaction wraps identity/config/Pulse/Siza mutations and audit/outbox; qualification pending |
+| SAP-04-06 | Audit events for identity and feature mutations | Implemented — replica-set transaction wraps identity/config/Pulse/Siza mutations and audit/outbox; replica-set qualification passed |
 | SAP-04-07 | External OIDC, account recovery, invitation and tenant lifecycle | Implemented — local codes, CLI provisioning/resume, owner suspension, OIDC PKCE/state/nonce and explicit issuer-subject linking; live provider verification pending |
-| SAP-04-08 | Real Mongo isolation, role and session qualification | Passed on transaction/lifecycle commit; OIDC verification pending |
+| SAP-04-08 | Real Mongo isolation, role and session qualification | Passed local identity and injected OIDC adapter integration, including transactional rollback; live provider qualification pending |
 
 ## Batch 05 — Siza native implementation
 
 | Feature | Initial working scope | Remaining original capability parity |
 | --- | --- | --- |
-| Configuration | Version create/list/latest, tenant scoped | Config export/history and targeting pending |
-| DCS | Flag create/list/enable/disable, account allow/deny overrides, evaluation | Rule expressions beyond account overrides and stable rollout remain |
-| CMS | Document drafts, publishing, archiving, revision history and opt-in public text delivery | Rich block editing and assets |
-| Forma | Form questions, publication snapshots, authenticated/public response submission, per-revision analytics | Rich controls, CSV/export and integrations |
+| Configuration | Version create/list/latest/history, expected-revision guard, displayed JSON export | Environment-specific configuration and targeting beyond DCS |
+| DCS | Flag create/list/enable/disable, account overrides, stable percentage rollout and ordered attribute rules (eq/neq/in) | Full original SDK/provider behavior and complex segment expressions |
+| CMS | Document drafts, publishing, archiving, revision history, structured block editor, public rendering and HTML export | Asset library and advanced original editor behavior |
+| Forma | Structured questions and six field types, revision-bound public submission, response analytics, bounded CSV export | Integrations, conditional form logic and unbounded/paginated exports |
 | LMS | Course lessons, publishing, enrollment approvals, assessments, grading, certificates, reporting | Cohorts, chapters/sections, attendance, question banks and external assignments |
-| TaskMaster | Tasks, states, revision history, comments and due/priority fields | Assignment, boards, favorites, duplication, reminders |
+| TaskMaster | Tasks, states, revisions, comments, due/priority fields, member assignment, board summary, per-user favorites, duplication | Scheduled reminder delivery and advanced original workflows |
 | Vaulta | Native binary files (128 KiB), folders, owner access, member sharing, search, stars, copy/move/rename, trash/restore | Large object storage, recursive folder operations, public sharing and quotas |
-| Content Studio | Article draft/review/publish, revision history and public text delivery | Rich editor, assets, scheduling |
-| Web Builder | Structured page blocks, editing, history and public preview | Visual editor, project-level hosting/deployment |
+| Content Studio | Article draft/review/publish, revision history, structured blocks and public HTML export | Assets, scheduled publication and advanced editor behavior |
+| Web Builder | Structured page blocks, visual editing/preview, history and public HTML export | Project-level hosting/deployment, advanced layout/components |
 | Business Suite | 105 resource definitions across 23 capabilities, domain grants, owner scoping, validated references, create/edit/lifecycle/search/report/export, CRM conversion/forecast and simulated ad budgets | Full original domain-specific guards/actions, integrations and tailored screens |
 
 Every new feature uses typed validation, tenant-scoped persistence, editable records with state-dependent restrictions, explicit state transitions and optimistic revision checks. These are real initial workflows, not full original feature parity. No original data is migrated. New tenant-scoped collections deliberately do not import the previous development preview records. Audit/outbox share MongoDB transactions with HTTP mutations. Form submission and learning progress write a publication interaction fence in the same transaction; responses reference immutable revision snapshots. Keep production disabled. Full closure requires these gaps and external OIDC to be resolved and tests to pass.
@@ -109,3 +109,12 @@ Batch 04 evidence: [49144039418](https://github.com/snrakshith/saplings/actions/
 OIDC candidate [49144245688](https://github.com/snrakshith/saplings/actions/runs/49144245688) passed 11 unit/HTTP, 4 Mongo integration, 4 browser checks and audit (zero vulnerabilities); only the reviewed lockfile gate failed. The generated lockfile is now committed, Git blob 2586661246cc9ae0f0036c2af2c53daa20bd68ff; CI uses frozen npm ci again. New Siza functionality needs its own qualification run.
 
 Vaulta and Business Suite now have separate native workspaces. The Business Suite catalog is based on the original 105-resource registry (23 capabilities), with explicit native schema definitions, tenant and record ownership, per-capability grants and extra private-HR grant. This is broad resource-management coverage, not evidence that all original domain-specific workflow guards or actions are implemented. Financial data is local bookkeeping; campaign measurement is explicitly a mock provider, no live spend. Vaulta uses bounded MongoDB binary payloads and read-only member sharing; large files, recursive trees and externally accessible links are not implemented. Additional Mongo integration tests are included.
+
+### Latest qualification and remaining gates
+
+- [49144675229](https://github.com/snrakshith/saplings/actions/runs/49144675229): OIDC committed lockfile, publishing and learning passed.
+- [49145286258](https://github.com/snrakshith/saplings/actions/runs/49145286258): Vaulta and Business Suite passed 12 unit/HTTP, 7 real Mongo and 4 Chromium tests; dependency audit passed.
+- [49145819986](https://github.com/snrakshith/saplings/actions/runs/49145819986): 14 unit/HTTP, 7 real Mongo and 6 Chromium tests passed, typecheck/build, baseline preservation and dependency audit passed.
+- [49146011801](https://github.com/snrakshith/saplings/actions/runs/49146011801): SAP qualification passed after token/selector security hardening. Opaque token derivation uses a new version; existing local sessions, pending invitations/recovery and OIDC challenges must be reissued. Password hashes are unchanged. Broader SAST verification is separate.
+
+Latest targeting/export changes require their own CI run. No Batch 06 work has started. Batch 04's eight engineering checklist items have implementations and local qualification; live SSO remains an external gate, not a proven integration. Batch 05 remains partial for full original-domain parity, even though all nine workspaces are operational within their documented scope. Keep original apps and required security checks unchanged. Do not mark a mock campaign provider, local-only storage, generic resource registry or bounded report as equivalent to every original workflow.

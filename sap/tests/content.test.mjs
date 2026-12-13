@@ -23,3 +23,21 @@ test('structured publication validates blocks and escapes HTML',()=>{
  assert.ok(html.includes('<li>A</li><li>B</li>'));
  assert.equal(featureInput('cms',{name:'Document',data:{body:'fallback',blocks:[{kind:'paragraph',text:''}]}}),null);
 });
+
+test('CSV export prevents spreadsheet formula execution',async()=>{
+ const {csvCell,csvRows}=await import('../shared/csv.ts');
+ assert.equal(csvCell('=2+2'),'"\'=2+2"');
+ assert.equal(csvCell('  +2'),'"\'  +2"');
+ assert.equal(csvCell('a"b'),'"a""b"');
+ assert.equal(csvRows([['a','b']]),'"a","b"\r\n');
+});
+test('targeting rules use ordered, explicit attribute matches',async()=>{
+ const {evaluateFlag,flagRules}=await import('../shared/siza.ts');
+ const rules=[{attribute:'plan',operator:'eq',values:['pro'],enabled:true},{attribute:'region',operator:'in',values:['EU'],enabled:false}];
+ const record={id:'flag',state:'enabled',data:{rules,rolloutPercent:0}};
+ assert.ok(flagRules(rules));
+ assert.equal(evaluateFlag(record,'account',{plan:'pro',region:'EU'}),true);
+ assert.equal(evaluateFlag(record,'account',{region:'EU'}),false);
+ assert.equal(evaluateFlag(record,'account',{}),false);
+ assert.equal(flagRules([{attribute:'plan',operator:'regex',values:['.*'],enabled:true}]),null);
+});

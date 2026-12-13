@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { featureInput, findFeature } from '../../../shared/siza.ts';
+import { featureInput, findFeature, flagAttributes } from '../../../shared/siza.ts';
+import { csvRows } from '../../../shared/csv.ts';
 import { validName } from '../../../shared/validation.ts';
 import { principal, requirePermission } from '../../identity/router.ts';
 import { asyncRoute, HttpError } from '../../app/errors.ts';
@@ -75,6 +76,12 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     if (!validName(req.params.id) || !validName(req.query.account)) throw new HttpError(400, 'invalid_flag_query');
     res.json(await repo.evaluate(principal(res).tenantId, req.params.id, req.query.account));
   }));
+  router.post('/flags/:id/evaluate', asyncRoute(async (req,res)=>{
+    const {account,attributes={}}=req.body??{};
+    const context=flagAttributes(attributes);
+    if(!validName(req.params.id)||!validName(account)||!context)throw new HttpError(400,'invalid_flag_query');
+    res.json(await repo.evaluate(principal(res).tenantId,req.params.id,account,context));
+  }));
   router.get('/:feature/:id/history', requirePermission('write'), asyncRoute(async (req, res) => {
     const feature = findFeature(req.params.feature);
     if (!feature || !validName(req.params.id)) throw new HttpError(400, 'invalid_id');
@@ -107,6 +114,11 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
   router.get('/forma/:id/submissions', requirePermission('write'), asyncRoute(async (req, res) => {
     if (!validName(req.params.id)) throw new HttpError(400, 'invalid_id');
     res.json({ items: await repo.submissions(principal(res).tenantId, req.params.id) });
+  }));
+  router.get('/forma/:id/export', requirePermission('write'), asyncRoute(async (req,res)=>{
+    if(!validName(req.params.id))throw new HttpError(400,'invalid_id');
+    const rows=await repo.submissions(principal(res).tenantId,req.params.id);
+    res.json({count:rows.length,limit:100,csv:csvRows([['response_id','form_revision','submitted_at','answers_json'],...rows.map(row=>[row.id,row.formRevision,row.at,JSON.stringify(row.answers)])])});
   }));
   router.post('/lms/:id/learn', asyncRoute(async (req, res) => {
     const lesson = req.body?.lesson;

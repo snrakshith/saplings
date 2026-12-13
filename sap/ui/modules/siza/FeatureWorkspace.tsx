@@ -1,3 +1,4 @@
+import { downloadText } from '../../app/download.ts';
 import { BlockEditor, QuestionEditor } from './ContentEditor.tsx';
 import { BusinessWorkspace } from './BusinessWorkspace.tsx';
 import { VaultaWorkspace } from './VaultaWorkspace.tsx';
@@ -25,6 +26,7 @@ function Feature({ feature }: { feature: FeatureId }) {
   const [editing, setEditing] = useState<SizaRecord | null>(null);
   const [comment, setComment] = useState('');
   const [account, setAccount] = useState('');
+  const [attributes,setAttributes]=useState('{}');
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<unknown>(null);
   const [answers, setAnswers] = useState('[]');
@@ -57,7 +59,7 @@ function Feature({ feature }: { feature: FeatureId }) {
     </form>
     {feature === 'task-master' && <Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/board'))}>Task board and overdue summary</Button>}
     {feature === 'task-master' && <Field label="Task comment"><textarea maxLength={4000} value={comment} onChange={e => setComment(e.target.value)} /></Field>}
-    {feature === 'flags' && <Field label="Account to evaluate"><input value={account} onChange={(e) => setAccount(e.target.value)} /></Field>}
+    {feature === 'flags' && <><Field label="Account to evaluate"><input value={account} onChange={(e) => setAccount(e.target.value)} /></Field><Field label="Target attributes (JSON)"><textarea value={attributes} onChange={e=>setAttributes(e.target.value)}/></Field></>}
     {feature === 'forma' && <Field label="Answers (JSON array)"><textarea value={answers} onChange={(e) => setAnswers(e.target.value)} /></Field>}
     {feature === 'lms' && <><Field label="Lesson index (starts at 0)"><input type="number" min={0} value={lesson} onChange={(e) => setLesson(Number(e.target.value))} /></Field>{writable && <><Field label="Assessment JSON"><textarea value={assessment} onChange={e => setAssessment(e.target.value)} /></Field><Field label="Learner member ID"><input value={learner} onChange={e => setLearner(e.target.value)} /></Field></>}<Field label="Quiz answer indexes (JSON)"><input value={quizAnswers} onChange={e => setQuizAnswers(e.target.value)} /></Field></>}
     {items.map((item) => <article className="module-card" key={item.id}>
@@ -66,8 +68,8 @@ function Feature({ feature }: { feature: FeatureId }) {
       <div className="actions"><Button disabled={!writable || busy || ['published', 'archived', 'closed', 'trashed', 'won', 'lost'].includes(item.state)} onClick={() => { setEditing(item); setName(item.name); setData(JSON.stringify(item.data, null, 2)); }}>Edit</Button>
       {writable && <Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/history'))}>Revision history</Button>}
       {feature === 'task-master' && <><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/favorite', { favorite: true }))}>Favorite</Button><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/favorite', { favorite: false }))}>Unfavorite</Button><Button disabled={!writable || busy} onClick={async () => { if (await run(base + '/' + item.id + '/duplicate', { name: item.name.slice(0, 110) + '-copy' })) await refresh(); }}>Duplicate task</Button><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/comments'))}>View comments</Button><Button disabled={!writable || busy || !comment.trim()} onClick={async () => { const response = await run(base + '/' + item.id + '/comments', { body: comment }); if (response) { setComment(''); setResult(await run(base + '/' + item.id + '/comments')); } }}>Add comment</Button></>}
-      {feature === 'forma' && writable && <Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/stats'))}>Response analytics</Button>}
-      {feature === 'flags' && <Button disabled={!token || busy || !account} onClick={async () => setResult(await run(base + '/' + item.id + '/evaluate?' + new URLSearchParams({ account })))}>Evaluate flag</Button>}
+      {feature === 'forma' && writable && <><Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/stats'))}>Response analytics</Button><Button disabled={busy} onClick={async()=>{const value=await run<{csv:string;count:number;limit:number}>(base+'/'+item.id+'/export');if(value){downloadText(item.name+'-responses.csv',value.csv,'text/csv;charset=utf-8');setMessage('Exported '+value.count+' most recent responses (limit '+value.limit+').');}}}>Export responses CSV</Button></>}
+      {feature === 'flags' && <Button disabled={!token || busy || !account} onClick={async () => {try {setMessage('');setResult(await run(base+'/'+item.id+'/evaluate',{account,attributes:JSON.parse(attributes)}));}catch{setMessage('Invalid targeting attributes JSON.');}}}>Evaluate flag</Button>}
       {definition.states.filter((state) => transitionAllowed(feature, item.state, state)).map((state) =>
         <Button key={state} disabled={!writable || busy} onClick={async () => {
           if (await run(base + '/' + item.id + '/transition', { revision: item.revision, state })) await refresh();

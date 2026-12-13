@@ -27,7 +27,7 @@ export interface SizaRepository {
   create(actor: Principal, feature: FeatureId, input: { name: string; data: JsonObject }): Promise<SizaRecord>;
   transition(actor: Principal, feature: FeatureId, id: string, revision: number, to: string): Promise<SizaRecord>;
   update(actor: Principal, feature: FeatureId, id: string, revision: number, input: { name: string; data: JsonObject }): Promise<SizaRecord>;
-  evaluate(tenantId: string, id: string, account: string): Promise<{ enabled: boolean }>;
+  evaluate(tenantId: string, id: string, account: string, attributes?: Record<string,string>): Promise<{ enabled: boolean }>;
   submit(actor: Principal, id: string, answers: string[], publicOnly?: boolean, revision?: number): Promise<{ id: string }>;
   submissions(tenantId: string, id: string): Promise<Array<Omit<Submission, 'tenantId'>>>;
   learn(actor: Principal, id: string, lesson: number): Promise<{ completed: number[] }>;
@@ -137,7 +137,7 @@ export class MongoSizaRepository implements SizaRepository {
   async evaluate(tenantId: string, id: string, account: string) {
     const record = await this.records.findOne({ tenantId, feature: 'flags', id }, transactionOptions());
     if (!record) throw new HttpError(404, 'not_found');
-    return { enabled: evaluateFlag(present(record), account) };
+    return { enabled: evaluateFlag(present(record), account, attributes) };
   }
   async submit(actor: Principal, id: string, answers: string[], publicOnly = false, revision?: number) {
     const form = await this.records.findOneAndUpdate({ tenantId: actor.tenantId, feature: 'forma', id, state: 'published', ...(publicOnly ? { 'data.public': true } : {}), ...(revision === undefined ? {} : { revision }) }, { $inc: { interactions: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
