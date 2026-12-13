@@ -11,7 +11,9 @@ import { moduleRouters } from './registry.ts';
 
 import { identityRouter, sessionAuth, requirePermission } from '../identity/router.ts';
 
-export function createApp(repos: Repositories, dist?: string) {
+import type { OidcService } from '../identity/oidc.ts';
+
+export function createApp(repos: Repositories, dist?: string, oidc?: OidcService) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext, helmet());
@@ -26,7 +28,7 @@ export function createApp(repos: Repositories, dist?: string) {
   app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false,
     handler: (_req, res) => res.status(429).json({ error: 'rate_limited', requestId: res.locals.requestId }) }));
   app.use('/api', express.json({ limit: '256kb' }));
-  app.use('/api/identity', identityRouter(repos.identity, repos.transaction));
+  app.use('/api/identity', identityRouter(repos.identity, repos.transaction, oidc));
   app.use('/api', sessionAuth(repos.identity), requirePermission('read'));
   app.get('/api/modules', (_req, res) => res.json({ modules }));
   const routers = moduleRouters(repos);

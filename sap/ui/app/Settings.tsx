@@ -14,6 +14,7 @@ export default function Settings() {
   const [id, setId] = useState('');
   const [active, setActive] = useState(true);
   const [result, setResult] = useState<unknown>(null);
+  const [subject, setSubject] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [sessionId, setSessionId] = useState('');
   const [current, setCurrent] = useState('');
@@ -43,6 +44,7 @@ export default function Settings() {
         <Field label="Member ID"><input required value={id} onChange={(e) => setId(e.target.value)} /></Field>
         <Field label="Active membership"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /></Field>
         <Button disabled={busy}>Update member</Button>
+        <Field label="OIDC subject (blank unlinks)"><input value={subject} onChange={e => setSubject(e.target.value)} /></Field><Button type="button" disabled={busy || !id} onClick={async () => setResult(await run('/identity/members/' + encodeURIComponent(id) + '/oidc', { subject }))}>Link or unlink SSO</Button>
         <Button type="button" disabled={busy || !id} onClick={async () => setResult(await run('/identity/members/' + encodeURIComponent(id) + '/recover', {}))}>Issue recovery code</Button>
       </form>
       <Button disabled={busy} onClick={async () => setResult(await run('/identity/audit'))}>View audit</Button>

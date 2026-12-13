@@ -5,6 +5,7 @@ import { modules, modulePath } from '../../shared/modules.ts';
 import type { ModuleDefinition } from '../../shared/modules.ts';
 import { useSession } from './session.tsx';
 import Settings from './Settings.tsx';
+import OidcCallback from './OidcCallback.tsx';
 import { Shell } from './Shell.tsx';
 import { Notice, Panel } from '../components/primitives.tsx';
 
@@ -37,6 +38,7 @@ export function App() {
   return <Routes>
     <Route element={<Shell />}>
       <Route index element={<Overview />} />
+      <Route path="/oidc/callback" element={<OidcCallback />} />
       <Route path="/settings" element={<Settings key={principal?.sessionId ?? 'anonymous'} />} />
       {modules.map((m) => <Route key={m.id} path={modulePath(m.id)} element={<ProductPage module={m} />} />)}
       <Route path="*" element={<><h1>Page not found</h1><Link to="/">Return to overview</Link></>} />

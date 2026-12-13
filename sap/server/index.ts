@@ -3,11 +3,16 @@ import { loadConfig } from './app/config.ts';
 import { createApp } from './app/create-app.ts';
 import { connectMongo } from './db/mongo.ts';
 
+import { configureOidc, OidcService } from './identity/oidc.ts';
+
 const config = loadConfig(process.env);
 const { client, repositories } = await connectMongo(config.uri, config.database);
 try {
   await repositories.transaction(() => repositories.identity.bootstrap(config.tenantId, config.email, config.password));
-  const app = createApp(repositories, fileURLToPath(new URL('../dist/', import.meta.url)));
+  const provider = await configureOidc(process.env);
+  const oidc = provider ? new OidcService(client.db(config.database), provider, repositories.identity, repositories.transaction) : undefined;
+  await oidc?.initialize();
+  const app = createApp(repositories, fileURLToPath(new URL('../dist/', import.meta.url)), oidc);
   const server = app.listen(config.port, config.host, () => console.log('SAP listening on ' + config.host + ':' + config.port));
   let closing = false;
   const stop = () => {

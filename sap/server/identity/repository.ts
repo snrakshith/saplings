@@ -5,7 +5,7 @@ import type { Principal, Role, SessionView } from '../../shared/identity.ts';
 import { transactionOptions } from '../db/transaction.ts';
 import { HttpError } from '../app/errors.ts';
 
-interface Member { tenantId: string; userId: string; email: string; password: string; role: Role; active: boolean; invited?: boolean; epoch?: number }
+interface Member { tenantId: string; userId: string; email: string; password: string; role: Role; active: boolean; invited?: boolean; epoch?: number; oidcIssuer?: string; oidcSubject?: string }
 interface Session { id: string; tenantId: string; userId: string; digest: string; expiresAt: Date; epoch?: number; tenantEpoch?: number }
 interface Tenant { id: string; active: boolean; createdAt: Date; epoch?: number }
 interface Challenge { digest: string; tenantId: string; userId: string; purpose: 'invite' | 'recovery'; expiresAt: Date }
@@ -17,6 +17,8 @@ export interface IdentityRepository {
   redeem(tenantId: string, code: string, password: string): Promise<void>;
   tenantStatus(tenantId: string): Promise<{ id: string; active: boolean }>;
   suspend(actor: Principal): Promise<void>;
+  loginOidc(tenantId: string, issuer: string, subject: string): Promise<SessionView | null>;
+  linkOidc(actor: Principal, userId: string, issuer: string, subject: string): Promise<void>;
   login(tenantId: string, email: string, password: string): Promise<SessionView | null>;
   resolve(token: string): Promise<Principal | null>;
   revoke(principal: Principal): Promise<void>;
@@ -56,6 +58,7 @@ export class MongoIdentityRepository implements IdentityRepository {
       this.challenges.createIndex({ tenantId: 1, userId: 1, purpose: 1 }, { unique: true }),
       this.users.createIndex({ tenantId: 1, email: 1 }, { unique: true }),
       this.users.createIndex({ tenantId: 1, userId: 1 }, { unique: true }),
+      this.users.createIndex({ tenantId: 1, oidcIssuer: 1, oidcSubject: 1 }, { unique: true, partialFilterExpression: { oidcIssuer: { $exists: true }, oidcSubject: { $exists: true } } }),
       this.users.createIndex({ tenantId: 1, role: 1 }, { unique: true, partialFilterExpression: { role: 'owner' } }),
       this.sessions.createIndex({ digest: 1 }, { unique: true }),
       this.sessions.createIndex({ id: 1 }, { unique: true }),
@@ -79,11 +82,31 @@ export class MongoIdentityRepository implements IdentityRepository {
     const verified = await verifyPassword(password, member?.password ?? await this.dummy);
     const tenant = await this.tenants.findOne({ id: tenantId, active: true }, transactionOptions());
     if (!verified || !member?.active || !tenant) return null;
+    return this.createSession(member, tenant, 'session.login');
+  }
+  async loginOidc(tenantId: string, issuer: string, subject: string) {
+    const member = await this.users.findOne({ tenantId, oidcIssuer: issuer, oidcSubject: subject, active: true }, transactionOptions());
+    const tenant = await this.tenants.findOne({ id: tenantId, active: true }, transactionOptions());
+    return member && tenant ? this.createSession(member, tenant, 'session.oidc') : null;
+  }
+  async linkOidc(actor: Principal, userId: string, issuer: string, subject: string) {
+    if (actor.role !== 'owner' && actor.role !== 'admin') throw new HttpError(403, 'forbidden');
+    const roles: Role[] = actor.role === 'owner' ? ['owner', 'admin', 'editor', 'viewer'] : ['editor', 'viewer'];
+    const filter = { tenantId: actor.tenantId, userId, role: { $in: roles }, active: true };
+    try {
+      const result = await this.users.updateOne(filter, subject ? { $set: { oidcIssuer: issuer, oidcSubject: subject }, $inc: { epoch: 1 } } : { $unset: { oidcIssuer: '', oidcSubject: '' }, $inc: { epoch: 1 } }, transactionOptions());
+      if (!result.matchedCount) throw new HttpError(404, 'member_not_found');
+    } catch (error) { if (typeof error === 'object' && error && 'code' in error && error.code === 11000) throw new HttpError(409, 'oidc_subject_in_use'); throw error; }
+    await this.sessions.deleteMany({ tenantId: actor.tenantId, userId }, transactionOptions());
+    await this.record(actor, subject ? 'account.oidc.link' : 'account.oidc.unlink', userId);
+  }
+  async createSession(member: Member, tenant: Tenant, action: string): Promise<SessionView> {
+    const tenantId = member.tenantId;
     const token = issueToken();
     const session = { id: randomUUID(), tenantId, userId: member.userId, digest: digestToken(token), epoch: member.epoch ?? 0, tenantEpoch: tenant.epoch ?? 0, expiresAt: new Date(Date.now() + 8 * 3600_000) };
     const principal = this.principal(member, session.id);
     await this.sessions.insertOne(session, transactionOptions());
-    try { await this.record(principal, 'session.login', session.id); }
+    try { await this.record(principal, action, session.id); }
     catch (error) { await this.sessions.deleteOne({ id: session.id }, transactionOptions()); throw error; }
     return { token, principal, expiresAt: session.expiresAt.toISOString() };
   }

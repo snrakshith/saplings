@@ -32,7 +32,9 @@ export function sessionAuth(repo: IdentityRepository): RequestHandler {
 }
 import type { Transaction } from '../db/transaction.ts';
 
-export function identityRouter(repo: IdentityRepository, transaction: Transaction): Router {
+import type { OidcService } from './oidc.ts';
+
+export function identityRouter(repo: IdentityRepository, transaction: Transaction, oidc?: OidcService): Router {
   const router = Router();
   router.post('/login', rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false }), asyncRoute(async (req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -48,7 +50,28 @@ export function identityRouter(repo: IdentityRepository, transaction: Transactio
     await transaction(() => repo.redeem(tenantId, code, password));
     res.json({ redeemed: true });
   }));
+  const oidcLimit = rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
+  router.get('/oidc/status', (_req, res) => res.json({ enabled: Boolean(oidc) }));
+  router.post('/oidc/start', oidcLimit, asyncRoute(async (req, res) => {
+    const { tenantId, browserProof } = req.body ?? {};
+    if (!oidc) throw new HttpError(404, 'oidc_disabled');
+    if (!validName(tenantId) || typeof browserProof !== 'string' || !/^[a-f0-9]{64}$/.test(browserProof)) throw new HttpError(400, 'invalid_oidc_request');
+    res.set('Cache-Control', 'no-store').json(await oidc.start(tenantId, browserProof));
+  }));
+  router.post('/oidc/finish', oidcLimit, asyncRoute(async (req, res) => {
+    const { code, state, browserProof } = req.body ?? {};
+    if (!oidc) throw new HttpError(404, 'oidc_disabled');
+    if (typeof code !== 'string' || !code || code.length > 4096 || typeof state !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(state) || typeof browserProof !== 'string' || !/^[a-f0-9]{64}$/.test(browserProof)) throw new HttpError(400, 'invalid_oidc_request');
+    res.set('Cache-Control', 'no-store').json(await oidc.finish(code, state, browserProof));
+  }));
   router.use(sessionAuth(repo));
+  router.post('/members/:id/oidc', requirePermission('members'), asyncRoute(async (req, res) => {
+    const subject = req.body?.subject;
+    if (!oidc) throw new HttpError(404, 'oidc_disabled');
+    if (!validName(req.params.id) || typeof subject !== 'string' || subject.length > 255 || /[\\x00-\\x1f]/.test(subject)) throw new HttpError(400, 'invalid_subject');
+    await transaction(() => repo.linkOidc(principal(res), req.params.id, oidc.provider.issuer, subject));
+    res.json({ changed: true });
+  }));
   router.get('/tenant', asyncRoute(async (_req, res) => res.json(await repo.tenantStatus(principal(res).tenantId))));
   router.post('/tenant/suspend', asyncRoute(async (req, res) => {
     const actor = principal(res);
