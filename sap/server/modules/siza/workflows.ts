@@ -7,9 +7,11 @@ import type { JsonObject } from '../../../shared/contracts.ts';
 import { transactionOptions } from '../../db/transaction.ts';
 import { validAnswers } from '../../../shared/content.ts';
 import {matchesTask,type TaskQuery} from './task-query.ts';
-import { validateCoreContent } from './core-content.ts';
+import { validateCoreContent,contentReferences } from './core-content.ts';
 import { HttpError } from '../../app/errors.ts';
 
+interface ContentFence {tenantId:string;revision:number}
+interface AssetRef {tenantId:string;id:string;public:boolean}
 interface Stored extends SizaRecord { tenantId: string; interactions?: number }
 interface History extends Stored { snapshotAt: string }
 interface TaskPreference { tenantId: string; taskId: string; userId: string; favorite: boolean }
@@ -42,6 +44,7 @@ const present = ({ id, feature, name, data, state, revision, updatedAt, updatedB
   ({ id, feature, name, data, state, revision, updatedAt, updatedBy });
 export class MongoSizaRepository implements SizaRepository {
   readonly records: Collection<Stored>;
+  readonly contentFences:Collection<ContentFence>;readonly assets:Collection<AssetRef>;
   readonly responses: Collection<Submission>;
   readonly taskPreferences: Collection<TaskPreference>;
   readonly historyRows: Collection<History>;
@@ -49,6 +52,7 @@ export class MongoSizaRepository implements SizaRepository {
   readonly enrollments: Collection<Enrollment>;
   constructor(db: Db) {
     this.records = db.collection<Stored>('sap_siza_records');
+    this.contentFences=db.collection<ContentFence>('sap_siza_content_graph_fences');this.assets=db.collection<AssetRef>('sap_siza_assets');
     this.responses = db.collection<Submission>('sap_siza_responses');
     this.taskPreferences = db.collection<TaskPreference>('sap_siza_task_preferences');
     this.historyRows = db.collection<History>('sap_siza_history');
@@ -57,6 +61,7 @@ export class MongoSizaRepository implements SizaRepository {
   }
   async initialize() {
     await Promise.all([
+      this.contentFences.createIndex({tenantId:1},{unique:true}),
       this.taskPreferences.createIndex({ tenantId: 1, userId: 1, taskId: 1 }, { unique: true }),
       this.historyRows.createIndex({ tenantId: 1, feature: 1, id: 1, revision: 1 }, { unique: true }),
       this.commentRows.createIndex({ tenantId: 1, taskId: 1, at: -1 }),
@@ -74,8 +79,21 @@ export class MongoSizaRepository implements SizaRepository {
   async list(tenantId: string, feature: FeatureId) {
     return (await this.records.find({ tenantId, feature }, transactionOptions()).sort({ updatedAt: -1, id: 1 }).limit(100).toArray()).map(present);
   }
+  async graphFence(tenantId:string){if(!transactionOptions().session)throw new HttpError(409,'content_graph_transaction_required');await this.contentFences.updateOne({tenantId},{$inc:{revision:1},$setOnInsert:{tenantId}},{...transactionOptions(),upsert:true});}
+  async validateReferences(tenantId:string,data:JsonObject,published:boolean,id?:string){
+    for(const ref of contentReferences(data)){
+      if(ref.kind==='media'){if(!await this.assets.findOne({tenantId,id:ref.id,...(published&&data.public===true?{public:true}:{})},transactionOptions()))throw new HttpError(409,'content_media_unavailable');}
+      else {if(ref.id===id)throw new HttpError(409,'content_self_relation');const target=await this.records.findOne({tenantId,feature:{$in:['cms','content-studio']},id:ref.id,'data.model':ref.targetModel,state:published?'published':{$ne:'archived'},...(published&&data.public===true?{'data.public':true}:{})},transactionOptions());if(!target)throw new HttpError(409,'content_relation_unavailable');}
+    }
+  }
+  async incoming(tenantId:string,id:string,publishedOnly:boolean){
+    const rows=await this.records.find({tenantId,feature:{$in:['cms','content-studio']},id:{$ne:id},state:publishedOnly?'published':{$ne:'archived'},'data.fields':{$exists:true}},transactionOptions()).limit(1001).toArray();
+    if(rows.length>1000)throw new HttpError(409,'content_graph_limit');
+    return rows.some(row=>contentReferences(row.data).some(ref=>ref.kind==='relation'&&ref.id===id));
+  }
   async create(actor: Principal, feature: FeatureId, input: { name: string; data: JsonObject }) {
     validateCoreContent(feature,input.data);
+    if(['cms','content-studio'].includes(feature)&&contentReferences(input.data).length){await this.graphFence(actor.tenantId);await this.validateReferences(actor.tenantId,input.data,false);}
     const definition = findFeature(feature);
     if (!definition) throw new HttpError(404, 'unknown_feature');
     const doc: Stored = { ...input, tenantId: actor.tenantId, id: randomUUID(), feature, state: definition.initial,
@@ -91,6 +109,7 @@ export class MongoSizaRepository implements SizaRepository {
     if (current.revision !== revision) throw new HttpError(409, 'revision_conflict');
     if (!transitionAllowed(feature, current.state, to)) throw new HttpError(409, 'invalid_transition');
     if(to==='published')validateCoreContent(feature,current.data);
+    if(['cms','content-studio'].includes(feature)&&(current.data.model!==undefined||contentReferences(current.data).length)){await this.graphFence(actor.tenantId);if(to==='published')await this.validateReferences(actor.tenantId,current.data,true,id);if((to==='archived'||current.state==='published'&&to==='draft')&&await this.incoming(actor.tenantId,id,to!=='archived'))throw new HttpError(409,'content_relation_in_use');}
     const next = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { state: to, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!next) throw new HttpError(409, 'revision_conflict');
     await this.snapshot(next);
@@ -102,6 +121,7 @@ export class MongoSizaRepository implements SizaRepository {
     if (!current) throw new HttpError(404, 'not_found');
     if (current.revision !== revision) throw new HttpError(409, 'revision_conflict');
     validateCoreContent(feature,input.data);
+    if(['cms','content-studio'].includes(feature)&&(current.data.model!==undefined||input.data.model!==undefined||contentReferences(current.data).length||contentReferences(input.data).length)){await this.graphFence(actor.tenantId);if(current.data.model!==input.data.model&&await this.incoming(actor.tenantId,id,false))throw new HttpError(409,'content_relation_in_use');await this.validateReferences(actor.tenantId,input.data,false,id);}
     // Published/closed records are immutable until returned to draft; preserve answer and lesson indexes.
     if (['published', 'archived', 'closed', 'trashed', 'won', 'lost'].includes(current.state)) throw new HttpError(409, 'record_not_editable');
     const item = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { ...input, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });

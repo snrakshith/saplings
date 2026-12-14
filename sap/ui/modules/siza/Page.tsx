@@ -19,7 +19,8 @@ export default function SizaPage() {
   const canWrite = principal && permits(principal.role, 'write');
   const { run, busy, error } = useApi();
   const [environment,setEnvironment]=useState<Environment>('development');
-  const query='?environment='+environment;
+  const [projectId,setProjectId]=useState('default');
+  const query='?'+new URLSearchParams({environment,projectId});
   const [name, setName] = useState('');
   const [data, setData] = useState('{}');
   const [expected, setExpected] = useState('');
@@ -33,7 +34,7 @@ export default function SizaPage() {
     setValidation(''); setResult(null);
     let parsed: unknown;
     try { parsed = JSON.parse(data); } catch { setValidation('Enter valid JSON.'); return; }
-    const input = configInput({ name, data: parsed, bumpType, environment });
+    const input = configInput({ name, data: parsed, bumpType, environment,projectId });
     if (!input) { setValidation('Enter a valid name and JSON object without reserved keys.'); return; }
     setResult(await run<ConfigVersion>('/siza/config', { ...input, ...(expected === '' ? {} : { expectedRevision: Number(expected) }) }) ?? null);
   }
@@ -42,6 +43,7 @@ export default function SizaPage() {
   return <><Panel title="Configuration versions">
     {!token && <Notice>Sign in to use this module.</Notice>}
     <form onSubmit={save}>
+      <Field label="Configuration project dimension"><input required value={projectId} onChange={e=>{setProjectId(e.target.value);setExpected('');setRestoreRevision('');setResult(null);}}/></Field>
       <Field label="Configuration environment"><select value={environment} onChange={e=>{setEnvironment(e.target.value as Environment);setExpected('');setRestoreRevision('');setResult(null);}}><option>development</option><option>staging</option><option>production</option></select></Field>
       <Field label="Configuration name"><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="Configuration JSON"><textarea required value={data} onChange={(e) => setData(e.target.value)} /></Field>

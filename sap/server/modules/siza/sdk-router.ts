@@ -12,9 +12,9 @@ export function sdkAdminRouter(repos:Repositories){
  router.use((_req,res,next)=>{if(!['owner','admin'].includes(principal(res).role))return next(new HttpError(403,'forbidden'));next();});
  router.get('/keys',asyncRoute(async(_req,res)=>res.json({items:await repos.sdkKeys.list(principal(res))})));
  router.post('/keys',asyncRoute(async(req,res)=>{
-  const {name,environment,days}=req.body??{};
-  if(!validName(name)||!environments.some(e=>e===environment)||!Number.isInteger(days)||days<1||days>90)throw new HttpError(400,'invalid_key');
-  const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const key=await repos.sdkKeys.issue(actor,name,environment as Environment,days);await repos.identity.record(actor,'siza.sdk.issue',key.id);return key;}));
+  const {name,environment,days,projectId='default'}=req.body??{};
+  if(!validName(name)||!validName(projectId)||!environments.some(e=>e===environment)||!Number.isInteger(days)||days<1||days>90)throw new HttpError(400,'invalid_key');
+  const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const key=await repos.sdkKeys.issue(actor,name,environment as Environment,days,projectId);await repos.identity.record(actor,'siza.sdk.issue',key.id);return key;}));
  }));
  router.post('/keys/:id/revoke',asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.sdkKeys.revoke(actor,req.params.id);await repos.identity.record(actor,'siza.sdk.revoke',req.params.id);return result;}));}));
  return router;
@@ -29,16 +29,16 @@ export function sdkPublicRouter(repos:Repositories){
  });
  router.get('/config/:name',asyncRoute(async(req,res)=>{
   if(!validName(req.params.name))throw new HttpError(400,'invalid_name');
-  const key=res.locals.sdk as {tenantId:string;environment:Environment};
-  const value=await repos.configs.latest(key.tenantId,req.params.name,key.environment);
+  const key=res.locals.sdk as {tenantId:string;environment:Environment;projectId?:string};
+  const value=await repos.configs.latest(key.tenantId,req.params.name,key.environment,key.projectId??'default');
   if(!value)throw new HttpError(404,'not_found');res.json(value);
  }));
  router.post('/flags/:id/evaluate',asyncRoute(async(req,res)=>{
   const {account,attributes={}}=req.body??{},context=flagAttributes(attributes);
   if(!validName(req.params.id)||!validName(account)||!context)throw new HttpError(400,'invalid_flag_query');
-  const key=res.locals.sdk as {tenantId:string;environment:Environment};
+  const key=res.locals.sdk as {tenantId:string;environment:Environment;projectId?:string};
   const flag=await repos.siza.get(key.tenantId,'flags',req.params.id);
-  if(!flag||(flag.data.environment??'development')!==key.environment)throw new HttpError(404,'not_found');
+  if(!flag||(flag.data.environment??'development')!==key.environment||(flag.data.projectId??'default')!==(key.projectId??'default'))throw new HttpError(404,'not_found');
   res.json({enabled:evaluateFlag(flag,account,context),revision:flag.revision});
  }));
  return router;

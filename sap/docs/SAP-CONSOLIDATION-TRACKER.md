@@ -46,12 +46,12 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
-| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Partial | Native config/DCS; audited environment-scoped historical restore creates new revision with expected-revision fence; dimension and SDK parity remain |
-| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Original typed content/SEO rules wired, locale, historical draft restore and UI; external relations, model lifecycle and published snapshot parity pending |
+| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Partial | Native project/environment configuration dimensions, historical restore and SDK project binding; original broader DCS parity pending |
+| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Original typed content/SEO rules wired, locale, historical draft restore and scoped relation/media checks; independent model registry and published snapshot parity pending |
 | C02-03 | Forma: branching, validation, submissions and integrations | Partial | Native forms, access/consent/email settings, revision-fenced submission and historical draft restore; original full editor and integrations remain |
-| C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Course hierarchy and provider parity pending |
-| C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Partial | Native assignments and inbox |
-| C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native bounded storage; external store pending |
+| C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Original completion checks and attempt caps; full chapter hierarchy and provider parity pending |
+| C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Partial | Native assignments, inbox, original query semantics (literal search, status, category, favorite, due date and pagination) |
+| C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native bounded storage, reservation-aware resumable upload and download digest; external store pending |
 | C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native business resources; original support rules promoted with unit tests; customer portal and advanced workflows open |
 | C02-08 | Port original domain tests and end-to-end parity evidence | Partial | Existing SAP tests; full source coverage pending |
 
@@ -61,7 +61,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | --- | --- | --- | --- |
 | C03-01 | Project catalog, search, components and environments | Implemented | Original environment/search contracts adopted; tenant-admin project/component create/update/list, revision checks, paginated API search and four environments, UI and tests. Team/application directory and project grants remain open; qualification pending |
 | C03-02 | Template generation, archives, provenance and validation | Partial | Original MCP generator and source assets integrated; three category TARs, source preflight, persisted original review lifecycle and reviewed digest gate. External generated-app install/build and full catalog compatibility graph pending |
-| C03-03 | Provisioning, SCM and onboarding workflows | Partial | Durable simulated project registration with reviewed template gate, digest, idempotency and audit; original SCM worker/lease and live provider pending |
+| C03-03 | Provisioning, SCM and onboarding workflows | Partial | Original mock SCM lifecycle adapted to Mongo: create, publish manifest, verify, govern, evidence and register in one transaction; live SCM worker/lease pending |
 | C03-04 | Flow/Altair static and container deployment, domains and TLS | Partial | Original plan validators, fixture journal, independent approval, manifest and DNS challenge, selection; live build/TLS/cluster provider pending |
 | C03-05 | Mobile OTA, releases, approvals and rollback | Partial | Original profile and plan validation; scoped fixture approval/selection; signed asset publication and real OTA rollback pending |
 | C03-06 | Infrastructure, inventory, drift, workloads and costs | Partial | Original declared-field drift wired to admin-only fixture preview API/UI, no live inventory or remediation; workload/cost parity open |
@@ -168,3 +168,7 @@ Persisted source-derived template lifecycle using original register/transition/r
 ## Iterations 6–7 consolidated migration
 
 Original delivery contract and plan, website, cost, quota, mobile profile and OTA rollback source adapted in SAP. Native Mongo operation journal, independent approval, explicit fixture execution, revision-fenced release selection, domain challenge, scoped inventory and fixture cost reporting integrated with UI/API. No real provider or signed OTA evidence claimed. Siza TaskMaster literal filter and pagination, LMS original lesson completion and configurable attempts, Vaulta upload reservation and resume, and Forma original consent label compatibility advanced. Previous head 76e9d14 SAP Qualification and Documentation Pages passed. New head qualification required. Full original worker, external storage/provider, CMS relational lifecycle and config dimensions remain open.
+
+### Iterations 4–5 follow-through within 6–7
+
+Original mock SCM lifecycle now executes against durable Mongo manifests, commits, governance and simulated CI receipts in the same transaction as reviewed project registration. Configuration project/environment dimensions and SDK keys are bound to the same scope. CMS relations and media validate within the tenant; a transaction graph fence prevents invalid archive/model changes for referenced records. Existing direct publication semantics remain; full independent model registry and original live SCM worker remain open. Fixed Node 22 strip-only constructor syntax identified by run 49219525216; requalification required.

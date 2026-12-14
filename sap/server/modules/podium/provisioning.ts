@@ -5,13 +5,14 @@ import {HttpError} from '../../app/errors.ts';
 import type {Principal} from '../../../shared/identity.ts';
 import type {Repositories} from '../../db/contracts.ts';
 import {generateTemplate} from './templates/generate.ts';
+import {MongoMockScm} from './templates/mock-scm.ts';
 import {jsonObject} from '../../../shared/validation.ts';
-type Receipt={tenantId:string;id:string;digest:string;category:string;name:string;archiveSha256:string;templateVersion:string;state:'mock_completed';mode:'mock';createdAt:string;actorId:string;projectId:string;steps:{stage:string;status:'simulated'}[]};
+type Receipt={tenantId:string;id:string;digest:string;category:string;name:string;archiveSha256:string;templateVersion:string;repository?:{id:string;url:string;branch:'main'};commit?:string;ci?:{mode:string;status:string;commit:string;governed:boolean;fileCount:number};state:'mock_completed';mode:'mock';createdAt:string;actorId:string;projectId:string;steps:{stage:string;status:'simulated'}[]};
 const view=({tenantId:_tenant,actorId:_actor,...row}:Receipt)=>row;
 export class PodiumProvisioning{
- readonly rows:Collection<Receipt>;
- constructor(db:Db){this.rows=db.collection<Receipt>('sap_podium_mock_provisioning');}
- async initialize(){await this.rows.createIndex({tenantId:1,id:1},{unique:true});}
+ readonly rows:Collection<Receipt>;readonly scm:MongoMockScm;
+ constructor(db:Db){this.rows=db.collection<Receipt>('sap_podium_mock_provisioning');this.scm=new MongoMockScm(db);}
+ async initialize(){await Promise.all([this.rows.createIndex({tenantId:1,id:1},{unique:true}),this.scm.initialize()]);}
  async list(tenantId:string){return (await this.rows.find({tenantId},transactionOptions()).sort({createdAt:-1,id:1}).limit(100).toArray()).map(row=>view(row));}
  async execute(actor:Principal,input:unknown,repos:Repositories){
  if(!jsonObject(input)||Object.keys(input).some(k=>!['id','category','name','archiveSha256','templateVersion'].includes(k))||typeof input.id!=='string'||! /^[a-z0-9][a-z0-9-]{7,63}$/.test(input.id)||typeof input.category!=='string'||typeof input.name!=='string'||typeof input.templateVersion!=='string'||typeof input.archiveSha256!=='string'||!/^[a-f0-9]{64}$/.test(input.archiveSha256))throw new HttpError(400,'invalid_provisioning_input');
@@ -25,8 +26,14 @@ export class PodiumProvisioning{
  if(generated.sha256!==archiveSha256)throw new HttpError(409,'archive_digest_conflict');
  await repos.podiumTemplateRegistry.consume(actor,category,templateVersion,name,archiveSha256);
  if(await this.rows.countDocuments({tenantId:actor.tenantId},transactionOptions())>=100)throw new HttpError(409,'provisioning_limit');
+ const destination='workspace/'+name;
+ const repository=await this.scm.create(actor.tenantId,id,destination);
+ const commit=await this.scm.publish(actor.tenantId,destination,repository,generated.plan.files);
+ await this.scm.verify(actor.tenantId,destination,repository,commit,generated.plan.files);
+ await this.scm.govern(actor.tenantId,destination,repository);
+ const ci=await this.scm.evidence(actor.tenantId,destination,repository,commit);
  await repos.podiumCatalog.saveProject(actor.tenantId,{id:name,name,environments:['development','staging','production']},0);
- const row:Receipt={...filter,digest,category,name,archiveSha256,templateVersion,state:'mock_completed',mode:'mock',createdAt:new Date().toISOString(),actorId:actor.userId,projectId:name,steps:['create','publish','verify','govern','register'].map(stage=>({stage,status:'simulated'}))};
+ const row:Receipt={...filter,digest,category,name,archiveSha256,templateVersion,repository,commit,ci,state:'mock_completed',mode:'mock',createdAt:new Date().toISOString(),actorId:actor.userId,projectId:name,steps:['create','publish','verify','govern','register'].map(stage=>({stage,status:'simulated'}))};
  await this.rows.insertOne(row,transactionOptions());await repos.identity.record(actor,'podium.provisioning.mock',id);return {receipt:view(row),replayed:false};
  });
  }
