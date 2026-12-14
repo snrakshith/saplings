@@ -20,6 +20,7 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
       async list() { return configs.filter((x, i) => !configs.slice(i + 1).some((y) => y.name === x.name)); },
       async latest(_tenant, name) { return configs.findLast((x) => x.name === name) ?? null; },
       async history(_tenant,name) { return configs.filter(x=>x.name===name); },
+      async revision(_tenant,name,revision) { return configs.find(x=>x.name===name&&x.revision===revision)??null; },
       async create(tenant, input, expectedRevision) {
         const previous = await this.latest(tenant, input.name);
         if(expectedRevision!==undefined&&(previous?.revision??0)!==expectedRevision)throw new HttpError(409,'revision_conflict');

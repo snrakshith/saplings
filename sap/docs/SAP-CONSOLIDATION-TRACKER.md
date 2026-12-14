@@ -20,14 +20,14 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | Batch | Scope | Total | Implemented | Partial | Planned | Verification pending | Blocked |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | C01 | Structural consolidation | 8 | 8 | 0 | 0 | 0 | 0 |
-| C02 | Siza | 8 | 1 | 7 | 0 | 0 | 0 |
+| C02 | Siza | 8 | 1 | 6 | 0 | 1 | 0 |
 | C03 | Podium | 8 | 1 | 6 | 0 | 1 | 0 |
 | C04 | Harbor | 7 | 7 | 0 | 0 | 0 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 2 | 3 | 0 | 2 | 0 |
 | C06 | Pulse | 7 | 5 | 1 | 0 | 1 | 0 |
 | C07 | Kubera | 7 | 5 | 1 | 0 | 1 | 0 |
 | C08 | End-to-end closure | 8 | 1 | 4 | 1 | 0 | 2 |
-| Total | | 60 | 30 | 22 | 1 | 5 | 2 |
+| Total | | 60 | 30 | 21 | 1 | 6 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -46,7 +46,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
-| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Partial | Native project/environment configuration dimensions, history, restore, SDK project binding and targeting; registered account associations, expiry, POC and server-owned attributes added; original broader DCS parity pending |
+| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Verification pending | Native scoped config dimensions, versioning, exact historical restore, SDK project binding and named flag targeting; account mappings, scoped name uniqueness, expiry, POC, server-owned attributes and original association-only evaluation; original DCS document import with explicit state review and original timestamp-based expiry. Fresh qualification required. Intentional differences: unified tenant/session, explicit semver bumps, no client-controlled actor attribution. |
 | C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Versioned CMS model registry, typed content/SEO, locale, immutable public snapshots, historical restore and scoped relation/media checks; independent revision-bound approval and asset reference deletion protection added; broader original template/editor parity pending |
 | C02-03 | Forma: branching, validation, submissions and integrations | Partial | Native forms, access/consent/email settings, stable question IDs, original draft import, section/description/rating/step editor, keyed public and private answer validation, revision-fenced submission, historical restore and local integrations; full editor parity pending |
 | C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Original completion checks and attempt caps; chapter/section editor, curriculum and progress, configurable attempts and optional revision/section completion fence; external LMS providers pending |
@@ -219,3 +219,5 @@ C02 closure continuation: original DCS association-only evaluation, immutable CM
 C02 continuation: original learner bookmarks/resume, certificate validity/verification and expiry-gated HR training; legacy Vaulta object migration with tenant/revision preservation; published customer knowledge and feedback. Three additional Mongo/HTTP acceptance scenarios. Local transactional storage remains distinct from a live S3 provider; full parity remains subject to qualification.
 
 DCS and Forma closure increment: scoped flag-name uniqueness, SDK by-name verification, direct historical revision retrieval, original explicit-consent lead conversion, consent selection and reorder guard, and revision-keyed CSV export. Qualification of parent 5cdac62 passed all SAP stages (49235821214). New head requires fresh qualification; external and other source-parity gaps remain open.
+
+C02-01 development acceptance: original DCS document import with explicit state review, contact-field normalization and timestamp-anchored expiry; configuration rollback uses direct indexed revision lookup beyond the bounded history window. Added source-contract unit and Mongo HTTP coverage. Moved to Verification pending, not Implemented, until latest qualification passes. Other six C02 partials remain unchanged; live object storage/LMS provider and other source parity are not waived.

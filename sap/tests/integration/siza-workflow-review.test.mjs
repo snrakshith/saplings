@@ -137,3 +137,14 @@ test('customer knowledge exposes published articles only and records customer fe
  assert.equal((await request(path,undefined,viewer)).body.items[0].helpful,true);
  assert.equal((await request(path,undefined,b)).status,403);
 });
+
+test('configuration restore is independent of the bounded history listing and scoped to the active tenant/project/environment',async t=>{
+ const {r,a,b,request}=await fixture(t),name='versioned',projectId='sample',environment='staging';
+ for(let rev=0;rev<102;rev++)await r.configs.create('a',{name,projectId,environment,data:{value:rev}},rev);
+ assert.equal((await r.configs.history('a',name,environment,projectId)).length,100);
+ const path='/siza/config/'+name+'/restore?projectId='+projectId+'&environment='+environment;
+ const payload={revision:1,expectedRevision:102};
+ assert.equal((await request(path,payload,b)).status,404);
+ const restored=await request(path,payload,a);assert.equal(restored.status,201);assert.equal(restored.body.revision,103);assert.deepEqual(restored.body.data,{value:0});
+ assert.equal((await request(path,payload,a)).status,409);
+});

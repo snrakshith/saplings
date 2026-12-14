@@ -7,6 +7,7 @@ export interface ConfigRepository {
   list(tenantId: string, environment?: Environment, projectId?:string): Promise<ConfigVersion[]>;
   history(tenantId: string, name: string, environment?: Environment, projectId?:string): Promise<ConfigVersion[]>;
   latest(tenantId: string, name: string, environment?: Environment, projectId?:string): Promise<ConfigVersion | null>;
+  revision(tenantId:string,name:string,revision:number,environment?:Environment,projectId?:string):Promise<ConfigVersion|null>;
   create(tenantId: string, input: ConfigInput, expectedRevision?: number): Promise<ConfigVersion>;
 }
 export interface EventRepository {

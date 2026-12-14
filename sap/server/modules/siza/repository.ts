@@ -37,6 +37,10 @@ export class MongoConfigRepository implements ConfigRepository {
     const row = await this.collection.findOne({ tenantId, projectId, name, environment }, { ...transactionOptions(), sort: { revision: -1 } });
     return row ? present(row) : null;
   }
+  async revision(tenantId:string,name:string,revision:number,environment:Environment='development',projectId='default'){
+    const row=await this.collection.findOne({tenantId,projectId,environment,name,revision},transactionOptions());
+    return row?present(row):null;
+  }
   async history(tenantId: string, name: string, environment: Environment = 'development',projectId='default') {
     return (await this.collection.find({ tenantId, projectId, name, environment }, transactionOptions()).sort({ revision: -1 }).limit(100).toArray()).map(present);
   }

@@ -43,7 +43,7 @@ export function sizaRouter(repo: ConfigRepository, identity: IdentityRepository,
       throw new HttpError(400, 'invalid_restore_revision');
     const actor = principal(res);
     const item = await transaction(async () => {
-      const previous = (await repo.history(actor.tenantId, name, environment,projectId)).find(row => row.revision === revision);
+      const previous = await repo.revision(actor.tenantId,name,revision,environment,projectId);
       if (!previous) throw new HttpError(404, 'revision_not_found');
       const restored = await repo.create(actor.tenantId, { name, environment,projectId, data: previous.data, bumpType: 'patch' }, expectedRevision);
       await identity.record(actor, 'siza.config.restore', projectId+':'+environment + ':' + name + ':' + revision + ':' + restored.revision);
