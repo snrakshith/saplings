@@ -21,6 +21,7 @@ export function deliveryRouter(repos:Repositories){
  if(action==='website-evidence'&&typeof req.body?.id==='string'){res.json(await repos.podiumDelivery.websiteEvidence(scope,req.body.id));return;}
  if(action==='cost'){res.json(repos.podiumDelivery.cost(scope,req.body));return;}
  if(!access.write)throw new HttpError(403,'project_write_required');
+ if(action==='domain-verify'){if(!access.admin)throw new HttpError(403,'forbidden');const proof=await repos.podiumDelivery.domainObservation(scope,req.body?.domain);res.json(await repos.transaction(async()=>{if(!(await repos.podiumGovernance.teams.access(scope,actor)).admin)throw new HttpError(403,'forbidden');const result=await repos.podiumDelivery.confirmDomain(scope,proof);await repos.identity.record(actor,'podium.delivery.domain-verify',scope.projectId+':'+scope.environment);return result;}));return;}
  const result=await repos.transaction(async()=>{
  const current=await repos.podiumGovernance.teams.access(scope,actor);if(!current.write)throw new HttpError(403,'project_write_required');
  if((action==='local-observe'||action==='local-reconcile'||action==='rollback'||action==='select'||action==='domain'||action==='transition'&&['approve','execute'].includes(req.body?.action))&&!current.admin)throw new HttpError(403,'forbidden');
@@ -28,6 +29,7 @@ export function deliveryRouter(repos:Repositories){
  if(action==='local-observe'||action==='local-reconcile'){await repos.podiumDelivery.fence(scope);row=action==='local-observe'?await repos.podiumDelivery.local.observe(scope,req.body):await repos.podiumDelivery.local.reconcile(scope,req.body);}
  else if(action==='propose')row=await repos.podiumDelivery.propose(scope,actor,req.body);
  else if(action==='profile')row=await repos.podiumDelivery.profile(scope,actor,req.body);
+ else if(action==='mobile-artifacts'&&typeof req.body?.id==='string')row=await repos.podiumDelivery.stageMobile(scope,actor,req.body.id,req.body);
  else if(action==='website-artifacts'&&typeof req.body?.id==='string')row=await repos.podiumDelivery.stageWebsite(scope,actor,req.body.id,req.body);
  else if(action==='domain')row=await repos.podiumDelivery.domain(scope,req.body?.domain);
  else if(action==='transition'&&typeof req.body?.id==='string')row=await repos.podiumDelivery.transition(scope,actor,req.body.id,req.body);

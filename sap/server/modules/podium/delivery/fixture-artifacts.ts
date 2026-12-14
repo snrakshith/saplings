@@ -3,6 +3,7 @@ import type {Collection,Db} from 'mongodb';
 import type {RuntimeScope,RuntimeOperation} from '../../../../shared/podium/delivery/index.ts';
 import {transactionOptions} from '../../../db/transaction.ts';
 import {HttpError} from '../../../app/errors.ts';
+import {MobileInputs} from './mobile-input.ts';
 import {stageSignedOtaRelease,verifyOtaManifest} from './ota-manifest.ts';
 export function artifactNamespace(scope:RuntimeScope){
  if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(scope.projectId)||! /^[a-zA-Z0-9_.:-]{1,128}$/.test(scope.tenantId)||!['development','staging','production','test'].includes(scope.environment))throw Error('Invalid artifact scope.');
@@ -14,9 +15,9 @@ export type FixtureStorage={get(namespace:string,key:string,version?:string):Pro
 export type FixtureSecrets={use<T>(scope:RuntimeScope,purpose:string,reference:string,signal:AbortSignal,consume:(bytes:Uint8Array)=>Promise<T>):Promise<T>};
 const sha=(data:Uint8Array|string)=>createHash('sha256').update(data).digest('hex');
 export class FixtureArtifacts {
- readonly blobs:Collection<Stored>;readonly signed:Collection<Signed>;
- constructor(db:Db){this.blobs=db.collection<Stored>('sap_podium_fixture_artifacts');this.signed=db.collection<Signed>('sap_podium_fixture_ota');}
- async initialize(){await Promise.all([this.blobs.createIndex({namespace:1,key:1},{unique:true}),this.signed.createIndex({namespace:1,operationId:1},{unique:true})]);}
+ readonly inputs:MobileInputs;readonly blobs:Collection<Stored>;readonly signed:Collection<Signed>;
+ constructor(db:Db){this.inputs=new MobileInputs(db);this.blobs=db.collection<Stored>('sap_podium_fixture_artifacts');this.signed=db.collection<Signed>('sap_podium_fixture_ota');}
+ async initialize(){await Promise.all([this.inputs.initialize(),this.blobs.createIndex({namespace:1,key:1},{unique:true}),this.signed.createIndex({namespace:1,operationId:1},{unique:true})]);}
  storage(scope:RuntimeScope,keys:string[]):FixtureStorage{
  const expected=artifactNamespace(scope);
  const guard=(ns:string,key:string)=>{if(ns!==expected||!/^flow-ota\/[a-f0-9]{64}\/[a-f0-9-]{36}\/[a-f0-9]{64}\/[A-Za-z0-9_-]{1,128}$/.test(key))throw Error('Artifact scope denied');};
@@ -30,7 +31,8 @@ export class FixtureArtifacts {
  const bytes=Buffer.from(privateKey),keys:string[]=[],controller=new AbortController(),attemptId=randomUUID(),fence=randomUUID(),keyId='fixture-'+attemptId;
  const spec=operation.plan.spec;
  try{
- const receipt=await stageSignedOtaRelease({storage:this.storage(scope,keys),binding:async()=>({assetOrigin:'https://fixture.invalid',keyId,publicKey}),alive:async()=>alive(),secrets:{async use<T>(s:RuntimeScope,purpose:string,reference:string,signal:AbortSignal,consume:(v:Uint8Array)=>Promise<T>){if(artifactNamespace(s)!==namespace||purpose!=='mobile-signing'||reference!==spec.signingRef||signal.aborted||!await alive())throw Error('Fixture signing denied');return consume(bytes);}}},{scope,operation,attemptId,fence,createdAt:Date.now(),signal:controller.signal,receipt:{commit:String(spec.commit),platform:spec.platform as 'android'|'ios',runtimeVersion:String(spec.runtimeVersion),launchAsset:{key:'fixture-bundle',contentType:'application/javascript',data:Buffer.from('/* fixture only; not a mobile build */\n'+JSON.stringify({commit:spec.commit,runtime:spec.runtimeVersion}))},assets:[]}});
+ const supplied=await this.inputs.receipt(scope,operation);
+ const receipt=await stageSignedOtaRelease({storage:this.storage(scope,keys),binding:async()=>({assetOrigin:'https://fixture.invalid',keyId,publicKey}),alive:async()=>alive(),secrets:{async use<T>(s:RuntimeScope,purpose:string,reference:string,signal:AbortSignal,consume:(v:Uint8Array)=>Promise<T>){if(artifactNamespace(s)!==namespace||purpose!=='mobile-signing'||reference!==spec.signingRef||signal.aborted||!await alive())throw Error('Fixture signing denied');return consume(bytes);}}},{scope,operation,attemptId,fence,createdAt:Date.now(),signal:controller.signal,receipt:supplied??{commit:String(spec.commit),platform:spec.platform as 'android'|'ios',runtimeVersion:String(spec.runtimeVersion),launchAsset:{key:'fixture-bundle',contentType:'application/javascript',data:Buffer.from('/* fixture only; not a mobile build */\n'+JSON.stringify({commit:spec.commit,runtime:spec.runtimeVersion}))},assets:[]}});
  const row:Signed={namespace,operationId:operation.id,body:receipt.body,signature:receipt.signature,keyId,publicKey,manifestSha256:receipt.manifestSha256,assetCount:receipt.assetCount,mode:'fixture',assetKeys:keys};
  await this.signed.insertOne(row,transactionOptions());return this.view(row);
  }finally{bytes.fill(0);}
