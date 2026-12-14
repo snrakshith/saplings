@@ -19,3 +19,5 @@ Upstream helmetjs/helmet@53ad221cd2c9e888b44ce5bc550c3b208fa02bed; complete midd
 - middlewares/x-permitted-cross-domain-policies/index.ts (62f37b6579a9da0e54535bae5008421707b8fbbe)
 - middlewares/x-powered-by/index.ts (33e80da787cc7f364dafec65c7d155f2d8efc60c)
 - middlewares/x-xss-protection/index.ts (f9b82d29d875c9644a96ed313be6b301c4536165)
+
+Local adaptation: content-security-policy/index.ts uses explicit `./util.js` import for NodeNext ESM resolution. No header logic changed.

@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +28,9 @@ for (const name of ['marked', 'rrule']) {
   const source = new URL(name + '/', vendor);
   const target = new URL(name + '/', dist);
   mkdirSync(target, { recursive: true });
-  for (const metadata of readdirSync(source).filter((file) => /^(LICEN[CS]E|UPSTREAM\.md|package\.json)$/.test(file))) {
+  for (const metadata of readdirSync(source).filter((file) =>
+    /^(LICEN[CS]E|UPSTREAM\.md|package\.json)$/.test(file),
+  )) {
     copyFileSync(new URL(metadata, source), new URL(metadata, target));
   }
 }
@@ -83,10 +93,7 @@ for (const path of walk(inputRoot)) {
   const name = relative(inputRoot, path);
   const target = join(outputRoot, name);
   mkdirSync(dirname(target), { recursive: true });
-  const source = readFileSync(path, 'utf8').replace(
-    /from (['"])dayjs\1/g,
-    "from '../index'",
-  );
+  const source = readFileSync(path, 'utf8').replace(/from (['"])dayjs\1/g, "from '../index'");
   const { outputText } = ts.transpileModule(source, {
     fileName: path,
     compilerOptions: {
@@ -96,7 +103,8 @@ for (const path of walk(inputRoot)) {
       esModuleInterop: true,
     },
   });
-  const unwrapDefault = "\nif (Object.prototype.hasOwnProperty.call(exports, 'default')) module.exports = exports.default;\n";
+  const unwrapDefault =
+    "\nif (Object.prototype.hasOwnProperty.call(exports, 'default')) module.exports = exports.default;\n";
   writeFileSync(target, outputText + unwrapDefault);
 }
 cpSync(new URL('types/', dayjs), dayjsDist, { recursive: true });
@@ -108,12 +116,18 @@ for (const path of walk(join(outputRoot, 'plugin'))) {
 const localeDeclaration = join(outputRoot, 'locale', 'index.d.ts');
 writeFileSync(
   localeDeclaration,
-  readFileSync(localeDeclaration, 'utf8').replace('dayjs/locale/*', '@saplings/utils/dayjs/locale/*'),
+  readFileSync(localeDeclaration, 'utf8').replace(
+    'dayjs/locale/*',
+    '@saplings/utils/dayjs/locale/*',
+  ),
 );
 for (const file of readdirSync(join(outputRoot, 'locale'))) {
   if (!file.endsWith('.js')) continue;
   const path = join(outputRoot, 'locale', file.replace(/\.js$/, '.d.ts'));
-  writeFileSync(path, "/// <reference path=\"./types.d.ts\" />\ndeclare const locale: ILocale;\nexport = locale;\n");
+  writeFileSync(
+    path,
+    '/// <reference path="./types.d.ts" />\ndeclare const locale: ILocale;\nexport = locale;\n',
+  );
 }
 writeFileSync(new URL('package.json', dayjsDist), '{ "type": "commonjs" }\n');
 for (const metadata of ['LICENSE', 'UPSTREAM.md']) {

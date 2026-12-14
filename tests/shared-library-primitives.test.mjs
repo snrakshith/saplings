@@ -17,14 +17,22 @@ describe('shared utility primitives', () => {
 
   it('preserves currency precision and allocates minor units', () => {
     expect(currency(0.1).add(0.2).intValue).toBe(30);
-    expect(currency(1).distribute(3).map((amount) => amount.intValue)).toEqual([34, 33, 33]);
+    expect(
+      currency(1)
+        .distribute(3)
+        .map((amount) => amount.intValue),
+    ).toEqual([34, 33, 33]);
     expect(new Decimal('9007199254740993').plus('0.1').toString()).toBe('9007199254740993.1');
   });
 
   it('supports full Lodash chaining and deep equality', () => {
-    expect(lodash.chain([1, 2, 3, 4]).filter((n) => n % 2 === 0).map((n) => n * 2).value()).toEqual(
-      [4, 8],
-    );
+    expect(
+      lodash
+        .chain([1, 2, 3, 4])
+        .filter((n) => n % 2 === 0)
+        .map((n) => n * 2)
+        .value(),
+    ).toEqual([4, 8]);
     expect(lodash.isEqual({ nested: [1, 2] }, { nested: [1, 2] })).toBe(true);
   });
 

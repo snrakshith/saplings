@@ -49,3 +49,8 @@ Current delivery: 15/15 upstream library runtimes imported, 0/15 planned, 0/15 f
 - Corrected missing security-primitives lock importer and pinned new runtime dependencies; frozen installation must pass in CI.
 - Initial CI failure: ERR_PNPM_OUTDATED_LOCKFILE for security-primitives. SAP Qualification source-preservation guard rejected changes outside sap/ and CodeQL reported pre-existing URL substring sanitization findings in two existing container-provider tests. These checks remain enabled and their resolution is not claimed here.
 - Source import is not equivalent to full parity or production qualification. All 15 remain subject to upstream contract tests, browser/Node runtime qualification, package packing and vulnerability/license review.
+
+### CI integration follow-up
+
+- The second run passed frozen dependency installation. Fixed its reported Helmet NodeNext import extension, applied the exact CI formatter diff, and synchronized Mintlify package navigation and both guides.
+- Public-registry generated-template qualification remains blocked by the unpublished/unavailable @saplings/uikit package (registry 404). The SAP source preservation and existing CodeQL findings are outside the shared package import scope. No qualification gate was disabled.

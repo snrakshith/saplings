@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isSet } from "node:util/types";
 
-import { dashify, errify, isString, throwErrorIfExists } from "./util";
+import { dashify, errify, isString, throwErrorIfExists } from "./util.js";
 
 type ContentSecurityPolicyDirectiveValueFunction = (
   req: IncomingMessage,
