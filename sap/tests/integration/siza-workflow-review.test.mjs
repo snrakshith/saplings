@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {MongoClient} from 'mongodb';
+import {createRepositories} from '../../server/db/mongo.ts';
+import {createApp} from '../../server/app/create-app.ts';
+import {once} from 'node:events';
+async function fixture(t){
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();
+ const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));
+ t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db);for(const tenant of ['a','b'])await r.identity.bootstrap(tenant,'owner@example.invalid','example-only-password');
+ const a=await r.identity.login('a','owner@example.invalid','example-only-password'),b=await r.identity.login('b','owner@example.invalid','example-only-password');
+ const server=createApp(r).listen(0,'127.0.0.1');await once(server,'listening');
+ t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+ const request=async(path,body,session=a)=>{const res=await fetch('http://127.0.0.1:'+server.address().port+'/api'+path,{headers:{authorization:'Bearer '+session.token,'content-type':'application/json'},...(body===undefined?{}:{method:'POST',body:JSON.stringify(body)})});return {status:res.status,body:await res.json()};};
+ return {r,a,b,request,tx:f=>r.transaction(f)};
+}
+test('Forma historical response review preserves labels across form edits, rejects foreign tenant and response',async t=>{
+ const {r,a,b,request,tx}=await fixture(t),actor=a.principal;
+ let form=await tx(()=>r.siza.create(actor,'forma',{name:'Survey',data:{questions:[{id:'q1',label:'Original question',kind:'text',required:true}]}}));
+ form=await tx(()=>r.siza.transition(actor,'forma',form.id,form.revision,'published'));
+ const old=await tx(()=>r.siza.submit(actor,form.id,['First'],false,form.revision)),oldRevision=form.revision;
+ form=await tx(()=>r.siza.transition(actor,'forma',form.id,form.revision,'closed'));
+ form=await tx(()=>r.siza.transition(actor,'forma',form.id,form.revision,'draft'));
+ form=await tx(()=>r.siza.update(actor,'forma',form.id,form.revision,{name:'Survey',data:{questions:[{id:'q1',label:'New question',kind:'text',required:true}]}}));
+ form=await tx(()=>r.siza.transition(actor,'forma',form.id,form.revision,'published'));
+ await tx(()=>r.siza.submit(actor,form.id,['Second'],false,form.revision));
+ const path='/siza/features/forma/'+form.id+'/response-review';
+ const review=await request(path+'?revision='+oldRevision);assert.equal(review.status,200);assert.equal(review.body.items.length,1);assert.equal(review.body.items[0].questions[0].label,'Original question');assert.equal(review.body.items[0].questions[0].value,'First');
+ assert.equal((await request(path+'?responseId='+old.id)).body.items[0].snapshotAvailable,true);
+ assert.equal((await request(path+'?responseId='+randomUUID())).status,404);
+ assert.equal((await request(path,undefined,b)).status,404);
+});
+test('DCS mapping is revision-bound, scoped and auditable; account evaluation uses saved mapping',async t=>{
+ const {r,a,b,request,tx}=await fixture(t),actor=a.principal;
+ let flag=await tx(()=>r.siza.create(actor,'flags',{name:'Feature',data:{description:'Feature',projectId:'demo',environment:'development',rolloutPercent:0,requireRegisteredAccount:true}}));
+ const account={projectId:'demo',environment:'development',account:'customer',expectedRevision:0,active:true,expiresAt:null,attributes:{},poc:{name:'',escalationMail:'',oncallId:''}};
+ await tx(()=>r.siza.workspace.saveAccount(actor,account));
+ const path='/siza/features/flags/'+flag.id+'/account-mapping',payload={revision:flag.revision,enabledAccounts:['customer'],disabledAccounts:[]};
+ assert.equal((await request(path,{...payload,enabledAccounts:['unknown']})).status,400);
+ assert.equal((await request(path,{...payload,disabledAccounts:['customer']})).status,400);
+ const result=await request(path,payload);assert.equal(result.status,200);assert.equal(await r.siza.evaluateScoped('a',result.body,'customer',{}),true);
+ assert.equal((await request(path,payload)).status,409);assert.equal((await request(path,payload,b)).status,404);
+});
+test('LMS journey projects only own enrollment, hides correct answers and exposes issued certificate',async t=>{
+ const {r,a,b,request,tx}=await fixture(t),actor=a.principal;
+ let course=await tx(()=>r.siza.create(actor,'lms',{name:'Course',data:{lessons:['Introduction']}}));
+ await tx(()=>r.learning.setAssessment(actor,course.id,{questions:[{prompt:'Question',choices:['Yes','No'],correct:0}],passPercent:100}));
+ course=await tx(()=>r.siza.transition(actor,'lms',course.id,course.revision,'published'));
+ const path='/siza/learning/'+course.id;
+ assert.equal((await request(path+'/journey')).body.enrolled,false);
+ await tx(()=>r.learning.enroll(actor,course.id));
+ let state=(await request(path+'/journey')).body;assert.equal(state.approved,true);assert.equal(Object.hasOwn(state.assessment.questions[0],'correct'),false);
+ await tx(()=>r.siza.learn(actor,course.id,0,course.revision,'0'));await tx(()=>r.learning.attempt(actor,course.id,[0]));const certificate=await tx(()=>r.learning.certificate(actor,course.id));
+ state=(await request(path+'/journey')).body;assert.equal(state.sections[0].completed,true);assert.equal(state.attempts[0].passed,true);assert.equal(state.certificate.id,certificate.id);
+ assert.equal((await request(path+'/journey',undefined,b)).status,404);
+});

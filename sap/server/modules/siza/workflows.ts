@@ -6,7 +6,7 @@ import type { FeatureId, SizaRecord } from '../../../shared/siza.ts';
 import { findFeature, transitionAllowed, evaluateFlag } from '../../../shared/siza.ts';
 import type { JsonObject } from '../../../shared/contracts.ts';
 import { transactionOptions } from '../../db/transaction.ts';
-import { validAnswers } from '../../../shared/content.ts';
+import { validAnswers, normalizeQuestions } from '../../../shared/content.ts';
 import {matchesTask,type TaskQuery} from './task-query.ts';
 import {ContentModels} from './cms/model-registry.ts';
 import {courseSections,normalizeCourseData} from '../../../shared/learning.ts';
@@ -49,6 +49,7 @@ export interface SizaRepository {
   submit(actor: Principal, id: string, answers: string[] | {questionId:string;value:unknown}[], publicOnly?: boolean, revision?: number): Promise<{ id: string }>;
   submission(tenantId:string,formId:string,id:string):Promise<Omit<Submission,'tenantId'>|null>;
   responsePage(tenantId:string,formId:string,after:string,limit:number):Promise<{items:Array<Omit<Submission,'tenantId'>>;nextCursor:string|null}>;
+  reviewResponses(tenantId:string,formId:string,after:string,limit:number,revision?:number,responseId?:string):Promise<{items:Array<Omit<Submission,'tenantId'>&{questions:Array<{id:string;label:string;value:string}>;snapshotAvailable:boolean}>;nextCursor:string|null}>;
   submissions(tenantId: string, id: string): Promise<Array<Omit<Submission, 'tenantId'>>>;
   learn(actor: Principal, id: string, lesson: number,revision?:number,sectionId?:string): Promise<{ completed: number[] }>;
 }
@@ -243,6 +244,20 @@ export class MongoSizaRepository implements SizaRepository {
   async responsePage(tenantId:string,formId:string,after:string,limit:number){
     const rows=await this.responses.find({tenantId,formId:{$eq:formId},...(after?{id:{$gt:after}}:{})},transactionOptions()).sort({id:1}).limit(limit+1).toArray();
     const items=rows.slice(0,limit).map(({id,formId,userId,answers,at,formRevision})=>({id,formId,userId,answers,at,formRevision}));
+    return {items,nextCursor:rows.length>limit?items[items.length-1].id:null};
+  }
+  // Source Forma response review: interpret each answer against its submitted revision.
+  async reviewResponses(tenantId:string,formId:string,after:string,limit:number,revision?:number,responseId?:string){
+    if(!await this.get(tenantId,'forma',formId))throw new HttpError(404,'form_not_found');
+    const rows=await this.responses.find({tenantId,formId:{$eq:formId},...(responseId?{id:{$eq:responseId}}:after?{id:{$gt:after}}:{}),...(revision===undefined?{}:{formRevision:revision})},transactionOptions()).sort({id:1}).limit(limit+1).toArray();
+    if(responseId&&!rows.length)throw new HttpError(404,'response_not_found');
+    const page=rows.slice(0,limit);
+    const snapshots=await this.historyRows.find({tenantId,feature:'forma',id:formId,revision:{$in:[...new Set(page.map(x=>x.formRevision))]}},transactionOptions()).toArray();
+    const items=page.map(({id,formId,userId,answers,at,formRevision})=>{
+      const snapshot=snapshots.find(x=>x.revision===formRevision);
+      const questions=snapshot?normalizeQuestions(snapshot.data.questions):null;
+      return {id,formId,userId,answers,at,formRevision,snapshotAvailable:questions!==null,questions:answers.map((value,index)=>({id:questions?.[index]?.id??String(index),label:questions?.[index]?.label??'Historical question '+(index+1),value}))};
+    });
     return {items,nextCursor:rows.length>limit?items[items.length-1].id:null};
   }
   async submissions(tenantId: string, id: string) {

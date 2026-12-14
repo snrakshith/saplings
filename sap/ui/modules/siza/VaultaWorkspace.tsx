@@ -60,9 +60,11 @@ export function VaultaWorkspace() {
     if (await run('/siza/vaulta/' + item.id + '/mutate', { revision: item.revision, action, value })) await refresh();
   }
   async function download(item: VaultaItem) {
-    const data = await run<{ name: string; base64: string }>('/siza/vaulta/' + item.id + '/download');
+    const data = await run<{ name: string; base64: string; size:number; sha256:string }>('/siza/vaulta/' + item.id + '/download');
     if (!data) return;
     const bytes = Uint8Array.from(atob(data.base64), c => c.charCodeAt(0));
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join('');
+    if(bytes.length!==data.size||digest!==data.sha256){setMessage('Download failed integrity verification.');return;}
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
     const a = document.createElement('a'); a.href = url; a.download = data.name; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);

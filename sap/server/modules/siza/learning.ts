@@ -46,6 +46,20 @@ export class LearningRepository {
     return { configured: true };
   }
   async curriculum(actor:Principal,courseId:string){const row=await this.courses.findOne({tenantId:actor.tenantId,feature:'lms',id:courseId,state:'published'},transactionOptions());if(!row)throw new HttpError(404,'course_not_found');const record=await this.enrollments.findOne({tenantId:actor.tenantId,courseId,userId:actor.userId},transactionOptions());return {revision:row.revision,sections:courseSections(row.data).map((s,i)=>({...s,index:i,completed:record?.completed.includes(i)??false}))};}
+  async journey(actor:Principal,courseId:string){
+    const course=await this.courses.findOne({tenantId:actor.tenantId,feature:'lms',id:courseId,state:'published'},transactionOptions());
+    if(!course)throw new HttpError(404,'course_not_found');
+    const filter={tenantId:actor.tenantId,courseId,userId:actor.userId};
+    const [enrollment,assessment,attempts,certificate]=await Promise.all([
+      this.enrollments.findOne(filter,transactionOptions()),
+      this.assessments.findOne({tenantId:actor.tenantId,courseId},transactionOptions()),
+      this.attempts.find(filter,transactionOptions()).sort({at:-1,id:1}).limit(10).toArray(),
+      this.certificates.findOne(filter,transactionOptions())
+    ]);
+    const approved=!!enrollment&&(course.data.enrollmentApproval!==true||enrollment.approved===true);
+    const sections=courseSections(course.data).map((section,index)=>({...section,index,completed:enrollment?.completed.includes(index)??false}));
+    return {revision:course.revision,enrolled:!!enrollment,approved,sections:approved?sections:sections.map(x=>({...x,completed:false})),assessment:assessment?{questions:approved?assessment.questions.map(({prompt,choices})=>({prompt,choices})):[],passPercent:assessment.passPercent,maxAttempts:assessment.maxAttempts??10}:null,attempts:attempts.map(({id,score,passed,at})=>({id,score,passed,at})),certificate:certificate?{id:certificate.id,courseName:certificate.courseName,issuedAt:certificate.at,revoked:certificate.revoked===true}:null};
+  }
   async assessment(actor: Principal, courseId: string) {
     if (!(await this.courses.findOne({ tenantId: actor.tenantId, feature: 'lms', id: courseId, state: 'published' }, transactionOptions()))) throw new HttpError(404, 'course_not_found');
     const row = await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions());

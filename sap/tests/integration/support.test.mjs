@@ -49,6 +49,7 @@ test('support SLA pause, merge, attachment and staff rating boundaries',async t=
 test('queue routing, member isolation, revocation and assignment',async t=>{
  const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
  const r=await createRepositories(db),a={tenantId:'a',userId:'owner',role:'owner',email:'',sessionId:'s'},tx=fn=>r.transaction(fn);
+ await r.identity.bootstrap('a','owner@example.invalid','example-only-password');
  await tx(()=>r.identity.addMember(a,'agent@example.invalid','example-only-password','editor'));
  const member=(await r.identity.members('a')).find(m=>m.email==='agent@example.invalid');
  await tx(()=>r.identity.setBusinessGrants(a,member.userId,{CareOS:'write'}));

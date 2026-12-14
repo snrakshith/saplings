@@ -25,6 +25,22 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
   router.post('/task-master/projects',requirePermission('write'),asyncRoute(async(req,res)=>{const actor=principal(res);res.json(await transaction(async()=>{const row=await repo.saveTaskProject(actor,req.body,async id=>(await identity.members(actor.tenantId)).some(m=>m.active&&m.userId===id));await identity.record(actor,'siza.task.project.save','project');return row;}));}));
   router.get('/flags/accounts',requirePermission('members'),asyncRoute(async(req,res)=>{const {projectId='default',environment='development'}=req.query;if(!validName(projectId)||!['development','staging','production'].includes(String(environment)))throw new HttpError(400,'invalid_dcs_scope');res.json({items:await repo.workspace.listAccounts(principal(res).tenantId,projectId,String(environment))});}));
   router.post('/flags/accounts',requirePermission('members'),asyncRoute(async(req,res)=>{const actor=principal(res);res.json(await transaction(async()=>{const row=await repo.workspace.saveAccount(actor,req.body);await identity.record(actor,'siza.dcs.account.save',row.account);return row;}));}));
+  router.post('/flags/:id/account-mapping',requirePermission('members'),asyncRoute(async(req,res)=>{
+    const {revision,enabledAccounts,disabledAccounts}=req.body??{};
+    if(!validName(req.params.id)||!Number.isSafeInteger(revision)||revision<1||![enabledAccounts,disabledAccounts].every(x=>Array.isArray(x)&&x.length<=200&&x.every(validName)&&new Set(x).size===x.length)||enabledAccounts.some((x:string)=>disabledAccounts.includes(x)))throw new HttpError(400,'invalid_account_mapping');
+    const actor=principal(res);
+    res.json(await transaction(async()=>{
+      const record=await repo.get(actor.tenantId,'flags',req.params.id);if(!record)throw new HttpError(404,'flag_not_found');
+      if(record.revision!==revision)throw new HttpError(409,'revision_conflict');
+      const data={...record.data,enabledAccounts,disabledAccounts};
+      if(record.data.requireRegisteredAccount===true){
+        const accounts=await repo.workspace.listAccounts(actor.tenantId,String(record.data.projectId??'default'),String(record.data.environment??'development'));
+        if([...enabledAccounts,...disabledAccounts].some((id:string)=>!accounts.some(a=>a.account===id)))throw new HttpError(400,'unknown_dcs_account');
+      }
+      const input=featureInput('flags',{name:record.name,data});if(!input)throw new HttpError(400,'invalid_account_mapping');
+      const item=await repo.update(actor,'flags',record.id,revision,input);await identity.record(actor,'siza.dcs.mapping',record.id);return item;
+    }));
+  }));
   router.get('/:feature/:id/reviews',requirePermission('write'),asyncRoute(async(req,res)=>{const f=findFeature(req.params.feature);if(!f||!validName(req.params.id))throw new HttpError(400,'invalid_id');res.json({items:await repo.workspace.reviewsFor(principal(res).tenantId,f.id,req.params.id)});}));
   router.post('/:feature/:id/reviews',requirePermission('write'),asyncRoute(async(req,res)=>{const f=findFeature(req.params.feature),{revision,action,comment=''}=req.body??{};if(!f||!validName(req.params.id)||!Number.isSafeInteger(revision)||revision<1)throw new HttpError(400,'invalid_review');const actor=principal(res);res.json(await transaction(async()=>{const row=await repo.reviewContent(actor,f.id,req.params.id,revision,action,comment);await identity.record(actor,'siza.content.review.'+String(action),req.params.id);return row;}));}));
   router.get('/task-master/search',asyncRoute(async(req,res)=>{const actor=principal(res);res.json(await repo.taskSearch(actor.tenantId,actor.userId,taskQuery(req.query)));}));
@@ -139,6 +155,11 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
   router.get('/forma/:id/submissions', requirePermission('write'), asyncRoute(async (req, res) => {
     if (!validName(req.params.id)) throw new HttpError(400, 'invalid_id');
     res.json({ items: await repo.submissions(principal(res).tenantId, req.params.id) });
+  }));
+  router.get('/forma/:id/response-review',requirePermission('write'),asyncRoute(async(req,res)=>{
+    const {after='',revision,responseId}=req.query;
+    if(!validName(req.params.id)||(after!==''&&!validName(after))||(responseId!==undefined&&!validName(responseId))||(revision!==undefined&&(typeof revision!=='string'||!/^\d+$/.test(revision)||!Number.isSafeInteger(Number(revision))||Number(revision)<1)))throw new HttpError(400,'invalid_response_filter');
+    res.set('Cache-Control','no-store').json(await repo.reviewResponses(principal(res).tenantId,req.params.id,String(after),25,revision===undefined?undefined:Number(revision),responseId===undefined?undefined:String(responseId)));
   }));
   router.get('/forma/:id/export', requirePermission('write'), asyncRoute(async (req,res)=>{
     if(!validName(req.params.id))throw new HttpError(400,'invalid_id');
