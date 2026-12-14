@@ -27,3 +27,16 @@ test('seven authenticated product screens retain a named main heading and visibl
  }
  await page.getByRole('button',{name:'Sign out'}).click();await expect(page.getByRole('button',{name:'Sign in'})).toBeVisible();
 });
+
+test('all seven product sign-in forms have usable keyboard order, named controls and mobile reflow',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.route('**/api/identity/oidc/status',r=>r.fulfill({json:{enabled:false}}));
+ for(const name of ['siza','podium','harbor','kingsman','pigeon','pulse','kubera']){
+  await page.goto('/'+name);
+  const main=page.getByRole('main');await expect(main).toHaveCount(1);
+  await expect(page.getByLabel('Email',{exact:true})).toBeVisible();await expect(page.getByLabel('Password',{exact:true})).toBeVisible();
+  const submit=page.getByRole('button',{name:'Sign in'});await expect(submit).toBeVisible();
+  await page.getByLabel('Email',{exact:true}).focus();await page.keyboard.press('Tab');await expect(page.getByLabel('Password',{exact:true})).toBeFocused();
+  const horizontal=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);expect(horizontal).toBeLessThanOrEqual(1);
+ }
+});

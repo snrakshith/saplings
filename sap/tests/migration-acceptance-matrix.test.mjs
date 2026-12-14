@@ -15,3 +15,9 @@ test('all eight preserved Siza root suites have executable regression mapping',(
 test('shared worker claim eligibility is explicit and lease expiry bounded',()=>{
  const now=123456;assert.deepEqual(notificationEligibility(now).$or[1],{status:'running',leaseUntil:{$lte:now}});assert.deepEqual(deliveryEligibility(now).$or[1],{state:'running',leaseUntil:{$lte:now}});assert.deepEqual(provisioningEligibility(new Date(now)).$or[1],{state:'running',leaseUntil:{$lte:new Date(now)}});assert.equal(claimExpiry(now,30000),now+30000);assert.throws(()=>claimExpiry(now,0));
 });
+
+test('all fourteen embedded Siza test sources have explicit native evidence paths without claiming equivalence',()=>{
+ assert.equal(doc.sizaEmbedded.length,14);
+ for(const row of doc.sizaEmbedded){assert.ok(existsSync(new URL(row.original,root)),row.original);assert.ok(row.regressions.length);for(const path of row.regressions)assert.ok(existsSync(new URL(path,root)),path);assert.ok(['native-contract','related-native-coverage-review-required'].includes(row.mode));}
+});
+test('durable worker and identity recovery inventory is executable',()=>{assert.deepEqual(doc.recovery.map(x=>x.system).sort(),['identity','pigeon','podium-delivery','podium-provisioning']);for(const row of doc.recovery){assert.ok(existsSync(new URL(row.test,root)),row.test);assert.ok(row.scenarios.length>=2);}});

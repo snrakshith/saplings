@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "baselineQualifiedCommit": "e60e121afb2f73013ef40ccd18b9727d7727fd79",
-  "baselineQualification": 49258428831,
+  "baselineQualifiedCommit": "87b5d83203fd72d560eb84a2034035d449248c5f",
+  "baselineQualification": 49262163891,
   "policy": "Paths establish executable coverage inventory, not proof of latest run success or exhaustive original parity. Live providers are separate C08-08. Root legacy tests retain their reference architecture assertions; native HTTP/Mongo/browser tests are distinct.",
   "sizaOriginal": [
     {
@@ -129,6 +129,157 @@
       "browser": [
         "tests/browser/planned-platforms.spec.ts",
         "tests/browser/all-track-closure.spec.ts"
+      ]
+    }
+  ],
+  "baselineCoreResults": {
+    "unitHttp": 150,
+    "mongo": 94,
+    "browser": 12,
+    "dependencyAudit": "passed",
+    "generatedTemplates": "failed"
+  },
+  "sizaEmbedded": [
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/closure-lifecycle.integration.test.ts",
+      "regressions": [
+        "tests/integration/business.test.mjs",
+        "tests/integration/c02-c03-followthrough.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/domain-contracts.test.ts",
+      "regressions": [
+        "tests/integration/business.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/domain-guards.integration.test.ts",
+      "regressions": [
+        "tests/integration/business.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-events.integration.test.ts",
+      "regressions": [
+        "tests/integration/planned-platform-closure.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-external-references.test.ts",
+      "regressions": [
+        "tests/integration/siza-core-migration.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-identity.test.ts",
+      "regressions": [
+        "tests/integration/oidc.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-policy.test.ts",
+      "regressions": [
+        "tests/identity-siza.test.mjs",
+        "tests/integration/business.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-subscription.test.ts",
+      "regressions": [
+        "tests/integration/planned-platform-closure.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/integration-routes.integration.test.ts",
+      "regressions": [
+        "tests/integration/integrations.test.mjs",
+        "tests/integration/hr-bridge.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/support-rules.test.mjs",
+      "regressions": [
+        "tests/siza-source-support.test.mjs"
+      ],
+      "mode": "native-contract"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/cms/apps/api/src/content-rules.test.mjs",
+      "regressions": [
+        "tests/siza-source-cms.test.mjs"
+      ],
+      "mode": "native-contract"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/cms/apps/api/src/reference-lifecycle.integration.test.ts",
+      "regressions": [
+        "tests/integration/siza-core-migration.test.mjs",
+        "tests/integration/publishing.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/forma/src/form-rules.test.ts",
+      "regressions": [
+        "tests/forma-capacity.test.mjs",
+        "tests/integration/integrations.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    },
+    {
+      "original": "server/modules/siza/_source/modules/lms/test/learning-rules.test.mjs",
+      "regressions": [
+        "tests/siza-source-learning.test.mjs",
+        "tests/integration/learning.test.mjs"
+      ],
+      "mode": "related-native-coverage-review-required"
+    }
+  ],
+  "recovery": [
+    {
+      "system": "pigeon",
+      "test": "tests/integration/all-track-closure.test.mjs",
+      "scenarios": [
+        "expired-claim concurrent worker",
+        "atomic rollback of audit and queue",
+        "receipt tamper and replay"
+      ]
+    },
+    {
+      "system": "podium-delivery",
+      "test": "tests/integration/podium-local-runtime.test.mjs",
+      "scenarios": [
+        "expired-claim concurrent worker",
+        "scope isolation",
+        "persisted resource and health"
+      ]
+    },
+    {
+      "system": "podium-provisioning",
+      "test": "tests/integration/podium-provisioning.test.mjs",
+      "scenarios": [
+        "concurrent worker claim",
+        "idempotent registration",
+        "scope isolation"
+      ]
+    },
+    {
+      "system": "identity",
+      "test": "tests/integration/all-track-closure.test.mjs",
+      "scenarios": [
+        "concurrent OIDC callback",
+        "single-use invitation"
       ]
     }
   ]

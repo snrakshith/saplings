@@ -14,6 +14,7 @@ export function governanceRouter(repos:Repositories){
  if(a==='release-checklist'){res.json(await g.scorecards.checklist(s,raw));return;}
  if(a==='scorecard-report'&&typeof raw?.commit==='string'){res.json(await g.scorecards.report(s,raw.commit));return;}
  if(a==='storage-download'&&typeof raw?.key==='string'){res.set('Cache-Control','no-store').json(await g.storage.download(s,raw.key));return;}
+ if(a==='team-role-preview'){if(!access.admin)throw new HttpError(403,'forbidden');res.set('Cache-Control','no-store').json(await g.teams.previewRole(s,actor,raw));return;}
  if(a==='team-invitations'){res.set('Cache-Control','no-store').json({items:await g.teams.listInvites(s,actor)});return;}
  if(['team-invite','team-invite-decision','team-invite-revoke'].includes(a)){res.set('Cache-Control','no-store').json(await repos.transaction(async()=>{
  const row=a==='team-invite'?await g.teams.invite(s,actor,raw,repos):a==='team-invite-decision'?await g.teams.decideInvite(s,actor,raw):await g.teams.revokeInvite(s,actor,raw);
@@ -29,6 +30,7 @@ export function governanceRouter(repos:Repositories){
  if(!current.admin)throw new HttpError(403,'forbidden');
  if(a==='team-save')r=await g.teams.save(s,actor,raw,repos);
  else if(a==='team-role')r=await g.teams.role(s,actor,raw);
+ else if(a==='team-role-archive')r=await g.teams.archiveRole(s,actor,raw);
  else if(a==='team-assign')r=await g.teams.assign(s,actor,raw);
  else if(a==='team-transfer')r=await g.teams.transfer(s,actor,raw,repos);
  else if(a==='team-transfer-approve'&&validName(raw?.id))r=await g.teams.approveTransfer(s,actor,raw.id,repos);

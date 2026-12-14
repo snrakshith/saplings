@@ -89,7 +89,11 @@ test('team read deny overrides an existing environment grant without broadening 
  await tx(()=>g.assign(s,actor,{teamId:'engineering',roleId:'reader',userId:member.userId}));
  assert.equal((await g.access(s,member)).read,false);
  await tx(()=>g.grant(s,actor,{userId:member.userId,permission:'write',ttlHours:1},r));assert.equal((await g.access(s,member)).write,true);
- await tx(()=>g.role(s,actor,{teamId:'engineering',id:'reader',name:'Reader',rules:{allow:[],deny:['read']},expectedRevision:1}));assert.deepEqual(await g.access(s,member),{read:false,write:false,admin:false});
+ const patch={teamId:'engineering',id:'reader',name:'Reader',rules:{allow:[],deny:['read']},expectedRevision:2};
+ await assert.rejects(tx(()=>g.role(s,actor,patch)),{code:'team_role_review_required'});
+ const review=await g.previewRole(s,actor,patch);assert.deepEqual(review.affected,[member.userId]);
+ await assert.rejects(tx(()=>g.role(s,actor,{...patch,reviewDigest:'0'.repeat(64)})),{code:'team_role_review_required'});
+ await tx(()=>g.role(s,actor,{...patch,reviewDigest:review.digest}));assert.deepEqual(await g.access(s,member),{read:false,write:false,admin:false});
  assert.equal((await g.access({...s,environment:'production'},member)).read,false);
 });
 
@@ -118,4 +122,29 @@ test('concurrent notification recovery produces exactly one verified receipt',as
  const now=Date.now();await p.jobs.updateOne({tenantId:'a',id:row.id},{$set:{status:'running',leaseUntil:now-1,claim:'expired',attempts:1}});
  const other=(await createRepositories(db)).notificationDelivery;const results=await Promise.all([p.tick(r,now),other.tick(r,now)]);
  assert.equal(results.reduce((a,b)=>a+b,0),1);assert.equal(await p.receipts.countDocuments({tenantId:'a',jobId:row.id}),1);assert.equal((await p.verifyReceipt(actor,row.id)).verified,true);assert.equal(await p.tick(r,now+60000),0);
+});
+
+test('role archive refuses active assignments and prevents reuse of archived permission rules',async t=>{
+ const {r,actor,tx,db}=await fixture(t),s={tenantId:'a',projectId:'demo',environment:'development'},g=r.podiumGovernance.teams,member={...actor,userId:'archive-member',email:'archive@example.invalid',role:'editor'};
+ await db.collection('sap_members').insertOne({tenantId:'a',userId:member.userId,email:member.email,role:'editor',active:true,password:'fixture-not-a-password-hash'});
+ await tx(()=>g.save(s,actor,{id:'archive-team',name:'Archive team',owner:actor.userId,members:[member.userId],expectedRevision:0},r));
+ await tx(()=>g.role(s,actor,{teamId:'archive-team',id:'invite',name:'Invite',rules:{allow:['invite'],deny:[]},expectedRevision:0}));
+ await tx(()=>g.assign(s,actor,{teamId:'archive-team',roleId:'invite',userId:member.userId}));
+ const archive={teamId:'archive-team',id:'invite',expectedRevision:2};
+ await assert.rejects(tx(()=>g.archiveRole(s,actor,archive)),{code:'team_role_active_assignments'});
+ await tx(()=>g.assign(s,actor,{teamId:'archive-team',roleId:null,userId:member.userId}));
+ assert.equal((await tx(()=>g.archiveRole(s,actor,archive))).status,'archived');
+ await assert.rejects(tx(()=>g.assign(s,actor,{teamId:'archive-team',roleId:'invite',userId:member.userId})),{code:'team_assignment_unavailable'});
+ await assert.rejects(tx(()=>g.role(s,actor,{teamId:'archive-team',id:'invite',name:'Invite',rules:{allow:['invite'],deny:[]},expectedRevision:3})),{code:'team_role_revision_conflict'});
+});
+test('aborted transaction rolls back shared audit and scoped notification job together',async t=>{
+ const {r,actor,tx}=await fixture(t),p=r.notificationDelivery;
+ const svc=await tx(()=>p.service(actor,{name:'Atomic',active:true,expectedRevision:0}));
+ await tx(()=>p.provider(actor,{serviceId:svc.id,id:'email',channel:'email',kind:'mock',credentialRef:'secret:fixture',active:true,expectedRevision:0}));
+ await tx(()=>r.pigeonTemplates.save('a',{key:'welcome',channel:'email',subject:'Welcome',body:'Hello'},0));
+ const request={providerId:'email',templateKey:'welcome',idempotencyKey:'atomic-one',channel:'email',recipient:'example@example.invalid',variables:{}};
+ await assert.rejects(tx(async()=>{await p.enqueue('a',svc.id,request,r);await r.identity.record(actor,'sap.test.abort','atomic-one');throw Error('injected rollback');}),/injected rollback/);
+ assert.equal(await p.jobs.countDocuments({tenantId:'a'}),0);
+ assert.equal((await r.identity.audit('a')).filter(x=>x.action==='sap.test.abort').length,0);
+ const row=await tx(()=>p.enqueue('a',svc.id,request,r));assert.equal(await p.tick(r),1);assert.equal((await p.verifyReceipt(actor,row.id)).verified,true);
 });

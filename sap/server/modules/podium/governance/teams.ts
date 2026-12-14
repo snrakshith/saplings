@@ -8,7 +8,7 @@ import {HttpError} from '../../../app/errors.ts';
 import {jsonObject,validName} from '../../../../shared/validation.ts';
 import {rules,type Rules} from './team-rules.ts';
 type Team={tenantId:string;projectId:string;id:string;name:string;owner:string;members:string[];revision:number};
-type TeamRole={tenantId:string;projectId:string;teamId:string;id:string;name:string;rules:Rules;revision:number};
+type TeamRole={tenantId:string;projectId:string;teamId:string;id:string;name:string;rules:Rules;revision:number;status?:'active'|'archived'};
 type Assignment={tenantId:string;projectId:string;teamId:string;userId:string;roleId:string};
 type Grant=RuntimeScope&{id:string;userId:string;permission:'read'|'write';expiresAt:number;revokedAt?:number;revision:number;issuedBy:string};
 type Invitation=RuntimeScope&{teamId:string;id:string;recipient:string;issuer:string;digest:string;state:'pending'|'accepted'|'rejected'|'revoked';expiresAt:number;revision:number};
@@ -31,18 +31,48 @@ export class GovernanceTeams{
  const row:Team={...filter,name:raw.name.trim(),owner:raw.owner,members,revision:raw.expectedRevision+1};
  if(old){const r=await this.teams.replaceOne({...filter,revision:old.revision},row,transactionOptions());if(!r.modifiedCount)throw new HttpError(409,'team_revision_conflict');await this.assignments.deleteMany({tenantId:scope.tenantId,projectId:scope.projectId,teamId:row.id,userId:{$nin:members}},transactionOptions());}else await this.teams.insertOne(row,transactionOptions());return present(row);
  }
+ private async roleImpact(scope:RuntimeScope,actor:Principal,raw:unknown){
+ admin(actor);if(actor.tenantId!==scope.tenantId||!jsonObject(raw)||!slug(raw.teamId)||!slug(raw.id)||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>100||typeof raw.expectedRevision!=='number'||!Number.isSafeInteger(raw.expectedRevision)||raw.expectedRevision<1)throw new HttpError(400,'invalid_team_role');
+ const filter={tenantId:scope.tenantId,projectId:scope.projectId,teamId:raw.teamId,id:raw.id};
+ const old=await this.roles.findOne(filter,transactionOptions());
+ if(!old||old.status==='archived'||old.revision!==raw.expectedRevision)throw new HttpError(409,'team_role_revision_conflict');
+ let after:Rules;try{after=rules(raw.rules);}catch{throw new HttpError(400,'invalid_team_rules');}
+ const affected=(await this.assignments.find({tenantId:scope.tenantId,projectId:scope.projectId,teamId:raw.teamId,roleId:raw.id},transactionOptions()).sort({userId:1}).limit(201).toArray()).map(x=>x.userId);
+ if(affected.length>200)throw new HttpError(409,'team_role_impact_limit');
+ const digest=createHash('sha256').update(JSON.stringify([scope.tenantId,scope.projectId,raw.teamId,raw.id,old.revision,raw.name.trim(),after,affected])).digest('hex');
+ return {affected,before:old.rules,after,digest,revision:old.revision};
+ }
+ async previewRole(scope:RuntimeScope,actor:Principal,raw:unknown){return this.roleImpact(scope,actor,raw);}
+ async archiveRole(scope:RuntimeScope,actor:Principal,raw:unknown){
+ admin(actor);if(actor.tenantId!==scope.tenantId||!transactionOptions().session||!jsonObject(raw)||!slug(raw.teamId)||!slug(raw.id)||typeof raw.expectedRevision!=='number'||!Number.isSafeInteger(raw.expectedRevision))throw new HttpError(400,'invalid_team_role');
+ const project={tenantId:scope.tenantId,projectId:scope.projectId},filter={...project,teamId:raw.teamId,id:raw.id,revision:raw.expectedRevision,status:{$ne:'archived' as const}};
+ const old=await this.roles.findOne(filter,transactionOptions());if(!old)throw new HttpError(409,'team_role_revision_conflict');
+ if(await this.assignments.findOne({...project,teamId:raw.teamId,roleId:raw.id},transactionOptions()))throw new HttpError(409,'team_role_active_assignments');
+ const result=await this.roles.findOneAndUpdate(filter,{$set:{status:'archived'},$inc:{revision:1}},{...transactionOptions(),returnDocument:'after'});if(!result)throw new HttpError(409,'team_role_revision_conflict');return present(result);
+ }
  async role(scope:RuntimeScope,actor:Principal,raw:unknown){
- admin(actor);if(!jsonObject(raw)||!slug(raw.teamId)||!slug(raw.id)||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>100||typeof raw.expectedRevision!=='number'||!Number.isSafeInteger(raw.expectedRevision)||raw.expectedRevision<0)throw new HttpError(400,'invalid_team_role');
+ admin(actor);if(actor.tenantId!==scope.tenantId||!transactionOptions().session||!jsonObject(raw)||!slug(raw.teamId)||!slug(raw.id)||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>100||typeof raw.expectedRevision!=='number'||!Number.isSafeInteger(raw.expectedRevision)||raw.expectedRevision<0)throw new HttpError(400,'invalid_team_role');
  const project={tenantId:scope.tenantId,projectId:scope.projectId};if(!await this.teams.findOne({...project,id:raw.teamId},transactionOptions()))throw new HttpError(404,'team_not_found');
  let parsed:Rules;try{parsed=rules(raw.rules);}catch{throw new HttpError(400,'invalid_team_rules');}
- const filter={...project,teamId:raw.teamId,id:raw.id},old=await this.roles.findOne(filter,transactionOptions());if((old?.revision??0)!==raw.expectedRevision)throw new HttpError(409,'team_role_revision_conflict');
+ const filter={...project,teamId:raw.teamId,id:raw.id},old=await this.roles.findOne(filter,transactionOptions());if((old?.revision??0)!==raw.expectedRevision||old?.status==='archived')throw new HttpError(409,'team_role_revision_conflict');
+ if(old){const review=await this.roleImpact(scope,actor,raw);if(review.digest!==raw.reviewDigest)throw new HttpError(409,'team_role_review_required');}
  if(!old&&await this.roles.countDocuments(project,transactionOptions())>=200)throw new HttpError(409,'team_role_limit');
- const row:TeamRole={...filter,name:raw.name.trim(),rules:parsed,revision:raw.expectedRevision+1};if(old){const r=await this.roles.replaceOne({...filter,revision:old.revision},row,transactionOptions());if(!r.modifiedCount)throw new HttpError(409,'team_role_revision_conflict');}else await this.roles.insertOne(row,transactionOptions());return present(row);
+ const row:TeamRole={...filter,name:raw.name.trim(),rules:parsed,revision:raw.expectedRevision+1,status:'active'};if(old){const r=await this.roles.replaceOne({...filter,revision:old.revision},row,transactionOptions());if(!r.modifiedCount)throw new HttpError(409,'team_role_revision_conflict');}else await this.roles.insertOne(row,transactionOptions());return present(row);
  }
  async assign(scope:RuntimeScope,actor:Principal,raw:unknown){
- admin(actor);if(!jsonObject(raw)||!slug(raw.teamId)||!slug(raw.roleId)||!validName(raw.userId))throw new HttpError(400,'invalid_team_assignment');
- const project={tenantId:scope.tenantId,projectId:scope.projectId},team=await this.teams.findOne({...project,id:{$eq:raw.teamId},members:{$eq:raw.userId}},transactionOptions());if(!team||!await this.roles.findOne({...project,teamId:raw.teamId,id:raw.roleId},transactionOptions()))throw new HttpError(404,'team_assignment_unavailable');
- const row:Assignment={...project,teamId:raw.teamId,userId:raw.userId,roleId:raw.roleId};await this.assignments.replaceOne({...project,teamId:raw.teamId,userId:raw.userId},row,{...transactionOptions(),upsert:true});return present(row);
+ admin(actor);if(actor.tenantId!==scope.tenantId||!transactionOptions().session||!jsonObject(raw)||!slug(raw.teamId)||(raw.roleId!==null&&!slug(raw.roleId))||!validName(raw.userId))throw new HttpError(400,'invalid_team_assignment');
+ const project={tenantId:scope.tenantId,projectId:scope.projectId},team=await this.teams.findOne({...project,id:{$eq:raw.teamId},members:{$eq:raw.userId}},transactionOptions());
+ if(!team||team.owner===raw.userId||raw.expectedRevision!==undefined&&raw.expectedRevision!==team.revision)throw new HttpError(409,'team_assignment_unavailable');
+ // A write fence on the role prevents concurrent archival or impact review racing assignment changes.
+ if(typeof raw.roleId==='string'){
+ const role=await this.roles.findOne({...project,teamId:raw.teamId,id:raw.roleId,status:{$ne:'archived'}},transactionOptions());
+ if(!role)throw new HttpError(404,'team_assignment_unavailable');
+ if(!(await this.roles.updateOne({...project,teamId:raw.teamId,id:role.id,revision:role.revision,status:{$ne:'archived'}},{$inc:{revision:1}},transactionOptions())).modifiedCount)throw new HttpError(409,'team_role_revision_conflict');
+ }
+ if(!(await this.teams.updateOne({...project,id:team.id,revision:team.revision},{$inc:{revision:1}},transactionOptions())).modifiedCount)throw new HttpError(409,'team_revision_conflict');
+ const filter={...project,teamId:raw.teamId,userId:raw.userId};
+ if(raw.roleId===null){await this.assignments.deleteOne(filter,transactionOptions());return {teamId:team.id,userId:raw.userId,roleId:null};}
+ const row:Assignment={...filter,roleId:raw.roleId as string};await this.assignments.replaceOne(filter,row,{...transactionOptions(),upsert:true});return present(row);
  }
  private async invitationAuthority(scope:RuntimeScope,actor:Principal,teamId:string){
  if(!(await this.access(scope,actor)).read)throw new HttpError(403,'team_invite_denied');
@@ -50,7 +80,7 @@ export class GovernanceTeams{
  if(!team)throw new HttpError(404,'team_not_found');
  if(['owner','admin'].includes(actor.role))return team;
  if(actor.role!=='editor'||!team.members.includes(actor.userId))throw new HttpError(403,'team_invite_denied');
- const a=await this.assignments.findOne({...project,teamId,userId:actor.userId},transactionOptions()),role=a?await this.roles.findOne({...project,teamId,id:a.roleId},transactionOptions()):null;
+ const a=await this.assignments.findOne({...project,teamId,userId:actor.userId},transactionOptions()),role=a?await this.roles.findOne({...project,teamId,id:a.roleId,status:{$ne:'archived'}},transactionOptions()):null;
  if(role?.rules.deny.includes('invite')||team.owner!==actor.userId&&!role?.rules.allow.includes('invite'))throw new HttpError(403,'team_invite_denied');
  return team;
  }
@@ -119,7 +149,7 @@ export class GovernanceTeams{
  for(const a of assignments){
   const team=await this.teams.findOne({...project,id:a.teamId,members:actor.userId},transactionOptions());
   if(!team)continue;
-  const role=await this.roles.findOne({...project,teamId:a.teamId,id:a.roleId},transactionOptions());
+  const role=await this.roles.findOne({...project,teamId:a.teamId,id:a.roleId,status:{$ne:'archived'}},transactionOptions());
   if(role?.rules.deny.includes('read'))return {read:false,write:false,admin:false};
  }
  return {read:true,write:actor.role==='editor'&&grants.some(g=>g.permission==='write'),admin:false};
