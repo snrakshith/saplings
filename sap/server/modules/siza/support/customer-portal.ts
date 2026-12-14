@@ -25,6 +25,7 @@ export class CustomerPortal{
  }
  async revoke(actor:Principal,repos:Repositories,userId:string,revision:number){admin(actor);await repos.business.fence(actor.tenantId);const r=await this.links.updateOne({tenantId:actor.tenantId,userId:{$eq:userId},revision,revoked:false},{$set:{revoked:true},$inc:{revision:1}},transactionOptions());if(!r.modifiedCount)throw new HttpError(409,'portal_link_revision_conflict');return {userId,revoked:true};}
  async customer(actor:Principal,repos:Repositories){
+ await repos.business.entitlements.require(actor.tenantId,'CareOS');
  if(actor.role!=='viewer')throw new HttpError(403,'portal_viewer_required');
  const link=await this.links.findOne({tenantId:actor.tenantId,userId:actor.userId,revoked:false},transactionOptions());if(!link)throw new HttpError(403,'portal_link_required');
  const customer=await repos.business.rows.findOne({tenantId:actor.tenantId,resource:'customers',id:link.customerId,state:{$nin:['cancelled','disqualified','archived']}},transactionOptions());if(!customer)throw new HttpError(403,'portal_link_required');return link.customerId;
@@ -51,6 +52,7 @@ export class CustomerPortal{
  return {ticket:portalTicket({id:row.id,subject:row.name,status:row.state,priority:row.data.priority,created_at:now,resolved_at:null}),replayed:false};
  }
  async knowledge(actor:Principal,repos:Repositories,q:string,categoryId?:string){
+ await repos.business.entitlements.require(actor.tenantId,'KnowledgeOS');
  const customerId=await this.customer(actor,repos);
  const categories=await repos.business.rows.find({tenantId:actor.tenantId,resource:'knowledge_categories',state:'published'},transactionOptions()).sort({name:1,id:1}).limit(100).toArray();
  const rows=await repos.business.rows.find({tenantId:actor.tenantId,resource:'knowledge_articles',state:'published',...(categoryId?{'data.categoryId':{$eq:categoryId}}:{})},transactionOptions()).sort({name:1,id:1}).limit(1000).toArray();
@@ -59,6 +61,7 @@ export class CustomerPortal{
  return {categories:categories.map(x=>({id:x.id,name:x.name})),items:page.map(x=>({id:x.id,name:x.name,body:String(x.data.body??''),categoryId:x.data.categoryId??null,helpful:feedback.find(f=>f.articleId===x.id)?.helpful??null}))};
  }
  async rateArticle(actor:Principal,repos:Repositories,id:string,helpful:boolean){
+ await repos.business.entitlements.require(actor.tenantId,'KnowledgeOS');
  await repos.business.fence(actor.tenantId);const customerId=await this.customer(actor,repos);
  const row=await repos.business.rows.findOne({tenantId:actor.tenantId,resource:'knowledge_articles',id:{$eq:id},state:'published'},transactionOptions());
  if(!row||row.data.categoryId&&!await repos.business.rows.findOne({tenantId:actor.tenantId,resource:'knowledge_categories',id:{$eq:String(row.data.categoryId)},state:'published'},transactionOptions()))throw new HttpError(404,'article_not_found');

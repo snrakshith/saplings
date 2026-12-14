@@ -1,3 +1,4 @@
+import {EntitlementWorkspace} from './EntitlementWorkspace.tsx';
 import {SpecialtyWorkspace} from './SpecialtyWorkspace.tsx';
 import { useState } from 'react';
 import {SupportActions} from './SupportActions.tsx';
@@ -82,5 +83,5 @@ export function BusinessWorkspace() {
         </div>{resource==='tickets'&&<SupportActions ticket={item} writable={!!definition?.writable} admin={admin} refresh={refresh}/>}</article>)}
     </>}
     {(message || error) && <Notice error>{message || error}</Notice>}<Result value={result}/>
-  </Panel><SpecialtyWorkspace/></>;
+  </Panel><SpecialtyWorkspace/><EntitlementWorkspace/></>;
 }

@@ -1,3 +1,4 @@
+import {BusinessEntitlements} from './entitlements.ts';
 import {SpecialtyRepository} from './specialty.ts';
 import { randomUUID } from 'node:crypto';
 import type { Collection, Db, Filter } from 'mongodb';
@@ -18,6 +19,7 @@ interface Measurement { id: string; tenantId: string; campaignId: string; reques
 const present = ({ id, resource, name, ownerId, state, data, revision, updatedAt }: Stored): BusinessRecord =>
   ({ id, resource, name, ownerId, state, data, revision, updatedAt });
 export class BusinessRepository {
+  readonly entitlements:BusinessEntitlements;
   readonly specialty:SpecialtyRepository;
   readonly supportMeta:Collection<SupportMeta>;
   readonly slaSettings:Collection<SlaSettings>;
@@ -26,9 +28,10 @@ export class BusinessRepository {
   readonly fences: Collection<{tenantId:string;version:number}>;
   readonly rows: Collection<Stored>;
   readonly measurements: Collection<Measurement>;
-  constructor(db: Db) { this.specialty=new SpecialtyRepository(db);this.supportMeta=supportMetadata(db);this.slaSettings=slaSettings(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
+  constructor(db: Db) { this.entitlements=new BusinessEntitlements(db);this.specialty=new SpecialtyRepository(db,this.entitlements);this.supportMeta=supportMetadata(db);this.slaSettings=slaSettings(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
   async initialize() {
     await Promise.all([
+      this.entitlements.initialize(),
       this.specialty.initialize(),
       this.fences.createIndex({tenantId:1},{unique:true}),
       this.slaSettings.createIndex({tenantId:1},{unique:true}),
@@ -51,16 +54,19 @@ export class BusinessRepository {
     this.authorize(actor, resource, action);
     return { tenantId: actor.tenantId, resource, ...(ownsBusinessRecord(actor, resource, '') ? {} : resource==='tickets'?{$or:[{ownerId:actor.userId},{supportQueueMembers:actor.userId}]}:{ ownerId: actor.userId }) };
   }
-  catalog(actor: Principal) {
-    return Object.entries(businessCatalog).filter(([key]) => canBusiness(actor, key as BusinessResource, 'read'))
+  async catalog(actor: Principal) {
+    const plan=await this.entitlements.current.findOne({tenantId:actor.tenantId},transactionOptions());
+    return Object.entries(businessCatalog).filter(([,v])=>!plan||plan.capabilities.includes(v.capability)).filter(([key]) => canBusiness(actor, key as BusinessResource, 'read'))
       .map(([id, definition]) => ({ id, ...definition, writable: canBusiness(actor, id as BusinessResource, 'write') }));
   }
   async list(actor: Principal, resource: BusinessResource, query = '', max = 100) {
+    await this.entitlements.require(actor.tenantId,businessCatalog[resource].capability);
     const filter = this.filter(actor, resource, 'read');
     if (query) filter.name = { $regex: query.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&'), $options: 'i' };
     return (await this.rows.find(filter, transactionOptions()).sort({ updatedAt: -1, id: 1 }).limit(max).toArray()).map(present);
   }
   async get(actor: Principal, resource: BusinessResource, id: string, action: 'read' | 'write' = 'read') {
+    await this.entitlements.require(actor.tenantId,businessCatalog[resource].capability);
     const row = await this.rows.findOne({ ...this.filter(actor, resource, action), id }, transactionOptions());
     if (!row) throw new HttpError(404, 'record_not_found');
     return row;
@@ -69,6 +75,7 @@ export class BusinessRepository {
     for (const [key, value] of Object.entries(data)) {
       const resource = referenceFields[key];
       if (!resource || typeof value !== 'string') continue;
+      await this.entitlements.require(actor.tenantId,businessCatalog[resource].capability);
       if (!canBusiness(actor, resource, 'read')) throw new HttpError(403, 'reference_forbidden');
       const ref = await this.rows.findOne({ ...this.filter(actor, resource, 'read'), id: value }, transactionOptions());
       if (!ref || ['cancelled','disqualified','lost'].includes(ref.state)) throw new HttpError(400, 'invalid_reference');
@@ -89,11 +96,12 @@ export class BusinessRepository {
     if(rows.some(x=>x.data.currency!==invoice.data.currency||x.data.reference===data.reference))throw new HttpError(409,'payment_reference_conflict');
     if(rows.reduce((sum,x)=>sum+Number(x.data.amountMinor),0)+data.amountMinor>Number(invoice.data.amountMinor))throw new HttpError(409,'invoice_overpayment');
   }
-  async invoiceBalance(actor:Principal,id:string){const invoice=await this.get(actor,'invoices',id);this.authorize(actor,'payments','read');const rows=await this.rows.find({tenantId:actor.tenantId,resource:'payments','data.invoiceId':id,state:'completed'},transactionOptions()).limit(1001).toArray();if(rows.length>1000||rows.some(x=>x.data.currency!==invoice.data.currency))throw new HttpError(409,'payment_reconciliation_conflict');const paidMinor=rows.reduce((sum,x)=>sum+Number(x.data.amountMinor),0);return {invoiceId:id,currency:invoice.data.currency,totalMinor:invoice.data.amountMinor,paidMinor,balanceMinor:Number(invoice.data.amountMinor)-paidMinor,mode:'local-bookkeeping'};}
+  async invoiceBalance(actor:Principal,id:string){const invoice=await this.get(actor,'invoices',id);await this.entitlements.require(actor.tenantId,businessCatalog.payments.capability);this.authorize(actor,'payments','read');const rows=await this.rows.find({tenantId:actor.tenantId,resource:'payments','data.invoiceId':id,state:'completed'},transactionOptions()).limit(1001).toArray();if(rows.length>1000||rows.some(x=>x.data.currency!==invoice.data.currency))throw new HttpError(409,'payment_reconciliation_conflict');const paidMinor=rows.reduce((sum,x)=>sum+Number(x.data.amountMinor),0);return {invoiceId:id,currency:invoice.data.currency,totalMinor:invoice.data.amountMinor,paidMinor,balanceMinor:Number(invoice.data.amountMinor)-paidMinor,mode:'local-bookkeeping'};}
   async settleInvoice(actor:Principal,id:string,revision:number){
     if(!isBusinessAdmin(actor))throw new HttpError(403,'forbidden');await this.fence(actor.tenantId);const invoice=await this.get(actor,'invoices',id,'write');if(invoice.revision!==revision||invoice.state!=='active')throw new HttpError(409,'revision_conflict');const balance=await this.invoiceBalance(actor,id);if(balance.balanceMinor!==0)throw new HttpError(409,'invoice_balance_outstanding');return this.change(actor,'invoices',id,revision,undefined,'completed');
   }
   async create(actor: Principal, resource: BusinessResource, input: { name: string; data: JsonObject }) {
+    await this.entitlements.require(actor.tenantId,businessCatalog[resource].capability);
     this.authorize(actor, resource, 'write');
     await this.fence(actor.tenantId);
     await this.verifyReferences(actor, input.data);
@@ -133,10 +141,11 @@ export class BusinessRepository {
     return present(changed);
   }
   async report(actor: Principal, resource: BusinessResource) {
+    await this.entitlements.require(actor.tenantId,businessCatalog[resource].capability);
     return this.rows.aggregate<{ state: string; count: number }>([{ $match: this.filter(actor, resource, 'read') }, { $group: { _id: '$state', count: { $sum: 1 } } }, { $project: { _id: 0, state: '$_id', count: 1 } }, { $sort: { state: 1 } }], transactionOptions()).toArray();
   }
   async convertLead(actor: Principal, leadId: string, input: { requestId: string; name: string; amountMinor: number; currency: string }) {
-    this.authorize(actor, 'opportunities', 'write');
+    await this.entitlements.require(actor.tenantId,businessCatalog.opportunities.capability);this.authorize(actor, 'opportunities', 'write');
     const lead = await this.get(actor, 'leads', leadId, 'write');
     if (lead.converted) {
       if (lead.converted.requestId !== input.requestId || lead.converted.amountMinor !== input.amountMinor || lead.converted.currency !== input.currency || lead.converted.name !== input.name) throw new HttpError(409, 'already_converted');
@@ -164,6 +173,7 @@ export class BusinessRepository {
     return {id,opportunityId:opportunity.id,replayed:false};
   }
   async coverage(actor:Principal,start:number,end:number){
+    await this.entitlements.require(actor.tenantId,businessCatalog.coverage_requirements.capability);await this.entitlements.require(actor.tenantId,businessCatalog.workforce_shifts.capability);
     const requirements=await this.rows.find({...this.filter(actor,'coverage_requirements','read'),state:'active'}).limit(1001).toArray();
     const shifts=await this.rows.find({...this.filter(actor,'workforce_shifts','read'),state:{$in:['approved','completed']}}).limit(1001).toArray();
     if(requirements.length>1000||shifts.length>1000)throw new HttpError(409,'report_limit_exceeded');
@@ -173,6 +183,7 @@ export class BusinessRepository {
     });
   }
   async leaveSummary(actor:Principal,year:number){
+    await this.entitlements.require(actor.tenantId,businessCatalog.leave_requests.capability);
     const rows=await this.rows.find({...this.filter(actor,'leave_requests','read'),state:{$in:['approved','completed']}}).limit(1001).toArray();
     if(rows.length>1000)throw new HttpError(409,'report_limit_exceeded');
     const totals=new Map<string,{employeeId:string;leaveType:string;usedDays:number}>();
@@ -180,6 +191,7 @@ export class BusinessRepository {
     return [...totals.values()];
   }
   async forecast(actor: Principal) {
+    await this.entitlements.require(actor.tenantId,businessCatalog.opportunities.capability);
     const rows = await this.rows.find({ ...this.filter(actor, 'opportunities', 'read'), state: { $nin: ['won','lost'] } }, transactionOptions()).limit(1001).toArray();
     if (rows.length > 1000) throw new HttpError(409, 'report_limit_exceeded');
     const totals = new Map<string, { state: string; currency: string; count: number; amountMinor: number; weightedMinor: number }>();

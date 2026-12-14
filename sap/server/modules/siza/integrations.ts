@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import type {Db,Collection} from 'mongodb';
 import type {Principal} from '../../../shared/identity.ts';
 import type {JsonObject} from '../../../shared/contracts.ts';
-import {businessInput} from '../../../shared/business.ts';
+import {businessCatalog,businessInput} from '../../../shared/business.ts';
 import type {BusinessResource} from '../../../shared/business.ts';
 import {publicationBlocks,normalizeQuestions} from '../../../shared/content.ts';
 import type {Repositories} from '../../db/contracts.ts';
@@ -19,6 +19,7 @@ export class SizaIntegrations{
  async list(actor:Principal){if(!['owner','admin'].includes(actor.role))throw new HttpError(403,'forbidden');return this.receipts.find({tenantId:actor.tenantId},{projection:{tenantId:0,_id:0,input:0}}).sort({createdAt:-1,id:1}).limit(100).toArray();}
  async payrollPreview(actor:Principal,repos:Repositories,start:number,end:number){
   if(!['owner','admin'].includes(actor.role))throw new HttpError(403,'forbidden');
+  await repos.business.entitlements.require(actor.tenantId,businessCatalog.timesheets.capability);
   const rows=await repos.business.rows.find({tenantId:actor.tenantId,resource:'timesheets',state:'completed'}).limit(1001).toArray();
   if(rows.length>1000)throw new HttpError(409,'report_limit_exceeded');
   const items=rows.filter(x=>Date.parse(String(x.data.startAt))>=start&&Date.parse(String(x.data.endAt))<=end).map(x=>({id:x.id,employeeId:x.data.employeeId,projectId:x.data.projectId,startAt:x.data.startAt,endAt:x.data.endAt,minutes:x.data.minutes}));
@@ -27,8 +28,10 @@ export class SizaIntegrations{
  async run(actor:Principal,repos:Repositories,kind:Kind,input:JsonObject){
   if(!['owner','admin'].includes(actor.role))throw new HttpError(403,'forbidden');
   const source=kind.startsWith('form-')?String(input.formId)+':'+String(input.responseId):kind==='cms-knowledge'?String(input.documentId)+':'+String(input.revision):kind==='hr-member-link'?String(input.employeeId):kind==='hr-training'?String(input.employeeId)+':'+String(input.courseId)+':'+String(input.revision):kind==='hr-training-sync'?String(input.assignmentId):String(input.opportunityId);
+  const resources:Record<Kind,BusinessResource[]>={'form-lead':['contacts','leads'],'form-ticket':['customers','tickets'],'cms-knowledge':['knowledge_articles'],'crm-customer':['opportunities','leads','contacts','customers','onboardings'],'crm-discovery':['opportunities','discovery_records'],'hr-member-link':['employees'],'hr-training':['employees'],'hr-training-sync':['employees']};
   // Business fence serializes conversion and receipt creation across workers.
   await repos.business.fence(actor.tenantId);
+  for(const resource of resources[kind])await repos.business.entitlements.require(actor.tenantId,businessCatalog[resource].capability);
   const prior=await this.receipts.findOne({tenantId:actor.tenantId,kind,source:{$eq:source}},transactionOptions());
   if(prior){
    if(JSON.stringify(Object.entries(prior.input).sort())!==JSON.stringify(Object.entries(input).sort()))throw new HttpError(409,'integration_input_conflict');
