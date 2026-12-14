@@ -9,6 +9,8 @@ const money = (v: unknown): v is number => typeof v === 'number' && Number.isSaf
 const currency = (v: unknown): v is string => typeof v === 'string' && /^[A-Z]{3}$/.test(v);
 export function businessRouter(repos: Repositories) {
   const router = Router();
+  router.get('/finance/invoices/:id/balance',asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');res.set('Cache-Control','no-store').json(await repos.business.invoiceBalance(principal(res),req.params.id));}));
+  router.post('/finance/invoices/:id/settle',requirePermission('members'),asyncRoute(async(req,res)=>{const revision=req.body?.revision;if(!validName(req.params.id)||!Number.isSafeInteger(revision)||revision<1)throw new HttpError(400,'invalid_revision');const actor=principal(res);res.json(await repos.transaction(async()=>{const item=await repos.business.settleInvoice(actor,req.params.id,revision);await repos.identity.record(actor,'siza.invoice.settle',item.id);return item;}));}));
   router.get('/catalog', (_req, res) => res.json({ items: repos.business.catalog(principal(res)) }));
   router.get('/crm/forecast', asyncRoute(async (_req,res) => res.json({ items: await repos.business.forecast(principal(res)) })));
   router.post('/presales/proposals/:id/handoff',requirePermission('write'),asyncRoute(async(req,res)=>{

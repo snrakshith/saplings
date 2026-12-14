@@ -1,3 +1,4 @@
+import {LearningMedia} from './lms/media.ts';
 import { grade,learningComplete } from './lms/learning-rules.js';
 import { randomUUID } from 'node:crypto';
 import type { Collection, Db } from 'mongodb';
@@ -14,12 +15,14 @@ interface Assessment extends AssessmentInput { tenantId: string; courseId: strin
 interface Attempt { id: string; tenantId: string; courseId: string; userId: string; score: number; passed: boolean; at: string }
 interface Certificate { id: string; tenantId: string; courseId: string; userId: string; courseName: string; courseRevision?:number; at: string; revoked?: boolean;expiresAt?:string }
 export class LearningRepository {
+  readonly media:LearningMedia;
   readonly courses: Collection<Course>;
   readonly enrollments: Collection<Enrollment>;
   readonly assessments: Collection<Assessment>;
   readonly attempts: Collection<Attempt>;
   readonly certificates: Collection<Certificate>;
   constructor(db: Db) {
+    this.media=new LearningMedia(db);
     this.courses = db.collection<Course>('sap_siza_records');
     this.enrollments = db.collection<Enrollment>('sap_siza_learning');
     this.assessments = db.collection<Assessment>('sap_siza_assessments');
@@ -28,6 +31,7 @@ export class LearningRepository {
   }
   async initialize() {
     await Promise.all([
+      this.media.initialize(),
       this.assessments.createIndex({ tenantId: 1, courseId: 1 }, { unique: true }),
       this.attempts.createIndex({ tenantId: 1, courseId: 1, userId: 1, at: -1 }),
       this.certificates.createIndex({ tenantId: 1, courseId: 1, userId: 1 }, { unique: true }),

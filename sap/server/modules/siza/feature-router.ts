@@ -1,3 +1,4 @@
+import {courseSections} from '../../../shared/learning.ts';
 import {taskQuery} from './task-query.ts';
 import { Router } from 'express';
 import { featureInput, findFeature, flagAttributes } from '../../../shared/siza.ts';
@@ -80,7 +81,9 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
   router.get('/:feature', asyncRoute(async (req, res) => {
     const feature = findFeature(req.params.feature);
     if (!feature) throw new HttpError(404, 'unknown_feature');
-    res.json({ items: await repo.list(principal(res).tenantId, feature.id) });
+    const actor=principal(res),items=await repo.list(actor.tenantId,feature.id);
+    if(actor.role==='viewer'&&feature.id==='lms'){res.json({items:items.filter(x=>x.state==='published').map(x=>({...x,data:{lessons:courseSections(x.data).map(s=>s.title),enrollmentApproval:x.data.enrollmentApproval===true}}))});return;}
+    res.json({items});
   }));
   router.post('/:feature', requirePermission('write'), asyncRoute(async (req, res) => {
     const feature = findFeature(req.params.feature);

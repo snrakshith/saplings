@@ -78,6 +78,18 @@ export class BusinessRepository {
     if(!transactionOptions().session)throw new Error('Business mutations require a transaction');
     await this.fences.updateOne({tenantId:{$eq:tenantId}},{$inc:{version:1},$setOnInsert:{tenantId}},{...transactionOptions(),upsert:true});
   }
+  async assertPayment(actor:Principal,id:string|null,data:JsonObject,state:string){
+    if(!['active','completed'].includes(state))return;
+    const invoice=await this.get(actor,'invoices',String(data.invoiceId));
+    if(invoice.state!=='active'||invoice.data.currency!==data.currency||typeof data.amountMinor!=='number'||data.amountMinor<=0)throw new HttpError(409,'invoice_payment_conflict');
+    const rows=await this.rows.find({tenantId:actor.tenantId,resource:'payments','data.invoiceId':invoice.id,state:{$in:['active','completed']},...(id?{id:{$ne:id}}:{})},transactionOptions()).limit(1001).toArray();if(rows.length>1000)throw new HttpError(409,'payment_limit');
+    if(rows.some(x=>x.data.currency!==invoice.data.currency||x.data.reference===data.reference))throw new HttpError(409,'payment_reference_conflict');
+    if(rows.reduce((sum,x)=>sum+Number(x.data.amountMinor),0)+data.amountMinor>Number(invoice.data.amountMinor))throw new HttpError(409,'invoice_overpayment');
+  }
+  async invoiceBalance(actor:Principal,id:string){const invoice=await this.get(actor,'invoices',id);this.authorize(actor,'payments','read');const rows=await this.rows.find({tenantId:actor.tenantId,resource:'payments','data.invoiceId':id,state:'completed'},transactionOptions()).limit(1001).toArray();if(rows.length>1000||rows.some(x=>x.data.currency!==invoice.data.currency))throw new HttpError(409,'payment_reconciliation_conflict');const paidMinor=rows.reduce((sum,x)=>sum+Number(x.data.amountMinor),0);return {invoiceId:id,currency:invoice.data.currency,totalMinor:invoice.data.amountMinor,paidMinor,balanceMinor:Number(invoice.data.amountMinor)-paidMinor,mode:'local-bookkeeping'};}
+  async settleInvoice(actor:Principal,id:string,revision:number){
+    if(!isBusinessAdmin(actor))throw new HttpError(403,'forbidden');await this.fence(actor.tenantId);const invoice=await this.get(actor,'invoices',id,'write');if(invoice.revision!==revision||invoice.state!=='active')throw new HttpError(409,'revision_conflict');const balance=await this.invoiceBalance(actor,id);if(balance.balanceMinor!==0)throw new HttpError(409,'invoice_balance_outstanding');return this.change(actor,'invoices',id,revision,undefined,'completed');
+  }
   async create(actor: Principal, resource: BusinessResource, input: { name: string; data: JsonObject }) {
     this.authorize(actor, resource, 'write');
     await this.fence(actor.tenantId);
@@ -101,6 +113,16 @@ export class BusinessRepository {
     if (state && !businessTransitions(resource, row.state, isBusinessAdmin(actor)).includes(state)) throw new HttpError(409, 'invalid_transition');
     if (resource === 'campaigns' && state === 'running' && (!row.data.budgetMinor || typeof row.data.endAt !== 'string' || Date.parse(row.data.endAt) <= Date.now())) throw new HttpError(409, 'invalid_campaign');
     if (input) await this.verifyReferences(actor, input.data);
+    if(resource==='payments')await this.assertPayment(actor,id,input?.data??row.data,state??row.state);
+    if(resource==='invoices'&&(input||state==='completed'||state==='cancelled')){
+      const related=await this.rows.countDocuments({tenantId:actor.tenantId,resource:'payments','data.invoiceId':id,state:{$in:['active','completed']}},transactionOptions());
+      if(related&&(input||state==='cancelled'))throw new HttpError(409,'invoice_has_payments');
+      if(state==='completed'&&(await this.invoiceBalance(actor,id)).balanceMinor!==0)throw new HttpError(409,'invoice_balance_outstanding');
+    }
+    if(resource==='marketing_events'&&(state==='active'||state==='completed')){
+      const contact=await this.get(actor,'contacts',String((input?.data??row.data).contactId));
+      if(contact.data.consented!==true)throw new HttpError(409,'marketing_consent_required');
+    }
     await guardBusiness(this.rows,actor.tenantId,resource,id,input?.data??row.data,state??row.state);
     const changed = await this.rows.findOneAndUpdate({ ...this.filter(actor, resource, 'write'), id: { $eq: String(id) }, revision: { $eq: Number(revision) } }, { $set: { ...(input ? { name: input.name, data: input.data } : {}), ...(state ? { state: String(state) } : {}), updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!changed) throw new HttpError(409, 'revision_conflict');

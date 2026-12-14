@@ -17,6 +17,8 @@ const admin = (actor: Principal) => actor.role === 'owner' || actor.role === 'ad
 export class VaultaRepository {
   readonly items: Collection<Stored>;
   readonly objects:VaultaObjectStore;
+  get replica(){if(!(this.objects instanceof MongoVaultaObjects))throw new HttpError(409,'replication_provider_unavailable');return this.objects.replica;}
+  async stageReplica(actor:Principal,id:string){if(!admin(actor))throw new HttpError(403,'forbidden');await this.fence(actor.tenantId);await this.objects.read(actor.tenantId,id);await this.replica.stage(actor.tenantId,id,'put');return {queued:true,provider:'mock-s3'};}
   readonly uploads:Collection<Upload>;
   readonly shares:Collection<Share>;
   readonly fences:Collection<Fence>;

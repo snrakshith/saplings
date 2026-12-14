@@ -23,6 +23,11 @@ export function vaultaRouter(repos: Repositories) {
     const limit=req.body?.limit??5;if(!Number.isSafeInteger(limit)||limit<1||limit>5)throw new HttpError(400,'invalid_migration_limit');const actor=principal(res);
     res.json(await repos.transaction(async()=>{const result=await repos.vaulta.migrateInline(actor,limit);await repos.identity.record(actor,'siza.vaulta.migrate_inline',String(result.migrated));return result;}));
   }));
+  router.get('/replica',requirePermission('members'),asyncRoute(async(_req,res)=>res.json(await repos.vaulta.replica.status(principal(res)))));
+  router.post('/replica/tick',requirePermission('members'),asyncRoute(async(req,res)=>{const fail=req.body?.fail??false;if(typeof fail!=='boolean')throw new HttpError(400,'invalid_simulation');const actor=principal(res);res.json(await repos.transaction(async()=>{await repos.vaulta.fence(actor.tenantId);return repos.vaulta.replica.process(actor,repos.vaulta.objects,fail);}));}));
+  router.post('/replica/:id/stage',requirePermission('members'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);res.json(await repos.transaction(()=>repos.vaulta.stageReplica(actor,req.params.id)));}));
+  router.post('/replica/:id/retry',requirePermission('members'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);res.json(await repos.transaction(()=>repos.vaulta.replica.retry(actor,req.params.id)));}));
+  router.get('/replica/:id/verify',requirePermission('members'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');res.json(await repos.vaulta.replica.verify(principal(res),repos.vaulta.objects,req.params.id));}));
   router.get('/usage',asyncRoute(async(_req,res)=>res.json(await repos.vaulta.usage(principal(res).tenantId))));
   router.post('/uploads',requirePermission('write'),asyncRoute(async(req,res)=>{
     const {name,parentId=null,size,expectedSha256}=req.body??{};

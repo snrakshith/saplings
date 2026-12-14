@@ -169,3 +169,33 @@ test('Forma supports the original 200-question limit and 10000-character text an
  const result=await request('/siza/features/forma/'+row.id+'/submit',{revision:pub.revision,answers:questions.map((_,i)=>i===0?'x'.repeat(10000):'')});assert.equal(result.status,201);
  assert.equal((await request('/siza/features/forma/'+row.id+'/submit',{revision:pub.revision,answers:[...questions.map(()=>''),'extra']})).status,400);
 });
+
+test('LMS media snapshots enforce preview/enrollment and tenant isolation',async t=>{
+ const {r,a,b,request,tx}=await fixture(t);const file=await tx(()=>r.vaulta.create(a.principal,'handout.pdf',null,Buffer.from('%PDF-1.4\nexample').toString('base64')));
+ const draft=await tx(()=>r.siza.create(a.principal,'lms',{name:'Media',data:{lessons:['Intro'],enrollmentApproval:true}}));
+ const base='/siza/learning/'+draft.id+'/media',input={revision:1,sectionId:'0',fileId:file.id};
+ const privateFile=await request(base,input);assert.equal(privateFile.status,201);const preview=await request(base,{...input,preview:true});assert.equal(preview.status,201);
+ assert.equal((await request(base,input,b)).status,404);await tx(()=>r.siza.transition(a.principal,'lms',draft.id,1,'published'));
+ assert.equal((await request(base)).body.items.length,1);assert.equal((await request(base+'/'+privateFile.body.id)).status,404);
+ await tx(()=>r.learning.approve(a.principal,draft.id,a.principal.userId));assert.equal((await request(base)).body.items.length,2);assert.equal((await request(base+'/'+privateFile.body.id)).body.base64,Buffer.from('%PDF-1.4\nexample').toString('base64'));
+ assert.equal((await request(base+'/'+privateFile.body.id,undefined,b)).status,404);
+});
+test('Vaulta mock S3 replication stages commits, retries and verifies digest',async t=>{
+ const {r,a,b,request,tx}=await fixture(t);const file=await tx(()=>r.vaulta.create(a.principal,'replica.bin',null,Buffer.from('object').toString('base64')));
+ const base='/siza/vaulta/replica';assert.equal((await request(base)).body.pending,1);assert.equal((await request(base,undefined,b)).body.pending,0);
+ const failed=await request(base+'/tick',{fail:true});assert.equal(failed.body.state,'pending');
+ const next=await tx(()=>r.vaulta.replica.process(a.principal,r.vaulta.objects,false,new Date(Date.now()+60000)));assert.equal(next.state,'done');
+ assert.equal((await request(base+'/'+file.id+'/verify')).body.replicated,true);
+ assert.equal((await request(base+'/'+file.id+'/verify',undefined,b)).status,409);
+ const trashed=await tx(()=>r.vaulta.mutate(a.principal,file.id,file.revision,'trash'));await tx(()=>r.vaulta.purge(a.principal,file.id,trashed.revision));
+ assert.equal((await request(base+'/tick',{})).body.operation,'delete');assert.equal(await r.vaulta.replica.remote.countDocuments({tenantId:'a',id:file.id}),0);
+});
+test('Business invoice reconciliation prevents overpayment, mismatched currency and unpaid settlement',async t=>{
+ const {r,a,b,request,tx}=await fixture(t);const actor=a.principal,create=(resource,data)=>tx(()=>r.business.create(actor,resource,{name:resource,data})),change=(row,state)=>tx(()=>r.business.change(actor,row.resource,row.id,row.revision,undefined,state));
+ const customer=await create('customers',{email:'billing@example.invalid'}),invoice=await change(await create('invoices',{customerId:customer.id,amountMinor:100,currency:'INR',dueDate:'2030-01-01'}),'active');
+ const path='/siza/business/finance/invoices/'+invoice.id;
+ assert.equal((await request(path+'/settle',{revision:invoice.revision})).status,409);
+ const payment=await change(await create('payments',{invoiceId:invoice.id,amountMinor:100,currency:'INR',reference:'local-1'}),'active');await change(payment,'completed');
+ await assert.rejects(change(await create('payments',{invoiceId:invoice.id,amountMinor:1,currency:'INR',reference:'local-2'}),'active'),{code:'invoice_overpayment'});
+ assert.equal((await request(path+'/balance')).body.balanceMinor,0);assert.equal((await request(path+'/balance',undefined,b)).status,404);assert.equal((await request(path+'/settle',{revision:invoice.revision})).body.state,'completed');
+});
