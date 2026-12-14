@@ -28,6 +28,7 @@ export function publicSizaRouter(repos: Repositories): Router {
     if (!validName(tenant) || !validName(id) || (feature !== 'forma' && feature !== 'cms' && feature !== 'content-studio' && feature !== 'web-builder')) throw new HttpError(404, 'publication_not_found');
     if (!(await repos.identity.tenantStatus(tenant)).active) throw new HttpError(404, 'publication_not_found');
     const row = await repos.siza.publicRecord(tenant, feature, id);
+    if(feature==='forma'&&((typeof row.data.opensAt==='string'&&Date.parse(row.data.opensAt)>Date.now())||(typeof row.data.closesAt==='string'&&Date.parse(row.data.closesAt)<=Date.now())))throw new HttpError(404,'publication_not_found');
     // Explicit projection; never expose tenant metadata, draft fields, author IDs or hidden form answers.
     const content = feature === 'forma' ? row.data.questions : feature === 'web-builder' || row.data.blocks !== undefined ? publicationBlocks(row.data) : row.data.body;
     res.set('Cache-Control', 'no-store').json({ name: row.name, feature, revision: row.revision, content, ...(feature==='forma'?{showProgressBar:row.data.showProgressBar===true}:{}) });

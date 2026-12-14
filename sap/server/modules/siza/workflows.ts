@@ -14,6 +14,7 @@ import {keyedAnswers} from '../../../shared/content.ts';
 import { validateCoreContent,contentReferences } from './core-content.ts';
 import { HttpError } from '../../app/errors.ts';
 
+interface EditorialTemplate {tenantId:string;id:string;feature:'cms'|'content-studio';name:string;data:JsonObject;createdBy:string;createdAt:string}
 interface ContentFence {tenantId:string;revision:number}
 interface AssetRef {tenantId:string;id:string;public:boolean}
 interface Stored extends SizaRecord { tenantId: string; interactions?: number }
@@ -31,6 +32,10 @@ export interface SizaRepository {
   evaluateScoped(tenantId:string,record:SizaRecord,account:string,attributes:Record<string,string>):Promise<boolean>;
   flagByName(tenantId:string,name:string,projectId:string,environment:string):Promise<SizaRecord|null>;
   listModels(tenantId:string):Promise<unknown[]>;
+  listTemplates(tenantId:string,feature:'cms'|'content-studio'):Promise<Array<Omit<EditorialTemplate,'tenantId'>>>;
+  saveTemplate(actor:Principal,feature:'cms'|'content-studio',name:string,sourceId:string,revision:number):Promise<Omit<EditorialTemplate,'tenantId'>>;
+  instantiateTemplate(actor:Principal,feature:'cms'|'content-studio',id:string,name:string):Promise<SizaRecord>;
+  removeTemplate(actor:Principal,feature:'cms'|'content-studio',id:string):Promise<{removed:boolean}>;
   registerModel(actor:Principal,raw:unknown):Promise<unknown>;
   get(tenantId: string, feature: FeatureId, id: string): Promise<SizaRecord | null>;
   taskSearch(tenantId:string,userId:string,query:TaskQuery):Promise<{items:SizaRecord[];nextCursor:string|null}>;
@@ -59,6 +64,7 @@ const present = ({ id, feature, name, data, state, revision, updatedAt, updatedB
 export class MongoSizaRepository implements SizaRepository {
   readonly workspace:WorkspaceOperations;
   readonly models:ContentModels;
+  readonly templates:Collection<EditorialTemplate>;
   readonly records: Collection<Stored>;
   readonly contentFences:Collection<ContentFence>;readonly assets:Collection<AssetRef>;
   readonly responses: Collection<Submission>;
@@ -69,6 +75,7 @@ export class MongoSizaRepository implements SizaRepository {
   constructor(db: Db) {
     this.workspace=new WorkspaceOperations(db);
     this.models=new ContentModels(db);
+    this.templates=db.collection<EditorialTemplate>('sap_siza_editorial_templates');
     this.records = db.collection<Stored>('sap_siza_records');
     this.contentFences=db.collection<ContentFence>('sap_siza_content_graph_fences');this.assets=db.collection<AssetRef>('sap_siza_assets');
     this.responses = db.collection<Submission>('sap_siza_responses');
@@ -81,6 +88,8 @@ export class MongoSizaRepository implements SizaRepository {
     await Promise.all([
       this.workspace.initialize(),
       this.models.initialize(),
+      this.templates.createIndex({tenantId:1,feature:1,id:1},{unique:true}),
+      this.templates.createIndex({tenantId:1,feature:1,name:1},{unique:true}),
       this.contentFences.createIndex({tenantId:1},{unique:true}),
       this.taskPreferences.createIndex({ tenantId: 1, userId: 1, taskId: 1 }, { unique: true }),
       this.historyRows.createIndex({ tenantId: 1, feature: 1, id: 1, revision: 1 }, { unique: true }),
@@ -114,7 +123,9 @@ export class MongoSizaRepository implements SizaRepository {
   async assertAssetUnused(tenantId:string,id:string){
     await this.graphFence(tenantId);const rows=await this.records.find({tenantId,feature:{$in:['cms','content-studio','web-builder']},state:{$ne:'archived'}},transactionOptions()).limit(1001).toArray();
     if(rows.length>1000)throw new HttpError(409,'content_graph_limit');
-    if(rows.some(row=>contentReferences(row.data).some(ref=>ref.kind==='media'&&ref.id===id)||Array.isArray(row.data.blocks)&&row.data.blocks.some(b=>typeof b==='object'&&b!==null&&!Array.isArray(b)&&b.assetId===id)))throw new HttpError(409,'asset_in_use');
+    const templates=await this.templates.find({tenantId},transactionOptions()).limit(201).toArray();
+    if(templates.length>200)throw new HttpError(409,'content_template_limit');
+    if([...rows,...templates].some(row=>contentReferences(row.data).some(ref=>ref.kind==='media'&&ref.id===id)||Array.isArray(row.data.blocks)&&row.data.blocks.some(b=>typeof b==='object'&&b!==null&&!Array.isArray(b)&&b.assetId===id)))throw new HttpError(409,'asset_in_use');
   }
   async evaluateScoped(tenantId:string,record:SizaRecord,account:string,attributes:Record<string,string>){const context=await this.workspace.accountContext(tenantId,record,account,attributes);return context!==null&&evaluateFlag(record,account,context);}
   async listModels(tenantId:string){return this.models.list(tenantId);}
@@ -136,7 +147,34 @@ export class MongoSizaRepository implements SizaRepository {
   async incoming(tenantId:string,id:string,publishedOnly:boolean){
     const rows=await this.records.find({tenantId,feature:{$in:['cms','content-studio']},id:{$ne:id},state:publishedOnly?'published':{$ne:'archived'},'data.fields':{$exists:true}},transactionOptions()).limit(1001).toArray();
     if(rows.length>1000)throw new HttpError(409,'content_graph_limit');
-    return rows.some(row=>contentReferences(row.data).some(ref=>ref.kind==='relation'&&ref.id===id));
+    const templates=publishedOnly?[]:await this.templates.find({tenantId},transactionOptions()).limit(201).toArray();
+    if(templates.length>200)throw new HttpError(409,'content_template_limit');
+    return [...rows,...templates].some(row=>contentReferences(row.data).some(ref=>ref.kind==='relation'&&ref.id===id));
+  }
+  async listTemplates(tenantId:string,feature:'cms'|'content-studio'){
+    return (await this.templates.find({tenantId,feature},transactionOptions()).sort({name:1,id:1}).limit(200).toArray()).map(({id,feature,name,data,createdBy,createdAt})=>({id,feature,name,data,createdBy,createdAt}));
+  }
+  async saveTemplate(actor:Principal,feature:'cms'|'content-studio',name:string,sourceId:string,revision:number){
+    await this.graphFence(actor.tenantId);
+    const row=await this.get(actor.tenantId,feature,sourceId);
+    if(!row||row.revision!==revision||row.state==='archived')throw new HttpError(409,'template_source_conflict');
+    const data={...row.data,public:false};
+    validateCoreContent(feature,data);await this.models.bind(actor.tenantId,data);await this.validateReferences(actor.tenantId,data,false);
+    if(Array.isArray(row.data.blocks))for(const block of row.data.blocks){if(typeof block==='object'&&block!==null&&!Array.isArray(block)&&typeof block.assetId==='string'&&!await this.assets.findOne({tenantId:actor.tenantId,id:{$eq:block.assetId}},transactionOptions()))throw new HttpError(409,'content_media_unavailable');}
+    if(await this.templates.countDocuments({tenantId:actor.tenantId},transactionOptions())>=200)throw new HttpError(409,'content_template_limit');
+    if(await this.templates.findOne({tenantId:actor.tenantId,feature,name},transactionOptions()))throw new HttpError(409,'template_name_conflict');
+    const template:EditorialTemplate={tenantId:actor.tenantId,id:randomUUID(),feature,name,data,createdBy:actor.userId,createdAt:new Date().toISOString()};
+    await this.templates.insertOne(template,transactionOptions());const {tenantId:_t,...result}=template;return result;
+  }
+  async instantiateTemplate(actor:Principal,feature:'cms'|'content-studio',id:string,name:string){
+    await this.graphFence(actor.tenantId);
+    const template=await this.templates.findOne({tenantId:actor.tenantId,feature,id:{$eq:id}},transactionOptions());
+    if(!template)throw new HttpError(404,'template_not_found');
+    return this.create(actor,feature,{name,data:{...template.data,public:false}});
+  }
+  async removeTemplate(actor:Principal,feature:'cms'|'content-studio',id:string){
+    await this.graphFence(actor.tenantId);
+    if(!(await this.templates.deleteOne({tenantId:actor.tenantId,feature,id:{$eq:id}},transactionOptions())).deletedCount)throw new HttpError(404,'template_not_found');return {removed:true};
   }
   async create(actor: Principal, feature: FeatureId, input: { name: string; data: JsonObject }) {
     if(feature==='lms'){const data=normalizeCourseData(input.data);if(!data)throw new HttpError(400,'invalid_course_hierarchy');input={...input,data};}

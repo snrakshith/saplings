@@ -18,6 +18,23 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     if ((feature === 'vaulta' || feature === 'business-suite') && !['owner','admin'].includes(principal(res).role)) return next(new HttpError(403, 'use_native_workspace'));
     next();
   });
+  router.get('/:feature/templates',requirePermission('write'),asyncRoute(async(req,res)=>{
+    const feature=req.params.feature;if(feature!=='cms'&&feature!=='content-studio')throw new HttpError(404,'unknown_feature');
+    res.json({items:await repo.listTemplates(principal(res).tenantId,feature)});
+  }));
+  router.post('/:feature/templates',requirePermission('write'),asyncRoute(async(req,res)=>{
+    const feature=req.params.feature,{name,sourceId,revision}=req.body??{};
+    if((feature!=='cms'&&feature!=='content-studio')||!validName(name)||!validName(sourceId)||!Number.isSafeInteger(revision)||revision<1)throw new HttpError(400,'invalid_template');
+    const actor=principal(res);res.status(201).json(await transaction(async()=>{const value=await repo.saveTemplate(actor,feature,name,sourceId,revision);await identity.record(actor,'siza.template.save',value.id);return value;}));
+  }));
+  router.post('/:feature/templates/:id/instantiate',requirePermission('write'),asyncRoute(async(req,res)=>{
+    const feature=req.params.feature,name=req.body?.name;if((feature!=='cms'&&feature!=='content-studio')||!validName(name)||!validName(req.params.id))throw new HttpError(400,'invalid_template');
+    const actor=principal(res);res.status(201).json(await transaction(async()=>{const item=await repo.instantiateTemplate(actor,feature,req.params.id,name);await identity.record(actor,'siza.template.instantiate',item.id);return item;}));
+  }));
+  router.post('/:feature/templates/:id/remove',requirePermission('write'),asyncRoute(async(req,res)=>{
+    const feature=req.params.feature;if((feature!=='cms'&&feature!=='content-studio')||!validName(req.params.id))throw new HttpError(400,'invalid_template');
+    const actor=principal(res);res.json(await transaction(async()=>{const result=await repo.removeTemplate(actor,feature,req.params.id);await identity.record(actor,'siza.template.remove',req.params.id);return result;}));
+  }));
   router.get('/cms/models',requirePermission('write'),asyncRoute(async(_req,res)=>res.json({items:await repo.listModels(principal(res).tenantId)})));
   router.post('/cms/models',requirePermission('members'),asyncRoute(async(req,res)=>{const actor=principal(res);res.status(201).json(await transaction(async()=>{const row=await repo.registerModel(actor,req.body);await identity.record(actor,'siza.cms.model.register',String(req.body?.slug));return row;}));}));
   router.get('/task-master/projects',asyncRoute(async(_req,res)=>res.json({items:await repo.workspace.listProjects(principal(res))})));

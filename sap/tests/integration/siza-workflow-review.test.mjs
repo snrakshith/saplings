@@ -72,3 +72,26 @@ test('DCS name lookup enforces project environment tenant and expiry',async t=>{
  await tx(()=>r.siza.create(actor,'flags',{name:'Feature',data}));
  assert.equal((await request(path,payload)).status,409);
 });
+
+test('editorial template revision is immutable and instantiated privately',async t=>{
+ const {r,a,b,request,tx}=await fixture(t),actor=a.principal;
+ const row=await tx(()=>r.siza.create(actor,'cms',{name:'Source',data:{body:'Original',public:true}}));
+ const base='/siza/features/cms/templates',saved=await request(base,{name:'Template',sourceId:row.id,revision:row.revision});assert.equal(saved.status,201);
+ assert.equal((await request(base,{name:'Template',sourceId:row.id,revision:row.revision})).status,409);
+ await tx(()=>r.siza.update(actor,'cms',row.id,row.revision,{name:'Source',data:{body:'Edited',public:true}}));
+ const made=await request(base+'/'+saved.body.id+'/instantiate',{name:'Copy'});assert.equal(made.status,201);assert.equal(made.body.state,'draft');assert.equal(made.body.data.body,'Original');assert.equal(made.body.data.public,false);
+ assert.equal((await request(base+'/'+saved.body.id+'/instantiate',{name:'Foreign'},b)).status,404);
+ assert.equal((await request(base+'/'+saved.body.id+'/remove',{})).status,200);assert.equal((await request(base)).body.items.length,0);
+});
+test('Forma archive preserves historical responses while preventing further submissions',async t=>{
+ const {r,a,request,tx}=await fixture(t);let form=await tx(()=>r.siza.create(a.principal,'forma',{name:'Archive',data:{questions:['Question']}}));
+ form=await tx(()=>r.siza.transition(a.principal,'forma',form.id,form.revision,'published'));await tx(()=>r.siza.submit(a.principal,form.id,['Answer'],false,form.revision));
+ form=await tx(()=>r.siza.transition(a.principal,'forma',form.id,form.revision,'archived'));
+ assert.equal((await request('/siza/features/forma/'+form.id+'/submit',{answers:['New'],revision:form.revision})).status,404);
+ assert.equal((await request('/siza/features/forma/'+form.id+'/response-review')).body.items[0].questions[0].value,'Answer');
+});
+test('Original DCS membership-only evaluation does not expose flag to unmapped accounts',async t=>{
+ const {r,a,request,tx}=await fixture(t);const flag=await tx(()=>r.siza.create(a.principal,'flags',{name:'Association',data:{description:'Flag',associationOnly:true,enabledAccounts:['customer']}}));
+ const active=await tx(()=>r.siza.transition(a.principal,'flags',flag.id,flag.revision,'enabled')),path='/siza/features/flags/'+active.id+'/evaluate';
+ assert.equal((await request(path,{account:'customer'})).body.enabled,true);assert.equal((await request(path,{account:'unknown'})).body.enabled,false);
+});

@@ -7,7 +7,7 @@ import type { JsonObject } from './contracts.ts';
 export const features = [
   { id: 'flags', name: 'Dynamic configuration', label: 'Flag', initial: 'disabled', states: ['disabled', 'enabled'], example: { description: 'Enable search' } },
   { id: 'cms', name: 'CMS editor', label: 'Document', initial: 'draft', states: ['draft', 'published', 'archived'], example: { body: 'Document text' } },
-  { id: 'forma', name: 'Forma', label: 'Form', initial: 'draft', states: ['draft', 'published', 'closed'], example: { questions: ['Feedback'] } },
+  { id: 'forma', name: 'Forma', label: 'Form', initial: 'draft', states: ['draft', 'published', 'closed', 'archived'], example: { questions: ['Feedback'] } },
   { id: 'lms', name: 'LMS', label: 'Course', initial: 'draft', states: ['draft', 'published', 'archived'], example: { lessons: ['Introduction'] } },
   { id: 'task-master', name: 'TaskMaster', label: 'Task', initial: 'todo', states: ['todo', 'doing', 'done'], example: { description: 'Review requirements' } },
   { id: 'vaulta', name: 'Vaulta', label: 'Text file', initial: 'active', states: ['active', 'trashed'], example: { content: 'File contents' } },
@@ -48,6 +48,7 @@ export function flagSegments(value:unknown):FlagSegment[]|null {
  return result;
 }
 export function flagLifecycle(data:JsonObject):boolean {
+  if(data.associationOnly!==undefined&&typeof data.associationOnly!=='boolean')return false;
   if(data.expiresAt!==undefined&&data.expiresAt!==null&&(typeof data.expiresAt!=='number'||!Number.isSafeInteger(data.expiresAt)||data.expiresAt<0||data.expiresAt>8640000000000000))return false;
   if(data.poc!==undefined){
     if(!jsonObject(data.poc)||Object.keys(data.poc).some(k=>!['name','escalationMail','oncallId'].includes(k)))return false;
@@ -76,7 +77,7 @@ export function transitionAllowed(feature: FeatureId, from: string, to: string):
   const graph: Record<FeatureId, Record<string, string[]>> = {
     flags: { disabled: ['enabled'], enabled: ['disabled'] },
     cms: { draft: ['published', 'archived'], published: ['draft', 'archived'] },
-    forma: { draft: ['published'], published: ['closed'], closed: ['draft'] },
+    forma: { draft: ['published','archived'], published: ['closed','archived'], closed: ['draft','archived'] },
     lms: { draft: ['published'], published: ['archived'] },
     'task-master': { todo: ['doing'], doing: ['todo', 'done'], done: ['todo'] },
     vaulta: { active: ['trashed'], trashed: ['active'] },
@@ -93,6 +94,7 @@ export function evaluateFlag(record: SizaRecord, account: string, attributes: Re
   const enabled = record.data.enabledAccounts;
   if (Array.isArray(disabled) && disabled.includes(account)) return false;
   if (Array.isArray(enabled) && enabled.includes(account)) return true;
+  if(record.data.associationOnly===true)return false;
   if (record.state !== 'enabled') return false;
   const matches=(rule:Omit<FlagRule,'enabled'>)=>{
     if(!Object.hasOwn(attributes,rule.attribute))return false;
