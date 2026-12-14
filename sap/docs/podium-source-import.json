@@ -384,75 +384,75 @@
     },
     {
       "source": "platforms/podium/shared/templates/compatibility-matrix.d.mts",
-      "destination": "sap/shared/podium/_source/templates/compatibility-matrix.d.mts",
+      "destination": "sap/shared/podium/templates/compatibility-matrix.d.mts",
       "sha": "2241f3be6ee71e28538abbb0c0cb2f97e84c3905",
       "size": 685,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/shared/templates/compatibility-matrix.d.mts",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/shared/templates/compatibility-matrix.mjs",
-      "destination": "sap/shared/podium/_source/templates/compatibility-matrix.mjs",
+      "destination": "sap/shared/podium/templates/compatibility-matrix.mjs",
       "sha": "3fe90288cdf5c4002a970e7e7c6d53be62034e67",
       "size": 4971,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/shared/templates/compatibility-matrix.mjs",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/shared/templates/core.d.mts",
-      "destination": "sap/shared/podium/_source/templates/core.d.mts",
+      "destination": "sap/shared/podium/templates/core.d.mts",
       "sha": "144b4f0d04b27bdab1c21be887cbca8d69d8476a",
       "size": 3310,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/shared/templates/core.d.mts",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/shared/templates/core.mjs",
-      "destination": "sap/shared/podium/_source/templates/core.mjs",
+      "destination": "sap/shared/podium/templates/core.mjs",
       "sha": "a8e8367fcc498b005e93f3fe6fec911739946cbf",
       "size": 10696,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/shared/templates/core.mjs",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/shared/templates/review-evidence.d.mts",
-      "destination": "sap/shared/podium/_source/templates/review-evidence.d.mts",
+      "destination": "sap/shared/podium/templates/review-evidence.d.mts",
       "sha": "7311c06bf235946438c1fe6cfbc147ff8ab141d0",
       "size": 1105,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/shared/templates/review-evidence.d.mts",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/shared/templates/review-evidence.mjs",
-      "destination": "sap/shared/podium/_source/templates/review-evidence.mjs",
+      "destination": "sap/shared/podium/templates/review-evidence.mjs",
       "sha": "5d7fb2dabee2c70bad35a1006b2dfbd867d325ab",
       "size": 3310,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/shared/templates/review-evidence.mjs",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/shared/templates/wizard-binding.d.mts",
-      "destination": "sap/shared/podium/_source/templates/wizard-binding.d.mts",
+      "destination": "sap/shared/podium/templates/wizard-binding.d.mts",
       "sha": "891d0a0cc2015c5a84240a3369b5254eb3b59ec9",
       "size": 242,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/shared/templates/wizard-binding.d.mts",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/shared/templates/wizard-binding.mjs",
-      "destination": "sap/shared/podium/_source/templates/wizard-binding.mjs",
+      "destination": "sap/shared/podium/templates/wizard-binding.mjs",
       "sha": "126d8400584229ca6f19e86abadb72e448ccd926",
       "size": 1353,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/shared/templates/wizard-binding.mjs",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/src/contracts.ts",

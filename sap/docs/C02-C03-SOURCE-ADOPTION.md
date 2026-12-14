@@ -1,0 +1,32 @@
+# C02 and C03 — migration-first closure plan
+
+Scope PR #149, original trees immutable. One React UI, Express server and Mongo authority. First promote original reusable logic and tests, then adapt persistence, session and provider boundaries, then qualify. Do not replace already working SAP functionality unless original behavior comparison justifies it. Do not expose copied standalone listeners, legacy databases, direct provider calls or unadapted imports.
+
+| ID | Existing source to adopt | Remaining native integration and acceptance |
+| --- | --- | --- |
+| C02-01 | shared controllers/configController.js, dcsController.js, release-policy.mjs, config/DCS models | Compare dimension, flag and SDK contracts; scoped Mongo revisions and rollback; SDK tests |
+| C02-02 | modules/cms/apps/api/src/content-rules.mjs, reference-lifecycle.ts, schema.ts and editor UI | Typed models, locale, SEO, publication revision fences, asset references; port editor screens and tests |
+| C02-03 | modules/forma/src/form-rules.ts, formRoutes.ts, responseRoutes.ts | Adapt Zod/SDK dependencies and answer IDs to shared validation; private access, consent, branching and integration parity |
+| C02-04 | modules/lms/src/learning-rules.js, learning.routes.js, course.controller.js | Original grading wired; migrate chapters/sections, assessment attempts, certificates and provider seams |
+| C02-05 | modules/task-master/src/controllers/task.controller.js, taskQueryBuilder.js | Safe literal search, status/due/favorite filters, scheduling and reminders; no raw regex input |
+| C02-06 | modules/vaulta/src/controllers and utils/storageService.js | File/folder trash restore, stars, search, sharing and provider adapter; preserve isolation and quota |
+| C02-07 | modules/business-suite/apps/api/src domain contracts, support rules, integration routes and shared catalogs; original domain UI | Compare existing workflows; adopt remaining support, HR, finance, marketing and compliance without enabling external side effects |
+| C02-08 | Original colocated domain tests and sap/tests/source/siza | Port tests by dependency group, run native Mongo, HTTP and browser suites, record parity gaps |
+| C03-01 | catalog/catalog-components.ts, catalog-team-repositories.ts, directory-search.ts, governance/managed-grants.ts | Existing project catalog; team/application directory and project-level grant enforcement |
+| C03-02 | shared templates core, compatibility-matrix, review-evidence, wizard-binding; routes/batch-9.ts; templates assets | Rules promoted; source-backed generator, deterministic safe archive, persisted version/approval, download and fixtures |
+| C03-03 | projects/provisioning preview, mock-scm, worker, qualification, store | Mongo operation journal and lease, mock SCM then explicit live adapter, register once, original wizard |
+| C03-04 | flow website-plan, website-worker, website-domain, container-driver; delivery runtime | Port source contracts and pure plans; Mongo job lifecycle, static/container artifact validation, domains/TLS mock qualification |
+| C03-05 | flow mobile-driver, ota-manifest, ota-rollback, ota-rollout-port, mobile-project-profile | Artifact and release approval, signed manifests, rollback and rollout using explicit mock provider; port panels |
+| C03-06 | infrastructure inventory graph, deployment diff, operations; delivery runtime-inventory, quota, cost-attribution | Scoped inventory, drift and cost/readiness reports, mock infrastructure provider; original views |
+| C03-07 | governance rules, scorecard assessment/measurements/release gates, runtime storage and telemetry | Adopt policy and scorecard rules before Mongo repositories; storage quota, audit and scoped observability |
+| C03-08 | Original portal catalog, projects, delivery, governance and tests/source/podium | Reuse screen components with shared navigation/API; port original acceptance fixtures by capability, browser and role tests |
+
+## Execution order
+
+1. Exact promotion of pure modules and associated type declarations; manifest entries move to native-exact only when original bytes are preserved. Copy original tests with path adaptations, keep original fixtures until disposition is recorded.
+2. Functional vertical slices: Siza domain rules + existing repositories + UI; Podium catalog/templates → SCM → delivery → mobile → inventory/governance. Adapt shared identity and database once, not independently per legacy app.
+3. Original acceptance parity and negative tests, local/mock provider qualification, then separately track live provider qualification. Never label copied sources or a validation-only endpoint as complete generation.
+
+## First migration increment
+
+Eight Podium template library source records and three Siza CMS/LMS rule records promoted byte-for-byte. Podium catalog search and parameter validation use original rules. No generator invoked. Siza original grade function uses options mapped from native choices and retains original rounding; CMS rules have original unit coverage but are not yet wired into native content schema. Original tests remain as historical inputs. All other acceptance items retain their existing status until evidence supports a change.

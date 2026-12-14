@@ -5,14 +5,14 @@ PR #149 · structural relocation commit: d4d0769fbbc0c0e72faf9631ca826a67c4f0904
 ## Source relocation inventory
 | Product | Source records | Relocated exact blobs | Already adopted exact native records |
 | --- | ---: | ---: | ---: |
-| Siza | 310 | 308 | 2 |
-| Podium | 1056 | 1053 | 3 |
+| Siza | 310 | 305 | 5 |
+| Podium | 1056 | 1045 | 11 |
 | Harbor | 110 | 110 | 0 |
 | Kingsman | 28 | 28 | 0 |
 | Pigeon | 13 | 13 | 0 |
 | Pulse | 11 | 10 | 1 |
 | Kubera | 22 | 22 | 0 |
-| Total | 1550 | 1544 | 6 |
+| Total | 1550 | 1533 | 17 |
 
 Canonical destinations are recorded in the seven source-import manifests. The relocated source under _source is not built, served or imported by active SAP. Templates are inert scaffold payloads; docs/tests/tools are source inputs. All seven products have native UI and API foundations; not all original features are integrated.
 
@@ -21,13 +21,13 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | C01 | Structural consolidation | 8 | 7 | 0 | 0 | 1 | 0 |
 | C02 | Siza | 8 | 0 | 8 | 0 | 0 | 0 |
-| C03 | Podium | 8 | 1 | 0 | 7 | 0 | 0 |
+| C03 | Podium | 8 | 1 | 1 | 6 | 0 | 0 |
 | C04 | Harbor | 7 | 0 | 1 | 6 | 0 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 0 | 4 | 3 | 0 | 0 |
 | C06 | Pulse | 7 | 2 | 2 | 3 | 0 | 0 |
 | C07 | Kubera | 7 | 1 | 1 | 5 | 0 | 0 |
 | C08 | End-to-end closure | 8 | 0 | 3 | 3 | 0 | 2 |
-| Total | | 60 | 11 | 19 | 27 | 1 | 2 |
+| Total | | 60 | 11 | 20 | 26 | 1 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -47,9 +47,9 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
 | C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Partial | Native config/DCS; original parity unverified |
-| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Native blocks and publication |
+| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Original typed content, SEO and publication rules promoted with original tests; native blocks and publication remain; schema/revision wiring pending |
 | C02-03 | Forma: branching, validation, submissions and integrations | Partial | Native form and submission workflows |
-| C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Native learning workflows |
+| C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Course hierarchy and provider parity pending |
 | C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Partial | Native assignments and inbox |
 | C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native bounded storage; external store pending |
 | C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native business resources; customer portal and advanced workflows open |
@@ -60,7 +60,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
 | C03-01 | Project catalog, search, components and environments | Implemented | Original environment/search contracts adopted; tenant-admin project/component create/update/list, revision checks, paginated API search and four environments, UI and tests. Team/application directory and project grants remain open; qualification pending |
-| C03-02 | Template generation, archives, provenance and validation | Planned | Source assets relocated; not executable |
+| C03-02 | Template generation, archives, provenance and validation | Partial | Original template rules, compatibility, review evidence and wizard binding promoted; catalog search and parameter validation wired to API/UI. Generation, archives, persisted approval and qualification pending |
 | C03-03 | Provisioning, SCM and onboarding workflows | Planned | Original source available |
 | C03-04 | Flow/Altair static and container deployment, domains and TLS | Planned | Original source available |
 | C03-05 | Mobile OTA, releases, approvals and rollback | Planned | Original source available |
@@ -146,3 +146,7 @@ Next priority: C01 qualification, then C02–C07 functional adoption. C08 is the
 - Follow-up: fixed Kubera order key state typing reported by SAP qualification 49212423791; added source-derived Pulse profiles/aliases from original identify/users routes. Alias chain concurrency hardening and live SDK remain follow-ups. New qualification required.
 
 - Podium C03-01: original environment and directory-search contracts promoted into active shared paths; adapted projects, catalog and directory rules into Mongo, with native UI and tests. Preserved concurrent Pulse profile work. Qualification pending.
+
+## C02/C03 source-first closure workstream
+
+See [source adoption plan](C02-C03-SOURCE-ADOPTION.md). Previous head e1eaad0 passed SAP Qualification [49212755183](https://github.com/snrakshith/saplings/actions/runs/49212755183); repository CI and DevSecOps failed. New source promotion requires a fresh run. No original trees changed. Original grading uses nearest-integer rounding rather than the native floor; confirm original parity via tests. Exact source movement is not full acceptance closure.

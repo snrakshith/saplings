@@ -1,3 +1,4 @@
+import { grade } from './lms/learning-rules.js';
 import { randomUUID } from 'node:crypto';
 import type { Collection, Db } from 'mongodb';
 import type { Principal } from '../../../shared/identity.ts';
@@ -70,8 +71,10 @@ export class LearningRepository {
     const assessment = await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions());
     if (!assessment || assessment.questions.length !== answers.length || answers.some((x,i) => x >= assessment.questions[i].choices.length)) throw new HttpError(400, 'invalid_assessment');
     if (await this.attempts.countDocuments(filter, transactionOptions()) >= 10) throw new HttpError(409, 'attempt_limit');
-    const score = Math.floor(100 * answers.filter((answer, i) => answer === assessment.questions[i].correct).length / answers.length);
-    const passed = score >= assessment.passPercent;
+    let result: ReturnType<typeof grade>;
+    try { result = grade({ passPercent: assessment.passPercent, questions: assessment.questions.map(q => ({ options: q.choices, correct: q.correct })) }, answers); }
+    catch { throw new HttpError(400, 'invalid_assessment'); }
+    const { score, passed } = result;
     const item = { ...filter, id: randomUUID(), score, passed, at: new Date().toISOString() };
     await this.attempts.insertOne(item, transactionOptions());
     return { id: item.id, score, passed };

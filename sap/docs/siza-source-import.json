@@ -378,21 +378,21 @@
     },
     {
       "source": "apps/siza/server/domains/cms/apps/api/src/content-rules.d.mts",
-      "destination": "sap/server/modules/siza/_source/modules/cms/apps/api/src/content-rules.d.mts",
+      "destination": "sap/server/modules/siza/cms/content-rules.d.mts",
       "sha": "b007af0aa586a13a1ae6efe34ddbfe2a81ab81a1",
       "size": 423,
       "previousDestination": "sap/ports/siza/server/modules/cms/apps/api/src/content-rules.d.mts",
       "mode": "100644",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "apps/siza/server/domains/cms/apps/api/src/content-rules.mjs",
-      "destination": "sap/server/modules/siza/_source/modules/cms/apps/api/src/content-rules.mjs",
+      "destination": "sap/server/modules/siza/cms/content-rules.mjs",
       "sha": "7ac7240b5f2de43c56a3966b0dea7716ba057a80",
       "size": 2274,
       "previousDestination": "sap/ports/siza/server/modules/cms/apps/api/src/content-rules.mjs",
       "mode": "100644",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "apps/siza/server/domains/cms/apps/api/src/content-rules.test.mjs",
@@ -549,12 +549,12 @@
     },
     {
       "source": "apps/siza/server/domains/lms/src/learning-rules.js",
-      "destination": "sap/server/modules/siza/_source/modules/lms/src/learning-rules.js",
+      "destination": "sap/server/modules/siza/lms/learning-rules.js",
       "sha": "cac8c0d7c8e02db2fecdc37e227dad4cc5e1e125",
       "size": 1115,
       "previousDestination": "sap/ports/siza/server/modules/lms/src/learning-rules.js",
       "mode": "100644",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "apps/siza/server/domains/lms/src/middleware/auth.middleware.js",
