@@ -19,8 +19,8 @@ export class SupportRepository{
   const messages=await this.messages.find(filter,{projection:{_id:0,tenantId:0}}).sort({createdAt:1,id:1}).limit(500).toArray();
   const sources=await this.metadata.find({tenantId:actor.tenantId,mergedInto:id},{projection:{ticketId:1,_id:0}}).limit(20).toArray();
   const linked:string[]=[];
-  for(const source of sources){try{const row=await repos.business.get(actor,'tickets',source.ticketId);if(row.ownerId===ticket.ownerId&&row.data.customerId===ticket.data.customerId)linked.push(row.id);}catch(e){if(!(e instanceof HttpError)||e.code!=='record_not_found')throw e;}}
-  return {id:ticket.id,state:ticket.state,tags:meta?.tags??[],firstResponseAt:meta?.firstResponseAt??null,escalations:meta?.escalations??[],messages,sla:slaView(meta,ticket),mergedInto:meta?.mergedInto??null,mergedSources:linked,rating:meta?.rating??null,attachments:meta?.attachments??[]};
+  for(const source of sources){try{const row=await repos.business.get(actor,'tickets',source.ticketId);if(row.ownerId===ticket.ownerId&&row.data.customerId===ticket.data.customerId&&(row.supportQueueId??null)===(ticket.supportQueueId??null))linked.push(row.id);}catch(e){if(!(e instanceof HttpError)||e.code!=='record_not_found')throw e;}}
+  return {id:ticket.id,state:ticket.state,queueId:ticket.supportQueueId??null,ownerId:ticket.ownerId,tags:meta?.tags??[],firstResponseAt:meta?.firstResponseAt??null,escalations:meta?.escalations??[],messages,sla:slaView(meta,ticket),mergedInto:meta?.mergedInto??null,mergedSources:linked,rating:meta?.rating??null,attachments:meta?.attachments??[]};
  }
  async message(actor:Principal,repos:Repositories,id:string,body:string,internal:boolean){
   await repos.business.fence(actor.tenantId);const ticket=await repos.business.get(actor,'tickets',id,'write');
@@ -72,7 +72,7 @@ export class SupportRepository{
   const source=await repos.business.get(actor,'tickets',sourceId,'write'),target=await repos.business.get(actor,'tickets',targetId,'write');
   const sm=await ensureSla(this.metadata,actor.tenantId,source),tm=await ensureSla(this.metadata,actor.tenantId,target);
   if(sm.mergedInto===targetId)return {sourceId,targetId,replayed:true};
-  if(sm.mergedInto||tm.mergedInto||sm.pausedAt||tm.pausedAt||source.ownerId!==target.ownerId||!source.data.customerId||source.data.customerId!==target.data.customerId||!['open','pending','resolved'].includes(source.state)||!['open','pending'].includes(target.state))throw new HttpError(409,'incompatible_merge');
+  if(sm.mergedInto||tm.mergedInto||sm.pausedAt||tm.pausedAt||source.ownerId!==target.ownerId||(source.supportQueueId??null)!==(target.supportQueueId??null)||!source.data.customerId||source.data.customerId!==target.data.customerId||!['open','pending','resolved'].includes(source.state)||!['open','pending'].includes(target.state))throw new HttpError(409,'incompatible_merge');
   if(await this.metadata.countDocuments({tenantId:actor.tenantId,mergedInto:sourceId},transactionOptions()))throw new HttpError(409,'merge_chain_denied');
   if(await this.metadata.countDocuments({tenantId:actor.tenantId,mergedInto:targetId},transactionOptions())>=20)throw new HttpError(409,'merge_limit');
   const resolved=source.state==='resolved'?source:await repos.business.change(actor,'tickets',sourceId,source.revision,undefined,'resolved');
@@ -116,10 +116,60 @@ export class SupportRepository{
   if(!['open','pending'].includes(ticket.state))throw new HttpError(409,'ticket_not_active');
   if(await this.metadata.countDocuments({tenantId:actor.tenantId,mergedInto:id},transactionOptions()))throw new HttpError(409,'merged_ticket_assignment_denied');
   const member=(await repos.identity.members(actor.tenantId)).find(m=>m.active&&m.userId===userId);
-  if(!member||!canBusiness({...member,sessionId:''},'tickets','write'))throw new HttpError(400,'invalid_assignee');
+  if(!member||!canBusiness({...member,sessionId:''},'tickets','write')||(ticket.supportQueueId&&!ticket.supportQueueMembers?.includes(userId)&&!isBusinessAdmin({...member,sessionId:''})))throw new HttpError(400,'invalid_assignee');
   if(ticket.revision!==revision)throw new HttpError(409,'revision_conflict');
   const changed=await repos.business.rows.updateOne({tenantId:actor.tenantId,resource:'tickets',id,revision},{$set:{ownerId:userId,updatedAt:new Date().toISOString()},$inc:{revision:1}},transactionOptions());
   if(!changed.modifiedCount)throw new HttpError(409,'revision_conflict');
   return {id,ownerId:userId,revision:revision+1};
+ }
+ async queues(actor:Principal,repos:Repositories){
+  repos.business.authorize(actor,'tickets','read');
+  const items=await repos.business.supportQueues.find({tenantId:actor.tenantId,...(isBusinessAdmin(actor)?{}:{memberIds:actor.userId})},{projection:{_id:0,tenantId:0},...transactionOptions()}).sort({name:1,id:1}).limit(100).toArray();
+  const routes=isBusinessAdmin(actor)?await repos.business.supportRoutes.find({tenantId:actor.tenantId},{projection:{_id:0,tenantId:0},...transactionOptions()}).toArray():[];
+  return {items,routes};
+ }
+ async saveQueue(actor:Principal,repos:Repositories,name:string,memberIds:string[],id?:string,revision?:number){
+  if(!isBusinessAdmin(actor))throw new HttpError(403,'queue_admin_required');
+  await repos.business.fence(actor.tenantId);
+  const eligible=(await repos.identity.members(actor.tenantId)).filter(m=>m.active&&canBusiness({...m,sessionId:''},'tickets','read'));
+  if(memberIds.some(x=>!eligible.some(m=>m.userId===x)))throw new HttpError(400,'invalid_queue_member');
+  const queues=repos.business.supportQueues;
+  if(await queues.findOne({tenantId:actor.tenantId,name,...(id?{id:{$ne:id}}:{})},transactionOptions()))throw new HttpError(409,'queue_name_conflict');
+  if(!id){
+   if(await queues.countDocuments({tenantId:actor.tenantId},transactionOptions())>=100)throw new HttpError(409,'queue_limit');
+   const row={tenantId:actor.tenantId,id:randomUUID(),name,memberIds,revision:1};
+   await queues.insertOne(row,transactionOptions());
+   return {id:row.id,revision:1};
+  }
+  const queue=await queues.findOne({tenantId:actor.tenantId,id},transactionOptions());
+  if(!queue)throw new HttpError(404,'queue_not_found');
+  if(queue.revision!==revision)throw new HttpError(409,'revision_conflict');
+  const filter={tenantId:actor.tenantId,resource:'tickets' as const,supportQueueId:id};
+  if(await repos.business.rows.countDocuments(filter,transactionOptions())>5000)throw new HttpError(409,'queue_update_limit');
+  await queues.updateOne({tenantId:actor.tenantId,id,revision},{$set:{name,memberIds},$inc:{revision:1}},transactionOptions());
+  await repos.business.rows.updateMany(filter,{$set:{supportQueueMembers:memberIds},$inc:{revision:1}},transactionOptions());
+  return {id,revision:queue.revision+1};
+ }
+ async route(actor:Principal,repos:Repositories,priority:string,queueId:string|null){
+  if(!isBusinessAdmin(actor))throw new HttpError(403,'queue_admin_required');
+  await repos.business.fence(actor.tenantId);
+  const filter={tenantId:actor.tenantId,priority};
+  if(queueId===null)await repos.business.supportRoutes.deleteOne(filter,transactionOptions());
+  else{
+   if(!await repos.business.supportQueues.findOne({tenantId:actor.tenantId,id:queueId},transactionOptions()))throw new HttpError(404,'queue_not_found');
+   await repos.business.supportRoutes.updateOne(filter,{$set:{queueId},$setOnInsert:filter},{...transactionOptions(),upsert:true});
+  }
+  return {priority,queueId};
+ }
+ async moveQueue(actor:Principal,repos:Repositories,id:string,queueId:string|null,revision:number){
+  if(!isBusinessAdmin(actor))throw new HttpError(403,'queue_admin_required');
+  await repos.business.fence(actor.tenantId);
+  const ticket=await repos.business.get(actor,'tickets',id,'write');
+  if(ticket.revision!==revision)throw new HttpError(409,'revision_conflict');
+  if(!['open','pending'].includes(ticket.state)||await this.metadata.countDocuments({tenantId:actor.tenantId,mergedInto:id},transactionOptions()))throw new HttpError(409,'queue_move_denied');
+  const queue=queueId===null?null:await repos.business.supportQueues.findOne({tenantId:actor.tenantId,id:queueId},transactionOptions());
+  if(queueId!==null&&!queue)throw new HttpError(404,'queue_not_found');
+  await repos.business.rows.updateOne({tenantId:actor.tenantId,resource:'tickets',id,revision},{$set:{supportQueueId:queueId,supportQueueMembers:queue?.memberIds??[],updatedAt:new Date().toISOString()},$inc:{revision:1}},transactionOptions());
+  return {id,queueId,revision:revision+1};
  }
 }

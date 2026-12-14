@@ -45,3 +45,30 @@ test('support SLA pause, merge, attachment and staff rating boundaries',async t=
  assert.equal((await tx(()=>r.support.recordRating(a,r,target.id,5,'feedback'))).score,5);
  await assert.rejects(tx(()=>r.support.recordRating(a,r,target.id,4,'again')),{code:'rating_not_available'});
 });
+
+test('queue routing, member isolation, revocation and assignment',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),a={tenantId:'a',userId:'owner',role:'owner',email:'',sessionId:'s'},tx=fn=>r.transaction(fn);
+ await tx(()=>r.identity.addMember(a,'agent@example.invalid','example-only-password','editor'));
+ const member=(await r.identity.members('a')).find(m=>m.email==='agent@example.invalid');
+ await tx(()=>r.identity.setBusinessGrants(a,member.userId,{CareOS:'write'}));
+ const agent={...a,userId:member.userId,role:'editor',businessGrants:{CareOS:'write'}};
+ const outsider={...agent,userId:'outsider'};
+ const queue=await tx(()=>r.support.saveQueue(a,r,'Urgent',[agent.userId]));
+ await tx(()=>r.support.route(a,r,'urgent',queue.id));
+ const customer=await tx(()=>r.business.create(a,'customers',{name:'Customer',data:{email:'customer@example.invalid'}}));
+ const ticket=await tx(()=>r.business.create(a,'tickets',{name:'Issue',data:{customerId:customer.id,priority:'urgent',description:'Issue'}}));
+ assert.equal((await r.support.details(agent,r,ticket.id)).queueId,queue.id);
+ assert.equal((await r.business.list(agent,'tickets')).length,1);
+ await assert.rejects(r.support.details(outsider,r,ticket.id),{code:'record_not_found'});
+ await assert.rejects(r.support.details({...agent,tenantId:'b'},r,ticket.id),{code:'record_not_found'});
+ await assert.rejects(tx(()=>r.support.saveQueue(agent,r,'No',[])),{code:'queue_admin_required'});
+ await tx(()=>r.support.saveQueue(a,r,'Urgent',[],queue.id,queue.revision));
+ await assert.rejects(r.support.details(agent,r,ticket.id),{code:'record_not_found'});
+ const updated=await r.business.get(a,'tickets',ticket.id);
+ await assert.rejects(tx(()=>r.support.assign(a,r,ticket.id,agent.userId,updated.revision)),{code:'invalid_assignee'});
+ await tx(()=>r.support.moveQueue(a,r,ticket.id,null,updated.revision));
+ const unqueued=await r.business.get(a,'tickets',ticket.id);
+ await tx(()=>r.support.assign(a,r,ticket.id,agent.userId,unqueued.revision));
+ assert.equal((await r.support.details(agent,r,ticket.id)).ownerId,agent.userId);
+});

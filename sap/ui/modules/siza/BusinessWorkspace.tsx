@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {SupportActions} from './SupportActions.tsx';
+import {SupportQueues} from './SupportQueues.tsx';
 import { useApi } from '../../app/api.ts';
 import { useSession } from '../../app/session.tsx';
 import { businessInput, businessTransitions, isBusinessAdmin, businessEditable } from '../../../shared/business.ts';
@@ -67,6 +68,7 @@ export function BusinessWorkspace() {
       {resource === 'leads' && definition?.writable && <><Field label="Opportunity amount in minor units"><input type="number" min={0} value={amount} onChange={e => setAmount(e.target.value)} /></Field><Field label="Currency"><input maxLength={3} value={currency} onChange={e => setCurrency(e.target.value)} /></Field></>}
       {resource==='coverage_requirements'&&<Button disabled={busy} onClick={async()=>setResult(await run('/siza/business/wfm/coverage'))}>Coverage report</Button>}
       {resource==='leave_requests'&&<Button disabled={busy} onClick={async()=>setResult(await run('/siza/business/hrms/leave-summary'))}>Leave summary</Button>}
+      {resource==='tickets'&&<SupportQueues admin={admin}/>}
       {resource==='tickets'&&definition?.writable&&<><Field label="Ticket message or escalation reason"><textarea value={ticketMessage} onChange={e=>setTicketMessage(e.target.value)}/></Field><Field label="Internal note"><input type="checkbox" checked={internal} onChange={e=>setInternal(e.target.checked)}/></Field><Field label="Ticket tags (comma-separated)"><input value={tags} onChange={e=>setTags(e.target.value)}/></Field><Field label="Escalation priority"><select value={priority} onChange={e=>setPriority(e.target.value)}><option>high</option><option>urgent</option></select></Field></>}
       {items.map(item => <article className="module-card" key={item.id}><strong>{item.name}</strong><span>{item.state} · {item.id} · revision {item.revision}</span><Result value={item.data}/>
         <div className="actions">{definition?.writable && <><Button disabled={busy || !businessEditable(resource,item.state)} onClick={() => { setEditing(item); setName(item.name); setData(JSON.stringify(item.data,null,2)); }}>Edit</Button>

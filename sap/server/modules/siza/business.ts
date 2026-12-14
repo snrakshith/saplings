@@ -10,19 +10,28 @@ import { HttpError } from '../../app/errors.ts';
 import {supportMetadata,ensureSla,updateTicketSla} from './support-sla.ts';
 import type {SupportMeta} from './support-sla.ts';
 
-interface Stored extends BusinessRecord { tenantId: string; converted?: { requestId: string; opportunityId: string; amountMinor: number; currency: string; name: string }; measurementTotal?: number; handoffAt?: string; handoffBy?:string }
+export interface SupportQueue {tenantId:string;id:string;name:string;memberIds:string[];revision:number}
+export interface SupportRoute {tenantId:string;priority:string;queueId:string}
+interface Stored extends BusinessRecord { tenantId: string; supportQueueId?:string|null; supportQueueMembers?:string[]; converted?: { requestId: string; opportunityId: string; amountMinor: number; currency: string; name: string }; measurementTotal?: number; handoffAt?: string; handoffBy?:string }
 interface Measurement { id: string; tenantId: string; campaignId: string; requestId: string; kind: string; costMinor: number; at: string }
 const present = ({ id, resource, name, ownerId, state, data, revision, updatedAt }: Stored): BusinessRecord =>
   ({ id, resource, name, ownerId, state, data, revision, updatedAt });
 export class BusinessRepository {
   readonly supportMeta:Collection<SupportMeta>;
+  readonly supportQueues:Collection<SupportQueue>;
+  readonly supportRoutes:Collection<SupportRoute>;
   readonly fences: Collection<{tenantId:string;version:number}>;
   readonly rows: Collection<Stored>;
   readonly measurements: Collection<Measurement>;
-  constructor(db: Db) { this.supportMeta=supportMetadata(db); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
+  constructor(db: Db) { this.supportMeta=supportMetadata(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
   async initialize() {
     await Promise.all([
       this.fences.createIndex({tenantId:1},{unique:true}),
+      this.supportQueues.createIndex({tenantId:1,id:1},{unique:true}),
+      this.supportQueues.createIndex({tenantId:1,name:1},{unique:true}),
+      this.supportRoutes.createIndex({tenantId:1,priority:1},{unique:true}),
+      this.rows.createIndex({tenantId:1,resource:1,supportQueueId:1}),
+      this.rows.createIndex({tenantId:1,resource:1,supportQueueMembers:1}),
       this.rows.createIndex({ tenantId: 1, resource: 1, id: 1 }, { unique: true }),
       this.rows.createIndex({ tenantId: 1, resource: 1, updatedAt: -1, id: 1 }),
       this.rows.createIndex({ tenantId: 1, resource: 1, ownerId: 1 }),
@@ -35,7 +44,7 @@ export class BusinessRepository {
   }
   filter(actor: Principal, resource: BusinessResource, action: 'read' | 'write'): Filter<Stored> {
     this.authorize(actor, resource, action);
-    return { tenantId: actor.tenantId, resource, ...(ownsBusinessRecord(actor, resource, '') ? {} : { ownerId: actor.userId }) };
+    return { tenantId: actor.tenantId, resource, ...(ownsBusinessRecord(actor, resource, '') ? {} : resource==='tickets'?{$or:[{ownerId:actor.userId},{supportQueueMembers:actor.userId}]}:{ ownerId: actor.userId }) };
   }
   catalog(actor: Principal) {
     return Object.entries(businessCatalog).filter(([key]) => canBusiness(actor, key as BusinessResource, 'read'))
@@ -72,6 +81,11 @@ export class BusinessRepository {
     await this.fence(actor.tenantId);
     await this.verifyReferences(actor, input.data);
     const row: Stored = { ...input, tenantId: actor.tenantId, resource, id: randomUUID(), ownerId: actor.userId, state: initialBusinessState(resource), revision: 1, updatedAt: new Date().toISOString() };
+    if(resource==='tickets'){
+      const route=await this.supportRoutes.findOne({tenantId:actor.tenantId,priority:String(input.data.priority)},transactionOptions());
+      const queue=route?await this.supportQueues.findOne({tenantId:actor.tenantId,id:route.queueId},transactionOptions()):null;
+      if(queue){row.supportQueueId=queue.id;row.supportQueueMembers=queue.memberIds;}
+    }
     await guardBusiness(this.rows,actor.tenantId,resource,null,input.data,row.state);
     await this.rows.insertOne(row, transactionOptions());
     if(resource==='tickets')await ensureSla(this.supportMeta,actor.tenantId,row);

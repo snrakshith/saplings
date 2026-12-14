@@ -29,5 +29,21 @@ export function supportRouter(repos:Repositories){
   const {userId,revision}=req.body??{};if(!validName(req.params.id)||!validName(userId)||!Number.isSafeInteger(revision)||revision<1)throw new HttpError(400,'invalid_assignment');
   const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.support.assign(actor,repos,req.params.id,userId,revision);await repos.identity.record(actor,'siza.support.assign',req.params.id);return result;}));
  }));
+ router.get('/queues',asyncRoute(async(_req,res)=>res.json(await repos.support.queues(principal(res),repos))));
+ router.post('/queues',requirePermission('write'),asyncRoute(async(req,res)=>{
+  const {name,memberIds,id,revision}=req.body??{};
+  if(typeof name!=='string'||!name.trim()||name.length>120||!Array.isArray(memberIds)||memberIds.length>100||!memberIds.every(validName)||(id!==undefined&&(!validName(id)||!Number.isSafeInteger(revision)||revision<1)))throw new HttpError(400,'invalid_queue');
+  const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.support.saveQueue(actor,repos,name.trim(),[...new Set<string>(memberIds)],id,revision);await repos.identity.record(actor,'siza.support.queue.save',result.id);return result;}));
+ }));
+ router.post('/routing/:priority',requirePermission('write'),asyncRoute(async(req,res)=>{
+  const {queueId}=req.body??{},priority=req.params.priority;
+  if(!['low','normal','high','urgent'].includes(priority)||(queueId!==null&&!validName(queueId)))throw new HttpError(400,'invalid_routing');
+  const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.support.route(actor,repos,priority,queueId);await repos.identity.record(actor,'siza.support.route',priority);return result;}));
+ }));
+ router.post('/tickets/:id/queue',requirePermission('write'),asyncRoute(async(req,res)=>{
+  const {queueId,revision}=req.body??{};
+  if(!validName(req.params.id)||(queueId!==null&&!validName(queueId))||!Number.isSafeInteger(revision)||revision<1)throw new HttpError(400,'invalid_queue_move');
+  const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.support.moveQueue(actor,repos,req.params.id,queueId,revision);await repos.identity.record(actor,'siza.support.queue.move',req.params.id);return result;}));
+ }));
  return router;
 }
