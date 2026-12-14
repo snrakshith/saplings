@@ -25,6 +25,8 @@ export function courseSections(data:JsonObject):CourseSection[]{
  const result:CourseSection[]=[];for(const chapter of data.chapters){if(!jsonObject(chapter)||chapter.deletedAt||!Array.isArray(chapter.sections))continue;for(const section of chapter.sections){if(!jsonObject(section)||section.deletedAt||section.status!=='published')continue;result.push({id:String(section.id),title:String(section.title),chapterId:String(chapter.id),chapterTitle:String(chapter.title)});}}return result;
 }
 export function normalizeCourseData(data:JsonObject):JsonObject|null{
+ if(data.certificateValidityDays!==undefined&&(typeof data.certificateValidityDays!=='number'||!Number.isInteger(data.certificateValidityDays)||data.certificateValidityDays<1||data.certificateValidityDays>3650))return null;
+ if(data.enrollmentApproval!==undefined&&typeof data.enrollmentApproval!=='boolean')return null;
  if(data.chapters===undefined)return Array.isArray(data.lessons)&&data.lessons.length>0&&data.lessons.length<=50&&data.lessons.every(x=>typeof x==='string'&&!!x.trim()&&x.length<=16000)?data:null;
  if(!Array.isArray(data.chapters)||!data.chapters.length||data.chapters.length>25)return null;
  const ids=new Set<string>();let count=0;const title=(x:unknown)=>typeof x==='string'&&!!x.trim()&&x.length<=500;

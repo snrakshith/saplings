@@ -95,3 +95,43 @@ test('Original DCS membership-only evaluation does not expose flag to unmapped a
  const active=await tx(()=>r.siza.transition(a.principal,'flags',flag.id,flag.revision,'enabled')),path='/siza/features/flags/'+active.id+'/evaluate';
  assert.equal((await request(path,{account:'customer'})).body.enabled,true);assert.equal((await request(path,{account:'unknown'})).body.enabled,false);
 });
+
+test('LMS navigation is enrolled and revision-bound; expired certificates fail verification',async t=>{
+ const {r,a,b,request,tx}=await fixture(t);let course=await tx(()=>r.siza.create(a.principal,'lms',{name:'Navigation',data:{lessons:['One','Two'],certificateValidityDays:2,enrollmentApproval:true}}));
+ course=await tx(()=>r.siza.transition(a.principal,'lms',course.id,course.revision,'published'));
+ const base='/siza/learning/'+course.id,nav={revision:course.revision,sectionId:'0',action:'bookmark'};
+ assert.equal((await request(base+'/navigation',nav)).status,403);
+ await tx(()=>r.learning.approve(a.principal,course.id,a.principal.userId));
+ assert.deepEqual((await request(base+'/navigation',nav)).body.bookmarks,['0']);
+ assert.equal((await request(base+'/navigation',{...nav,action:'resume'})).body.resume,'0');
+ assert.equal((await request(base+'/navigation',{...nav,revision:0})).status,400);
+ assert.equal((await request(base+'/navigation',nav,b)).status,404);
+ await tx(()=>r.siza.learn(a.principal,course.id,0,course.revision,'0'));await tx(()=>r.siza.learn(a.principal,course.id,1,course.revision,'1'));
+ const cert=await tx(()=>r.learning.certificate(a.principal,course.id));
+ assert.equal((await request(base+'/certificate/'+cert.id)).body.valid,true);
+ await r.learning.certificates.updateOne({tenantId:'a',id:cert.id},{$set:{expiresAt:new Date(Date.now()-1000).toISOString()}});
+ assert.equal((await request(base+'/certificate/'+cert.id)).body.valid,false);
+ assert.equal((await request(base+'/certificate/'+cert.id,undefined,b)).status,404);
+});
+test('Vaulta inline migration preserves object integrity and tenant boundaries',async t=>{
+ const {r,a,b,request}=await fixture(t),actor=a.principal,id=randomUUID(),base64=Buffer.from('legacy').toString('base64');
+ await r.vaulta.items.insertOne({tenantId:'a',id,ownerId:actor.userId,kind:'file',name:'legacy.bin',parentId:null,size:6,base64,trashed:false,starredBy:[],sharedWith:[],revision:1,updatedAt:new Date().toISOString()});
+ assert.equal((await request('/siza/vaulta/objects/migrate-inline',{limit:5},b)).body.migrated,0);
+ const result=await request('/siza/vaulta/objects/migrate-inline',{limit:5});assert.equal(result.body.migrated,1);assert.equal(result.body.remaining,0);
+ assert.equal((await r.vaulta.download(actor,id)).base64,base64);assert.equal((await r.vaulta.items.findOne({id})).revision,1);
+ assert.equal((await request('/siza/vaulta/objects/migrate-inline',{limit:5})).body.migrated,0);
+});
+test('customer knowledge exposes published articles only and records customer feedback',async t=>{
+ const {r,a,b,request,tx}=await fixture(t),actor=a.principal;
+ const customer=await tx(()=>r.business.create(actor,'customers',{name:'Customer',data:{email:'customer@example.invalid'}}));
+ await tx(()=>r.identity.addMember(actor,'viewer@example.invalid','example-only-password','viewer'));const viewer=await r.identity.login('a','viewer@example.invalid','example-only-password');
+ await tx(()=>r.support.portal.bind(actor,r,viewer.principal.userId,customer.id,0));
+ const now=new Date().toISOString(),id=randomUUID(),hidden=randomUUID();
+ for(const [article,state] of [[id,'published'],[hidden,'draft']])await r.business.rows.insertOne({tenantId:'a',resource:'knowledge_articles',id:article,name:'Article '+state,data:{body:'Help'},ownerId:actor.userId,state,revision:1,updatedAt:now});
+ const path='/siza/support/portal/knowledge';
+ const found=await request(path,undefined,viewer);assert.equal(found.status,200);assert.deepEqual(found.body.items.map(x=>x.id),[id]);
+ assert.equal((await request(path+'/'+hidden+'/feedback',{helpful:true},viewer)).status,404);
+ assert.equal((await request(path+'/'+id+'/feedback',{helpful:true},viewer)).status,200);
+ assert.equal((await request(path,undefined,viewer)).body.items[0].helpful,true);
+ assert.equal((await request(path,undefined,b)).status,403);
+});

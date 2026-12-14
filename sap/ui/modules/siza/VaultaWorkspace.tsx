@@ -70,6 +70,7 @@ export function VaultaWorkspace() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <Panel title="Vaulta">
+    {principal&&permits(principal.role,'members')&&<Button disabled={busy||uploading} onClick={async()=>{const result=await run<{migrated:number;remaining:number;provider:string}>('/siza/vaulta/objects/migrate-inline',{limit:5});if(result)setMessage('Migrated '+result.migrated+' legacy files; '+result.remaining+' remaining using '+result.provider+'.');}}>Migrate legacy file objects</Button>}
     <p>Tenant-scoped file and folder storage, with per-owner access and explicit read sharing. Files up to 8 MiB, 64 MiB per tenant, recursive folder operations and revocable public download links.</p>
     <div className="actions">{['folder','trash','starred','shared','search'].map(x => <Button key={x} disabled={!token || busy || uploading} aria-pressed={mode === x} onClick={() => { setMode(x); if (x !== 'search') void refresh(x); }}>{x}</Button>)}<Button disabled={!token || busy || uploading} onClick={() => { setFolder(null); setMode('folder'); void refresh('folder', null); }}>Root</Button></div>
     {mode === 'search' && <Field label="Search filename"><input value={query} onChange={e => setQuery(e.target.value)} /></Field>}

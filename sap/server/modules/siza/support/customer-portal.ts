@@ -8,13 +8,14 @@ import {transactionOptions} from '../../../db/transaction.ts';
 import {HttpError} from '../../../app/errors.ts';
 import {validName} from '../../../../shared/validation.ts';
 import {portalTicket,customerMessage} from './support-rules.mjs';
+type Feedback={tenantId:string;customerId:string;articleId:string;helpful:boolean;updatedAt:Date};
 type Intake={tenantId:string;userId:string;requestId:string;customerId:string;ticketId:string;digest:string};
 type Link={tenantId:string;userId:string;customerId:string;revision:number;revoked:boolean};
 const admin=(a:Principal)=>{if(!['owner','admin'].includes(a.role))throw new HttpError(403,'forbidden');};
 export class CustomerPortal{
- readonly links:Collection<Link>;readonly intakes:Collection<Intake>;
- constructor(db:Db){this.links=db.collection<Link>('sap_support_customer_links');this.intakes=db.collection<Intake>('sap_support_portal_intakes');}
- async initialize(){await Promise.all([this.links.createIndex({tenantId:1,userId:1},{unique:true}),this.intakes.createIndex({tenantId:1,userId:1,requestId:1},{unique:true})]);}
+ readonly links:Collection<Link>;readonly intakes:Collection<Intake>;readonly feedback:Collection<Feedback>;
+ constructor(db:Db){this.links=db.collection<Link>('sap_support_customer_links');this.intakes=db.collection<Intake>('sap_support_portal_intakes');this.feedback=db.collection<Feedback>('sap_support_article_feedback');}
+ async initialize(){await Promise.all([this.links.createIndex({tenantId:1,userId:1},{unique:true}),this.intakes.createIndex({tenantId:1,userId:1,requestId:1},{unique:true}),this.feedback.createIndex({tenantId:1,customerId:1,articleId:1},{unique:true})]);}
  async bind(actor:Principal,repos:Repositories,userId:string,customerId:string,expected:number){
  admin(actor);await repos.business.fence(actor.tenantId);
  if(!(await repos.identity.members(actor.tenantId)).some(m=>m.userId===userId&&m.active&&m.role==='viewer'))throw new HttpError(400,'portal_viewer_required');
@@ -48,6 +49,21 @@ export class CustomerPortal{
  await repos.support.messages.insertOne({tenantId:actor.tenantId,id:randomUUID(),ticketId:row.id,authorId:actor.userId,body:input.body,internal:false,createdAt:now},transactionOptions());
  await this.intakes.insertOne({...filter,customerId,ticketId:row.id,digest},transactionOptions());
  return {ticket:portalTicket({id:row.id,subject:row.name,status:row.state,priority:row.data.priority,created_at:now,resolved_at:null}),replayed:false};
+ }
+ async knowledge(actor:Principal,repos:Repositories,q:string,categoryId?:string){
+ const customerId=await this.customer(actor,repos);
+ const categories=await repos.business.rows.find({tenantId:actor.tenantId,resource:'knowledge_categories',state:'published'},transactionOptions()).sort({name:1,id:1}).limit(100).toArray();
+ const rows=await repos.business.rows.find({tenantId:actor.tenantId,resource:'knowledge_articles',state:'published',...(categoryId?{'data.categoryId':{$eq:categoryId}}:{})},transactionOptions()).sort({name:1,id:1}).limit(1000).toArray();
+ const page=rows.filter(x=>(!q||x.name.toLowerCase().includes(q.toLowerCase()))&&(!x.data.categoryId||categories.some(c=>c.id===x.data.categoryId))).slice(0,100);
+ const feedback=await this.feedback.find({tenantId:actor.tenantId,customerId,articleId:{$in:page.map(x=>x.id)}},transactionOptions()).toArray();
+ return {categories:categories.map(x=>({id:x.id,name:x.name})),items:page.map(x=>({id:x.id,name:x.name,body:String(x.data.body??''),categoryId:x.data.categoryId??null,helpful:feedback.find(f=>f.articleId===x.id)?.helpful??null}))};
+ }
+ async rateArticle(actor:Principal,repos:Repositories,id:string,helpful:boolean){
+ await repos.business.fence(actor.tenantId);const customerId=await this.customer(actor,repos);
+ const row=await repos.business.rows.findOne({tenantId:actor.tenantId,resource:'knowledge_articles',id:{$eq:id},state:'published'},transactionOptions());
+ if(!row||row.data.categoryId&&!await repos.business.rows.findOne({tenantId:actor.tenantId,resource:'knowledge_categories',id:{$eq:String(row.data.categoryId)},state:'published'},transactionOptions()))throw new HttpError(404,'article_not_found');
+ const filter={tenantId:actor.tenantId,customerId,articleId:id};
+ await this.feedback.updateOne(filter,{$set:{helpful,updatedAt:new Date()},$setOnInsert:filter},{...transactionOptions(),upsert:true});return {id,helpful};
  }
  async list(actor:Principal,repos:Repositories){
  const customerId=await this.customer(actor,repos);

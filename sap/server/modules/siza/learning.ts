@@ -9,10 +9,10 @@ import { transactionOptions } from '../../db/transaction.ts';
 import { HttpError } from '../../app/errors.ts';
 
 type Course = SizaRecord & { tenantId: string; interactions?: number };
-interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
+interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean;bookmarks?:string[];resume?:string|null }
 interface Assessment extends AssessmentInput { tenantId: string; courseId: string }
 interface Attempt { id: string; tenantId: string; courseId: string; userId: string; score: number; passed: boolean; at: string }
-interface Certificate { id: string; tenantId: string; courseId: string; userId: string; courseName: string; courseRevision?:number; at: string; revoked?: boolean }
+interface Certificate { id: string; tenantId: string; courseId: string; userId: string; courseName: string; courseRevision?:number; at: string; revoked?: boolean;expiresAt?:string }
 export class LearningRepository {
   readonly courses: Collection<Course>;
   readonly enrollments: Collection<Enrollment>;
@@ -58,7 +58,24 @@ export class LearningRepository {
     ]);
     const approved=!!enrollment&&(course.data.enrollmentApproval!==true||enrollment.approved===true);
     const sections=courseSections(course.data).map((section,index)=>({...section,index,completed:enrollment?.completed.includes(index)??false}));
-    return {revision:course.revision,enrolled:!!enrollment,approved,sections:approved?sections:sections.map(x=>({...x,completed:false})),assessment:assessment?{questions:approved?assessment.questions.map(({prompt,choices})=>({prompt,choices})):[],passPercent:assessment.passPercent,maxAttempts:assessment.maxAttempts??10}:null,attempts:attempts.map(({id,score,passed,at})=>({id,score,passed,at})),certificate:certificate?{id:certificate.id,courseName:certificate.courseName,issuedAt:certificate.at,revoked:certificate.revoked===true}:null};
+    return {revision:course.revision,enrolled:!!enrollment,approved,bookmarks:approved?enrollment?.bookmarks??[]:[],resume:approved?enrollment?.resume??null:null,sections:approved?sections:sections.map(x=>({...x,completed:false})),assessment:assessment?{questions:approved?assessment.questions.map(({prompt,choices})=>({prompt,choices})):[],passPercent:assessment.passPercent,maxAttempts:assessment.maxAttempts??10}:null,attempts:attempts.map(({id,score,passed,at})=>({id,score,passed,at})),certificate:certificate?{id:certificate.id,courseName:certificate.courseName,issuedAt:certificate.at,expiresAt:certificate.expiresAt??new Date(Date.parse(certificate.at)+365*86400000).toISOString(),revoked:certificate.revoked===true}:null};
+  }
+  async saveNavigation(actor:Principal,courseId:string,revision:number,sectionId:string,action:'bookmark'|'unbookmark'|'resume'){
+    const course=await this.course(actor,courseId,'published');
+    if(course.revision!==revision||!courseSections(course.data).some(s=>s.id===sectionId))throw new HttpError(409,'course_section_conflict');
+    const filter={tenantId:actor.tenantId,courseId,userId:actor.userId};
+    const enrollment=await this.enrollments.findOne(filter,transactionOptions());
+    if(!enrollment||(course.data.enrollmentApproval===true&&!enrollment.approved))throw new HttpError(403,'enrollment_approval_required');
+    if(action==='resume')await this.enrollments.updateOne(filter,{$set:{resume:sectionId}},transactionOptions());
+    else if(action==='bookmark')await this.enrollments.updateOne(filter,{$addToSet:{bookmarks:sectionId}},transactionOptions());
+    else await this.enrollments.updateOne(filter,{$pull:{bookmarks:sectionId}},transactionOptions());
+    const row=await this.enrollments.findOne(filter,transactionOptions());return {bookmarks:row?.bookmarks??[],resume:row?.resume??null};
+  }
+  async certificateStatus(actor:Principal,courseId:string,id:string){
+    const row=await this.certificates.findOne({tenantId:actor.tenantId,courseId:{$eq:courseId},id:{$eq:id},...(['owner','admin'].includes(actor.role)?{}:{userId:actor.userId})},transactionOptions());
+    if(!row)throw new HttpError(404,'certificate_not_found');
+    const expiresAt=row.expiresAt??new Date(Date.parse(row.at)+365*86400000).toISOString();
+    return {id:row.id,courseName:row.courseName,issuedAt:row.at,expiresAt,revision:row.courseRevision,revoked:row.revoked===true,valid:!row.revoked&&Date.parse(expiresAt)>Date.now()};
   }
   async assessment(actor: Principal, courseId: string) {
     if (!(await this.courses.findOne({ tenantId: actor.tenantId, feature: 'lms', id: courseId, state: 'published' }, transactionOptions()))) throw new HttpError(404, 'course_not_found');
@@ -101,9 +118,11 @@ export class LearningRepository {
     const enrollment = await this.enrollments.findOne(filter, transactionOptions());
     if (!enrollment || (course.data.enrollmentApproval === true && enrollment.approved !== true) || !learningComplete({chapters:[{sections:courseSections(course.data).map((_,i)=>({_id:String(i),status:'published'}))}]},{completed:enrollment.completed.map(String),attempts:[]})) throw new HttpError(409, 'lessons_incomplete');
     if (await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions()) && !(await this.attempts.findOne({ ...filter, passed: true }, transactionOptions()))) throw new HttpError(409, 'assessment_required');
-    const row = await this.certificates.findOneAndUpdate(filter, { $setOnInsert: { ...filter, id: randomUUID(), courseName: course.name, courseRevision:course.revision, at: new Date().toISOString() } }, { ...transactionOptions(), upsert: true, returnDocument: 'after' });
+    const row = await this.certificates.findOneAndUpdate(filter, { $setOnInsert: { ...filter, id: randomUUID(), courseName: course.name, courseRevision:course.revision, at: new Date().toISOString(),expiresAt:new Date(Date.now()+Number(course.data.certificateValidityDays??365)*86400000).toISOString() } }, { ...transactionOptions(), upsert: true, returnDocument: 'after' });
     if (!row || row.revoked) throw new HttpError(409, 'certificate_revoked');
-    return { id: row.id, courseName: row.courseName, issuedAt: row.at };
+    const expiresAt=row.expiresAt??new Date(Date.parse(row.at)+365*86400000).toISOString();
+    if(Date.parse(expiresAt)<=Date.now())throw new HttpError(409,'certificate_expired');
+    return { id: row.id, courseName: row.courseName, issuedAt: row.at,expiresAt };
   }
   async report(actor: Principal, courseId: string) {
     const filter = { tenantId: actor.tenantId, courseId };

@@ -89,7 +89,7 @@ export class SizaIntegrations{
    const assignment=await this.training.findOne({tenantId:actor.tenantId,id:{$eq:String(input.assignmentId)}},transactionOptions());
    if(!assignment)throw new HttpError(404,'assignment_not_found');
    const cert=await repos.learning.certificates.findOne({tenantId:actor.tenantId,courseId:assignment.courseId,userId:assignment.userId,courseRevision:assignment.revision,revoked:{$ne:true}},transactionOptions());
-   if(!cert)throw new HttpError(409,'certificate_required');
+   if(!cert||Date.parse(cert.expiresAt??new Date(Date.parse(cert.at)+365*86400000).toISOString())<=Date.now())throw new HttpError(409,'certificate_required');
    await this.training.updateOne({tenantId:actor.tenantId,id:assignment.id},{$set:{status:'completed',certificateId:cert.id,completedAt:cert.at}},transactionOptions());
    result={assignmentId:assignment.id,status:'completed',certificateId:cert.id};
   }else{

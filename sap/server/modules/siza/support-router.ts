@@ -9,6 +9,14 @@ export function supportRouter(repos:Repositories){
   const actor=principal(res);const value=await repos.transaction(async()=>{const result=await repos.support.portal.intake(actor,repos,{requestId,subject:subject.trim(),body:body.trim(),priority});if(!result.replayed)await repos.identity.record(actor,'siza.portal.intake',String(result.ticket.id));return result;});
   res.status(value.replayed?200:201).set('Cache-Control','no-store').json(value);
  }));
+ router.get('/portal/knowledge',asyncRoute(async(req,res)=>{
+  const {q='',categoryId}=req.query;if(typeof q!=='string'||q.length>120||categoryId!==undefined&&!validName(categoryId))throw new HttpError(400,'invalid_knowledge_query');
+  res.set('Cache-Control','no-store').json(await repos.support.portal.knowledge(principal(res),repos,q,categoryId as string|undefined));
+ }));
+ router.post('/portal/knowledge/:id/feedback',asyncRoute(async(req,res)=>{
+  if(!validName(req.params.id)||typeof req.body?.helpful!=='boolean')throw new HttpError(400,'invalid_feedback');const actor=principal(res);
+  res.json(await repos.transaction(async()=>{const result=await repos.support.portal.rateArticle(actor,repos,req.params.id,req.body.helpful);await repos.identity.record(actor,'siza.portal.knowledge_feedback',result.id);return result;}));
+ }));
  router.get('/portal/tickets',asyncRoute(async(_req,res)=>{res.set('Cache-Control','no-store').json(await repos.support.portal.list(principal(res),repos));}));
  router.get('/portal/tickets/:id',asyncRoute(async(req,res)=>{res.set('Cache-Control','no-store').json(await repos.support.portal.detail(principal(res),repos,req.params.id));}));
  router.post('/portal/tickets/:id/message',asyncRoute(async(req,res)=>{const body=req.body?.body;if(typeof body!=='string'||!body.trim()||body.length>4000)throw new HttpError(400,'invalid_message');const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const r=await repos.support.portal.message(actor,repos,req.params.id,body);await repos.identity.record(actor,'siza.portal.message',req.params.id);return r;}));}));

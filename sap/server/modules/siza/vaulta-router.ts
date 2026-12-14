@@ -19,6 +19,10 @@ export function vaultaRouter(repos: Repositories) {
     const actor = principal(res);
     res.status(201).json(await repos.transaction(async () => { const item = await repos.vaulta.create(actor, name, parentId, base64); await repos.identity.record(actor, 'siza.vaulta.create', item.id); return item; }));
   }));
+  router.post('/objects/migrate-inline',requirePermission('members'),asyncRoute(async(req,res)=>{
+    const limit=req.body?.limit??5;if(!Number.isSafeInteger(limit)||limit<1||limit>5)throw new HttpError(400,'invalid_migration_limit');const actor=principal(res);
+    res.json(await repos.transaction(async()=>{const result=await repos.vaulta.migrateInline(actor,limit);await repos.identity.record(actor,'siza.vaulta.migrate_inline',String(result.migrated));return result;}));
+  }));
   router.get('/usage',asyncRoute(async(_req,res)=>res.json(await repos.vaulta.usage(principal(res).tenantId))));
   router.post('/uploads',requirePermission('write'),asyncRoute(async(req,res)=>{
     const {name,parentId=null,size,expectedSha256}=req.body??{};

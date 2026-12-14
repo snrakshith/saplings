@@ -172,6 +172,18 @@ export class VaultaRepository {
     if (typeof error === 'object' && error && 'code' in error && error.code === 11000) throw new HttpError(409, 'name_conflict');
     throw error;
   }
+  async migrateInline(actor:Principal,limit:number){
+    if(!admin(actor))throw new HttpError(403,'forbidden');
+    await this.fence(actor.tenantId);
+    const rows=await this.items.find({tenantId:actor.tenantId,kind:'file',base64:{$exists:true},objectSha256:{$exists:false}},transactionOptions()).sort({id:1}).limit(limit).toArray();
+    for(const row of rows){
+      const content=await this.content(row),object=await this.objects.put(actor.tenantId,row.id,content.base64);
+      const result=await this.items.updateOne({tenantId:actor.tenantId,id:row.id,revision:row.revision,objectSha256:{$exists:false}},{$set:{objectSha256:object.sha256},$unset:{base64:''}},transactionOptions());
+      if(!result.modifiedCount)throw new HttpError(409,'object_migration_conflict');
+    }
+    const remaining=await this.items.countDocuments({tenantId:actor.tenantId,kind:'file',base64:{$exists:true},objectSha256:{$exists:false}},transactionOptions());
+    return {migrated:rows.length,remaining,provider:'mongo-local'};
+  }
   async content(row:Stored){
     if(row.objectSha256!==undefined){
       const object=await this.objects.read(row.tenantId,row.id);

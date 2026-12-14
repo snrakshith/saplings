@@ -12,6 +12,14 @@ export function learningRouter(repos: Repositories) {
     if(!validName(req.params.id))throw new HttpError(400,'invalid_course');
     res.set('Cache-Control','no-store').json(await repos.learning.journey(principal(res),req.params.id));
   }));
+  router.post('/:id/navigation',asyncRoute(async(req,res)=>{
+    const {revision,sectionId,action}=req.body??{};if(!validName(req.params.id)||!validName(sectionId)||!Number.isSafeInteger(revision)||revision<1||!['bookmark','unbookmark','resume'].includes(action))throw new HttpError(400,'invalid_navigation');
+    const actor=principal(res);res.json(await repos.transaction(()=>repos.learning.saveNavigation(actor,req.params.id,revision,sectionId,action)));
+  }));
+  router.get('/:id/certificate/:certificate',asyncRoute(async(req,res)=>{
+    if(!validName(req.params.id)||!validName(req.params.certificate))throw new HttpError(400,'invalid_id');
+    res.set('Cache-Control','no-store').json(await repos.learning.certificateStatus(principal(res),req.params.id,req.params.certificate));
+  }));
   router.get('/:id/assessment', asyncRoute(async (req,res) => {
     if (!validName(req.params.id)) throw new HttpError(400, 'invalid_course');
     res.json(await repos.learning.assessment(principal(res), req.params.id));
