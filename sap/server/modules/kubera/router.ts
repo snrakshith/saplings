@@ -15,7 +15,8 @@ export function kuberaRouter(repos:Repositories){
  r.get('/commerce',asyncRoute(async(_req,res)=>res.set('Cache-Control','no-store').json(await repos.commerce.inventory(principal(res).tenantId))));
  r.post('/commerce/:action',asyncRoute(async(req,res)=>{const actor=principal(res),raw=req.body,action=req.params.action,o=repos.commerce;if(action==='reconcile'){res.json(await o.reconcile(actor.tenantId));return;}if(action==='verify-license'){res.json(await o.verify(actor.tenantId,raw?.token));return;}
  const result=await repos.transaction(async()=>{let row:unknown;
- if(action==='settle'&&validName(raw?.orderId))row=await o.settle(actor,raw.orderId,repos);
+ if(action==='project-binding')row=await o.bindings.save(actor,raw,repos);
+ else if(action==='settle'&&validName(raw?.orderId))row=await o.settle(actor,raw.orderId,repos);
  else if(action==='webhook'){const key=process.env.SAP_KUBERA_SIMULATION_WEBHOOK_KEY;if(!key)throw new HttpError(503,'simulation_webhook_unconfigured');row=await o.webhook(actor,raw,key,repos);}
  else if(action==='license')row=await o.issueLicense(actor,raw);
  else if(action==='revoke-license'&&validName(raw?.id))row=await o.revoke(actor,raw.id);

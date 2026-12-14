@@ -17,7 +17,7 @@ try {
   let running: Promise<unknown> | undefined;
   const timer = setInterval(() => {
     if (running) return;
-    running = Promise.allSettled([repositories.scheduler.tick(repositories),repositories.podiumProvisioning.jobs.tick(repositories),repositories.notificationDelivery.tick(repositories),repositories.commerce.tick(repositories)]).then(results=>{if(results.some(r=>r.status==='rejected'))console.error('SAP scheduled work failed; will retry');}).catch(() => console.error('SAP scheduled work failed; will retry')).finally(() => { running = undefined; });
+    running = Promise.allSettled([repositories.scheduler.tick(repositories),repositories.podiumProvisioning.jobs.tick(repositories),repositories.notificationDelivery.tick(repositories),repositories.commerce.tick(repositories),repositories.commerce.tickBilling(repositories)]).then(results=>{if(results.some(r=>r.status==='rejected'))console.error('SAP scheduled work failed; will retry');}).catch(() => console.error('SAP scheduled work failed; will retry')).finally(() => { running = undefined; });
   }, 5000);
   timer.unref();
   let closing = false;
