@@ -15,6 +15,7 @@ import {keyedAnswers} from '../../../shared/content.ts';
 import { validateCoreContent,contentReferences } from './core-content.ts';
 import { HttpError } from '../../app/errors.ts';
 
+interface EditorialOrganization {tenantId:string;feature:'cms'|'content-studio';id:string;folder:string;tags:string[];revision:number;updatedAt:string}
 interface EditorialTemplate {tenantId:string;id:string;feature:'cms'|'content-studio';name:string;data:JsonObject;createdBy:string;createdAt:string}
 interface ContentFence {tenantId:string;revision:number}
 interface AssetRef {tenantId:string;id:string;public:boolean}
@@ -25,6 +26,8 @@ interface Comment { id: string; tenantId: string; taskId: string; author: string
 interface Submission { id: string; tenantId: string; formId: string; userId: string; answers: string[]; at: string; formRevision: number }
 interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
 export interface SizaRepository {
+  editorialOrganization(actor:Principal,feature:'cms'|'content-studio',raw:unknown):Promise<unknown>;
+  editorialReport(tenantId:string,feature:'cms'|'content-studio'):Promise<unknown>;
   workspace:WorkspaceOperations;
   delivery:ContentDelivery;
   models:ContentModels;
@@ -71,6 +74,7 @@ export class MongoSizaRepository implements SizaRepository {
   readonly delivery:ContentDelivery;
   readonly models:ContentModels;
   readonly templates:Collection<EditorialTemplate>;
+  readonly organization:Collection<EditorialOrganization>;
   readonly records: Collection<Stored>;
   readonly contentFences:Collection<ContentFence>;readonly assets:Collection<AssetRef>;
   readonly responses: Collection<Submission>;
@@ -82,6 +86,7 @@ export class MongoSizaRepository implements SizaRepository {
     this.workspace=new WorkspaceOperations(db);
     this.delivery=new ContentDelivery(db);
     this.models=new ContentModels(db);
+    this.organization=db.collection<EditorialOrganization>('sap_siza_editorial_organization');
     this.templates=db.collection<EditorialTemplate>('sap_siza_editorial_templates');
     this.records = db.collection<Stored>('sap_siza_records');
     this.contentFences=db.collection<ContentFence>('sap_siza_content_graph_fences');this.assets=db.collection<AssetRef>('sap_siza_assets');
@@ -96,6 +101,7 @@ export class MongoSizaRepository implements SizaRepository {
       this.workspace.initialize(),
       this.delivery.initialize(),
       this.models.initialize(),
+      this.organization.createIndex({tenantId:1,feature:1,id:1},{unique:true}),
       this.templates.createIndex({tenantId:1,feature:1,id:1},{unique:true}),
       this.templates.createIndex({tenantId:1,feature:1,name:1},{unique:true}),
       this.contentFences.createIndex({tenantId:1},{unique:true}),
@@ -150,6 +156,15 @@ export class MongoSizaRepository implements SizaRepository {
     let rows=await get(locale);if(!rows.length&&fallbackLocale&&!after)rows=(await get(fallbackLocale)).slice(0,1);
     const items=[];for(const row of rows.slice(0,50)){const snapshot=await this.historyRows.findOne({tenantId,feature:row.feature,id:row.id,revision:row.revision,state:'published','data.public':true},transactionOptions());if(!snapshot)throw new HttpError(409,'publication_snapshot_unavailable');items.push({id:row.id,model,locale:snapshot.data.locale??'en',data:snapshot.data.values??{},seo:snapshot.data.seo??{},translationKey:snapshot.data.translationKey??null,version:snapshot.revision,publishedAt:snapshot.updatedAt});}
     return {items,nextCursor:rows.length>50?rows[49].id:null};
+  }
+  async editorialOrganization(actor:Principal,feature:'cms'|'content-studio',raw:unknown){
+    if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new HttpError(400,'invalid_organization');const input=raw as Record<string,unknown>;const {ids,folder,tags}=input;
+    if(!Array.isArray(ids)||!ids.length||ids.length>50||ids.some(x=>typeof x!=='string'||!x||x.length>120)||new Set(ids).size!==ids.length||typeof folder!=='string'||folder.length>200||!Array.isArray(tags)||tags.length>30||tags.some(x=>typeof x!=='string'||!x.trim()||x.length>60))throw new HttpError(400,'invalid_organization');
+    await this.graphFence(actor.tenantId);const records=await this.records.find({tenantId:actor.tenantId,feature,id:{$in:ids},state:{$ne:'archived'}},transactionOptions()).toArray();if(records.length!==ids.length)throw new HttpError(404,'record_not_found');
+    const normalized=[...new Set((tags as string[]).map(x=>x.trim()))];for(const id of ids as string[])await this.organization.updateOne({tenantId:actor.tenantId,feature,id},{$set:{folder:folder.trim(),tags:normalized,updatedAt:new Date().toISOString()},$inc:{revision:1}}, {...transactionOptions(),upsert:true});return {updated:ids.length};
+  }
+  async editorialReport(tenantId:string,feature:'cms'|'content-studio'){
+    const [states,groups,organization]=await Promise.all([this.records.aggregate([{$match:{tenantId,feature}},{$group:{_id:'$state',count:{$sum:1}}}],transactionOptions()).toArray(),this.records.aggregate([{$match:{tenantId,feature}},{$group:{_id:{model:{$ifNull:['$data.model','untyped']},locale:{$ifNull:['$data.locale','en']},state:'$state'},count:{$sum:1}}},{$sort:{'_id.model':1,'_id.locale':1,'_id.state':1}},{$limit:200}],transactionOptions()).toArray(),this.organization.find({tenantId,feature},{...transactionOptions(),projection:{_id:0,tenantId:0}}).sort({folder:1,id:1}).limit(200).toArray()]);return {states,groups,organization};
   }
   async listModels(tenantId:string){return this.models.list(tenantId);}
   async registerModel(actor:Principal,raw:unknown){await this.graphFence(actor.tenantId);return this.models.register(actor,raw);}

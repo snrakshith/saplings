@@ -19,6 +19,8 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     if ((feature === 'vaulta' || feature === 'business-suite') && !['owner','admin'].includes(principal(res).role)) return next(new HttpError(403, 'use_native_workspace'));
     next();
   });
+  router.get('/:feature/editorial-report',requirePermission('write'),asyncRoute(async(req,res)=>{const feature=req.params.feature;if(feature!=='cms'&&feature!=='content-studio')throw new HttpError(404,'feature_not_found');res.json(await repo.editorialReport(principal(res).tenantId,feature));}));
+  router.post('/:feature/editorial-organization',requirePermission('write'),asyncRoute(async(req,res)=>{const feature=req.params.feature;if(feature!=='cms'&&feature!=='content-studio')throw new HttpError(404,'feature_not_found');const actor=principal(res);res.json(await transaction(async()=>{const result=await repo.editorialOrganization(actor,feature,req.body);await identity.record(actor,'siza.editorial.organize',feature);return result;}));}));
   router.get('/:feature/templates',requirePermission('write'),asyncRoute(async(req,res)=>{
     const feature=req.params.feature;if(feature!=='cms'&&feature!=='content-studio')throw new HttpError(404,'unknown_feature');
     res.json({items:await repo.listTemplates(principal(res).tenantId,feature)});

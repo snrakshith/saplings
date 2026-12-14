@@ -1,4 +1,5 @@
 import {TypedContentEditor} from './TypedContentEditor.tsx';
+import {EditorialOrganization} from './EditorialOrganization.tsx';
 import {EditorialTemplates} from './EditorialTemplates.tsx';
 import {FormResponder} from './FormResponder.tsx';
 import {SizaRecordWorkspaces} from './SizaRecordWorkspaces.tsx';
@@ -116,7 +117,7 @@ function Feature({ feature }: { feature: FeatureId }) {
       {feature === 'lms' && item.state === 'published' && <><Button disabled={!token || busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/enroll', {}))}>Enroll</Button><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/learn', { lesson }))}>Complete lesson</Button><Button disabled={!token || busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/assessment'))}>View assessment</Button><Button disabled={!token || busy} onClick={async () => { try { setResult(await run('/siza/learning/' + item.id + '/attempt', { answers: JSON.parse(quizAnswers) })); } catch { setMessage('Invalid answer JSON.'); } }}>Submit assessment</Button><Button disabled={!token || busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/certificate', {}))}>Issue certificate</Button>{writable && <><Button disabled={busy || !learner} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/approve', { userId: learner }))}>Approve learner</Button><Button disabled={busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/report'))}>Learning report</Button></>}</>}</div>
     </article>)}
     {(message || error) && <Notice error>{message || error}</Notice>}<Result value={result} />
-  </Panel>{writable&&(feature==='cms'||feature==='content-studio')&&<EditorialTemplates feature={feature} items={items} refresh={refresh}/>}<SizaRecordWorkspaces feature={feature} items={items} refresh={refresh}/><OperationsWorkspace feature={feature} items={items}/></>;
+  </Panel>{writable&&(feature==='cms'||feature==='content-studio')&&<><EditorialTemplates feature={feature} items={items} refresh={refresh}/><EditorialOrganization feature={feature} items={items}/></>}<SizaRecordWorkspaces feature={feature} items={items} refresh={refresh}/><OperationsWorkspace feature={feature} items={items}/></>;
 }
 
 function FlagLifecycleEditor({draft,change}:{draft:Record<string,unknown>;change:(patch:Record<string,unknown>)=>void}){

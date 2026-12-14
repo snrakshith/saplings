@@ -245,3 +245,8 @@ test('Forma permits empty drafts and full titles but fences empty publication; k
  const published=await tx(()=>r.business.change(a.principal,'knowledge_articles',article.id,article.revision,undefined,'published'));assert.equal(published.state,'published');
  await assert.rejects(tx(()=>r.business.change(a.principal,'knowledge_articles',published.id,published.revision,{name:'Changed',data:{body:'Changed'}})),{code:'record_not_editable'});
 });
+
+test('CMS bulk editorial grouping is tenant fenced and preserves publication revisions',async t=>{
+ const {r,a,b,request,tx}=await fixture(t);const article=await tx(()=>r.siza.create(a.principal,'cms',{name:'Article',data:{body:'Public',public:true}}));const published=await tx(()=>r.siza.transition(a.principal,'cms',article.id,article.revision,'published'));
+ const path='/siza/features/cms/editorial-organization',input={ids:[article.id],folder:'Guides',tags:['onboarding']};assert.equal((await request(path,input,b)).status,404);assert.equal((await request(path,input)).status,200);assert.equal((await r.siza.get('a','cms',article.id)).revision,published.revision);const report=await request('/siza/features/cms/editorial-report');assert.equal(report.body.organization[0].folder,'Guides');assert.equal((await request('/siza/features/cms/editorial-report',undefined,b)).body.organization.length,0);
+});
