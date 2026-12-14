@@ -21,13 +21,13 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | C01 | Structural consolidation | 8 | 7 | 0 | 0 | 1 | 0 |
 | C02 | Siza | 8 | 0 | 8 | 0 | 0 | 0 |
-| C03 | Podium | 8 | 1 | 5 | 2 | 0 | 0 |
+| C03 | Podium | 8 | 1 | 6 | 1 | 0 | 0 |
 | C04 | Harbor | 7 | 0 | 1 | 6 | 0 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 0 | 4 | 3 | 0 | 0 |
 | C06 | Pulse | 7 | 2 | 2 | 3 | 0 | 0 |
 | C07 | Kubera | 7 | 1 | 1 | 5 | 0 | 0 |
 | C08 | End-to-end closure | 8 | 0 | 3 | 3 | 0 | 2 |
-| Total | | 60 | 11 | 24 | 22 | 1 | 2 |
+| Total | | 60 | 11 | 25 | 21 | 1 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -52,7 +52,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Original completion checks and attempt caps; chapter/section hierarchy, curriculum and progress, configurable attempts; external LMS providers pending |
 | C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Partial | Native assignments, inbox, project/category/reminder/date/status/favorite filters and pagination; original project management UI parity pending |
 | C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native bounded storage, reservation-aware resumable upload with expected digest, share/revoke and download digest; external object store pending |
-| C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native business resources; original support rules promoted with unit tests; customer portal and advanced workflows open |
+| C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native business resources; original support rules promoted with unit tests; explicit customer viewer binding and safe portal projections integrated; advanced workflows and full parity open |
 | C02-08 | Port original domain tests and end-to-end parity evidence | Partial | Existing SAP tests; full source coverage pending |
 
 ## C03 — Podium
@@ -65,7 +65,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C03-04 | Flow/Altair static and container deployment, domains and TLS | Partial | Original plan validators, fixture journal, independent approval, manifest and DNS challenge, selection; durable fixture execution history; live build/TLS/cluster provider pending |
 | C03-05 | Mobile OTA, releases, approvals and rollback | Partial | Original profile and plan validation; scoped fixture approval, original signed OTA staging with persisted byte read-back and original rollback rules; real build, trusted production signing and distribution pending |
 | C03-06 | Infrastructure, inventory, drift, workloads and costs | Partial | Original declared-field drift wired to admin-only fixture preview API/UI, original bounded AWS graph traversal using fixture input, scoped workload and cost previews; live inventory/remediation pending |
-| C03-07 | Governance, scorecards, audit, storage and observability | Planned | Original scorecard assessment promoted with unit tests; native governance/storage/observability integration not started |
+| C03-07 | Governance, scorecards, audit, storage and observability | Partial | Original scorecard measurement and policy validation, tenant-bound signed evidence, scoped governance team/grant directory and bounded Mongo storage integrated; live observability and full original permission parity pending |
 | C03-08 | Portal screens and original acceptance fixtures | Planned | Source tests relocated |
 
 ## C04 — Harbor
@@ -176,3 +176,7 @@ Original mock SCM lifecycle now executes against durable Mongo manifests, commit
 ## Iterations 4–7 closure increment
 
 Single combined implementation: durable reviewed provisioning job queue and fenced explicit worker tick; original compatibility/graph engine; versioned CMS model registry and immutable published revision reads; original Forma stable answer IDs and hidden-answer guard; LMS chapter/section curriculum; TaskMaster project/reminder filters; Vaulta resume content digest; original OTA signed artifact staging, persisted read-back, selection and rollback; bounded AWS inventory fixture graph. Local fixture keys are ephemeral and cannot sign production releases. No live SCM, build runner, AWS, DNS/TLS, app distribution or external object storage exercised. Original platform trees retained. Prior head e9881e7 SAP Qualification 49219899403 and Documentation Pages 49219899419 passed, repository CI 49219899451 and DevSecOps 49219899456 failed. New qualification required. Do not mark original capability fully closed while listed parity/provider work remains.
+
+## Iterations 8–9 — governance and acceptance
+
+Previous head 20968d1 passed SAP Qualification 49221209091. Native governance team directory, delegated role metadata, independent ownership transfer, expiring/revocable project grants (governance endpoints only), original scorecard rule/measurement projection with tenant-bound Ed25519 signed evidence and independent policy approval, bounded Mongo storage reservation/upload/read/delete approval, and original customer portal projections wired to existing Business Suite support and identity. Original trees retained. Signed scorecards are advisory; no CI release gate bypass. Live observability and broader authorization/provider parity remain open. New qualification required.

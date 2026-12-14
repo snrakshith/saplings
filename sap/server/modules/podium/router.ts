@@ -1,4 +1,5 @@
 import {Router} from 'express';
+import {governanceRouter} from './governance/router.ts';
 import {deliveryRouter} from './delivery/router.ts';
 import {generateTemplate} from './templates/generate.ts';
 import {templatePreflight} from './templates/source-preflight.ts';
@@ -13,6 +14,7 @@ const cursor=(v:unknown)=>{if(v===undefined)return '';if(!slug(v))throw new Http
 const revision=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 export function podiumRouter(repos:Repositories){
  const router=Router();
+ router.use('/governance',governanceRouter(repos));
  router.use('/delivery',deliveryRouter(repos));
  router.get('/templates',requirePermission('read'),asyncRoute(async(req,res)=>{res.json({items:listTemplates(req.query.q)});}));
  router.post('/templates/:id/validate',requirePermission('read'),asyncRoute(async(req,res)=>{res.json(templateRequest(req.params.id,req.body));}));

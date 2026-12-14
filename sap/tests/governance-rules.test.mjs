@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {projectScorecardMeasurements} from '../server/modules/podium/governance/scorecard-measurements.ts';
+import {scorecardStatement,rules} from '../server/modules/podium/governance/scorecard-contract.ts';
+import {domainOf} from '../server/modules/podium/governance/storage-rules.ts';
+import {rules as teamRules} from '../server/modules/podium/governance/team-rules.ts';
+test('original measurement projection conservatively handles no tests and missing manual evidence',()=>{const rows=projectScorecardMeasurements('tests',{passed:0,failed:0,skipped:10});assert.equal(rows[0].unavailable,true);assert.equal(rows[2].value,10);assert.throws(()=>projectScorecardMeasurements('tests',{passed:-1,failed:0,skipped:0}));assert.equal(projectScorecardMeasurements('accessibility',{automatedPassed:1,automatedFailed:0,manualPassed:1,manualFailed:0,manualEvidenceDigest:null})[1].unavailable,true);});
+test('original delegated permissions and object path restrictions',()=>{assert.deepEqual(teamRules({allow:['read'],deny:['invite']}),{allow:['read'],deny:['invite']});assert.throws(()=>teamRules({allow:['members'],deny:[]}));assert.equal(domainOf('reports/run.json'),'reports');for(const key of ['../reports/a','reports/../a','reports//a','unknown/a'])assert.throws(()=>domainOf(key));});
+test('scorecard rejects invalid evidence and repeated policy rules',()=>{const r={metric:'tests.passRate',source:'ci',context:'unit',threshold:90,maxAgeMs:60000,maxRegression:1};assert.throws(()=>rules([r,r]));assert.throws(()=>scorecardStatement({project:'demo'}));});

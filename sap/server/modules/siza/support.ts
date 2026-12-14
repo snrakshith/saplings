@@ -1,3 +1,4 @@
+import {CustomerPortal} from './support/customer-portal.ts';
 import {randomUUID} from 'node:crypto';
 import type {Db,Collection} from 'mongodb';
 import type {Principal} from '../../../shared/identity.ts';
@@ -11,9 +12,9 @@ import {mergeEligible,validPriority} from './support/support-rules.mjs';
 import type {SupportMeta} from './support-sla.ts';
 interface Message {tenantId:string;id:string;ticketId:string;authorId:string;body:string;internal:boolean;createdAt:Date}
 export class SupportRepository{
- readonly messages:Collection<Message>;readonly metadata:Collection<SupportMeta>;
- constructor(db:Db){this.messages=db.collection<Message>('sap_support_messages');this.metadata=supportMetadata(db);}
- async initialize(){await Promise.all([this.messages.createIndex({tenantId:1,ticketId:1,createdAt:1,id:1}),this.metadata.createIndex({tenantId:1,ticketId:1},{unique:true}),this.metadata.createIndex({tenantId:1,mergedInto:1})]);}
+ readonly portal:CustomerPortal;readonly messages:Collection<Message>;readonly metadata:Collection<SupportMeta>;
+ constructor(db:Db){this.portal=new CustomerPortal(db);this.messages=db.collection<Message>('sap_support_messages');this.metadata=supportMetadata(db);}
+ async initialize(){await Promise.all([this.portal.initialize(),this.messages.createIndex({tenantId:1,ticketId:1,createdAt:1,id:1}),this.metadata.createIndex({tenantId:1,ticketId:1},{unique:true}),this.metadata.createIndex({tenantId:1,mergedInto:1})]);}
  async details(actor:Principal,repos:Repositories,id:string){
   const ticket=await repos.business.get(actor,'tickets',id);
   const filter={tenantId:actor.tenantId,ticketId:{$eq:id}};

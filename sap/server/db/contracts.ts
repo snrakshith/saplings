@@ -37,7 +37,9 @@ import type {PodiumCatalog} from '../modules/podium/catalog.ts';
 import type {PodiumProvisioning} from '../modules/podium/provisioning.ts';
 import type {PodiumTemplateRegistry} from '../modules/podium/templates/registry.ts';
 import type {PodiumDelivery} from '../modules/podium/delivery/repository.ts';
+import type {PodiumGovernance} from '../modules/podium/governance/index.ts';
 export interface Repositories {
+ podiumGovernance:PodiumGovernance;
  podiumDelivery:PodiumDelivery;
  podiumTemplateRegistry:PodiumTemplateRegistry;
  podiumProvisioning:PodiumProvisioning;
