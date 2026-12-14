@@ -22,12 +22,12 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C01 | Structural consolidation | 8 | 7 | 0 | 0 | 1 | 0 |
 | C02 | Siza | 8 | 0 | 8 | 0 | 0 | 0 |
 | C03 | Podium | 8 | 1 | 6 | 1 | 0 | 0 |
-| C04 | Harbor | 7 | 0 | 1 | 6 | 0 | 0 |
+| C04 | Harbor | 7 | 6 | 0 | 0 | 1 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 0 | 4 | 3 | 0 | 0 |
 | C06 | Pulse | 7 | 2 | 2 | 3 | 0 | 0 |
 | C07 | Kubera | 7 | 1 | 1 | 5 | 0 | 0 |
 | C08 | End-to-end closure | 8 | 0 | 3 | 3 | 0 | 2 |
-| Total | | 60 | 11 | 25 | 21 | 1 | 2 |
+| Total | | 60 | 17 | 24 | 15 | 2 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -72,13 +72,13 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
-| C04-01 | Gateway projects and administration | Partial | Native list/create/update |
-| C04-02 | Routes, consumers and API keys | Planned | Original source available |
-| C04-03 | Authentication and authorization policies | Planned | Shared session exists; gateway enforcement pending |
-| C04-04 | IP, geo and bot rules; rate limiting | Planned | Original source available |
-| C04-05 | Transformations, termination and load balancing | Planned | Original source available |
-| C04-06 | Secure proxy runtime, health checks, metrics and logs | Planned | No live proxy enabled |
-| C04-07 | Admin screens and gateway qualification | Planned | Source UI available |
+| C04-01 | Gateway projects and administration | Implemented | Native tenant-scoped project list/create/update, active status and bounded project configuration inventory, revision checks and audit |
+| C04-02 | Routes, consumers and API keys | Implemented | Mongo CRUD, literal route matching, consumer route assignments, opaque key issue/rotation/revocation/expiry and route-scoped key policy |
+| C04-03 | Authentication and authorization policies | Implemented | Native API key, Basic generated credential, Ed25519 JWT, shared session consumer binding and tenant/project scope |
+| C04-04 | IP, geo and bot rules; rate limiting | Implemented | IPv4/IPv6 CIDR, trusted static country map, fail-closed geo, bot confidence and Mongo atomic counters |
+| C04-05 | Transformations, termination and load balancing | Implemented | Original bounded transformation operations, condition evaluation, safe relative redirects, deterministic four-algorithm balancing and unhealthy exclusion |
+| C04-06 | Secure proxy runtime, health checks, metrics and logs | Implemented | Real bounded HTTP forwarding, server-owned HTTPS origin bindings, DNS pinning, redirect/credential stripping, health probes and redacted seven-day Mongo logs/metrics; external deployment qualification separate |
+| C04-07 | Admin screens and gateway qualification | Verification pending | Native integrated administration and browser + real Mongo/HTTP tests added; latest qualification required |
 
 ## C05 — Kingsman and Pigeon
 
@@ -180,3 +180,7 @@ Single combined implementation: durable reviewed provisioning job queue and fenc
 ## Iterations 8–9 — governance and acceptance
 
 Previous head 20968d1 passed SAP Qualification 49221209091. Native governance team directory, delegated role metadata, independent ownership transfer, expiring/revocable project grants (governance endpoints only), original scorecard rule/measurement projection with tenant-bound Ed25519 signed evidence and independent policy approval, bounded Mongo storage reservation/upload/read/delete approval, and original customer portal projections wired to existing Business Suite support and identity. Original trees retained. Signed scorecards are advisory; no CI release gate bypass. Live observability and broader authorization/provider parity remain open. New qualification required.
+
+## C04 native gateway migration
+
+Six development items delivered, qualification item awaiting CI. Prior head 86efe3d passed SAP Qualification 49222226256 and Documentation Pages 49222226210. New implementation replaces insecure original default credentials, unchecked regex and middleware fall-through with native bounded contracts; original source retained. External HTTPS and deployment infrastructure qualification remain distinct from development. See [Harbor migration and qualification](HARBOR-MIGRATION.md).

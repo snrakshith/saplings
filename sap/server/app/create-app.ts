@@ -9,13 +9,15 @@ import { asyncRoute, errorHandler } from './errors.ts';
 import { requestContext } from './middleware.ts';
 import {sdkPublicRouter} from '../modules/siza/sdk-router.ts';
 import { publicSizaRouter } from '../modules/siza/public-router.ts';
+import {HarborUpstreams} from '../modules/harbor/upstream.ts';
+import {gatewayRouter} from '../modules/harbor/runtime.ts';
 import { moduleRouters } from './registry.ts';
 
 import { identityRouter, sessionAuth, requirePermission } from '../identity/router.ts';
 
 import type { OidcService } from '../identity/oidc.ts';
 
-export function createApp(repos: Repositories, dist?: string, oidc?: OidcService) {
+export function createApp(repos: Repositories, dist?: string, oidc?: OidcService, harborUpstreams=HarborUpstreams.configured(process.env)) {
   const app = express();
   app.disable('x-powered-by');
   app.use(requestContext, helmet());
@@ -29,13 +31,16 @@ export function createApp(repos: Repositories, dist?: string, oidc?: OidcService
   }));
   app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false,
     handler: (_req, res) => res.status(429).json({ error: 'rate_limited', requestId: res.locals.requestId }) }));
+  // Gateway ingress uses bounded raw JSON parsing and a separate consumer auth boundary.
+  app.use('/api/gateway/harbor',gatewayRouter(repos,harborUpstreams));
+  app.use('/api/gateway/harbor',(_req,res)=>res.status(404).json({error:'gateway_route_not_found',requestId:res.locals.requestId}));
   app.use('/api', express.json({ limit: '256kb' }));
   app.use('/api/sdk/siza',sdkPublicRouter(repos));
   app.use('/api/public/siza', publicSizaRouter(repos));
   app.use('/api/identity', identityRouter(repos.identity, repos.transaction, oidc));
   app.use('/api', sessionAuth(repos.identity), requirePermission('read'));
   app.get('/api/modules', (_req, res) => res.json({ modules }));
-  const routers = moduleRouters(repos);
+  const routers = moduleRouters(repos,harborUpstreams);
   for (const module of modules) {
     const router = routers[module.id];
     app.use('/api/' + module.id, router);

@@ -25,7 +25,8 @@ import {pigeonRouter} from '../modules/pigeon/router.ts';
 import {kuberaRouter} from '../modules/kubera/router.ts';
 import {kingsmanRouter} from '../modules/kingsman/router.ts';
 import {analyticsRouter} from '../modules/pulse/analytics-router.ts';
-export function moduleRouters(repos: Repositories): Record<ModuleId, Router> {
+import {HarborUpstreams} from '../modules/harbor/upstream.ts';
+export function moduleRouters(repos: Repositories,harborUpstreams=HarborUpstreams.configured(process.env)): Record<ModuleId, Router> {
   const siza = sizaRouter(repos.configs, repos.identity, repos.transaction);
   siza.use('/integrations',integrationRouter(repos));
   siza.use('/publishing',publishingRouter(repos));
@@ -40,5 +41,5 @@ export function moduleRouters(repos: Repositories): Record<ModuleId, Router> {
   const pulse=pulseRouter(repos.events,repos.identity,repos.transaction);
   pulse.use('/flags',pulseFlagsRouter(repos));
   pulse.use('/analytics',analyticsRouter(repos));
-  return {siza,pulse,podium:podiumRouter(repos),harbor:harborRouter(repos),pigeon:pigeonRouter(repos),kubera:kuberaRouter(repos),kingsman:kingsmanRouter(repos)};
+  return {siza,pulse,podium:podiumRouter(repos),harbor:harborRouter(repos,harborUpstreams),pigeon:pigeonRouter(repos),kubera:kuberaRouter(repos),kingsman:kingsmanRouter(repos)};
 }
