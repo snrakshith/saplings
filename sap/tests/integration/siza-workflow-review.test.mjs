@@ -217,3 +217,21 @@ test('original consent and compliance modules have native authenticated lifecycl
  assert.equal((await request(root+'/consent/decisions/subject/site')).body.items.length,2);assert.equal((await request(root+'/consent/decisions/subject/site',undefined,b)).body.items.length,0);
  assert.equal(await r.business.specialty.decisions.countDocuments({tenantId:'a'}),2);
 });
+
+test('CMS model components are revision-pinned and public locale fallback returns immutable values only',async t=>{
+ const {r,a,b,request,tx}=await fixture(t),base='/siza/features/cms';
+ const component=await request(base+'/components',{slug:'summary',name:'Summary',expectedRevision:0,fields:{text:{type:'text',required:true}}});assert.equal(component.status,201);
+ assert.equal((await request(base+'/locales',{code:'en-US',name:'English'})).status,201);
+ const model=await request(base+'/models',{slug:'articles',name:'Articles',kind:'collection',fields:{},componentRefs:{summary:{slug:'summary',revision:1,required:true}},expectedRevision:0});assert.equal(model.status,201);
+ assert.equal((await request(base+'/models',{slug:'foreign',name:'Foreign',kind:'collection',fields:{},componentRefs:{summary:{slug:'summary',revision:1}},expectedRevision:0},b)).status,404);
+ const row=await tx(()=>r.siza.create(a.principal,'cms',{name:'Article',data:{body:'Public',model:'articles',modelRevision:1,fields:model.body.fields,values:{summary:{text:'Original'}},locale:'en-US',translationKey:'article',public:true}}));
+ await tx(()=>r.siza.transition(a.principal,'cms',row.id,1,'published'));
+ const delivery=await r.siza.contentDelivery('a','articles','fr-FR','article','en-US');assert.deepEqual(delivery.items[0].data,{summary:{text:'Original'}});
+ assert.equal((await r.siza.contentDelivery('a','articles','fr-FR','article')).items.length,0);
+ await assert.rejects(r.siza.contentDelivery('b','articles'),{code:'model_not_found'});
+});
+test('paid LMS metadata requires approval and enrollment requests are tenant scoped',async t=>{
+ const {r,a,b,request,tx}=await fixture(t);const course=await tx(()=>r.siza.create(a.principal,'lms',{name:'Paid',data:{lessons:['Intro'],price:100,discount:10,category:'Engineering'}}));assert.equal(course.data.enrollmentApproval,true);
+ await tx(()=>r.siza.transition(a.principal,'lms',course.id,1,'published'));const base='/siza/learning/'+course.id;
+ assert.equal((await request(base+'/enroll',{})).body.approved,false);assert.equal((await request(base+'/enrollment-requests')).body.items.length,1);assert.equal((await request(base+'/enrollment-requests',undefined,b)).status,404);
+});

@@ -94,6 +94,7 @@ export class LearningRepository {
     const row = await this.enrollments.findOne(filter, transactionOptions());
     return { approved: row?.approved === true };
   }
+  async pendingEnrollments(actor:Principal,courseId:string){if(actor.role==='viewer')throw new HttpError(403,'forbidden');if(!await this.courses.findOne({tenantId:actor.tenantId,feature:'lms',id:courseId,state:'published'},transactionOptions()))throw new HttpError(404,'course_not_found');return (await this.enrollments.find({tenantId:actor.tenantId,courseId,approved:{$ne:true}},{projection:{_id:0,tenantId:0}}).sort({at:1,userId:1}).limit(200).toArray());}
   async approve(actor: Principal, courseId: string, userId: string) {
     await this.course(actor, courseId, 'published');
     const filter = { tenantId: actor.tenantId, courseId: String(courseId), userId: String(userId) };

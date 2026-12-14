@@ -39,6 +39,7 @@ export function learningRouter(repos: Repositories) {
     const actor = principal(res);
     res.json(await repos.transaction(async () => { const result = await repos.learning.enroll(actor, req.params.id); await repos.identity.record(actor, 'siza.lms.enroll', req.params.id); return result; }));
   }));
+  router.get('/:id/enrollment-requests',requirePermission('write'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_course');res.json({items:await repos.learning.pendingEnrollments(principal(res),req.params.id)});}));
   router.post('/:id/approve', requirePermission('write'), asyncRoute(async (req,res) => {
     const actor = principal(res), userId = req.body?.userId;
     if (!validName(req.params.id) || !validName(userId) || !(await repos.identity.members(actor.tenantId)).some(m => m.userId === userId && m.active)) throw new HttpError(400, 'invalid_learner');

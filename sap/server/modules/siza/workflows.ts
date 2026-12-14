@@ -27,6 +27,8 @@ interface Enrollment { tenantId: string; courseId: string; userId: string; compl
 export interface SizaRepository {
   workspace:WorkspaceOperations;
   delivery:ContentDelivery;
+  models:ContentModels;
+  contentDelivery(tenantId:string,model:string,locale?:string,translationKey?:string,fallbackLocale?:string,after?:string):Promise<{items:unknown[];nextCursor:string|null}>;
   taskProjectBoard(actor:Principal,id:string):Promise<unknown>;
   saveTaskProject(actor:Principal,raw:unknown,activeMember:(id:string)=>Promise<boolean>):Promise<unknown>;
   reviewContent(actor:Principal,feature:FeatureId,id:string,revision:number,action:unknown,comment:unknown):Promise<unknown>;
@@ -139,6 +141,16 @@ export class MongoSizaRepository implements SizaRepository {
     if([...rows,...templates].some(row=>contentReferences(row.data).some(ref=>ref.kind==='media'&&ref.id===id)||Array.isArray(row.data.blocks)&&row.data.blocks.some(b=>typeof b==='object'&&b!==null&&!Array.isArray(b)&&b.assetId===id)))throw new HttpError(409,'asset_in_use');
   }
   async evaluateScoped(tenantId:string,record:SizaRecord,account:string,attributes:Record<string,string>){const context=await this.workspace.accountContext(tenantId,record,account,attributes);return context!==null&&evaluateFlag(record,account,context);}
+  async contentDelivery(tenantId:string,model:string,locale?:string,translationKey?:string,fallbackLocale?:string,after=''){
+    const registered=await this.models.rows.findOne({tenantId,slug:model},{...transactionOptions(),sort:{revision:-1}});
+    if(!registered)throw new HttpError(404,'model_not_found');
+    if(fallbackLocale&&(!locale||registered.kind!=='single'&&!translationKey))throw new HttpError(400,'fallback_requires_translation_group');
+    const filter={tenantId,feature:{$in:['cms','content-studio'] as FeatureId[]},state:'published','data.public':true,'data.model':model,...(translationKey?{'data.translationKey':translationKey}:{}),id:{$gt:after}};
+    const get=(loc?:string)=>this.records.find({...filter,...(loc?{'data.locale':loc}:{})},transactionOptions()).sort({id:1}).limit(51).toArray();
+    let rows=await get(locale);if(!rows.length&&fallbackLocale&&!after)rows=(await get(fallbackLocale)).slice(0,1);
+    const items=[];for(const row of rows.slice(0,50)){const snapshot=await this.historyRows.findOne({tenantId,feature:row.feature,id:row.id,revision:row.revision,state:'published','data.public':true},transactionOptions());if(!snapshot)throw new HttpError(409,'publication_snapshot_unavailable');items.push({id:row.id,model,locale:snapshot.data.locale??'en',data:snapshot.data.values??{},seo:snapshot.data.seo??{},translationKey:snapshot.data.translationKey??null,version:snapshot.revision,publishedAt:snapshot.updatedAt});}
+    return {items,nextCursor:rows.length>50?rows[49].id:null};
+  }
   async listModels(tenantId:string){return this.models.list(tenantId);}
   async registerModel(actor:Principal,raw:unknown){await this.graphFence(actor.tenantId);return this.models.register(actor,raw);}
   async bindModel(tenantId:string,data:JsonObject,id?:string){

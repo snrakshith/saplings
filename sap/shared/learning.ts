@@ -25,6 +25,11 @@ export function courseSections(data:JsonObject):CourseSection[]{
  const result:CourseSection[]=[];for(const chapter of data.chapters){if(!jsonObject(chapter)||chapter.deletedAt||!Array.isArray(chapter.sections))continue;for(const section of chapter.sections){if(!jsonObject(section)||section.deletedAt||section.status!=='published')continue;result.push({id:String(section.id),title:String(section.title),chapterId:String(chapter.id),chapterTitle:String(chapter.title)});}}return result;
 }
 export function normalizeCourseData(data:JsonObject):JsonObject|null{
+ for(const key of ['description','category','subCategory'] as const)if(data[key]!==undefined&&(typeof data[key]!=='string'||String(data[key]).length>10000))return null;
+ for(const key of ['prerequisites','tags'] as const)if(data[key]!==undefined&&(!Array.isArray(data[key])||data[key].length>50||!data[key].every(x=>typeof x==='string'&&!!x.trim()&&x.length<=500)))return null;
+ for(const key of ['price','discount','duration'] as const)if(data[key]!==undefined&&(typeof data[key]!=='number'||!Number.isFinite(data[key])||Number(data[key])<0))return null;
+ if(typeof data.discount==='number'&&data.discount>100)return null;
+ if(typeof data.price==='number'&&data.price>0)data={...data,enrollmentApproval:true};
  if(data.certificateValidityDays!==undefined&&(typeof data.certificateValidityDays!=='number'||!Number.isInteger(data.certificateValidityDays)||data.certificateValidityDays<1||data.certificateValidityDays>3650))return null;
  if(data.enrollmentApproval!==undefined&&typeof data.enrollmentApproval!=='boolean')return null;
  if(data.chapters===undefined)return Array.isArray(data.lessons)&&data.lessons.length>0&&data.lessons.length<=50&&data.lessons.every(x=>typeof x==='string'&&!!x.trim()&&x.length<=16000)?data:null;

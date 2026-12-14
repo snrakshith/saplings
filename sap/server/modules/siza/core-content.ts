@@ -17,6 +17,7 @@ export function validateCoreContent(feature:FeatureId,data:JsonObject){
  try{
  if(feature==='cms'||feature==='content-studio'){
  if(data.model!==undefined&&!validName(data.model))throw Error('Invalid model');
+ if(data.translationKey!==undefined&&!validName(data.translationKey))throw Error('Invalid translation key');
  if(data.seo!==undefined)validateSeo(data.seo);
  if(data.locale!==undefined&&(typeof data.locale!=='string'||!/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(data.locale)))throw Error('Invalid locale');
  if(data.fields!==undefined||data.values!==undefined){

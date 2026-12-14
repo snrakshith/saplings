@@ -23,6 +23,11 @@ export function publicSizaRouter(repos: Repositories): Router {
     const {tenant,slug,page}=req.params;if(!validName(tenant)||!validSlug(slug)||!validSlug(page)||!(await repos.identity.tenantStatus(tenant)).active)throw new HttpError(404,'site_not_found');
     res.set('Cache-Control','no-store').type('html').send(await repos.publishing.page(tenant,slug,page));
   }));
+  router.get('/delivery/:tenant/:model',asyncRoute(async(req,res)=>{
+    const {tenant,model}=req.params,{locale,fallbackLocale,translationKey,after}=req.query;
+    if(!validName(tenant)||!validName(model)||![locale,fallbackLocale].every(x=>x===undefined||typeof x==='string'&&/^[a-z]{2,3}(?:-[A-Z]{2})?$/.test(x))||![translationKey,after].every(x=>x===undefined||validName(x))||!(await repos.identity.tenantStatus(tenant)).active)throw new HttpError(400,'invalid_delivery_query');
+    res.set('Cache-Control','no-store').json(await repos.siza.contentDelivery(tenant,model,locale as string|undefined,translationKey as string|undefined,fallbackLocale as string|undefined,after as string|undefined));
+  }));
   router.get('/:tenant/:feature/:id', asyncRoute(async (req, res) => {
     const { tenant, feature, id } = req.params;
     if (!validName(tenant) || !validName(id) || (feature !== 'forma' && feature !== 'cms' && feature !== 'content-studio' && feature !== 'web-builder')) throw new HttpError(404, 'publication_not_found');
