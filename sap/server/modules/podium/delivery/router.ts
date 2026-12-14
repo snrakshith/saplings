@@ -1,3 +1,4 @@
+import {validName} from '../../../../shared/validation.ts';
 import {Router} from 'express';
 import {principal,requirePermission} from '../../../identity/router.ts';
 import {asyncRoute,HttpError} from '../../../app/errors.ts';
@@ -11,6 +12,9 @@ export function deliveryRouter(repos:Repositories){
  router.post('/:projectId/:environment/:action',asyncRoute(async(req,res)=>{
  const actor=principal(res),scope=await scoped(actor.tenantId,req.params.projectId,req.params.environment),action=req.params.action;
  const access=await repos.podiumGovernance.teams.access(scope,actor);if(!access.read)throw new HttpError(403,'project_grant_required');
+ if(action==='delivery-jobs'){res.json({items:await repos.podiumDelivery.jobs.list(scope)});return;}
+ if(action==='observations'){res.json({items:await repos.podiumDelivery.observations.list(scope)});return;}
+ if(action==='observation'&&validName(req.body?.id)){res.json(await repos.podiumDelivery.observations.read(scope,req.body.id));return;}
  if(action==='local-runtime'){res.json(await repos.podiumDelivery.local.list(scope));return;}
  if(action==='local-drift'){res.json(await repos.podiumDelivery.local.drift(scope,req.body?.id));return;}
  if(action==='website-download'&&typeof req.body?.id==='string'){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.websiteDownload(scope,req.body.id,req.body.path));return;}
@@ -26,6 +30,10 @@ export function deliveryRouter(repos:Repositories){
  const current=await repos.podiumGovernance.teams.access(scope,actor);if(!current.write)throw new HttpError(403,'project_write_required');
  if((action==='local-observe'||action==='local-reconcile'||action==='rollback'||action==='select'||action==='domain'||action==='transition'&&['approve','execute'].includes(req.body?.action))&&!current.admin)throw new HttpError(403,'forbidden');
  let row:unknown;
+ if(action==='queue-execution')row=await repos.podiumDelivery.jobs.enqueue(scope,actor,req.body,repos);
+ else if(action==='cancel-execution'||action==='retry-execution')row=await repos.podiumDelivery.jobs.change(scope,actor,req.body,action==='cancel-execution'?'cancel':'retry',repos);
+ else if(action==='record-inventory'||action==='record-cost'){if(!current.admin)throw new HttpError(403,'forbidden');await repos.podiumDelivery.fence(scope);const kind=action==='record-inventory'?'inventory':'cost';const value=kind==='inventory'?await repos.podiumDelivery.inventory(req.body):repos.podiumDelivery.cost(scope,req.body);row=await repos.podiumDelivery.observations.save(scope,actor,kind,value);}
+ else
  if(action==='local-observe'||action==='local-reconcile'){await repos.podiumDelivery.fence(scope);row=action==='local-observe'?await repos.podiumDelivery.local.observe(scope,req.body):await repos.podiumDelivery.local.reconcile(scope,req.body);}
  else if(action==='propose')row=await repos.podiumDelivery.propose(scope,actor,req.body);
  else if(action==='profile')row=await repos.podiumDelivery.profile(scope,actor,req.body);
