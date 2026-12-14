@@ -57,6 +57,7 @@ export function BusinessWorkspace() {
   return <><Panel title="Business Suite">
     <p>105 native resource definitions across 23 capabilities. Access is limited by domain grants, ownership and tenant membership. Financial and advertising records are local bookkeeping and simulation, not external transactions.</p>
     <Button disabled={!token || busy} onClick={() => void loadCatalog()}>Load available applications</Button>
+    {(admin||principal?.businessGrants?.PeopleOS)&&<Button disabled={!token||busy} onClick={async()=>setResult(await run('/siza/business/hrms/directory'))}>Redacted employee directory</Button>}
     {catalog.length > 0 && <><Field label="Business resource"><select value={resource} onChange={e => selectResource(e.target.value as BusinessResource)}>{catalog.map(x => <option key={x.id} value={x.id}>{x.application} / {x.capability} / {x.id.replaceAll('_',' ')}</option>)}</select></Field>
       <p>Fields: {definition?.fields}</p>
       <Field label="Search records"><input value={query} onChange={e => setQuery(e.target.value)} /></Field>

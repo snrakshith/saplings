@@ -58,8 +58,11 @@ test('workforce guard enforces availability, overlap, approved shift and leave b
  assert.equal(time.state,'completed');
  const sheet=await state(await create('timesheets',{...shiftData,minutes:449}),'pending');
  await assert.rejects(state(sheet,'approved'),{code:'timesheet_minutes_mismatch'});
+ const rejected=await state(sheet,'rejected');const corrected=await r.transaction(()=>r.business.change(a,'timesheets',rejected.id,rejected.revision,{name:'timesheets',data:{...shiftData,minutes:450}}));const ready=await state(await state(corrected,'draft'),'pending');assert.equal((await state(ready,'approved')).state,'approved');
  const policy=await state(await create('leave_policies',{leaveType:'annual',annualDays:2}),'active');
  assert.equal(policy.state,'active');
  const leave=await state(await create('leave_requests',{employeeId:employee.id,startDate:'2030-01-02',endDate:'2030-01-04',leaveType:'annual'}),'pending');
  await assert.rejects(state(leave,'approved'),{code:'leave_entitlement_exceeded'});
+ const approvedLeave=await state(await state(await create('leave_requests',{employeeId:employee.id,startDate:'2030-01-05',endDate:'2030-01-05',leaveType:'annual'}),'pending'),'approved');assert.equal(approvedLeave.state,'approved');
+ const blockedShift={employeeId:employee.id,startAt:'2030-01-05T09:00:00Z',endAt:'2030-01-05T17:00:00Z'};await state(await create('workforce_availability',blockedShift),'active');await assert.rejects(create('workforce_shifts',blockedShift),{code:'approved_leave_conflict'});
 });

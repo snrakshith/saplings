@@ -47,7 +47,7 @@ test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workfl
   assert.equal((await call('/identity/members', a.token, { email: 'viewer@example.invalid', password, role: 'viewer' })).status, 201);
   const ungranted=await login('a','viewer@example.invalid');
   assert.equal((await call('/siza/features/forma',ungranted.token)).status,403);
-  assert.equal((await call('/identity/members/'+ungranted.principal.userId+'/business-grants',a.token,{grants:{Forma:'read',LMS:'read'}})).status,204);
+  assert.equal((await call('/identity/members/'+ungranted.principal.userId+'/business-grants',a.token,{grants:{Forma:'read',LMS:'read'}})).status,200);
   const viewer = await login('a', 'viewer@example.invalid');
   const second = await login('a');
   const sessions = (await (await call('/identity/sessions', a.token)).json()).items;

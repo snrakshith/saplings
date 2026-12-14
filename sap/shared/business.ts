@@ -542,7 +542,7 @@ export const isBusinessAdmin = (actor: Principal) => actor.role === 'owner' || a
 const grantAllows=(actor:Principal,key:string,action:'read'|'write')=>actor.businessGrants?.[key]==='write'||action==='read'&&actor.businessGrants?.[key]==='read';
 export const ownsBusinessRecord = (actor: Principal, resource: BusinessResource, ownerId: string,action:'read'|'write'='read') => isBusinessResource(resource)&&canBusiness(actor,resource,action)&&(isBusinessAdmin(actor)||!owned.has(resource)||ownerId===actor.userId||grantAllows(actor,businessCatalog[resource].capability+'-all',action));
 export function canBusiness(actor: Principal, resource: BusinessResource, action: 'read' | 'write'): boolean {
-  if (!isBusinessResource(resource)||!roles.includes(actor.role)||!['read','write'].includes(action)||!permits(actor.role, action)||actor.businessGrants!==undefined&&!jsonObject(actor.businessGrants)) return false;
+  if (!isBusinessResource(resource)||!roles.includes(actor.role)||!['read','write'].includes(action)||!permits(actor.role, action)||actor.businessGrants!==undefined&&(!jsonObject(actor.businessGrants)||Object.values(actor.businessGrants).some(v=>v!=='read'&&v!=='write'))) return false;
   if (isBusinessAdmin(actor)) return true;
   const allowed = (key: string) => actor.businessGrants?.[key] === 'write' || (action === 'read' && actor.businessGrants?.[key] === 'read');
   return (allowed(businessCatalog[resource].capability)||(['quotes','contracts'].includes(resource)&&allowed('PreSales'))) && (!restricted.has(resource) || allowed('HR-private'));
@@ -623,7 +623,7 @@ const approvals = new Set(['campaigns','quotes','proposals','leave_requests','wo
 export function initialBusinessState(resource: BusinessResource): string { return resource === 'leads' ? 'new' : resource === 'opportunities' ? 'qualification' : resource === 'tickets' ? 'open' : 'draft'; }
 export function businessTransitions(resource: BusinessResource, state: string, admin: boolean): string[] {
   if(resource==='knowledge_articles')return ({draft:['published','archived'],published:['draft','archived'],archived:[],active:['published','archived'],completed:['published','archived']} as Record<string,string[]>)[state]??[];
-  if (resource === 'tickets') return ({open:['pending','resolved'],pending:['open','resolved'],resolved:['open','closed'],closed:[]} as Record<string,string[]>)[state]??[];
+  if (resource === 'tickets') return ({open:['pending','resolved'],pending:['open','resolved'],resolved:['open','closed'],closed:['open']} as Record<string,string[]>)[state]??[];
   if (resource === 'leads') return ({new:['qualified','disqualified'],qualified:['disqualified'],disqualified:[],converted:[]} as Record<string,string[]>)[state] ?? [];
   if (resource === 'opportunities') return ({qualification:['discovery','lost'],discovery:['proposal','lost'],proposal:['negotiation','lost'],negotiation:['won','lost'],won:[],lost:[]} as Record<string,string[]>)[state] ?? [];
   if(resource==='proposals')return ({draft:['pending'],pending:admin?['approved','rejected']:[],rejected:['draft'],approved:[],completed:[]} as Record<string,string[]>)[state]??[];

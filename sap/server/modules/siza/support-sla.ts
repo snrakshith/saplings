@@ -62,7 +62,10 @@ export async function updateTicketSla(rows:Collection<SupportMeta>,tenantId:stri
  }
  if(before.state!==after.state){
   if(after.state==='resolved')set.resolvedAt=new Date();
-  if(after.state==='open'&&before.state==='resolved')set.resolvedAt=null;
+  if(after.state==='open'&&['resolved','closed'].includes(before.state)){
+   const due=deadlines(after.data.priority,new Date(),{calendar:meta.calendar??null,policies:meta.policies??defaultPolicies});
+   await rows.updateOne({tenantId,ticketId:before.id},{$set:{...due,resolvedAt:null,pausedAt:null,pauseSnapshot:null},$unset:{firstResponseAt:'',autoEscalatedAt:'',autoCheckAt:''}},transactionOptions());return;
+  }
  }
  if(Object.keys(set).length)await rows.updateOne({tenantId,ticketId:before.id},{$set:set},transactionOptions());
 }

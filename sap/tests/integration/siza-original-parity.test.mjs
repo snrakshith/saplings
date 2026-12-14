@@ -128,3 +128,18 @@ test('native fixed-domain integration references are tenant fenced and never int
  const form=await tx(()=>r.siza.create(actor,'forma',{name:'Closed form',data:{questions:['Answer'],closesAt:'2020-01-01T00:00:00Z',public:true}}));await tx(()=>r.siza.transition(actor,'forma',form.id,1,'published'));
  await assert.rejects(tx(()=>r.siza.submit(actor,form.id,['Value'])),{code:'form_unavailable'});
 });
+
+test('original ticket reopen and CMS references use native lifecycle and tenant access',async t=>{
+ const {r,actor,b,tx}=await fixture(t);
+ const customer=await tx(()=>r.business.create(actor,'customers',{name:'Customer',data:{email:'customer@example.invalid'}}));
+ const ticket=await tx(()=>r.business.create(actor,'tickets',{name:'Issue',data:{customerId:customer.id,priority:'normal',description:'Details'}}));
+ const resolved=await tx(()=>r.business.change(actor,'tickets',ticket.id,1,undefined,'resolved'));
+ const closed=await tx(()=>r.business.change(actor,'tickets',ticket.id,resolved.revision,undefined,'closed'));
+ const open=await tx(()=>r.business.change(actor,'tickets',ticket.id,closed.revision,undefined,'open'));assert.equal(open.state,'open');
+ const meta=await r.support.metadata.findOne({tenantId:'a',ticketId:ticket.id});assert.equal(meta.resolvedAt,null);assert.ok(meta.resolutionDueAt.getTime()>Date.now());
+ const doc=await tx(()=>r.siza.create(actor,'cms',{name:'Creative',data:{body:'Copy'}}));
+ const data={contentId:doc.id,headline:'Headline'};
+ assert.ok((await tx(()=>r.business.create(actor,'creatives',{name:'Creative',data}))).id);
+ await assert.rejects(tx(()=>r.business.create(b.principal,'creatives',{name:'Foreign',data})),{code:'invalid_reference'});
+ await assert.rejects(tx(()=>r.business.create({...actor,role:'editor',businessGrants:{Marketing:'write'}},'creatives',{name:'Denied',data})),{code:'reference_forbidden'});
+});

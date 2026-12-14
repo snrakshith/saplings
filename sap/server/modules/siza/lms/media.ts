@@ -5,6 +5,7 @@ import type {Repositories} from '../../../db/contracts.ts';
 import {transactionOptions} from '../../../db/transaction.ts';
 import {HttpError} from '../../../app/errors.ts';
 import {jsonObject} from '../../../../shared/validation.ts';
+import {canWorkspace} from '../../../../shared/workspace-access.ts';
 import {courseSections} from '../../../../shared/learning.ts';
 type Media={tenantId:string;id:string;courseId:string;sectionId:string;name:string;mime:string;size:number;sha256:string;base64:string;preview:boolean};
 const info=({id,sectionId,name,mime,size,sha256,preview}:Media)=>({id,sectionId,name,mime,size,sha256,preview});
@@ -26,7 +27,7 @@ export class LearningMedia{
  }
  async remove(actor:Principal,repos:Repositories,courseId:string,id:string,revision:number){if(actor.role==='viewer')throw new HttpError(403,'forbidden');const course=await repos.learning.course(actor,courseId,'draft');if(course.revision!==revision)throw new HttpError(409,'revision_conflict');if(!(await this.rows.deleteOne({tenantId:actor.tenantId,courseId,id},transactionOptions())).deletedCount)throw new HttpError(404,'media_not_found');return {removed:true};}
  async allowed(actor:Principal,repos:Repositories,courseId:string){
-  const course=await repos.siza.get(actor.tenantId,'lms',courseId);if(!course||course.state!=='published'&&!(actor.role!=='viewer'&&course.state==='draft'))throw new HttpError(404,'course_not_found');
+  const course=await repos.siza.get(actor.tenantId,'lms',courseId);if(!course||course.state!=='published'&&!(canWorkspace(actor,'LMS','write')&&course.state==='draft'))throw new HttpError(404,'course_not_found');
   if(course.state==='draft')return {tenantId:actor.tenantId,courseId};
   const enrolled=await repos.learning.enrollments.findOne({tenantId:actor.tenantId,courseId,userId:actor.userId},transactionOptions());
   const approved=!!enrolled&&(course.data.enrollmentApproval!==true||enrolled.approved===true);

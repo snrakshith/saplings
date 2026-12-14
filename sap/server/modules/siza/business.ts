@@ -3,6 +3,7 @@ import {BusinessEntitlements} from './entitlements.ts';
 import {SpecialtyRepository} from './specialty.ts';
 import { randomUUID } from 'node:crypto';
 import type { Collection, Db, Filter } from 'mongodb';
+import {canWorkspace} from '../../../shared/workspace-access.ts';
 import type { Principal } from '../../../shared/identity.ts';
 import type { JsonObject } from '../../../shared/contracts.ts';
 import { businessCatalog, canBusiness, ownsBusinessRecord, isBusinessAdmin, initialBusinessState, businessTransitions, businessEditable, referenceFields } from '../../../shared/business.ts';
@@ -30,7 +31,8 @@ export class BusinessRepository {
   readonly fences: Collection<{tenantId:string;version:number}>;
   readonly rows: Collection<Stored>;
   readonly measurements: Collection<Measurement>;
-  constructor(db: Db) { this.events=new BusinessEvents(db);this.entitlements=new BusinessEntitlements(db);this.specialty=new SpecialtyRepository(db,this.entitlements);this.supportMeta=supportMetadata(db);this.slaSettings=slaSettings(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
+  readonly workspaceContent:Collection<{tenantId:string;id:string;feature:string;state:string}>;
+  constructor(db: Db) { this.workspaceContent=db.collection('sap_siza_records');this.events=new BusinessEvents(db);this.entitlements=new BusinessEntitlements(db);this.specialty=new SpecialtyRepository(db,this.entitlements);this.supportMeta=supportMetadata(db);this.slaSettings=slaSettings(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
   async initialize() {
     await Promise.all([
       this.entitlements.initialize(),
@@ -84,6 +86,10 @@ export class BusinessRepository {
     for (const [key, value] of Object.entries(data)) {
       const resource = referenceFields[key];
       if (!resource || typeof value !== 'string') continue;
+      if(key==='contentId'){
+        const content=await this.workspaceContent.findOne({tenantId:actor.tenantId,id:{$eq:value},feature:{$in:['cms','content-studio']}},transactionOptions());
+        if(content){await this.entitlements.require(actor.tenantId,'CMS');if(!canWorkspace(actor,'CMS','read'))throw new HttpError(403,'reference_forbidden');if(content.state==='archived')throw new HttpError(400,'invalid_reference');continue;}
+      }
       await this.entitlements.require(actor.tenantId,businessCatalog[resource].capability);
       if (!canBusiness(actor, resource, 'read')) throw new HttpError(403, 'reference_forbidden');
       const ref = await this.rows.findOne({ ...this.filter(actor, resource, 'read'), id: value }, transactionOptions());

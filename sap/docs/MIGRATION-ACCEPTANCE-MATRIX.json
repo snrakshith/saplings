@@ -7,42 +7,83 @@
     {
       "original": "tests/source/siza/closure-rules.test.mjs",
       "regression": "tests/source-closure-rules.test.mjs",
-      "mode": "native-exact-contract"
+      "mode": "native-exact-contract",
+      "acceptance": "Native closure rules; independent approval, grant merge contract, tenant and ownership fences.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ]
     },
     {
       "original": "tests/source/siza/approval-check.test.mjs",
       "regression": "tests/siza-original-approval-check.test.mjs",
-      "mode": "relocated-reference-contract"
+      "mode": "relocated-reference-contract",
+      "acceptance": "Original signed approval reference retained; native independent revision-bound approval replaces internal HTTP.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs",
+        "tests/integration/publishing.test.mjs"
+      ]
     },
     {
       "original": "tests/source/siza/integration-policy.test.mjs",
       "regression": "tests/siza-original-integration-policy.test.mjs",
-      "mode": "native-exact-contract"
+      "mode": "native-exact-contract",
+      "acceptance": "Exact canonical integration fingerprint and replay policy; native transactional receipt.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ]
     },
     {
       "original": "tests/source/siza/release-policy.test.mjs",
       "regression": "tests/siza-original-release-policy.test.mjs",
-      "mode": "relocated-reference-contract"
+      "mode": "relocated-reference-contract",
+      "acceptance": "Original release policy reference retained; unified server health/build/route contracts replace per-process environment and readiness.",
+      "nativeEvidence": [
+        "tests/integration/identity-siza.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ]
     },
     {
       "original": "tests/source/siza/routes.test.mjs",
       "regression": "tests/siza-original-routes.test.mjs",
-      "mode": "relocated-reference-contract"
+      "mode": "relocated-reference-contract",
+      "acceptance": "Original proxy routing reference retained; native registry routes and no-proxy boundary replace legacy paths.",
+      "nativeEvidence": [
+        "tests/integration/identity-siza.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ]
     },
     {
       "original": "tests/source/siza/support-attachment.test.mjs",
       "regression": "tests/siza-original-support-attachment.test.mjs",
-      "mode": "native-exact-contract"
+      "mode": "native-exact-contract",
+      "acceptance": "Original byte validation and direct attachment contract in native support runtime.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ]
     },
     {
       "original": "tests/source/siza/workspace-identity.test.mjs",
       "regression": "tests/siza-original-workspace-identity.test.mjs",
-      "mode": "relocated-reference-contract"
+      "mode": "relocated-reference-contract",
+      "acceptance": "Legacy bearer introspection reference retained; local tenant/session and OIDC identity, membership checks replace remote service.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ]
     },
     {
       "original": "tests/source/siza/workspace-membership-closure.test.mjs",
       "regression": "tests/siza-original-workspace-membership-closure.test.mjs",
-      "mode": "relocated-reference-contract"
+      "mode": "relocated-reference-contract",
+      "acceptance": "Legacy membership shape reference retained; native explicit domain grants, role ceilings, revoked sessions and plan gates.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ]
     }
   ],
   "products": [
@@ -152,7 +193,8 @@
         "tests/integration/c02-c03-followthrough.test.mjs",
         "tests/integration/siza-original-parity.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-architecture-replacement",
+      "acceptance": "Signed entitlement lifecycle; replay and monotonic revision; automatic SLA escalation and audit."
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/domain-contracts.test.ts",
@@ -160,14 +202,16 @@
         "tests/integration/business.test.mjs",
         "tests/siza-original-domain-parity.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-equivalent-contract",
+      "acceptance": "Native validation/approval/transition contracts; stricter reviewed campaign start and commercial handoff."
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/domain-guards.integration.test.ts",
       "regressions": [
         "tests/integration/business.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-architecture-replacement",
+      "acceptance": "Active employee/availability, shift overlap, approved leave conflicts and timesheet reconciliation."
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-events.integration.test.ts",
@@ -175,7 +219,8 @@
         "tests/integration/planned-platform-closure.test.mjs",
         "tests/integration/siza-original-parity.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-architecture-replacement",
+      "acceptance": "Transactional Mongo business event consumer, receipt deduplication, recipient authorization, replay and rollback."
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-external-references.test.ts",
@@ -183,7 +228,8 @@
         "tests/integration/siza-core-migration.test.mjs",
         "tests/integration/siza-original-parity.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-architecture-replacement",
+      "acceptance": "Native CMS, form and LMS references with tenant/grant fences; no external URL or legacy service fetch."
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-identity.test.ts",
@@ -192,7 +238,8 @@
         "tests/integration/identity-siza.test.mjs",
         "tests/integration/siza-original-parity.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-architecture-replacement",
+      "acceptance": "OIDC signature/audience/expiry/nonce and local current membership replace legacy introspection."
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-policy.test.ts",
@@ -202,7 +249,8 @@
         "tests/integration/siza-original-parity.test.mjs",
         "tests/siza-original-domain-parity.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-equivalent-contract",
+      "acceptance": "Default-deny role/grant/ownership checks, private HR grant and redacted directory, plan entitlement."
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-subscription.test.ts",
@@ -210,7 +258,8 @@
         "tests/integration/planned-platform-closure.test.mjs",
         "tests/integration/siza-original-parity.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-equivalent-contract",
+      "acceptance": "Signed plan states, monotonic revisions and replay; immutable native plan registration rejects duplicate capability declarations."
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/integration-routes.integration.test.ts",
@@ -219,21 +268,25 @@
         "tests/integration/hr-bridge.test.mjs",
         "tests/integration/siza-original-parity.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-architecture-replacement",
+      "acceptance": "Real native HTTP authorization, tenant isolation, CRM concurrent replay, audit/event/receipt and other integration flows."
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/support-rules.test.mjs",
       "regressions": [
-        "tests/siza-source-support.test.mjs"
+        "tests/siza-source-support.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
       ],
-      "mode": "native-contract"
+      "mode": "native-contract",
+      "acceptance": "Exact support rules plus native closed-ticket reopen/SLA, merge and redaction regressions."
     },
     {
       "original": "server/modules/siza/_source/modules/cms/apps/api/src/content-rules.test.mjs",
       "regressions": [
         "tests/siza-source-cms.test.mjs"
       ],
-      "mode": "native-contract"
+      "mode": "native-contract",
+      "acceptance": "Native source CMS contract tests and typed validation."
     },
     {
       "original": "server/modules/siza/_source/modules/cms/apps/api/src/reference-lifecycle.integration.test.ts",
@@ -242,7 +295,8 @@
         "tests/integration/publishing.test.mjs",
         "tests/integration/siza-original-parity.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-architecture-replacement",
+      "acceptance": "Mongo CMS nested relations, declared refs, publication/template lifecycle, archive guards."
     },
     {
       "original": "server/modules/siza/_source/modules/forma/src/form-rules.test.ts",
@@ -252,7 +306,8 @@
         "tests/siza-original-domain-parity.test.mjs",
         "tests/integration/siza-original-parity.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-equivalent-contract",
+      "acceptance": "Native conditional answers, numeric zero, hidden fields and closed-form enforcement."
     },
     {
       "original": "server/modules/siza/_source/modules/lms/test/learning-rules.test.mjs",
@@ -260,7 +315,8 @@
         "tests/siza-source-learning.test.mjs",
         "tests/integration/learning.test.mjs"
       ],
-      "mode": "native-contract"
+      "mode": "native-contract",
+      "acceptance": "Native exact learning rules and real enrollment, assessment and certificate scenarios."
     }
   ],
   "recovery": [
@@ -327,7 +383,7 @@
     "latestCommitQualification": "pending"
   },
   "sizaClosure": {
-    "mode": "native acceptance with intentional greenfield security constraints",
+    "mode": "bounded native implementation acceptance; original PostgreSQL/process/proxy topology not recreated",
     "pendingQualification": true,
     "delivered": [
       "durable business event consumer with receipts, replay and recipient ACL",
@@ -336,11 +392,36 @@
       "explicit scoped all-record grants and redacted staff directory",
       "original embedded test scenarios for billing, discovery and events",
       "default-deny original workspace domain grants, read/write ceilings, plan revocation, public delivery scope",
-      "native local reference graph lifecycle, fixed scoped references, OIDC audience and expiry checks"
+      "native local reference graph lifecycle, fixed scoped references, OIDC audience and expiry checks",
+      "original closed ticket reopen with SLA renewal, CMS business references and employee directory UI"
     ],
     "remainingReview": [
-      "new grouped core qualification",
-      "verify original case-level mapping and intentional greenfield differences"
+      "final grouped qualification",
+      "C08 cross-product verification and live providers",
+      "C08 capability-by-capability source disposition; original source preserved"
+    ],
+    "qualifiedBaseline": {
+      "commit": "e4aa737fdd56a37c7fe3eccd7c6be024aea055b6",
+      "run": 49301720874,
+      "job": 151695481693,
+      "unit": 156,
+      "mongo": 101,
+      "browser": 18
+    },
+    "subsequentQualification": {
+      "commit": "faf6ee98c13d068a5a1f6c9e9c39b5098125e905",
+      "run": 49302751355,
+      "unit": 156,
+      "mongoPassed": 103,
+      "mongoTotal": 104,
+      "failure": "existing grant endpoint returns HTTP 200; corrected fixture expected 204"
+    },
+    "intentionalDifferences": [
+      "unified local session/OIDC instead of original inter-service HTTP identity",
+      "Mongo instead of original PostgreSQL",
+      "stricter independent approvals and explicit named workspace grants",
+      "redacted employee directory; full employee records require private HR access",
+      "old proxy and per-process environment contracts retained as reference, not recreated"
     ]
   }
 }
