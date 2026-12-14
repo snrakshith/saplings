@@ -15,6 +15,7 @@ import {verifyDomainTxt,type TxtLookup} from './domain-verification.ts';
 import {LocalRuntime} from './local-runtime.ts';
 import {WebsiteArtifacts} from './website-artifacts.ts';
 import {FixtureArtifacts} from './fixture-artifacts.ts';
+import {otaCandidateSelected} from './ota-cohort.ts';
 import {rollbackOta} from './ota-rollback.ts';
 import {collectAwsInventory,type Resource,type AwsService} from './aws-inventory-graph.ts';
 import {attributeDeliveryPeriod} from './cost-attribution.ts';
@@ -22,7 +23,7 @@ import type {UsageRecord,ReviewedRateCard} from './cost-attribution.ts';
 type Row=RuntimeOperation&RuntimeScope&{mode:'fixture';website?:WebsitePlan;artifact?:ArtifactManifest;kindLabel:string;events:{revision:number;status:string;actor:string;at:number}[]};
 type Profile=MobileProjectProfile&RuntimeScope;
 type Fence=RuntimeScope&{version:number};
-type Selection=RuntimeScope&{key:string;operationId:string;revision:number};
+type Selection=RuntimeScope&{key:string;operationId:string;revision:number;percent?:number;baselineId?:string|null};
 type Domain=RuntimeScope&{domain:string;challenge:{name:string;value:string};status:'pending'|'verified';createdAt:number;verifiedAt?:number};
 const view=({tenantId:_tenant,...row}:Row)=>row;
 const slug=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(v);
@@ -72,19 +73,43 @@ export class PodiumDelivery{
  else throw new HttpError(409,'delivery_transition_denied');
  const revision=row.revision+1;const next=await this.rows.findOneAndUpdate({...filter,revision:row.revision},{$set:{status,approvedBy,outcome,updatedAt:now,revision},$push:{events:{revision,status,actor:actor.userId,at:now}}},{...transactionOptions(),returnDocument:'after'});if(!next)throw new HttpError(409,'delivery_revision_conflict');return view(next);
  }
- async select(scope:RuntimeScope,actor:Principal,id:string,expected:number){await this.fence(scope);const row=await this.rows.findOne({...scope,id:{$eq:id},status:'succeeded'},transactionOptions());if(!row||row.requestedBy===actor.userId||!['website','mobile'].includes(row.kindLabel))throw new HttpError(409,'selection_denied');
+ async select(scope:RuntimeScope,actor:Principal,id:string,expected:number,percent=100){await this.fence(scope);const row=await this.rows.findOne({...scope,id:{$eq:id},status:'succeeded'},transactionOptions());if(!row||row.requestedBy===actor.userId||!['website','mobile'].includes(row.kindLabel))throw new HttpError(409,'selection_denied');
  if(row.kindLabel==='website'&&(!row.artifact||!await this.websites.verify(scope,row.id,row.artifact)))throw new HttpError(409,'website_artifact_conflict');
  if(row.kindLabel==='mobile'&&row.plan.spec.releaseKind==='ota'&&!await this.artifacts.verify(scope,row))throw new HttpError(409,'ota_evidence_unavailable');
  const s=row.plan.spec,key=row.kindLabel==='website'?JSON.stringify(['website',row.plan.name,row.website?.preview??null]):JSON.stringify(['mobile',s.profileId,s.repository,s.platform,s.channel,s.runtimeVersion??'native']);
  const current=await this.selections.findOne({...scope,key},transactionOptions());if((current?.revision??0)!==expected)throw new HttpError(409,'selection_revision_conflict');
- if(current?.operationId===id)return {key,operationId:id,revision:expected,mode:'fixture'};
- const next=await this.selections.findOneAndUpdate({...scope,key,revision:expected},{$set:{operationId:id},$setOnInsert:{...scope,key},$inc:{revision:1}},{...transactionOptions(),upsert:expected===0,returnDocument:'after'});if(!next)throw new HttpError(409,'selection_revision_conflict');return {key,operationId:id,revision:next.revision,mode:'fixture'};
+ const staged=row.kindLabel==='mobile'&&s.releaseKind==='ota'&&['development','test'].includes(scope.environment);
+ if(!Number.isSafeInteger(percent)||percent<0||percent>100||percent!==100&&!staged)throw new HttpError(400,'invalid_rollout_percent');
+ const priorPercent=current?.percent??100;
+ if(current&&current.operationId!==id&&priorPercent<100&&current.baselineId!==id)throw new HttpError(409,'active_rollout_requires_resolution');
+ const baselineId=current?.operationId===id?current.baselineId??null:current?.operationId??null;
+ if(percent<100&&(!baselineId||baselineId===id||current?.baselineId===id))throw new HttpError(409,'rollout_baseline_required');
+ if(percent<100){const baseline=await this.rows.findOne({...scope,id:{$eq:baselineId!},status:'succeeded'},transactionOptions());if(!baseline||!await this.artifacts.verify(scope,baseline))throw new HttpError(409,'rollout_baseline_unavailable');}
+ if(current?.operationId===id&&priorPercent===percent)return {key,operationId:id,revision:expected,percent,baselineId,mode:'fixture'};
+ const next=await this.selections.findOneAndUpdate({...scope,key,revision:expected},{$set:{operationId:id,percent,baselineId:percent===100?null:baselineId},$setOnInsert:{...scope,key},$inc:{revision:1}},{...transactionOptions(),upsert:expected===0,returnDocument:'after'});if(!next)throw new HttpError(409,'selection_revision_conflict');return {key,operationId:id,revision:next.revision,percent,baselineId:next.baselineId,mode:'fixture'};
  }
  async rollback(scope:RuntimeScope,actor:Principal,targetId:string,currentId:string,expected:number){
  await this.fence(scope);const target=await this.rows.findOne({...scope,id:{$eq:targetId}},transactionOptions()),current=await this.rows.findOne({...scope,id:{$eq:currentId}},transactionOptions());
  if(!target||!current)throw new HttpError(404,'delivery_not_found');
  const s=target.plan.spec,key=JSON.stringify(['mobile',s.profileId,s.repository,s.platform,s.channel,s.runtimeVersion??'native']);
- try{return {...await rollbackOta({get:async()=>this.selections.findOne({...scope,key},transactionOptions()),authorize:async()=>actor.tenantId===scope.tenantId&&['owner','admin'].includes(actor.role),verify:async()=>this.artifacts.verify(scope,target),select:async(_s,_key,revision,id)=>!!(await this.selections.updateOne({...scope,key,revision,operationId:currentId},{$set:{operationId:id},$inc:{revision:1}},transactionOptions())).modifiedCount},scope,current,target,expected,actor.userId,new AbortController().signal),mode:'fixture'};}catch{throw new HttpError(409,'ota_rollback_denied');}
+ try{return {...await rollbackOta({get:async()=>this.selections.findOne({...scope,key},transactionOptions()),authorize:async()=>actor.tenantId===scope.tenantId&&['owner','admin'].includes(actor.role),verify:async()=>this.artifacts.verify(scope,target),select:async(_s,_key,revision,id)=>!!(await this.selections.updateOne({...scope,key,revision,operationId:currentId},{$set:{operationId:id,percent:100,baselineId:null},$inc:{revision:1}},transactionOptions())).modifiedCount},scope,current,target,expected,actor.userId,new AbortController().signal),mode:'fixture'};}catch{throw new HttpError(409,'ota_rollback_denied');}
+ }
+ async simulateRollout(scope:RuntimeScope,id:string,device:unknown){
+ if(!['development','test'].includes(scope.environment)||typeof device!=='string'||!/^[a-zA-Z0-9_-]{16,128}$/.test(device))throw new HttpError(400,'invalid_fixture_device');
+ const row=await this.rows.findOne({...scope,id:{$eq:id},kindLabel:'mobile',status:'succeeded'},transactionOptions());
+ if(!row||row.plan.spec.releaseKind!=='ota')throw new HttpError(404,'ota_evidence_not_found');
+ const s=row.plan.spec,key=JSON.stringify(['mobile',s.profileId,s.repository,s.platform,s.channel,s.runtimeVersion??'native']);
+ const selection=await this.selections.findOne({...scope,key,operationId:id},transactionOptions());
+ if(!selection)throw new HttpError(404,'selection_not_found');
+ const selected=otaCandidateSelected(JSON.stringify([scope.tenantId,scope.projectId,scope.environment,key]),device,selection.percent??100)?id:selection.baselineId;
+ const target=selected?await this.rows.findOne({...scope,id:{$eq:selected},status:'succeeded'},transactionOptions()):null;
+ if(!target||!await this.artifacts.verify(scope,target))throw new HttpError(409,'ota_evidence_unavailable');
+ return {operationId:target.id,revision:selection.revision,percent:selection.percent??100,mode:'fixture',providerVerified:false};
+ }
+ async diagnostics(scope:RuntimeScope,id:string){
+ const row=await this.rows.findOne({...scope,id:{$eq:id}},transactionOptions());if(!row)throw new HttpError(404,'delivery_not_found');
+ const artifactVerified=row.kindLabel==='website'?!!row.artifact&&await this.websites.verify(scope,id,row.artifact):row.kindLabel==='mobile'&&row.plan.spec.releaseKind==='ota'?await this.artifacts.verify(scope,row):null;
+ return {id:row.id,revision:row.revision,status:row.status,kind:row.kindLabel,events:row.events.map(({revision,status,at})=>({revision,status,at})),artifactVerified,mode:'fixture',providerVerified:false};
  }
  async websiteDownload(scope:RuntimeScope,id:string,path:unknown){const row=await this.rows.findOne({...scope,id:{$eq:id},kindLabel:'website',status:'succeeded'},transactionOptions());if(!row?.artifact||!await this.websites.verify(scope,id,row.artifact))throw new HttpError(404,'website_artifact_unavailable');return this.websites.download(scope,id,path);}
  async otaDownload(scope:RuntimeScope,id:string,key:unknown){const row=await this.rows.findOne({...scope,id:{$eq:id},kindLabel:'mobile',status:'succeeded'},transactionOptions());if(!row||!await this.artifacts.verify(scope,row))throw new HttpError(404,'ota_evidence_not_found');return this.artifacts.download(scope,id,key);}

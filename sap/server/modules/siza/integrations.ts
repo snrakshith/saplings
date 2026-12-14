@@ -17,6 +17,26 @@ export class SizaIntegrations{
  constructor(db:Db){this.receipts=db.collection<Receipt>('sap_siza_integration_receipts');this.links=db.collection<EmployeeLink>('sap_siza_employee_links');this.training=db.collection<Training>('sap_siza_training_links');}
  async initialize(){await Promise.all([this.receipts.createIndex({tenantId:1,kind:1,source:1},{unique:true}),this.links.createIndex({tenantId:1,employeeId:1},{unique:true}),this.links.createIndex({tenantId:1,userId:1},{unique:true}),this.training.createIndex({tenantId:1,id:1},{unique:true})]);}
  async list(actor:Principal){if(!['owner','admin'].includes(actor.role))throw new HttpError(403,'forbidden');return this.receipts.find({tenantId:actor.tenantId},{projection:{tenantId:0,_id:0,input:0}}).sort({createdAt:-1,id:1}).limit(100).toArray();}
+ async campaignAttribution(actor:Principal,repos:Repositories,campaignId:string){
+  if(!['owner','admin'].includes(actor.role))throw new HttpError(403,'forbidden');
+  for(const resource of ['campaigns','marketing_events','contacts','leads','opportunities'] as const)await repos.business.entitlements.require(actor.tenantId,businessCatalog[resource].capability);
+  const campaign=await repos.business.get(actor,'campaigns',campaignId);
+  const rows=repos.business.rows,tenantId=actor.tenantId,limit=1000;
+  const events=await rows.find({tenantId,resource:'marketing_events','data.campaignId':{$eq:campaign.id},state:{$nin:['cancelled','archived']}},transactionOptions()).limit(limit+1).toArray();
+  if(events.length>limit)throw new HttpError(409,'report_limit_exceeded');
+  const ids=[...new Set(events.map(e=>String(e.data.contactId)))];
+  const contacts=await rows.find({tenantId,resource:'contacts',id:{$in:ids},'data.consented':true,state:{$nin:['cancelled','disqualified','archived']}},transactionOptions()).limit(limit+1).toArray();
+  const eligible=new Set(contacts.map(c=>c.id));
+  const leads=await rows.find({tenantId,resource:'leads','data.contactId':{$in:[...eligible]},state:{$ne:'disqualified'}},transactionOptions()).limit(limit+1).toArray();
+  if(leads.length>limit)throw new HttpError(409,'report_limit_exceeded');
+  const won=await rows.find({tenantId,resource:'opportunities',state:'won','data.leadId':{$in:leads.map(l=>l.id)}},transactionOptions()).limit(limit+1).toArray();
+  if(won.length>limit)throw new HttpError(409,'report_limit_exceeded');
+  const currencyTotals=new Map<string,number>();
+  for(const row of won){const currency=String(row.data.currency),amount=Number(row.data.amountMinor),total=(currencyTotals.get(currency)??0)+amount;if(!Number.isSafeInteger(amount)||amount<0||!Number.isSafeInteger(total))throw new HttpError(409,'report_amount_invalid');currencyTotals.set(currency,total);}
+  const types=new Map<string,number>();let eligibleEvents=0;
+  for(const event of events)if(eligible.has(String(event.data.contactId))){eligibleEvents++;const type=String(event.data.eventType);types.set(type,(types.get(type)??0)+1);}
+  return {campaignId:campaign.id,basis:'consented-contact-association',causalAttribution:false,eligibleEvents,eligibleContacts:eligible.size,linkedLeads:leads.length,linkedWonOpportunities:won.length,eventTypes:[...types].map(([type,count])=>({type,count})),associatedRevenue:[...currencyTotals].map(([currency,amountMinor])=>({currency,amountMinor}))};
+ }
  async payrollPreview(actor:Principal,repos:Repositories,start:number,end:number){
   if(!['owner','admin'].includes(actor.role))throw new HttpError(403,'forbidden');
   await repos.business.entitlements.require(actor.tenantId,businessCatalog.timesheets.capability);

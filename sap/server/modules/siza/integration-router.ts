@@ -10,6 +10,7 @@ export function integrationRouter(repos:Repositories){
  const router=Router();
  router.use((_req,res,next)=>{if(!['owner','admin'].includes(principal(res).role))return next(new HttpError(403,'forbidden'));next();});
  router.get('/receipts',asyncRoute(async(_req,res)=>res.json({items:await repos.integrations.list(principal(res))})));
+ router.get('/campaign-attribution/:id',asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_campaign');res.set('Cache-Control','no-store').json(await repos.transaction(()=>repos.integrations.campaignAttribution(principal(res),repos,req.params.id)));}));
  router.get('/payroll-preview',asyncRoute(async(req,res)=>{const start=Date.parse(String(req.query.start)),end=Date.parse(String(req.query.end));if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end-start>32*86400000)throw new HttpError(400,'invalid_pay_period');res.json(await repos.integrations.payrollPreview(principal(res),repos,start,end));}));
  router.post('/:kind',asyncRoute(async(req,res)=>{
   const kind=req.params.kind,b=req.body;

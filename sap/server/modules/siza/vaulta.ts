@@ -141,8 +141,8 @@ export class VaultaRepository {
     return {deleted:ids.length};
   }
   memberAccess(userId:string):Filter<Stored> {return {$or:[{sharedWith:userId,'memberGrants.userId':{$ne:userId}},{memberGrants:{$elemMatch:{userId,$or:[{expiresAt:null},{expiresAt:{$gt:new Date().toISOString()}}]}}}]};}
-  async inherited(actor:Principal){
-    const roots=await this.items.find({tenantId:actor.tenantId,kind:'folder',trashed:false,...this.memberAccess(actor.userId)},{...transactionOptions(),projection:{base64:0}}).limit(1001).toArray();
+  async inherited(actor:Principal,writeOnly=false){
+    const roots=await this.items.find({tenantId:actor.tenantId,kind:'folder',trashed:false,...(writeOnly?{memberGrants:{$elemMatch:{userId:actor.userId,permission:'write',$or:[{expiresAt:null},{expiresAt:{$gt:new Date().toISOString()}}]}}}:this.memberAccess(actor.userId))},{...transactionOptions(),projection:{base64:0}}).limit(1001).toArray();
     if(roots.length>1000)throw new HttpError(409,'share_scope_limit');
     const ids=new Set<string>();let frontier=roots.map(x=>x.id);
     while(frontier.length){const next=await this.items.find({tenantId:actor.tenantId,parentId:{$in:frontier},trashed:false},{...transactionOptions(),projection:{id:1,kind:1}}).limit(1001).toArray();frontier=[];for(const child of next){if(ids.has(child.id))continue;ids.add(child.id);if(ids.size>1000)throw new HttpError(409,'share_scope_limit');if(child.kind==='folder')frontier.push(child.id);}}
@@ -220,7 +220,7 @@ export class VaultaRepository {
   }
   async mutate(actor: Principal, id: string, revision: number, action: 'rename' | 'move' | 'trash' | 'restore' | 'copy', value?: string | null) {
     await this.fence(actor.tenantId);
-    const access:Filter<Stored>=action==='rename'&&!admin(actor)?{tenantId:actor.tenantId,$or:[{ownerId:actor.userId},{memberGrants:{$elemMatch:{userId:actor.userId,permission:'write',$or:[{expiresAt:null},{expiresAt:{$gt:new Date().toISOString()}}]}}}]}:this.owned(actor);
+    const access:Filter<Stored>=action==='rename'&&!admin(actor)?{tenantId:actor.tenantId,$or:[{ownerId:actor.userId},{memberGrants:{$elemMatch:{userId:actor.userId,permission:'write',$or:[{expiresAt:null},{expiresAt:{$gt:new Date().toISOString()}}]}}},{id:{$in:await this.inherited(actor,true)}}]}:this.owned(actor);
     const row = await this.items.findOne({ ...access, id }, transactionOptions());
     if (!row) throw new HttpError(404, 'item_not_found');
     if (row.revision !== revision) throw new HttpError(409, 'revision_conflict');

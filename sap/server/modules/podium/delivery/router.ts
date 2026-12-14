@@ -12,6 +12,8 @@ export function deliveryRouter(repos:Repositories){
  router.post('/:projectId/:environment/:action',asyncRoute(async(req,res)=>{
  const actor=principal(res),scope=await scoped(actor.tenantId,req.params.projectId,req.params.environment),action=req.params.action;
  const access=await repos.podiumGovernance.teams.access(scope,actor);if(!access.read)throw new HttpError(403,'project_grant_required');
+ if(action==='diagnostics'&&validName(req.body?.id)){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.diagnostics(scope,req.body.id));return;}
+ if(action==='simulate-rollout'&&validName(req.body?.id)){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.simulateRollout(scope,req.body.id,req.body.device));return;}
  if(action==='delivery-jobs'){res.json({items:await repos.podiumDelivery.jobs.list(scope)});return;}
  if(action==='observations'){res.json({items:await repos.podiumDelivery.observations.list(scope)});return;}
  if(action==='observation'&&validName(req.body?.id)){res.json(await repos.podiumDelivery.observations.read(scope,req.body.id));return;}
@@ -42,7 +44,7 @@ export function deliveryRouter(repos:Repositories){
  else if(action==='domain')row=await repos.podiumDelivery.domain(scope,req.body?.domain);
  else if(action==='transition'&&typeof req.body?.id==='string')row=await repos.podiumDelivery.transition(scope,actor,req.body.id,req.body);
  else if(action==='rollback'&&typeof req.body?.id==='string'&&typeof req.body?.currentId==='string'&&Number.isSafeInteger(req.body?.revision)&&req.body.revision>0)row=await repos.podiumDelivery.rollback(scope,actor,req.body.id,req.body.currentId,req.body.revision);
- else if(action==='select'&&typeof req.body?.id==='string'&&Number.isSafeInteger(req.body?.revision)&&req.body.revision>=0)row=await repos.podiumDelivery.select(scope,actor,req.body.id,req.body.revision);
+ else if(action==='select'&&typeof req.body?.id==='string'&&Number.isSafeInteger(req.body?.revision)&&req.body.revision>=0)row=await repos.podiumDelivery.select(scope,actor,req.body.id,req.body.revision,req.body.percent===undefined?100:req.body.percent);
  else throw new HttpError(400,'invalid_delivery_action');
  await repos.identity.record(actor,'podium.delivery.'+action,scope.projectId+':'+scope.environment);return row;
  });res.json(result);

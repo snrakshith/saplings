@@ -15,6 +15,13 @@ export class PodiumProvisioning{
  constructor(db:Db){this.rows=db.collection<Receipt>('sap_podium_mock_provisioning');this.scm=new MongoMockScm(db);this.jobs=new ProvisioningJobs(db);}
  async initialize(){await Promise.all([this.rows.createIndex({tenantId:1,id:1},{unique:true}),this.scm.initialize(),this.jobs.initialize()]);}
  async list(tenantId:string){return (await this.rows.find({tenantId},transactionOptions()).sort({createdAt:-1,id:1}).limit(100).toArray()).map(row=>view(row));}
+ async recoverArchive(tenantId:string,id:string){
+ const row=await this.rows.findOne({tenantId,id:{$eq:id}},transactionOptions());
+ if(!row)throw new HttpError(404,'mock_repository_unavailable');
+ const archive=await this.scm.archive(tenantId,id);
+ if(archive.sha256!==row.archiveSha256||archive.commit!==row.commit||archive.repository.id!==row.repository?.id)throw new HttpError(409,'archive_digest_conflict');
+ return archive;
+ }
  async execute(actor:Principal,input:unknown,repos:Repositories){
  if(!jsonObject(input)||Object.keys(input).some(k=>!['id','category','name','archiveSha256','templateVersion'].includes(k))||typeof input.id!=='string'||! /^[a-z0-9][a-z0-9-]{7,63}$/.test(input.id)||typeof input.category!=='string'||typeof input.name!=='string'||typeof input.templateVersion!=='string'||typeof input.archiveSha256!=='string'||!/^[a-f0-9]{64}$/.test(input.archiveSha256))throw new HttpError(400,'invalid_provisioning_input');
  const {id,category,name,archiveSha256,templateVersion}=input;
