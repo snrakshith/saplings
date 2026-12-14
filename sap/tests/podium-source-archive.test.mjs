@@ -11,8 +11,8 @@ test('original source archive deterministic, bounded and regular-file only',()=>
  assert.throws(()=>createSourceArchive({files:[{path:'a',content:'x'},{path:'a/b',content:'y'}]}));
  assert.throws(()=>createSourceArchive({files:[{path:'a',content:'x'.repeat(1024*1024+1)}]}));
 });
-test('category preflight reports actual relocated source and does not claim generation',()=>{
+test('category preflight reports actual relocated source and verifies bounded original generation',()=>{
  for(const id of ['api-as-a-service','internal-enterprise-tools','mobile-saas']){
- const result=templatePreflight(id);assert.equal(result.available+result.missing.length,result.required);assert.equal(result.generatorReady,false);assert.ok(result.files.every(x=>/^[a-f0-9]{64}$/.test(x.sha256)));assert.ok(result.blockers.length);
+ const result=templatePreflight(id);assert.equal(result.available+result.missing.length,result.required);assert.equal(result.generatorReady,true);assert.ok(result.files.every(x=>/^[a-f0-9]{64}$/.test(x.sha256)));assert.equal(result.blockers.length,0);
  }assert.throws(()=>templatePreflight('../bad'));
 });

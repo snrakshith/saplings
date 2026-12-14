@@ -1,11 +1,12 @@
 import {readFileSync,lstatSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {HttpError} from '../../../app/errors.ts';
+import {generateTemplate} from './generate.ts';
 import {existingCategories} from '../../../../shared/podium.ts';
 type Category={id:string;layout:'api'|'web'|'mobile';files:string[]};
 type Manifest={schemaVersion:number;shared:Record<'common'|'api'|'web'|'mobile',string[]>;categories:Category[]};
 const root=new URL('../../../../templates/',import.meta.url);
-const safe=(path:string)=>typeof path==='string'&&path.length<=240&&path.split('/').every(x=>/^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}$/.test(x));
+const safe=(path:string)=>typeof path==='string'&&path.length<=240&&path.split('/').every(x=>/^[A-Za-z0-9_.-]{1,100}$/.test(x)&&x!=='.'&&x!=='..');
 const sha=(data:Buffer)=>createHash('sha256').update(data).digest('hex');
 export function templatePreflight(id:string){
  if(!existingCategories.some(x=>x===id))throw new HttpError(404,'template_not_found');
@@ -16,7 +17,9 @@ export function templatePreflight(id:string){
  const shared=[...(manifest.shared?.common??[]),...(manifest.shared?.[category.layout]??[])];
  if(!Array.isArray(category.files)||!category.files.length||!shared.length||![...shared,...category.files].every(safe))throw new HttpError(503,'template_manifest_invalid');
  const foundation=id==='mobile-saas'?'local':'starter';
- const required=[...shared.map(p=>'_shared/'+p),...category.files.map(p=>id+'/'+p),...(foundation==='starter'?['starter/backend/package.json','starter/frontend/package.json']:[])];
+ const starter=foundation==='starter'?JSON.parse(readFileSync(new URL('starter-assets.json',root),'utf8')) as {files:string[]}:null;
+ if(starter&&(!Array.isArray(starter.files)||starter.files.length>160||!starter.files.every(safe)))throw new HttpError(503,'template_manifest_invalid');
+ const required=[...shared.map(p=>'_shared/'+p),...category.files.map(p=>id+'/'+p),...(starter?[...starter.files.map(p=>'starter/'+p),'_foundation/tsconfig.base.json','_foundation/scripts/check-starter-helm.sh','_foundation/.github/workflows/devsecops.yml','_foundation/tests/starter-category-runtime.test.mjs','_foundation/tests/starter-sandbox-machine.test.mjs']:[])];
  if(required.length>256||new Set(required).size!==required.length)throw new HttpError(503,'template_manifest_invalid');
  const files:{path:string;sha256:string;bytes:number}[]=[],missing:string[]=[];
  for(const path of required.sort()){
@@ -27,5 +30,8 @@ export function templatePreflight(id:string){
    files.push({path,sha256:sha(bytes),bytes:bytes.length});
   }catch{missing.push(path);}
  }
- return {id,foundation,mode:'source-preflight',required:required.length,available:files.length,missing,files,sourceDigest:sha(Buffer.from(JSON.stringify(files))),generatorReady:false,blockers:[...(missing.length?['Required source assets missing or unreadable']:[]),'Original MCP generator catalog and dependency snapshot not integrated',...(foundation==='starter'?['Original starter runtime acceptance fixture not integrated']:[])]};
+ let generatorReady=false;const blockers:string[]=[];
+ if(missing.length)blockers.push('Required source assets missing or unreadable');
+ else try{generateTemplate(id,{name:'preflight-app',foundation});generatorReady=true;}catch{blockers.push('Original generator could not materialize bounded archive');}
+ return {id,foundation,mode:'source-preflight',required:required.length,available:files.length,missing,files,sourceDigest:sha(Buffer.from(JSON.stringify(files))),generatorReady,blockers};
 }

@@ -58,7 +58,7 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
   assert.equal((await (await request('/api/podium/templates')).json()).items.length,3);
   assert.equal((await request('/api/podium/templates',undefined,false)).status,401);
   const preflight=await (await request('/api/podium/templates/mobile-saas/preflight')).json();
-  assert.equal(preflight.mode,'source-preflight');assert.equal(preflight.generatorReady,false);assert.ok(preflight.required>0);
+  assert.equal(preflight.mode,'source-preflight');assert.equal(preflight.generatorReady,true);assert.ok(preflight.required>0);
   assert.equal((await request('/api/podium/templates/mobile-saas/preflight',undefined,false)).status,401);
   const desired={kind:'Deployment',metadata:{name:'api',namespace:'demo'},spec:{replicas:2}};
   const drift=await (await request('/api/podium/infrastructure/drift-preview',{desired,observed:{...desired,spec:{replicas:1}}})).json();

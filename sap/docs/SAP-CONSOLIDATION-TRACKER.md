@@ -47,8 +47,8 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
 | C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Partial | Native config/DCS; audited environment-scoped historical restore creates new revision with expected-revision fence; dimension and SDK parity remain |
-| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Original typed content, SEO and publication rules promoted with original tests; native blocks and publication remain; schema/revision wiring pending |
-| C02-03 | Forma: branching, validation, submissions and integrations | Partial | Native form and submission workflows |
+| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Original typed content/SEO rules wired, locale, historical draft restore and UI; external relations, model lifecycle and published snapshot parity pending |
+| C02-03 | Forma: branching, validation, submissions and integrations | Partial | Native forms, access/consent/email settings, revision-fenced submission and historical draft restore; original full editor and integrations remain |
 | C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Course hierarchy and provider parity pending |
 | C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Partial | Native assignments and inbox |
 | C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native bounded storage; external store pending |
@@ -60,8 +60,8 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
 | C03-01 | Project catalog, search, components and environments | Implemented | Original environment/search contracts adopted; tenant-admin project/component create/update/list, revision checks, paginated API search and four environments, UI and tests. Team/application directory and project grants remain open; qualification pending |
-| C03-02 | Template generation, archives, provenance and validation | Partial | Original template rules and review binding wired; source preflight reports actual asset hashes/missing paths; original MCP archive and path parser ported with tests. Generator catalog, missing source asset, persisted approval and generation/download pending |
-| C03-03 | Provisioning, SCM and onboarding workflows | Partial | Explicit durable simulated registration, digest check, idempotency and audit; original SCM worker/lease, approvals and live provider pending |
+| C03-02 | Template generation, archives, provenance and validation | Partial | Original MCP generator and source assets integrated; three category TARs, source preflight, persisted original review lifecycle and reviewed digest gate. External generated-app install/build and full catalog compatibility graph pending |
+| C03-03 | Provisioning, SCM and onboarding workflows | Partial | Durable simulated project registration with reviewed template gate, digest, idempotency and audit; original SCM worker/lease and live provider pending |
 | C03-04 | Flow/Altair static and container deployment, domains and TLS | Planned | Original source available |
 | C03-05 | Mobile OTA, releases, approvals and rollback | Planned | Original source available |
 | C03-06 | Infrastructure, inventory, drift, workloads and costs | Partial | Original declared-field drift wired to admin-only fixture preview API/UI, no live inventory or remediation; workload/cost parity open |
@@ -160,3 +160,7 @@ Prior head c0c45a1: [SAP Qualification passed](https://github.com/snrakshith/sap
 ## Iterations 4–5 — consolidated delivery
 
 Original MCP category/starter generators, expansion profiles, dashboard and infrastructure consumer adopted with standalone catalog adapter. Restored canonical security checker (infra check-report), starter Helm and foundation fixtures from original source; pinned package manifest versions, no registry qualification. Generated TAR endpoint and explicit durable mock project registration wired to UI, API and Mongo. Original CMS validation wired into native record boundaries; typed primitive/component fields, locale and SEO supported, relations and full CMS model lifecycle pending. Forma private single-response, required email/consent settings and authenticated revision fence added. Config restore retained. All states remain conservative pending fresh qualification. Original source paths unchanged. Prior SAP qualification 49217310048 passed.
+
+### Iterations 4–5 follow-through
+
+Persisted source-derived template lifecycle using original register/transition/review evidence functions; reviewed archive digest required before simulated provisioning. Registry is tenant scoped, revision guarded, audited and bounded. Source preflight now checks full starter asset manifest and actual generator output. CMS/Content Studio/Forma historical draft restore uses existing version storage and validates restored data; never restores directly into a published record. Registry records pinned package compatibility only, not transitive dependency or registry install qualification. First consolidated commit f430f13 passed source preservation, typecheck, unit/HTTP, build and Mongo stages of SAP run 49218331360; follow-through requires fresh qualification.

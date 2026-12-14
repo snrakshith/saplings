@@ -13,6 +13,6 @@ export function generateTemplate(id:string,input:unknown){
  const plan=categoryApplication(createCatalog(),name,id,foundation);
  const files=parseGenerationFiles(plan).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
  const {archive,sha256,manifest}=createSourceArchive({files});
- return {name,category:id,foundation,mode:'generated-local' as const,archive,sha256,manifest,files:files.map(f=>({path:f.path,bytes:Buffer.byteLength(f.content),sha256:createHash('sha256').update(f.content).digest('hex')})),notes:plan.notes,commands:plan.commands};
+ return {plan:{files,commands:plan.commands,notes:plan.notes},name,category:id,foundation,mode:'generated-local' as const,archive,sha256,manifest,files:files.map(f=>({path:f.path,bytes:Buffer.byteLength(f.content),sha256:createHash('sha256').update(f.content).digest('hex')})),notes:plan.notes,commands:plan.commands};
  }catch{throw new HttpError(409,'template_generation_unavailable');}
 }

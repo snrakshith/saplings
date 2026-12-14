@@ -82,6 +82,18 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     if(!validName(req.params.id)||!validName(account)||!context)throw new HttpError(400,'invalid_flag_query');
     res.json(await repo.evaluate(principal(res).tenantId,req.params.id,account,context));
   }));
+  router.post('/:feature/:id/restore',requirePermission('write'),asyncRoute(async(req,res)=>{
+    const feature=findFeature(req.params.feature),{revision,expectedRevision}=req.body??{};
+    if(!feature||!['cms','content-studio','forma'].includes(feature.id)||!validName(req.params.id)||!Number.isSafeInteger(revision)||revision<1||!Number.isSafeInteger(expectedRevision)||revision>=expectedRevision)throw new HttpError(400,'invalid_restore_revision');
+    const actor=principal(res);
+    res.json(await transaction(async()=>{
+      const previous=(await repo.history(actor.tenantId,feature.id,req.params.id)).find(row=>row.revision===revision);
+      if(!previous)throw new HttpError(404,'revision_not_found');
+      const input=featureInput(feature.id,{name:previous.name,data:previous.data});if(!input)throw new HttpError(409,'historical_record_invalid');
+      const item=await repo.update(actor,feature.id,req.params.id,expectedRevision,input);
+      await identity.record(actor,'siza.'+feature.id+'.restore',item.id+':'+revision+':'+item.revision);return item;
+    }));
+  }));
   router.get('/:feature/:id/history', requirePermission('write'), asyncRoute(async (req, res) => {
     const feature = findFeature(req.params.feature);
     if (!feature || !validName(req.params.id)) throw new HttpError(400, 'invalid_id');

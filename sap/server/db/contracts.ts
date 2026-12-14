@@ -35,7 +35,9 @@ import type {PulseAnalytics} from '../modules/pulse/analytics.ts';
 import type {KuberaOrders} from '../modules/kubera/orders.ts';
 import type {PodiumCatalog} from '../modules/podium/catalog.ts';
 import type {PodiumProvisioning} from '../modules/podium/provisioning.ts';
+import type {PodiumTemplateRegistry} from '../modules/podium/templates/registry.ts';
 export interface Repositories {
+ podiumTemplateRegistry:PodiumTemplateRegistry;
  podiumProvisioning:PodiumProvisioning;
  podiumCatalog:PodiumCatalog;
  pulseAnalytics:PulseAnalytics;
