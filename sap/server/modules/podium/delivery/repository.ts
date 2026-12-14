@@ -1,0 +1,60 @@
+import {randomUUID,randomBytes} from 'node:crypto';
+import type {Collection,Db} from 'mongodb';
+import type {Principal} from '../../../../shared/identity.ts';
+import type {RuntimeScope,RuntimeOperation,RuntimePlan,WebsitePlan,ArtifactManifest,MobileProjectProfile} from '../../../../shared/podium/delivery/index.ts';
+import {jsonObject} from '../../../../shared/validation.ts';
+import {HttpError} from '../../../app/errors.ts';
+import {transactionOptions} from '../../../db/transaction.ts';
+import {runtimePlan,ecsPreview,databasePreview,scheduledJobPreview,scopedNamespace,eksResources} from './runtime-plans.ts';
+import {enforceRuntimeQuota,runtimeReservations,runtimeQuotaLimits} from './runtime-quota.ts';
+import {websitePlan,artifactManifest,validDomain,domainChallenge,sha256} from './website-plan.ts';
+import {mobileProfileInput,requireMobileProfile,sameMobileProfile} from './mobile-project-profile.ts';
+import {attributeDeliveryPeriod} from './cost-attribution.ts';
+import type {UsageRecord,ReviewedRateCard} from './cost-attribution.ts';
+type Row=RuntimeOperation&RuntimeScope&{mode:'fixture';website?:WebsitePlan;artifact?:ArtifactManifest;kindLabel:string;events:{revision:number;status:string;actor:string;at:number}[]};
+type Profile=MobileProjectProfile&RuntimeScope;
+type Fence=RuntimeScope&{version:number};
+type Selection=RuntimeScope&{key:string;operationId:string;revision:number};
+type Domain=RuntimeScope&{domain:string;challenge:{name:string;value:string};status:'pending';createdAt:number};
+const view=({tenantId:_tenant,...row}:Row)=>row;
+const slug=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(v);
+function fail<T>(fn:()=>T):T{try{return fn();}catch(e){if(e instanceof HttpError)throw e;throw new HttpError(400,'invalid_delivery_input');}}
+export class PodiumDelivery{
+ readonly rows:Collection<Row>;readonly profiles:Collection<Profile>;readonly fences:Collection<Fence>;readonly selections:Collection<Selection>;readonly domains:Collection<Domain>;
+ constructor(db:Db){this.rows=db.collection<Row>('sap_podium_delivery');this.profiles=db.collection<Profile>('sap_podium_mobile_profiles');this.fences=db.collection<Fence>('sap_podium_delivery_fences');this.selections=db.collection<Selection>('sap_podium_delivery_selections');this.domains=db.collection<Domain>('sap_podium_delivery_domains');}
+ async initialize(){await Promise.all([this.rows.createIndex({tenantId:1,projectId:1,environment:1,id:1},{unique:true}),this.profiles.createIndex({tenantId:1,projectId:1,environment:1,id:1},{unique:true}),this.fences.createIndex({tenantId:1,projectId:1,environment:1},{unique:true}),this.selections.createIndex({tenantId:1,projectId:1,environment:1,key:1},{unique:true}),this.domains.createIndex({tenantId:1,projectId:1,environment:1,domain:1},{unique:true})]);}
+ async fence(scope:RuntimeScope){if(!transactionOptions().session)throw Error('Delivery mutations require transaction');await this.fences.updateOne(scope,{$inc:{version:1},$setOnInsert:scope},{...transactionOptions(),upsert:true});}
+ async list(scope:RuntimeScope){const rows=await this.rows.find(scope,transactionOptions()).sort({createdAt:-1,id:1}).limit(200).toArray();return {mode:'fixture',items:rows.map(view),reservations:runtimeReservations(rows.filter(x=>x.kindLabel!=='website')),limits:runtimeQuotaLimits,selections:await this.selections.find(scope,{projection:{_id:0,tenantId:0},...transactionOptions()}).limit(200).toArray(),profiles:await this.profiles.find(scope,{projection:{_id:0,tenantId:0},...transactionOptions()}).limit(100).toArray(),domains:await this.domains.find(scope,{projection:{_id:0,tenantId:0},...transactionOptions()}).limit(100).toArray()};}
+ async profile(scope:RuntimeScope,actor:Principal,raw:unknown){const input=fail(()=>mobileProfileInput(raw));await this.fence(scope);const old=await this.profiles.findOne({...scope,id:input.id},transactionOptions());if(old){const {tenantId:_t,projectId:_p,environment:_e,_id,...profile}=old;if(!sameMobileProfile(profile,input))throw new HttpError(409,'mobile_profile_immutable');return profile;}if(await this.profiles.countDocuments(scope,transactionOptions())>=100)throw new HttpError(409,'profile_limit');const row={...input,...scope,createdAt:Date.now(),createdBy:actor.userId};await this.profiles.insertOne(row,transactionOptions());return input;}
+ async propose(scope:RuntimeScope,actor:Principal,raw:unknown){if(!jsonObject(raw))throw new HttpError(400,'invalid_delivery_input');await this.fence(scope);
+ const rows=await this.rows.find(scope,transactionOptions()).limit(201).toArray();if(rows.length>=200)throw new HttpError(409,'delivery_limit');
+ let plan:RuntimePlan,website:WebsitePlan|undefined,artifact:ArtifactManifest|undefined,kindLabel:string;
+ if(raw.kind==='website'){
+ if(!slug(raw.name))throw new HttpError(400,'invalid_delivery_input');website=fail(()=>websitePlan(raw.spec));artifact=fail(()=>artifactManifest(raw.files));plan={kind:'container',name:raw.name,spec:{}};kindLabel='website';
+ }else{
+ plan=fail(()=>runtimePlan(raw,scope));kindLabel=plan.kind;
+ if(!['container','mobile','database','scheduled-job'].includes(plan.kind))throw new HttpError(400,'unsupported_fixture_operation');
+ if(plan.kind==='mobile'){if(plan.spec.releaseKind==='ota'&&plan.spec.framework!=='expo')throw new HttpError(400,'ota_requires_expo');const profile=typeof plan.spec.profileId==='string'?await this.profiles.findOne({...scope,id:plan.spec.profileId},transactionOptions()):null;if(!profile)throw new HttpError(409,'mobile_profile_required');fail(()=>requireMobileProfile(plan,profile));}
+ try{enforceRuntimeQuota(rows.filter(x=>x.kindLabel!=='website'),plan);}catch{throw new HttpError(409,'runtime_quota_exceeded');}
+ }
+ const now=Date.now(),row:Row={...scope,id:randomUUID(),plan,kindLabel,mode:'fixture',status:'proposed',revision:1,requestedBy:actor.userId,approvedBy:null,createdAt:now,updatedAt:now,outcome:null,events:[{revision:1,status:'proposed',actor:actor.userId,at:now}],...(website?{website,artifact}:{})};
+ await this.rows.insertOne(row,transactionOptions());return view(row);
+ }
+ async transition(scope:RuntimeScope,actor:Principal,id:string,raw:unknown){if(!jsonObject(raw)||!Number.isSafeInteger(raw.revision)||!['approve','execute','cancel'].includes(String(raw.action)))throw new HttpError(400,'invalid_delivery_transition');await this.fence(scope);const filter={...scope,id:{$eq:id}};const row=await this.rows.findOne(filter,transactionOptions());if(!row)throw new HttpError(404,'delivery_not_found');if(row.revision!==raw.revision)throw new HttpError(409,'delivery_revision_conflict');
+ const action=raw.action,now=Date.now();let status:Row['status'],approvedBy=row.approvedBy,outcome=row.outcome;
+ if(action==='approve'&&row.status==='proposed'&&actor.userId!==row.requestedBy){status='approved';approvedBy=actor.userId;}
+ else if(action==='execute'&&row.status==='approved'&&actor.userId===row.approvedBy&&raw.confirm===id){status='succeeded';outcome='fixture-only: no external provider or artifact publication';}
+ else if(action==='cancel'&&['proposed','approved'].includes(row.status)){status='cancelled';}
+ else throw new HttpError(409,'delivery_transition_denied');
+ const revision=row.revision+1;const next=await this.rows.findOneAndUpdate({...filter,revision:row.revision},{$set:{status,approvedBy,outcome,updatedAt:now,revision},$push:{events:{revision,status,actor:actor.userId,at:now}}},{...transactionOptions(),returnDocument:'after'});if(!next)throw new HttpError(409,'delivery_revision_conflict');return view(next);
+ }
+ async select(scope:RuntimeScope,actor:Principal,id:string,expected:number){await this.fence(scope);const row=await this.rows.findOne({...scope,id:{$eq:id},status:'succeeded'},transactionOptions());if(!row||row.requestedBy===actor.userId||!['website','mobile'].includes(row.kindLabel))throw new HttpError(409,'selection_denied');
+ const s=row.plan.spec,key=row.kindLabel==='website'?JSON.stringify(['website',row.plan.name,row.website?.preview??null]):JSON.stringify(['mobile',s.profileId,s.repository,s.platform,s.channel,s.runtimeVersion??'native']);
+ const current=await this.selections.findOne({...scope,key},transactionOptions());if((current?.revision??0)!==expected)throw new HttpError(409,'selection_revision_conflict');
+ if(current?.operationId===id)return {key,operationId:id,revision:expected,mode:'fixture'};
+ const next=await this.selections.findOneAndUpdate({...scope,key,revision:expected},{$set:{operationId:id},$setOnInsert:{...scope,key},$inc:{revision:1}},{...transactionOptions(),upsert:expected===0,returnDocument:'after'});if(!next)throw new HttpError(409,'selection_revision_conflict');return {key,operationId:id,revision:next.revision,mode:'fixture'};
+ }
+ async domain(scope:RuntimeScope,value:unknown){if(typeof value!=='string'||!validDomain(value))throw new HttpError(400,'invalid_domain');await this.fence(scope);const old=await this.domains.findOne({...scope,domain:value},transactionOptions());if(old)return {domain:old.domain,challenge:old.challenge,status:old.status};if(await this.domains.countDocuments(scope,transactionOptions())>=100)throw new HttpError(409,'domain_limit');const row:Domain={...scope,domain:value,challenge:domainChallenge(value,randomBytes(32).toString('hex')),status:'pending',createdAt:Date.now()};await this.domains.insertOne(row,transactionOptions());return {domain:value,challenge:row.challenge,status:row.status};}
+ preview(scope:RuntimeScope,raw:unknown){const plan=fail(()=>runtimePlan(raw,scope));const rendered=fail(()=>plan.kind==='database'?databasePreview(scope,plan):plan.kind==='scheduled-job'?scheduledJobPreview(scope,plan):plan.kind==='container'?(plan.spec.target==='ecs'?ecsPreview(scope,plan):{namespace:scopedNamespace(scope),resources:eksResources(plan),desired:plan.spec,applied:false}):{desired:plan.spec,applied:false});return {plan,rendered,applied:false};}
+ cost(scope:RuntimeScope,raw:unknown){if(!jsonObject(raw)||!Array.isArray(raw.usage)||!jsonObject(raw.card)||!jsonObject(raw.period))throw new HttpError(400,'invalid_cost_input');const usage=raw.usage.map(x=>{if(!jsonObject(x)||Object.hasOwn(x,'scope'))throw new HttpError(400,'invalid_cost_input');return {...x,scope} as unknown as UsageRecord;});return {...fail(()=>attributeDeliveryPeriod(scope,usage,raw.card as unknown as ReviewedRateCard,raw.period as unknown as {start:number;end:number})),mode:'fixture',providerVerified:false};}
+}

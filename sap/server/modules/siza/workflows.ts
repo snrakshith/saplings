@@ -6,6 +6,7 @@ import { findFeature, transitionAllowed, evaluateFlag } from '../../../shared/si
 import type { JsonObject } from '../../../shared/contracts.ts';
 import { transactionOptions } from '../../db/transaction.ts';
 import { validAnswers } from '../../../shared/content.ts';
+import {matchesTask,type TaskQuery} from './task-query.ts';
 import { validateCoreContent } from './core-content.ts';
 import { HttpError } from '../../app/errors.ts';
 
@@ -17,6 +18,7 @@ interface Submission { id: string; tenantId: string; formId: string; userId: str
 interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
 export interface SizaRepository {
   get(tenantId: string, feature: FeatureId, id: string): Promise<SizaRecord | null>;
+  taskSearch(tenantId:string,userId:string,query:TaskQuery):Promise<{items:SizaRecord[];nextCursor:string|null}>;
   taskBoard(tenantId: string, userId: string): Promise<{ todo: SizaRecord[]; doing: SizaRecord[]; done: SizaRecord[]; favorites: string[]; overdue: number }>;
   favoriteTask(actor: Principal, id: string, favorite: boolean): Promise<void>;
   duplicateTask(actor: Principal, id: string, name: string): Promise<SizaRecord>;
@@ -106,6 +108,14 @@ export class MongoSizaRepository implements SizaRepository {
     if (!item) throw new HttpError(409, 'revision_conflict');
     await this.snapshot(item);
     return present(item);
+  }
+  async taskSearch(tenantId:string,userId:string,query:TaskQuery){
+    const favorites=new Set((await this.taskPreferences.find({tenantId,userId,favorite:true},transactionOptions()).limit(1001).toArray()).map(x=>x.taskId));
+    if(favorites.size>1000)throw new HttpError(409,'task_favorite_limit');
+    const rows=await this.records.find({tenantId,feature:'task-master',id:{$gt:query.after??''}},transactionOptions()).sort({id:1}).limit(1001).toArray();
+    const filtered=rows.slice(0,1000).map(present).filter(row=>matchesTask(row,query,favorites));
+    const items=filtered.slice(0,50);
+    return {items,nextCursor:filtered.length>50?items[49]!.id:rows.length>1000?rows[999]!.id:null};
   }
   async taskBoard(tenantId: string, userId: string) {
     const rows = await this.list(tenantId, 'task-master');

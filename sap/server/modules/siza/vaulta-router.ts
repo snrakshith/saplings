@@ -25,6 +25,7 @@ export function vaultaRouter(repos: Repositories) {
     if(!validFileName(name)||!validFolderId(parentId)||!Number.isSafeInteger(size)||size<1||size>MAX_VAULTA_FILE)throw new HttpError(400,'invalid_upload');
     const actor=principal(res);res.status(201).json(await repos.transaction(()=>repos.vaulta.beginUpload(actor,name,parentId,size)));
   }));
+  router.get('/uploads/:id',requirePermission('write'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');res.json(await repos.vaulta.uploadStatus(principal(res),req.params.id));}));
   router.post('/uploads/:id/chunk',requirePermission('write'),asyncRoute(async(req,res)=>{
     const {offset,base64}=req.body??{};
     if(!validName(req.params.id)||!Number.isSafeInteger(offset)||offset<0||typeof base64!=='string'||base64.length>174764)throw new HttpError(400,'invalid_chunk');

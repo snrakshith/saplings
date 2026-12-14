@@ -21,6 +21,7 @@ export function VaultaWorkspace() {
   const [shareLink,setShareLink]=useState('');
   const [shares,setShares]=useState<{fileId:string;id:string;expiresAt:string}[]>([]);
   const [uploading,setUploading]=useState(false);
+  const [resumeId,setResumeId]=useState('');
   const [confirm,setConfirm]=useState('');
   const [message, setMessage] = useState('');
   async function refresh(nextMode = mode, parent = folder) {
@@ -37,9 +38,10 @@ export function VaultaWorkspace() {
     try{
       let saved:unknown;
       if(file&&file.size>131072){
-        const upload=await run<{id:string}>('/siza/vaulta/uploads',{name:name||file.name,parentId:folder,size:file.size});
+        const upload=resumeId?await run<{id:string;offset:number;size:number;name:string}>('/siza/vaulta/uploads/'+encodeURIComponent(resumeId)):await run<{id:string;offset:number;size?:number;name?:string}>('/siza/vaulta/uploads',{name:name||file.name,parentId:folder,size:file.size});
         if(!upload)return;
-        for(let offset=0;offset<file.size;offset+=131072){
+        if(resumeId&&(upload.size!==file.size||upload.name!==(name||file.name))){setMessage('Select the same original file and filename to resume.');return;}setResumeId(upload.id);
+        for(let offset=upload.offset;offset<file.size;offset+=131072){
           const bytes=new Uint8Array(await file.slice(offset,offset+131072).arrayBuffer());
           const part=await run('/siza/vaulta/uploads/'+upload.id+'/chunk',{offset,base64:btoa(Array.from(bytes,n=>String.fromCharCode(n)).join(''))});
           if(!part){setMessage('Upload interrupted; incomplete data expires automatically.');return;}
@@ -49,7 +51,7 @@ export function VaultaWorkspace() {
         const base64=file?btoa(Array.from(new Uint8Array(await file.arrayBuffer()),n=>String.fromCharCode(n)).join('')):undefined;
         saved=await run('/siza/vaulta',{name:name||file?.name,parentId:folder,base64});
       }
-      if(saved){setName('');setFile(null);await refresh('folder');}
+      if(saved){setResumeId('');setName('');setFile(null);await refresh('folder');}
     }finally{setUploading(false);}
 
   }
@@ -72,6 +74,7 @@ export function VaultaWorkspace() {
     {writable && <form onSubmit={e => { e.preventDefault(); void create(); }}>
       <Field label="File or folder name"><input value={name} onChange={e => setName(e.target.value)} /></Field>
       <Field label="Binary file (optional)"><input key={file?.name ?? 'empty'} type="file" onChange={e => setFile(e.target.files?.[0] ?? null)} /></Field>
+      <Field label="Resume upload ID (optional)"><input value={resumeId} onChange={e=>setResumeId(e.target.value)}/></Field>
       <Button disabled={busy||uploading}>{uploading?'Uploading…':'Create folder or upload file'}</Button>
     </form>}
     <Field label="Rename / copy name or destination folder ID"><input value={target} onChange={e => setTarget(e.target.value)} /></Field>

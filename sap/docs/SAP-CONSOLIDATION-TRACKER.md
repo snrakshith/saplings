@@ -21,13 +21,13 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | C01 | Structural consolidation | 8 | 7 | 0 | 0 | 1 | 0 |
 | C02 | Siza | 8 | 0 | 8 | 0 | 0 | 0 |
-| C03 | Podium | 8 | 1 | 3 | 4 | 0 | 0 |
+| C03 | Podium | 8 | 1 | 5 | 2 | 0 | 0 |
 | C04 | Harbor | 7 | 0 | 1 | 6 | 0 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 0 | 4 | 3 | 0 | 0 |
 | C06 | Pulse | 7 | 2 | 2 | 3 | 0 | 0 |
 | C07 | Kubera | 7 | 1 | 1 | 5 | 0 | 0 |
 | C08 | End-to-end closure | 8 | 0 | 3 | 3 | 0 | 2 |
-| Total | | 60 | 11 | 22 | 24 | 1 | 2 |
+| Total | | 60 | 11 | 24 | 22 | 1 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -62,8 +62,8 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C03-01 | Project catalog, search, components and environments | Implemented | Original environment/search contracts adopted; tenant-admin project/component create/update/list, revision checks, paginated API search and four environments, UI and tests. Team/application directory and project grants remain open; qualification pending |
 | C03-02 | Template generation, archives, provenance and validation | Partial | Original MCP generator and source assets integrated; three category TARs, source preflight, persisted original review lifecycle and reviewed digest gate. External generated-app install/build and full catalog compatibility graph pending |
 | C03-03 | Provisioning, SCM and onboarding workflows | Partial | Durable simulated project registration with reviewed template gate, digest, idempotency and audit; original SCM worker/lease and live provider pending |
-| C03-04 | Flow/Altair static and container deployment, domains and TLS | Planned | Original source available |
-| C03-05 | Mobile OTA, releases, approvals and rollback | Planned | Original source available |
+| C03-04 | Flow/Altair static and container deployment, domains and TLS | Partial | Original plan validators, fixture journal, independent approval, manifest and DNS challenge, selection; live build/TLS/cluster provider pending |
+| C03-05 | Mobile OTA, releases, approvals and rollback | Partial | Original profile and plan validation; scoped fixture approval/selection; signed asset publication and real OTA rollback pending |
 | C03-06 | Infrastructure, inventory, drift, workloads and costs | Partial | Original declared-field drift wired to admin-only fixture preview API/UI, no live inventory or remediation; workload/cost parity open |
 | C03-07 | Governance, scorecards, audit, storage and observability | Planned | Original scorecard assessment promoted with unit tests; native governance/storage/observability integration not started |
 | C03-08 | Portal screens and original acceptance fixtures | Planned | Source tests relocated |
@@ -164,3 +164,7 @@ Original MCP category/starter generators, expansion profiles, dashboard and infr
 ### Iterations 4–5 follow-through
 
 Persisted source-derived template lifecycle using original register/transition/review evidence functions; reviewed archive digest required before simulated provisioning. Registry is tenant scoped, revision guarded, audited and bounded. Source preflight now checks full starter asset manifest and actual generator output. CMS/Content Studio/Forma historical draft restore uses existing version storage and validates restored data; never restores directly into a published record. Registry records pinned package compatibility only, not transitive dependency or registry install qualification. First consolidated commit f430f13 passed source preservation, typecheck, unit/HTTP, build and Mongo stages of SAP run 49218331360; follow-through requires fresh qualification.
+
+## Iterations 6–7 consolidated migration
+
+Original delivery contract and plan, website, cost, quota, mobile profile and OTA rollback source adapted in SAP. Native Mongo operation journal, independent approval, explicit fixture execution, revision-fenced release selection, domain challenge, scoped inventory and fixture cost reporting integrated with UI/API. No real provider or signed OTA evidence claimed. Siza TaskMaster literal filter and pagination, LMS original lesson completion and configurable attempts, Vaulta upload reservation and resume, and Forma original consent label compatibility advanced. Previous head 76e9d14 SAP Qualification and Documentation Pages passed. New head qualification required. Full original worker, external storage/provider, CMS relational lifecycle and config dimensions remain open.

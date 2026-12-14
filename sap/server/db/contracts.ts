@@ -36,7 +36,9 @@ import type {KuberaOrders} from '../modules/kubera/orders.ts';
 import type {PodiumCatalog} from '../modules/podium/catalog.ts';
 import type {PodiumProvisioning} from '../modules/podium/provisioning.ts';
 import type {PodiumTemplateRegistry} from '../modules/podium/templates/registry.ts';
+import type {PodiumDelivery} from '../modules/podium/delivery/repository.ts';
 export interface Repositories {
+ podiumDelivery:PodiumDelivery;
  podiumTemplateRegistry:PodiumTemplateRegistry;
  podiumProvisioning:PodiumProvisioning;
  podiumCatalog:PodiumCatalog;

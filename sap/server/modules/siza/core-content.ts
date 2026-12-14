@@ -30,7 +30,7 @@ export function validateCoreContent(feature:FeatureId,data:JsonObject){
  if(data.collectEmail===true&&!questions.some(q=>q.kind==='email'&&q.required&&!q.showWhen))throw Error('Required email question missing');
  if(data.consentQuestion!==undefined){
  const i=data.consentQuestion;if(typeof i!=='number'||!Number.isInteger(i)||i<0||i>=questions.length)throw Error('Invalid consent index');
- const q=questions[i];if(!q.required||q.showWhen||!['select','radio'].includes(q.kind)||q.options?.length!==2||!q.options.includes('yes')||!q.options.includes('no'))throw Error('Invalid consent question');
+ const q=questions[i];if(!q.required||q.showWhen||!['select','radio'].includes(q.kind)||q.options?.length!==2||!q.options.some(v=>v.toLowerCase()==='yes')||!q.options.some(v=>v.toLowerCase()==='no'))throw Error('Invalid consent question');
  }
  if(data.singleResponse===true&&data.public===true)throw Error('Private single response required');
  }

@@ -1,3 +1,4 @@
+import {taskQuery} from './task-query.ts';
 import { Router } from 'express';
 import { featureInput, findFeature, flagAttributes } from '../../../shared/siza.ts';
 import { csvRows } from '../../../shared/csv.ts';
@@ -17,6 +18,7 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     if ((feature === 'vaulta' || feature === 'business-suite') && !['owner','admin'].includes(principal(res).role)) return next(new HttpError(403, 'use_native_workspace'));
     next();
   });
+  router.get('/task-master/search',asyncRoute(async(req,res)=>{const actor=principal(res);res.json(await repo.taskSearch(actor.tenantId,actor.userId,taskQuery(req.query)));}));
   router.get('/task-master/board', asyncRoute(async (_req, res) => { const actor = principal(res); res.json(await repo.taskBoard(actor.tenantId, actor.userId)); }));
   router.post('/task-master/:id/favorite', asyncRoute(async (req, res) => {
     if (!validName(req.params.id) || typeof req.body?.favorite !== 'boolean') throw new HttpError(400, 'invalid_favorite');

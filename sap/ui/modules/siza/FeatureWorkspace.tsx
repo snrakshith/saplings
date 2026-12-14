@@ -25,6 +25,7 @@ function Feature({ feature }: { feature: FeatureId }) {
   const [items, setItems] = useState<SizaRecord[]>([]);
   const [editing, setEditing] = useState<SizaRecord | null>(null);
   const [comment, setComment] = useState('');
+  const [taskSearch,setTaskSearch]=useState(''),[taskStatus,setTaskStatus]=useState(''),[taskFavorite,setTaskFavorite]=useState(false),[taskAfter,setTaskAfter]=useState('');
   const [account, setAccount] = useState('');
   const [attributes,setAttributes]=useState('{}');
   const [message, setMessage] = useState('');
@@ -62,6 +63,7 @@ function Feature({ feature }: { feature: FeatureId }) {
       {editing && <Button type="button" onClick={() => { setEditing(null); setName(''); setData(JSON.stringify(definition.example, null, 2)); }}>Cancel edit</Button>}
       <Button type="button" disabled={!token || busy} onClick={refresh}>Refresh records</Button></div>
     </form>
+    {feature==='task-master'&&<><Field label="Search tasks"><input value={taskSearch} onChange={e=>{setTaskSearch(e.target.value);setTaskAfter('');}}/></Field><Field label="Task status"><select value={taskStatus} onChange={e=>{setTaskStatus(e.target.value);setTaskAfter('');}}><option value="">All</option>{['todo','doing','done'].map(x=><option key={x}>{x}</option>)}</select></Field><Field label="Favorites only"><input type="checkbox" checked={taskFavorite} onChange={e=>{setTaskFavorite(e.target.checked);setTaskAfter('');}}/></Field><Button disabled={!token||busy} onClick={async()=>{const q=new URLSearchParams({search:taskSearch,...(taskStatus?{status:taskStatus}:{}),...(taskFavorite?{favorite:'true'}:{}),...(taskAfter?{after:taskAfter}:{})});const page=await run<{items:SizaRecord[];nextCursor:string|null}>(base+'/search?'+q);if(page){setItems(page.items);setTaskAfter(page.nextCursor??'');}}}>{taskAfter?'Next task page':'Search tasks'}</Button></>}
     {feature === 'task-master' && <Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/board'))}>Task board and overdue summary</Button>}
     {feature === 'task-master' && <Field label="Task comment"><textarea maxLength={4000} value={comment} onChange={e => setComment(e.target.value)} /></Field>}
     {feature === 'flags' && <><Field label="Account to evaluate"><input value={account} onChange={(e) => setAccount(e.target.value)} /></Field><Field label="Target attributes (JSON)"><textarea value={attributes} onChange={e=>setAttributes(e.target.value)}/></Field></>}

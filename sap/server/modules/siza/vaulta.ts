@@ -1,4 +1,4 @@
-import { randomUUID, randomBytes } from 'node:crypto';
+import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import type { Collection, Db, Filter } from 'mongodb';
 import type { Principal } from '../../../shared/identity.ts';
 import type { VaultaItem } from '../../../shared/vaulta.ts';
@@ -43,7 +43,8 @@ export class VaultaRepository {
   }
   async reserve(actor:Principal,bytes:number){
     const usage=await this.usage(actor.tenantId);
-    if(usage.bytes+bytes>VAULTA_QUOTA||usage.items>=1000)throw new HttpError(409,'quota_exceeded');
+    const reserved=await this.uploads.aggregate<{bytes:number;items:number}>([{$match:{tenantId:actor.tenantId,expiresAt:{$gt:new Date()}}},{$group:{_id:null,bytes:{$sum:'$size'},items:{$sum:1}}}],transactionOptions()).toArray();
+    if(usage.bytes+(reserved[0]?.bytes??0)+bytes>VAULTA_QUOTA||usage.items+(reserved[0]?.items??0)>=1000)throw new HttpError(409,'quota_exceeded');
   }
   async beginUpload(actor:Principal,name:string,parentId:string|null,size:number){
     await this.fence(actor.tenantId);await this.reserve(actor,size);
@@ -71,8 +72,11 @@ export class VaultaRepository {
     if(row.received!==row.size)throw new HttpError(409,'upload_incomplete');
     const bytes=Buffer.concat(row.parts.map(x=>Buffer.from(x,'base64')));
     if(bytes.length!==row.size)throw new HttpError(409,'upload_incomplete');
-    const file=await this.create(actor,row.name,row.parentId,bytes.toString('base64'));
-    await this.uploads.deleteOne(filter,transactionOptions());return file;
+    await this.fence(actor.tenantId);await this.uploads.deleteOne(filter,transactionOptions());
+    const file=await this.create(actor,row.name,row.parentId,bytes.toString('base64'));return file;
+  }
+  async uploadStatus(actor:Principal,id:string){
+    const row=await this.uploads.findOne({tenantId:actor.tenantId,ownerId:actor.userId,id:{$eq:id},expiresAt:{$gt:new Date()}},transactionOptions());if(!row)throw new HttpError(404,'upload_not_found');return {id:row.id,name:row.name,size:row.size,offset:row.received,expiresAt:row.expiresAt,maxChunkBytes:131072};
   }
   async abortUpload(actor:Principal,id:string){
     await this.uploads.deleteOne({tenantId:actor.tenantId,ownerId:actor.userId,id:{$eq:id}},transactionOptions());return {aborted:true};
@@ -165,7 +169,7 @@ export class VaultaRepository {
   async download(actor: Principal, id: string) {
     const row = await this.items.findOne({ ...this.visible(actor), id, kind: 'file', trashed: false }, transactionOptions());
     if (!row || row.base64 === undefined) throw new HttpError(404, 'file_not_found');
-    return { name: row.name, base64: row.base64, size: row.size };
+    return { name: row.name, base64: row.base64, size: row.size,sha256:createHash('sha256').update(Buffer.from(row.base64,'base64')).digest('hex') };
   }
   async mutate(actor: Principal, id: string, revision: number, action: 'rename' | 'move' | 'trash' | 'restore' | 'copy', value?: string | null) {
     await this.fence(actor.tenantId);
