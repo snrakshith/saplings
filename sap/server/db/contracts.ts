@@ -28,7 +28,13 @@ import type {LearningAdmin} from '../modules/siza/learning-admin.ts';
 import type {SizaIntegrations} from '../modules/siza/integrations.ts';
 import type {SupportRepository} from '../modules/siza/support.ts';
 import type {PulseFlags} from '../modules/pulse/flags.ts';
+import type {HarborProjects} from '../modules/harbor/projects.ts';
+import type {PigeonTemplates} from '../modules/pigeon/templates.ts';
+import type {KuberaProducts} from '../modules/kubera/products.ts';
 export interface Repositories {
+ harborProjects:HarborProjects;
+ pigeonTemplates:PigeonTemplates;
+ kuberaProducts:KuberaProducts;
   pulseFlags:PulseFlags;
   support:SupportRepository;
   integrations:SizaIntegrations;

@@ -188,3 +188,10 @@ Total 1240 files across six products. Per-product manifests in `sap/docs/*-sourc
 - Kingsman: existing native identity/member/session/audit/OIDC-link administration surfaced in product navigation without a second identity store. Original realms/groups parity remains open.
 - Harbor, Pigeon and Kubera: source transfer verified; runtime adapters not yet wired. No live gateway, delivery provider or payment execution enabled.
 - Qualification pending for this increment.
+
+### Native foundation wiring — Harbor, Pigeon, Kubera
+
+- Harbor: original Project model fields and active/inactive state adapted to tenant-scoped Mongo projects, unique names, revision-checked changes, admin-only routes and React list/create/update. Route graph, policies, proxy and live gateway remain unintegrated.
+- Pigeon: source notification template key/channel/subject/body adapted to Mongo with unique key/channel and optimistic revision. Admin-only list/save/preview supports a deliberately restricted simple plain-text interpolation subset of original Handlebars; no provider execution, credential storage or message sending. Services and delivery outbox still open.
+- Kubera: original product schema/validation adapted to Mongo with bounded integer minor units, uppercase currency, admin-only list/create and audit. Checkout, settlement, invoices, ledger, entitlements and subscriptions still open.
+- All seven product navigation entries now have native screens. This is foundation functionality, not full platform parity or permission to run original entry points. All source port manifests remain unchanged.

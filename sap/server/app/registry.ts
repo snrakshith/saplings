@@ -20,6 +20,9 @@ import {integrationRouter} from '../modules/siza/integration-router.ts';
 import {supportRouter} from '../modules/siza/support-router.ts';
 import {pulseFlagsRouter} from '../modules/pulse/flags-router.ts';
 import {podiumRouter} from '../modules/podium/router.ts';
+import {harborRouter} from '../modules/harbor/router.ts';
+import {pigeonRouter} from '../modules/pigeon/router.ts';
+import {kuberaRouter} from '../modules/kubera/router.ts';
 export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Router>> {
   const siza = sizaRouter(repos.configs, repos.identity, repos.transaction);
   siza.use('/integrations',integrationRouter(repos));
@@ -34,5 +37,5 @@ export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Rou
   siza.use('/features', featureRouter(repos.siza, repos.identity, repos.transaction));
   const pulse=pulseRouter(repos.events,repos.identity,repos.transaction);
   pulse.use('/flags',pulseFlagsRouter(repos));
-  return {siza,pulse,podium:podiumRouter()};
+  return {siza,pulse,podium:podiumRouter(),harbor:harborRouter(repos),pigeon:pigeonRouter(repos),kubera:kuberaRouter(repos)};
 }

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 test.beforeEach(async ({page})=>{await page.route('**/api/identity/oidc/status',route=>route.fulfill({json:{enabled:false}}));});
 
-test('seven module links, deep links, back navigation and planned state', async ({ page }) => {
+test('seven module links, deep links, back navigation and native foundation state', async ({ page }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Products' });
   await expect(nav.getByRole('link')).toHaveCount(8);
@@ -9,7 +9,7 @@ test('seven module links, deep links, back navigation and planned state', async 
     await nav.getByRole('link', { name: new RegExp(name) }).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('heading', { name: 'Implementation planned' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Commerce product catalog' })).toBeVisible();
   await page.goto('/pulse');
   await expect(page.getByRole('heading', { name: 'Product events' })).toBeVisible();
   await nav.getByRole('link', { name: /Siza/ }).click();

@@ -22,8 +22,12 @@ import {LearningAdmin} from '../modules/siza/learning-admin.ts';
 import {SizaIntegrations} from '../modules/siza/integrations.ts';
 import {SupportRepository} from '../modules/siza/support.ts';
 import {PulseFlags} from '../modules/pulse/flags.ts';
+import {HarborProjects} from '../modules/harbor/projects.ts';
+import {PigeonTemplates} from '../modules/pigeon/templates.ts';
+import {KuberaProducts} from '../modules/kubera/products.ts';
 export async function createRepositories(db: Db): Promise<Repositories & { identity: MongoIdentityRepository }> {
   const support=new SupportRepository(db);
+ const harborProjects=new HarborProjects(db),pigeonTemplates=new PigeonTemplates(db),kuberaProducts=new KuberaProducts(db);
   const pulseFlags=new PulseFlags(db);
   const integrations=new SizaIntegrations(db);
   const learningAdmin=new LearningAdmin(db);
@@ -37,8 +41,8 @@ export async function createRepositories(db: Db): Promise<Repositories & { ident
   const learning = new LearningRepository(db);
   const vaulta = new VaultaRepository(db);
   const business = new BusinessRepository(db);
-  await Promise.all([configs.initialize(), events.initialize(), identity.initialize(), siza.initialize(), learning.initialize(), vaulta.initialize(), business.initialize(), scheduler.initialize(),sdkKeys.initialize(),publishing.initialize(),learningAdmin.initialize(),integrations.initialize(),support.initialize(),pulseFlags.initialize()]);
-  return { pulseFlags,support,integrations,learningAdmin,publishing,sdkKeys,scheduler, transaction: transactionRunner(db), business, vaulta, learning, identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
+  await Promise.all([configs.initialize(), events.initialize(), identity.initialize(), siza.initialize(), learning.initialize(), vaulta.initialize(), business.initialize(), scheduler.initialize(),sdkKeys.initialize(),publishing.initialize(),learningAdmin.initialize(),integrations.initialize(),support.initialize(),pulseFlags.initialize(),harborProjects.initialize(),pigeonTemplates.initialize(),kuberaProducts.initialize()]);
+  return { harborProjects,pigeonTemplates,kuberaProducts,pulseFlags,support,integrations,learningAdmin,publishing,sdkKeys,scheduler, transaction: transactionRunner(db), business, vaulta, learning, identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
 }
 export async function connectMongo(uri: string, database: string) {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000, maxPoolSize: 20 });

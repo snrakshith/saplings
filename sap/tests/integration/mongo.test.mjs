@@ -51,3 +51,12 @@ test('Pulse source-derived flags persist, evaluate and isolate tenant and enviro
  await assert.rejects(r.pulseFlags.evaluate('a',{...scope,environment:'production'},'checkout','user',{}),{code:'flag_not_found'});
  assert.equal((await (await createRepositories(db)).pulseFlags.list('a',scope))[0].version,2);
 });
+
+test('Harbor, Pigeon and Kubera native foundation records isolate tenants',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db);
+ const p=await r.harborProjects.save('a',{name:'Gateway',description:'',status:'active'});assert.equal(p.revision,1);assert.equal((await r.harborProjects.save('a',{name:'Gateway',description:'updated',status:'inactive'},p.id,1)).revision,2);await assert.rejects(r.harborProjects.save('b',{name:'Gateway',description:'',status:'active'},p.id,2),{code:'project_revision_conflict'});assert.equal((await r.harborProjects.list('b')).length,0);
+ const input={key:'welcome',channel:'email',subject:'Hello',body:'Hello {{name}}'};const template=await r.pigeonTemplates.save('a',input,0);assert.equal(template.revision,1);assert.equal((await r.pigeonTemplates.preview('a','welcome','email',{name:'Example'})).body,'Hello Example');await assert.rejects(r.pigeonTemplates.preview('b','welcome','email',{name:'Example'}),{code:'template_not_found'});await assert.rejects(r.pigeonTemplates.save('a',input,0),{code:'template_revision_conflict'});assert.equal((await r.pigeonTemplates.save('a',input,1)).revision,2);
+ const product=await r.kuberaProducts.create('a',{name:'Subscription',description:'',priceMinor:1200,currency:'INR',metadata:{}});assert.equal(product.priceMinor,1200);assert.equal((await r.kuberaProducts.list('b')).length,0);
+ const reopened=await createRepositories(db);assert.equal((await reopened.harborProjects.list('a')).length,1);assert.equal((await reopened.pigeonTemplates.list('a'))[0].revision,2);assert.equal((await reopened.kuberaProducts.list('a'))[0].id,product.id);
+});

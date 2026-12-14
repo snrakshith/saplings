@@ -11,6 +11,9 @@ import OidcCallback from './OidcCallback.tsx';
 import { Shell } from './Shell.tsx';
 import { Notice, Panel } from '../components/primitives.tsx';
 
+const Harbor=lazy(()=>import('../modules/harbor/Page.tsx'));
+const Pigeon=lazy(()=>import('../modules/pigeon/Page.tsx'));
+const Kubera=lazy(()=>import('../modules/kubera/Page.tsx'));
 const Podium=lazy(()=>import('../modules/podium/Page.tsx'));
 const Siza = lazy(() => import('../modules/siza/Page.tsx'));
 const Pulse = lazy(() => import('../modules/pulse/Page.tsx'));
@@ -31,7 +34,7 @@ function ProductPage({ module }: { module: ModuleDefinition }) {
   const { principal } = useSession();
   return <><h1>{module.name}</h1><p>{module.scope}</p>
     <RouteBoundary key={module.id + ':' + (principal?.sessionId ?? 'anonymous')}><Suspense fallback={<Notice>Loading module…</Notice>}>
-      {module.id === 'siza' ? <Siza /> : module.id === 'pulse' ? <Pulse /> : module.id==='podium'?<Podium/>:module.id==='kingsman'?<Settings key={principal?.sessionId??'anonymous'}/>:
+      {module.id === 'siza' ? <Siza /> : module.id === 'pulse' ? <Pulse /> : module.id==='podium'?<Podium/>:module.id==='kingsman'?<Settings key={principal?.sessionId??'anonymous'}/>:module.id==='harbor'?<Harbor/>:module.id==='pigeon'?<Pigeon/>:module.id==='kubera'?<Kubera/>:
         <Panel title="Implementation planned"><p>This module is not yet available. Its native capabilities are tracked separately.</p></Panel>}
     </Suspense></RouteBoundary>
   </>;
