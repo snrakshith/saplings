@@ -30,8 +30,8 @@ export function templatePreflight(id:string){
    files.push({path,sha256:sha(bytes),bytes:bytes.length});
   }catch{missing.push(path);}
  }
- let generatorReady=false;const blockers:string[]=[];
+ let generatorReady=false;const blockers:string[]=[];let generatedPackages:{path:string;name:string;hasBuild:boolean;dependencies:number}[]=[];
  if(missing.length)blockers.push('Required source assets missing or unreadable');
- else try{generateTemplate(id,{name:'preflight-app',foundation});generatorReady=true;}catch{blockers.push('Original generator could not materialize bounded archive');}
- return {id,foundation,mode:'source-preflight',required:required.length,available:files.length,missing,files,sourceDigest:sha(Buffer.from(JSON.stringify(files))),generatorReady,blockers};
+ else try{const generated=generateTemplate(id,{name:'preflight-app',foundation});generatedPackages=generated.plan.files.filter(f=>f.path==='package.json'||f.path.endsWith('/package.json')).map(f=>{const p=JSON.parse(f.content);if(typeof p.name!=='string'||!p.name.trim()||p.scripts!==undefined&&(typeof p.scripts!=='object'||p.scripts===null||Array.isArray(p.scripts)))throw Error('invalid generated package');return {path:f.path,name:p.name,hasBuild:typeof p.scripts?.build==='string',dependencies:Object.keys(p.dependencies??{}).length+Object.keys(p.devDependencies??{}).length};});generatorReady=true;}catch{blockers.push('Original generator could not materialize bounded archive');}
+ return {id,foundation,mode:'source-preflight',required:required.length,available:files.length,missing,files,sourceDigest:sha(Buffer.from(JSON.stringify(files))),generatorReady,blockers,generatedPackages,dependencyInstallVerified:false,buildVerified:false};
 }

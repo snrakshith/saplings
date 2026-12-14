@@ -18,6 +18,7 @@ export function deliveryRouter(repos:Repositories){
  if(action==='observations'){res.json({items:await repos.podiumDelivery.observations.list(scope)});return;}
  if(action==='observation'&&validName(req.body?.id)){res.json(await repos.podiumDelivery.observations.read(scope,req.body.id));return;}
  if(action==='local-runtime'){res.json(await repos.podiumDelivery.local.list(scope));return;}
+ if(action==='local-drift-report'){res.json(await repos.podiumDelivery.local.driftReport(scope));return;}
  if(action==='local-drift'){res.json(await repos.podiumDelivery.local.drift(scope,req.body?.id));return;}
  if(action==='website-download'&&typeof req.body?.id==='string'){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.websiteDownload(scope,req.body.id,req.body.path));return;}
  if(action==='ota-download'&&typeof req.body?.id==='string'){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.otaDownload(scope,req.body.id,req.body.key));return;}
@@ -32,7 +33,8 @@ export function deliveryRouter(repos:Repositories){
  const current=await repos.podiumGovernance.teams.access(scope,actor);if(!current.write)throw new HttpError(403,'project_write_required');
  if((action==='local-observe'||action==='local-reconcile'||action==='rollback'||action==='select'||action==='domain'||action==='transition'&&['approve','execute'].includes(req.body?.action))&&!current.admin)throw new HttpError(403,'forbidden');
  let row:unknown;
- if(action==='queue-execution')row=await repos.podiumDelivery.jobs.enqueue(scope,actor,req.body,repos);
+ if(action==='fixture-tls'){if(!current.admin)throw new HttpError(403,'forbidden');row=await repos.podiumDelivery.fixtureTls(scope,actor,req.body);}
+ else if(action==='queue-execution')row=await repos.podiumDelivery.jobs.enqueue(scope,actor,req.body,repos);
  else if(action==='cancel-execution'||action==='retry-execution')row=await repos.podiumDelivery.jobs.change(scope,actor,req.body,action==='cancel-execution'?'cancel':'retry',repos);
  else if(action==='record-inventory'||action==='record-cost'){if(!current.admin)throw new HttpError(403,'forbidden');await repos.podiumDelivery.fence(scope);const kind=action==='record-inventory'?'inventory':'cost';const value=kind==='inventory'?await repos.podiumDelivery.inventory(req.body):repos.podiumDelivery.cost(scope,req.body);row=await repos.podiumDelivery.observations.save(scope,actor,kind,value);}
  else

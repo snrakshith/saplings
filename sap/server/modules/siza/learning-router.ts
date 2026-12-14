@@ -56,6 +56,10 @@ export function learningRouter(repos: Repositories) {
     const actor = principal(res);
     res.json(await repos.transaction(async () => { const result = await repos.learning.certificate(actor, req.params.id); await repos.identity.record(actor, 'siza.lms.certificate', result.id); return result; }));
   }));
+  router.post('/:id/certificate/:certificate/restart',asyncRoute(async(req,res)=>{
+    if(!validName(req.params.id)||!validName(req.params.certificate))throw new HttpError(400,'invalid_id');
+    const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.learning.restartCertification(actor,req.params.id,req.params.certificate);await repos.identity.record(actor,'siza.lms.certificate.restart',req.params.certificate);return result;}));
+  }));
   router.get('/:id/report', requirePermission('write'), asyncRoute(async (req,res) => {
     if (!validName(req.params.id)) throw new HttpError(400, 'invalid_course');
     res.json(await repos.learning.report(principal(res), req.params.id));

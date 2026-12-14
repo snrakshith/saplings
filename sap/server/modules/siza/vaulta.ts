@@ -55,7 +55,7 @@ export class VaultaRepository {
     await this.fence(actor.tenantId);await this.reserve(actor,size);
     if(size<1||size>MAX_VAULTA_FILE||!Number.isSafeInteger(size)||expectedSha256!==undefined&&!/^[a-f0-9]{64}$/.test(expectedSha256))throw new HttpError(400,'invalid_size');
     if(await this.uploads.countDocuments({tenantId:actor.tenantId,expiresAt:{$gt:new Date()}},transactionOptions())>=8)throw new HttpError(409,'upload_limit');
-    await this.parent(actor,parentId,actor.userId);
+    await this.writableParent(actor,parentId);
     const id=randomUUID();await this.uploads.insertOne({tenantId:actor.tenantId,id,ownerId:actor.userId,name,parentId,size,received:0,parts:[],...(expectedSha256?{expectedSha256}:{}),expiresAt:new Date(Date.now()+3600000)},transactionOptions());
     return {id,offset:0,maxChunkBytes:131072};
   }
@@ -165,6 +165,13 @@ export class VaultaRepository {
     // Fence a concurrent folder mutation, including trash.
     await this.items.updateOne({ tenantId: actor.tenantId, id: { $eq: String(parentId) }, revision: folder.revision, trashed: false }, { $inc: { revision: 1 } }, transactionOptions());
   }
+  async writableParent(actor:Principal,parentId:string|null){
+    if(parentId===null)return actor.userId;
+    const folder=await this.items.findOne({tenantId:actor.tenantId,id:{$eq:parentId},kind:'folder',trashed:false},transactionOptions());
+    if(!folder)throw new HttpError(404,'folder_not_found');
+    if(folder.ownerId!==actor.userId){const direct=(folder.memberGrants??[]).some(g=>g.userId===actor.userId&&g.permission==='write'&&(g.expiresAt===null||Date.parse(g.expiresAt)>Date.now()));if(!direct&&!(await this.inherited(actor,true)).includes(folder.id))throw new HttpError(404,'folder_not_found');}
+    await this.parent(actor,parentId,folder.ownerId);return folder.ownerId;
+  }
   async list(actor: Principal, parentId: string | null, mode: 'folder' | 'trash' | 'starred' | 'shared' | 'search', query = '') {
     const filter: Filter<Stored> = { ...await this.visible(actor), trashed: mode === 'trash' };
     if (mode === 'folder') filter.parentId = { $eq: parentId === null ? null : String(parentId) };
@@ -179,9 +186,9 @@ export class VaultaRepository {
     const size=base64===undefined?0:Buffer.from(base64,'base64').length;
     if(size>MAX_VAULTA_FILE)throw new HttpError(400,'invalid_size');
     await this.reserve(actor,size);
-    await this.parent(actor, parentId, actor.userId);
+    const ownerId=await this.writableParent(actor,parentId);
     const id=randomUUID(),object=base64===undefined?undefined:await this.objects.put(actor.tenantId,id,base64);
-    const row: Stored = { tenantId: actor.tenantId, ownerId: actor.userId, id, kind: base64 === undefined ? 'folder' : 'file', name, parentId, size: base64 === undefined ? 0 : Buffer.from(base64, 'base64').length,
+    const row: Stored = { tenantId: actor.tenantId, ownerId, id, kind: base64 === undefined ? 'folder' : 'file', name, parentId, size: base64 === undefined ? 0 : Buffer.from(base64, 'base64').length,
       ...(object===undefined?{}:{objectSha256:object.sha256}), trashed: false, starredBy: [], sharedWith: [], revision: 1, updatedAt: new Date().toISOString() };
     try { await this.items.insertOne(row, transactionOptions()); } catch (e) { this.conflict(e); }
     return this.view(actor, row);

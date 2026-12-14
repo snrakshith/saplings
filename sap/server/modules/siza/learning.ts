@@ -10,9 +10,9 @@ import { transactionOptions } from '../../db/transaction.ts';
 import { HttpError } from '../../app/errors.ts';
 
 type Course = SizaRecord & { tenantId: string; interactions?: number };
-interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean;bookmarks?:string[];resume?:string|null }
+interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean;bookmarks?:string[];resume?:string|null; cycle?:number }
 interface Assessment extends AssessmentInput { tenantId: string; courseId: string }
-interface Attempt { id: string; tenantId: string; courseId: string; userId: string; score: number; passed: boolean; at: string;epoch?:number }
+interface Attempt { id: string; tenantId: string; courseId: string; userId: string; score: number; passed: boolean; at: string;epoch?:number;cycle?:number }
 interface Certificate { id: string; tenantId: string; courseId: string; userId: string; courseName: string; courseRevision?:number; at: string; revoked?: boolean;expiresAt?:string }
 export class LearningRepository {
   readonly media:LearningMedia;
@@ -21,6 +21,7 @@ export class LearningRepository {
   readonly assessments: Collection<Assessment>;
   readonly attempts: Collection<Attempt>;
   readonly certificates: Collection<Certificate>;
+  readonly certificateHistory: Collection<Certificate>;
   constructor(db: Db) {
     this.media=new LearningMedia(db);
     this.courses = db.collection<Course>('sap_siza_records');
@@ -28,10 +29,13 @@ export class LearningRepository {
     this.assessments = db.collection<Assessment>('sap_siza_assessments');
     this.attempts = db.collection<Attempt>('sap_siza_attempts');
     this.certificates = db.collection<Certificate>('sap_siza_certificates');
+    this.certificateHistory = db.collection<Certificate>('sap_siza_certificate_history');
   }
   async initialize() {
     await Promise.all([
       this.media.initialize(),
+      this.certificateHistory.createIndex({tenantId:1,id:1},{unique:true}),
+      this.certificateHistory.createIndex({tenantId:1,courseId:1,userId:1,at:-1}),
       this.assessments.createIndex({ tenantId: 1, courseId: 1 }, { unique: true }),
       this.attempts.createIndex({ tenantId: 1, courseId: 1, userId: 1, at: -1 }),
       this.certificates.createIndex({ tenantId: 1, courseId: 1, userId: 1 }, { unique: true }),
@@ -62,7 +66,7 @@ export class LearningRepository {
     ]);
     const approved=!!enrollment&&(course.data.enrollmentApproval!==true||enrollment.approved===true);
     const sections=courseSections(course.data).map((section,index)=>({...section,index,completed:enrollment?.completed.includes(index)??false}));
-    return {revision:course.revision,enrolled:!!enrollment,approved,bookmarks:approved?enrollment?.bookmarks??[]:[],resume:approved?enrollment?.resume??null:null,sections:approved?sections:sections.map(x=>({...x,completed:false})),assessment:assessment?{questions:approved?assessment.questions.map(({prompt,choices})=>({prompt,choices})):[],passPercent:assessment.passPercent,maxAttempts:assessment.maxAttempts??10}:null,attempts:attempts.map(({id,score,passed,at})=>({id,score,passed,at})),certificate:certificate?{id:certificate.id,courseName:certificate.courseName,issuedAt:certificate.at,expiresAt:certificate.expiresAt??new Date(Date.parse(certificate.at)+365*86400000).toISOString(),revoked:certificate.revoked===true}:null};
+    return {revision:course.revision,enrolled:!!enrollment,approved,bookmarks:approved?enrollment?.bookmarks??[]:[],resume:approved?enrollment?.resume??null:null,sections:approved?sections:sections.map(x=>({...x,completed:false})),assessment:assessment?{questions:approved?assessment.questions.map(({prompt,choices})=>({prompt,choices})):[],passPercent:assessment.passPercent,maxAttempts:assessment.maxAttempts??10}:null,attempts:attempts.filter(x=>(x.cycle??0)===(enrollment?.cycle??0)&&(x.epoch??0)===(course.data.assessmentEpoch??0)).map(({id,score,passed,at})=>({id,score,passed,at})),certificate:certificate?{id:certificate.id,courseName:certificate.courseName,issuedAt:certificate.at,expiresAt:certificate.expiresAt??new Date(Date.parse(certificate.at)+365*86400000).toISOString(),revoked:certificate.revoked===true}:null};
   }
   async saveNavigation(actor:Principal,courseId:string,revision:number,sectionId:string,action:'bookmark'|'unbookmark'|'resume'){
     const course=await this.course(actor,courseId,'published');
@@ -76,7 +80,8 @@ export class LearningRepository {
     const row=await this.enrollments.findOne(filter,transactionOptions());return {bookmarks:row?.bookmarks??[],resume:row?.resume??null};
   }
   async certificateStatus(actor:Principal,courseId:string,id:string){
-    const row=await this.certificates.findOne({tenantId:actor.tenantId,courseId:{$eq:courseId},id:{$eq:id},...(['owner','admin'].includes(actor.role)?{}:{userId:actor.userId})},transactionOptions());
+    const filter={tenantId:actor.tenantId,courseId:{$eq:courseId},id:{$eq:id},...(['owner','admin'].includes(actor.role)?{}:{userId:actor.userId})};
+    const row=await this.certificates.findOne(filter,transactionOptions())??await this.certificateHistory.findOne(filter,transactionOptions());
     if(!row)throw new HttpError(404,'certificate_not_found');
     const expiresAt=row.expiresAt??new Date(Date.parse(row.at)+365*86400000).toISOString();
     return {id:row.id,courseName:row.courseName,issuedAt:row.at,expiresAt,revision:row.courseRevision,revoked:row.revoked===true,valid:!row.revoked&&Date.parse(expiresAt)>Date.now()};
@@ -109,13 +114,14 @@ export class LearningRepository {
     const assessment = await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions());
     if (!assessment || assessment.questions.length !== answers.length || answers.some((x,i) => x >= assessment.questions[i].choices.length)) throw new HttpError(400, 'invalid_assessment');
     const epoch=typeof course.data.assessmentEpoch==='number'?course.data.assessmentEpoch:0;
-    const current={...filter,...(epoch?{epoch}:{$or:[{epoch:0},{epoch:{$exists:false}}]})};
+    const cycle=enrollment.cycle??0;
+    const current={...filter,$and:[epoch?{epoch}:{$or:[{epoch:0},{epoch:{$exists:false}}]},cycle?{cycle}:{$or:[{cycle:0},{cycle:{$exists:false}}]}]};
     if (await this.attempts.countDocuments(current, transactionOptions()) >= (assessment.maxAttempts??10)) throw new HttpError(409, 'attempt_limit');
     let result: ReturnType<typeof grade>;
     try { result = grade({ passPercent: assessment.passPercent, questions: assessment.questions.map(q => ({ options: q.choices, correct: q.correct })) }, answers); }
     catch { throw new HttpError(400, 'invalid_assessment'); }
     const { score, passed } = result;
-    const item = { ...filter, epoch,id: randomUUID(), score, passed, at: new Date().toISOString() };
+    const item = { ...filter, epoch,cycle,id: randomUUID(), score, passed, at: new Date().toISOString() };
     await this.attempts.insertOne(item, transactionOptions());
     return { id: item.id, score, passed };
   }
@@ -124,12 +130,28 @@ export class LearningRepository {
     const filter = { tenantId: actor.tenantId, courseId, userId: actor.userId };
     const enrollment = await this.enrollments.findOne(filter, transactionOptions());
     if (!enrollment || (course.data.enrollmentApproval === true && enrollment.approved !== true) || !learningComplete({chapters:[{sections:courseSections(course.data).map((_,i)=>({_id:String(i),status:'published'}))}]},{completed:enrollment.completed.map(String),attempts:[]})) throw new HttpError(409, 'lessons_incomplete');
-    if (await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions()) && !(await this.attempts.findOne({ ...filter, passed: true,...(typeof course.data.assessmentEpoch==='number'?{epoch:course.data.assessmentEpoch}:{$or:[{epoch:0},{epoch:{$exists:false}}]}) }, transactionOptions()))) throw new HttpError(409, 'assessment_required');
+    const cycle=enrollment.cycle??0,epoch=typeof course.data.assessmentEpoch==='number'?course.data.assessmentEpoch:0;
+    if (await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions()) && !(await this.attempts.findOne({ ...filter, passed: true,$and:[epoch?{epoch}:{$or:[{epoch:0},{epoch:{$exists:false}}]},cycle?{cycle}:{$or:[{cycle:0},{cycle:{$exists:false}}]}] }, transactionOptions()))) throw new HttpError(409, 'assessment_required');
     const row = await this.certificates.findOneAndUpdate(filter, { $setOnInsert: { ...filter, id: randomUUID(), courseName: course.name, courseRevision:course.revision, at: new Date().toISOString(),expiresAt:new Date(Date.now()+Number(course.data.certificateValidityDays??365)*86400000).toISOString() } }, { ...transactionOptions(), upsert: true, returnDocument: 'after' });
     if (!row || row.revoked) throw new HttpError(409, 'certificate_revoked');
     const expiresAt=row.expiresAt??new Date(Date.parse(row.at)+365*86400000).toISOString();
     if(Date.parse(expiresAt)<=Date.now())throw new HttpError(409,'certificate_expired');
     return { id: row.id, courseName: row.courseName, issuedAt: row.at,expiresAt };
+  }
+  /** Expired certificates require a fresh learning cycle. Revocation is not bypassed. */
+  async restartCertification(actor:Principal,courseId:string,certificateId:string){
+    if(!transactionOptions().session)throw new HttpError(409,'certification_transaction_required');
+    await this.course(actor,courseId,'published');
+    const filter={tenantId:actor.tenantId,courseId,userId:actor.userId};
+    const old=await this.certificates.findOne({...filter,id:{$eq:certificateId}},transactionOptions());
+    const enrollment=await this.enrollments.findOne(filter,transactionOptions());
+    if(!old||!enrollment)throw new HttpError(404,'certificate_not_found');
+    if(old.revoked||Date.parse(old.expiresAt??new Date(Date.parse(old.at)+365*86400000).toISOString())>Date.now())throw new HttpError(409,'recertification_not_available');
+    if((enrollment.cycle??0)>=100)throw new HttpError(409,'recertification_limit');
+    await this.certificateHistory.insertOne(old,transactionOptions());
+    if(!(await this.certificates.deleteOne({...filter,id:old.id},transactionOptions())).deletedCount)throw new HttpError(409,'certificate_conflict');
+    await this.enrollments.updateOne(filter,{$set:{completed:[],bookmarks:[],resume:null,cycle:(enrollment.cycle??0)+1}},transactionOptions());
+    return {cycle:(enrollment.cycle??0)+1,previousCertificateId:old.id};
   }
   async report(actor: Principal, courseId: string) {
     const filter = { tenantId: actor.tenantId, courseId };

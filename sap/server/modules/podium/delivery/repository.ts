@@ -24,7 +24,7 @@ type Row=RuntimeOperation&RuntimeScope&{mode:'fixture';website?:WebsitePlan;arti
 type Profile=MobileProjectProfile&RuntimeScope;
 type Fence=RuntimeScope&{version:number};
 type Selection=RuntimeScope&{key:string;operationId:string;revision:number;percent?:number;baselineId?:string|null};
-type Domain=RuntimeScope&{domain:string;challenge:{name:string;value:string};status:'pending'|'verified';createdAt:number;verifiedAt?:number};
+type Domain=RuntimeScope&{domain:string;challenge:{name:string;value:string};status:'pending'|'verified';createdAt:number;verifiedAt?:number;fixtureTls?:{revision:number;state:'issued'|'revoked';issuedAt:number;expiresAt:number;actorId:string}};
 const view=({tenantId:_tenant,...row}:Row)=>row;
 const slug=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(v);
 function fail<T>(fn:()=>T):T{try{return fn();}catch(e){if(e instanceof HttpError)throw e;throw new HttpError(400,'invalid_delivery_input');}}
@@ -57,6 +57,19 @@ export class PodiumDelivery{
  async stageMobile(scope:RuntimeScope,actor:Principal,id:string,raw:unknown){if(!jsonObject(raw)||!Number.isSafeInteger(raw.revision))throw new HttpError(400,'invalid_mobile_export');await this.fence(scope);const row=await this.rows.findOne({...scope,id:{$eq:id},kindLabel:'mobile',status:'proposed',revision:Number(raw.revision),requestedBy:actor.userId},transactionOptions());if(!row)throw new HttpError(409,'mobile_export_staging_denied');return this.artifacts.inputs.stage(scope,row,raw);}
  async domainObservation(scope:RuntimeScope,value:unknown,lookup?:TxtLookup){if(typeof value!=='string'||!validDomain(value))throw new HttpError(400,'invalid_domain');const row=await this.domains.findOne({...scope,domain:{$eq:value}},transactionOptions());if(!row)throw new HttpError(404,'domain_not_found');if(!await verifyDomainTxt(row.challenge,lookup))throw new HttpError(409,'domain_proof_mismatch');return {domain:row.domain,challenge:row.challenge,observedAt:Date.now()};}
  async confirmDomain(scope:RuntimeScope,proof:{domain:string;challenge:{name:string;value:string};observedAt:number}){await this.fence(scope);if(Date.now()-proof.observedAt>30000)throw new HttpError(409,'domain_proof_expired');try{const row=await this.domains.findOneAndUpdate({...scope,domain:{$eq:proof.domain},'challenge.name':{$eq:proof.challenge.name},'challenge.value':{$eq:proof.challenge.value}},{$set:{status:'verified',verifiedAt:proof.observedAt}},{...transactionOptions(),returnDocument:'after'});if(!row)throw new HttpError(409,'domain_proof_conflict');return {domain:row.domain,status:row.status,verifiedAt:row.verifiedAt,tlsProvisioned:false};}catch(e){if(typeof e==='object'&&e&&'code'in e&&e.code===11000)throw new HttpError(409,'domain_already_verified');throw e;}}
+ async fixtureTls(scope:RuntimeScope,actor:Principal,raw:unknown){
+ if(!['development','test'].includes(scope.environment)||!jsonObject(raw)||typeof raw.domain!=='string'||!validDomain(raw.domain)||typeof raw.revision!=='number'||!Number.isSafeInteger(raw.revision)||raw.revision<0||!['issue','revoke'].includes(String(raw.action)))throw new HttpError(400,'invalid_fixture_tls');
+ await this.fence(scope);
+ const filter={...scope,domain:{$eq:raw.domain},status:'verified' as const};
+ const row=await this.domains.findOne(filter,transactionOptions());
+ if(!row||!row.verifiedAt)throw new HttpError(409,'verified_domain_required');
+ const old=row.fixtureTls,revision=old?.revision??0,now=Date.now();
+ if(revision!==raw.revision||raw.action==='revoke'&&old?.state!=='issued'||raw.action==='issue'&&old?.state==='issued'&&old.expiresAt>now)throw new HttpError(409,'fixture_tls_revision_conflict');
+ const fixtureTls={revision:revision+1,state:raw.action==='issue'?'issued' as const:'revoked' as const,issuedAt:raw.action==='issue'?now:old!.issuedAt,expiresAt:raw.action==='issue'?now+90*86400000:old!.expiresAt,actorId:actor.userId};
+ const result=await this.domains.updateOne({...filter,...(old?{'fixtureTls.revision':revision}:{fixtureTls:{$exists:false}})},{$set:{fixtureTls}},transactionOptions());
+ if(!result.modifiedCount)throw new HttpError(409,'fixture_tls_revision_conflict');
+ return {domain:row.domain,...fixtureTls,mode:'fixture',tlsProvisioned:false,providerVerified:false};
+ }
  async transition(scope:RuntimeScope,actor:Principal,id:string,raw:unknown){if(!jsonObject(raw)||!Number.isSafeInteger(raw.revision)||!['approve','execute','cancel'].includes(String(raw.action)))throw new HttpError(400,'invalid_delivery_transition');await this.fence(scope);const filter={...scope,id:{$eq:id}};const row=await this.rows.findOne(filter,transactionOptions());if(!row)throw new HttpError(404,'delivery_not_found');if(row.revision!==raw.revision)throw new HttpError(409,'delivery_revision_conflict');
  const action=raw.action,now=Date.now();let status:Row['status'],approvedBy=row.approvedBy,outcome=row.outcome;
  if(action==='approve'&&row.status==='proposed'&&actor.userId!==row.requestedBy){status='approved';approvedBy=actor.userId;}
