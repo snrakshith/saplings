@@ -5,14 +5,15 @@ import {HttpError} from '../../app/errors.ts';
 import type {Principal} from '../../../shared/identity.ts';
 import type {Repositories} from '../../db/contracts.ts';
 import {generateTemplate} from './templates/generate.ts';
+import {ProvisioningJobs} from './templates/provisioning-jobs.ts';
 import {MongoMockScm} from './templates/mock-scm.ts';
 import {jsonObject} from '../../../shared/validation.ts';
 type Receipt={tenantId:string;id:string;digest:string;category:string;name:string;archiveSha256:string;templateVersion:string;repository?:{id:string;url:string;branch:'main'};commit?:string;ci?:{mode:string;status:string;commit:string;governed:boolean;fileCount:number};state:'mock_completed';mode:'mock';createdAt:string;actorId:string;projectId:string;steps:{stage:string;status:'simulated'}[]};
 const view=({tenantId:_tenant,actorId:_actor,...row}:Receipt)=>row;
 export class PodiumProvisioning{
- readonly rows:Collection<Receipt>;readonly scm:MongoMockScm;
- constructor(db:Db){this.rows=db.collection<Receipt>('sap_podium_mock_provisioning');this.scm=new MongoMockScm(db);}
- async initialize(){await Promise.all([this.rows.createIndex({tenantId:1,id:1},{unique:true}),this.scm.initialize()]);}
+ readonly rows:Collection<Receipt>;readonly scm:MongoMockScm;readonly jobs:ProvisioningJobs;
+ constructor(db:Db){this.rows=db.collection<Receipt>('sap_podium_mock_provisioning');this.scm=new MongoMockScm(db);this.jobs=new ProvisioningJobs(db);}
+ async initialize(){await Promise.all([this.rows.createIndex({tenantId:1,id:1},{unique:true}),this.scm.initialize(),this.jobs.initialize()]);}
  async list(tenantId:string){return (await this.rows.find({tenantId},transactionOptions()).sort({createdAt:-1,id:1}).limit(100).toArray()).map(row=>view(row));}
  async execute(actor:Principal,input:unknown,repos:Repositories){
  if(!jsonObject(input)||Object.keys(input).some(k=>!['id','category','name','archiveSha256','templateVersion'].includes(k))||typeof input.id!=='string'||! /^[a-z0-9][a-z0-9-]{7,63}$/.test(input.id)||typeof input.category!=='string'||typeof input.name!=='string'||typeof input.templateVersion!=='string'||typeof input.archiveSha256!=='string'||!/^[a-f0-9]{64}$/.test(input.archiveSha256))throw new HttpError(400,'invalid_provisioning_input');

@@ -7,6 +7,7 @@ import type { Repositories } from '../../db/contracts.ts';
 
 export function learningRouter(repos: Repositories) {
   const router = Router();
+  router.get('/:id/curriculum',asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_course');res.json(await repos.learning.curriculum(principal(res),req.params.id));}));
   router.get('/:id/assessment', asyncRoute(async (req,res) => {
     if (!validName(req.params.id)) throw new HttpError(400, 'invalid_course');
     res.json(await repos.learning.assessment(principal(res), req.params.id));

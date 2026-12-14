@@ -21,9 +21,9 @@ export function vaultaRouter(repos: Repositories) {
   }));
   router.get('/usage',asyncRoute(async(_req,res)=>res.json(await repos.vaulta.usage(principal(res).tenantId))));
   router.post('/uploads',requirePermission('write'),asyncRoute(async(req,res)=>{
-    const {name,parentId=null,size}=req.body??{};
-    if(!validFileName(name)||!validFolderId(parentId)||!Number.isSafeInteger(size)||size<1||size>MAX_VAULTA_FILE)throw new HttpError(400,'invalid_upload');
-    const actor=principal(res);res.status(201).json(await repos.transaction(()=>repos.vaulta.beginUpload(actor,name,parentId,size)));
+    const {name,parentId=null,size,expectedSha256}=req.body??{};
+    if(!validFileName(name)||!validFolderId(parentId)||!Number.isSafeInteger(size)||size<1||size>MAX_VAULTA_FILE||expectedSha256!==undefined&&(typeof expectedSha256!=='string'||!/^[a-f0-9]{64}$/.test(expectedSha256)))throw new HttpError(400,'invalid_upload');
+    const actor=principal(res);res.status(201).json(await repos.transaction(()=>repos.vaulta.beginUpload(actor,name,parentId,size,expectedSha256)));
   }));
   router.get('/uploads/:id',requirePermission('write'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');res.json(await repos.vaulta.uploadStatus(principal(res),req.params.id));}));
   router.post('/uploads/:id/chunk',requirePermission('write'),asyncRoute(async(req,res)=>{

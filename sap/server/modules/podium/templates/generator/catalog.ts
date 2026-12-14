@@ -18,6 +18,7 @@ export function createCatalog(){
  const groups:Record<string,string[]>={'saas-category-templates':['templates/manifest.json'],'saas-category-shared':[...new Set(Object.values(manifest.shared).flat())].map(p=>'templates/_shared/'+p),'saas-starter-foundation':['tsconfig.base.json','scripts/check-starter-helm.sh','.github/workflows/devsecops.yml','tests/starter-category-runtime.test.mjs','tests/starter-sandbox-machine.test.mjs',...starter.files.map(p=>'templates/starter/'+p)]};
  for(const cat of manifest.categories)groups['category-'+cat.id]=cat.files.map(p=>'templates/'+cat.id+'/'+p);
  return {
+  packages(){return Object.entries(versions).map(([key,version])=>({name:'@saplings/'+key,version,dependencies:{}}));},
   get(name:string){const key=name.replace(/^@saplings\//,'');if(!name.startsWith('@saplings/')||!Object.hasOwn(versions,key))throw Error('Unknown package');return {name,version:versions[key],exports:key==='sdk'?['.','./offline']:['.']};},
   template(name:string):GeneratedFile[]{if(!Object.hasOwn(groups,name))throw Error('Unknown template');return groups[name].map(path=>{
    let content=read(path.startsWith('templates/')?path.slice(10):'_foundation/'+path).replaceAll(oldPrefix,'templates/');

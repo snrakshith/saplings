@@ -7,7 +7,7 @@ import { digestToken } from '../../identity/credentials.ts';
 import { HttpError } from '../../app/errors.ts';
 
 interface Stored extends Omit<VaultaItem, 'starred'> { tenantId: string; base64?: string; starredBy: string[]; sharedWith: string[]; trashRoot?: string }
-interface Upload {tenantId:string;id:string;ownerId:string;name:string;parentId:string|null;size:number;received:number;parts:string[];expiresAt:Date}
+interface Upload {tenantId:string;id:string;ownerId:string;name:string;parentId:string|null;size:number;received:number;parts:string[];expectedSha256?:string;expiresAt:Date}
 interface Share {tenantId:string;id:string;fileId:string;digest:string;expiresAt:Date;ownerId:string}
 interface Fence {tenantId:string;version:number}
 export const MAX_VAULTA_FILE=8*1024*1024;
@@ -46,12 +46,12 @@ export class VaultaRepository {
     const reserved=await this.uploads.aggregate<{bytes:number;items:number}>([{$match:{tenantId:actor.tenantId,expiresAt:{$gt:new Date()}}},{$group:{_id:null,bytes:{$sum:'$size'},items:{$sum:1}}}],transactionOptions()).toArray();
     if(usage.bytes+(reserved[0]?.bytes??0)+bytes>VAULTA_QUOTA||usage.items+(reserved[0]?.items??0)>=1000)throw new HttpError(409,'quota_exceeded');
   }
-  async beginUpload(actor:Principal,name:string,parentId:string|null,size:number){
+  async beginUpload(actor:Principal,name:string,parentId:string|null,size:number,expectedSha256?:string){
     await this.fence(actor.tenantId);await this.reserve(actor,size);
-    if(size<1||size>MAX_VAULTA_FILE||!Number.isSafeInteger(size))throw new HttpError(400,'invalid_size');
+    if(size<1||size>MAX_VAULTA_FILE||!Number.isSafeInteger(size)||expectedSha256!==undefined&&!/^[a-f0-9]{64}$/.test(expectedSha256))throw new HttpError(400,'invalid_size');
     if(await this.uploads.countDocuments({tenantId:actor.tenantId,expiresAt:{$gt:new Date()}},transactionOptions())>=8)throw new HttpError(409,'upload_limit');
     await this.parent(actor,parentId,actor.userId);
-    const id=randomUUID();await this.uploads.insertOne({tenantId:actor.tenantId,id,ownerId:actor.userId,name,parentId,size,received:0,parts:[],expiresAt:new Date(Date.now()+3600000)},transactionOptions());
+    const id=randomUUID();await this.uploads.insertOne({tenantId:actor.tenantId,id,ownerId:actor.userId,name,parentId,size,received:0,parts:[],...(expectedSha256?{expectedSha256}:{}),expiresAt:new Date(Date.now()+3600000)},transactionOptions());
     return {id,offset:0,maxChunkBytes:131072};
   }
   async chunk(actor:Principal,id:string,offset:number,base64:string){
@@ -72,11 +72,12 @@ export class VaultaRepository {
     if(row.received!==row.size)throw new HttpError(409,'upload_incomplete');
     const bytes=Buffer.concat(row.parts.map(x=>Buffer.from(x,'base64')));
     if(bytes.length!==row.size)throw new HttpError(409,'upload_incomplete');
+    if(row.expectedSha256&&createHash('sha256').update(bytes).digest('hex')!==row.expectedSha256)throw new HttpError(409,'upload_digest_conflict');
     await this.fence(actor.tenantId);await this.uploads.deleteOne(filter,transactionOptions());
     const file=await this.create(actor,row.name,row.parentId,bytes.toString('base64'));return file;
   }
   async uploadStatus(actor:Principal,id:string){
-    const row=await this.uploads.findOne({tenantId:actor.tenantId,ownerId:actor.userId,id:{$eq:id},expiresAt:{$gt:new Date()}},transactionOptions());if(!row)throw new HttpError(404,'upload_not_found');return {id:row.id,name:row.name,size:row.size,offset:row.received,expiresAt:row.expiresAt,maxChunkBytes:131072};
+    const row=await this.uploads.findOne({tenantId:actor.tenantId,ownerId:actor.userId,id:{$eq:id},expiresAt:{$gt:new Date()}},transactionOptions());if(!row)throw new HttpError(404,'upload_not_found');return {id:row.id,name:row.name,size:row.size,offset:row.received,expectedSha256:row.expectedSha256,expiresAt:row.expiresAt,maxChunkBytes:131072};
   }
   async abortUpload(actor:Principal,id:string){
     await this.uploads.deleteOne({tenantId:actor.tenantId,ownerId:actor.userId,id:{$eq:id}},transactionOptions());return {aborted:true};

@@ -1,6 +1,6 @@
 import type {Collection,Db} from 'mongodb';
 import {createHash} from 'node:crypto';
-import {registerVersion,transitionVersion,packageRequirements} from '../../../../shared/podium/templates/core.mjs';
+import {registerVersion,transitionVersion,packageRequirements,compatibility as assessCompatibility,dependencyGraph} from '../../../../shared/podium/templates/core.mjs';
 import type {Version} from '../../../../shared/podium/templates/core.mjs';
 import {reviewEvidence,verifyReviewEvidence,eligibleReviewedVersion,snapshotEvidence} from '../../../../shared/podium/templates/review-evidence.mjs';
 import {generateTemplate} from './generate.ts';
@@ -26,11 +26,11 @@ export class PodiumTemplateRegistry{
  if(await this.rows.countDocuments({tenantId:actor.tenantId},transactionOptions())>=30)throw new HttpError(409,'template_registry_limit');
  const catalog=createCatalog();
  const requirements=packageRequirements(generated.plan);
- const packages=requirements.map(x=>{try{return {name:x.name,version:catalog.get(x.name).version};}catch{return {name:x.name,version:null};}});
- const compatibility=requirements.map((x,i)=>({name:x.name,ranges:x.ranges,installed:packages[i].version,status:packages[i].version===null?'missing':x.ranges.every(r=>r===packages[i].version)?'exact':'review-required'}));
+ const packages=catalog.packages();
+ const compatibility=assessCompatibility(generated.plan,packages);
  // Source commit identifies the original input checkout, not registry installation or deployment.
  const source=snapshotEvidence({sourceCommit:'62b70c6fde8fabdd2d959be9b3c1d459f2e45fe8',packages,archiveSha256:generated.sha256});
- const evidence=reviewEvidence(generated.plan,input.category,source,compatibility,{roots:packages.map(x=>x.name),nodes:packages,edges:[]});
+ const evidence=reviewEvidence(generated.plan,input.category,source,compatibility,dependencyGraph(generated.plan,packages));
  const filter={tenantId:actor.tenantId,id:input.category,version:input.version};
  if(await this.rows.findOne(filter,transactionOptions()))throw new HttpError(409,'template_version_exists');
  const row:Row={...registerVersion([],{id:input.category,version:input.version,digest:evidence.planSha256,plan:generated.plan,evidence},owner,Date.now()),tenantId:actor.tenantId,applicationName:input.name,archiveSha256:generated.sha256,useCount:0};

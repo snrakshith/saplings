@@ -1,0 +1,47 @@
+import {createHash,randomUUID} from 'node:crypto';
+import type {Collection,Db} from 'mongodb';
+import type {Principal} from '../../../../shared/identity.ts';
+import type {Repositories} from '../../../db/contracts.ts';
+import {HttpError} from '../../../app/errors.ts';
+import {transactionOptions} from '../../../db/transaction.ts';
+import {jsonObject} from '../../../../shared/validation.ts';
+import {generateTemplate} from './generate.ts';
+type Input={id:string;category:string;name:string;archiveSha256:string;templateVersion:string};
+type Job={tenantId:string;id:string;actorId:string;input:Input;digest:string;state:'queued'|'running'|'succeeded'|'failed';attempts:number;revision:number;claim?:string;leaseUntil?:Date;error?:string;receipt?:unknown;createdAt:Date;updatedAt:Date};
+const view=({tenantId:_t,claim:_c,...row}:Job)=>row;
+function inputOf(raw:unknown):Input{
+ if(!jsonObject(raw)||Object.keys(raw).some(k=>!['id','category','name','archiveSha256','templateVersion'].includes(k))||typeof raw.id!=='string'||! /^[a-z0-9][a-z0-9-]{7,63}$/.test(raw.id)||typeof raw.category!=='string'||typeof raw.name!=='string'||typeof raw.archiveSha256!=='string'||!/^[a-f0-9]{64}$/.test(raw.archiveSha256)||typeof raw.templateVersion!=='string'||!/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(raw.templateVersion))throw new HttpError(400,'invalid_provisioning_input');
+ return {id:raw.id,category:raw.category,name:raw.name,archiveSha256:raw.archiveSha256,templateVersion:raw.templateVersion};
+}
+export class ProvisioningJobs{
+ readonly rows:Collection<Job>;
+ constructor(db:Db){this.rows=db.collection<Job>('sap_podium_provisioning_jobs');}
+ async initialize(){await Promise.all([this.rows.createIndex({tenantId:1,id:1},{unique:true}),this.rows.createIndex({tenantId:1,state:1,leaseUntil:1})]);}
+ async list(actor:Principal){return (await this.rows.find({tenantId:actor.tenantId},transactionOptions()).sort({createdAt:-1,id:1}).limit(100).toArray()).map(view);}
+ async enqueue(actor:Principal,raw:unknown,repos:Repositories){
+ const input=inputOf(raw),digest=createHash('sha256').update(JSON.stringify(input)).digest('hex');
+ return repos.transaction(async()=>{
+ const old=await this.rows.findOne({tenantId:actor.tenantId,id:input.id},transactionOptions());if(old){if(old.digest!==digest||old.actorId!==actor.userId)throw new HttpError(409,'provisioning_idempotency_conflict');return view(old);}
+ const generated=generateTemplate(input.category,{name:input.name,foundation:input.category==='mobile-saas'?'local':'starter'});if(generated.sha256!==input.archiveSha256)throw new HttpError(409,'archive_digest_conflict');
+ const reviewed=(await repos.podiumTemplateRegistry.list(actor)).find(x=>x.id===input.category&&x.version===input.templateVersion&&x.state==='approved'&&x.applicationName===input.name&&x.archiveSha256===input.archiveSha256);if(!reviewed)throw new HttpError(409,'reviewed_template_required');
+ if(await this.rows.countDocuments({tenantId:actor.tenantId},transactionOptions())>=100)throw new HttpError(409,'provisioning_job_limit');
+ const now=new Date(),job:Job={tenantId:actor.tenantId,id:input.id,actorId:actor.userId,input,digest,state:'queued',attempts:0,revision:1,createdAt:now,updatedAt:now};
+ await this.rows.insertOne(job,transactionOptions());await repos.identity.record(actor,'podium.provisioning.enqueue',job.id);return view(job);
+ });
+ }
+ /** A bounded explicit worker tick. Expired claims can be reclaimed; source transaction is idempotent. */
+ async run(actor:Principal,id:string,repos:Repositories){
+ if(!/^[a-z0-9][a-z0-9-]{7,63}$/.test(id))throw new HttpError(400,'invalid_provisioning_job');
+ const filter={tenantId:actor.tenantId,id:{$eq:id},actorId:actor.userId},now=new Date(),claim=randomUUID();
+ const job=await this.rows.findOneAndUpdate({...filter,attempts:{$lt:5},$or:[{state:'queued'},{state:'running',leaseUntil:{$lte:now}}]},{$set:{state:'running',claim,leaseUntil:new Date(now.getTime()+120000),updatedAt:now},$inc:{attempts:1,revision:1}},{returnDocument:'after'});
+ if(!job){const existing=await this.rows.findOne(filter);if(!existing)throw new HttpError(404,'provisioning_job_not_found');if(existing.state==='succeeded'||existing.state==='failed')return view(existing);throw new HttpError(409,'provisioning_job_busy');}
+ try{
+ const receipt=await repos.podiumProvisioning.execute(actor,job.input,repos);
+ const done=await this.rows.findOneAndUpdate({...filter,state:'running',claim},{$set:{state:'succeeded',receipt,updatedAt:new Date()},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}},{returnDocument:'after'});if(!done)throw new HttpError(409,'provisioning_lease_lost');return view(done);
+ }catch(err){
+ const code=err instanceof HttpError?err.code:'provisioning_worker_error';
+ const terminal=err instanceof HttpError&&err.status<500&&code!=='concurrent_update_retry'||job.attempts>=5;
+ await this.rows.updateOne({...filter,state:'running',claim},{$set:{state:terminal?'failed':'queued',error:code,updatedAt:new Date()},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});throw err;
+ }
+ }
+}

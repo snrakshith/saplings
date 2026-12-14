@@ -38,9 +38,10 @@ export function VaultaWorkspace() {
     try{
       let saved:unknown;
       if(file&&file.size>131072){
-        const upload=resumeId?await run<{id:string;offset:number;size:number;name:string}>('/siza/vaulta/uploads/'+encodeURIComponent(resumeId)):await run<{id:string;offset:number;size?:number;name?:string}>('/siza/vaulta/uploads',{name:name||file.name,parentId:folder,size:file.size});
+        const expectedSha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');
+        const upload=resumeId?await run<{id:string;offset:number;size:number;name:string;expectedSha256?:string}>('/siza/vaulta/uploads/'+encodeURIComponent(resumeId)):await run<{id:string;offset:number;size?:number;name?:string;expectedSha256?:string}>('/siza/vaulta/uploads',{name:name||file.name,parentId:folder,size:file.size,expectedSha256});
         if(!upload)return;
-        if(resumeId&&(upload.size!==file.size||upload.name!==(name||file.name))){setMessage('Select the same original file and filename to resume.');return;}setResumeId(upload.id);
+        if(resumeId&&(upload.size!==file.size||upload.name!==(name||file.name)||upload.expectedSha256!==expectedSha256)){setMessage('Select the same original file and filename to resume.');return;}setResumeId(upload.id);
         for(let offset=upload.offset;offset<file.size;offset+=131072){
           const bytes=new Uint8Array(await file.slice(offset,offset+131072).arrayBuffer());
           const part=await run('/siza/vaulta/uploads/'+upload.id+'/chunk',{offset,base64:btoa(Array.from(bytes,n=>String.fromCharCode(n)).join(''))});

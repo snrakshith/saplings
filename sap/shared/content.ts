@@ -5,7 +5,7 @@ export type BlockKind = (typeof blockKinds)[number];
 export interface ContentBlock { kind: BlockKind; text: string; assetId?:string }
 export const questionKinds = ['text','textarea','select','radio','checkbox','rating','email','number','date'] as const;
 export type QuestionKind = (typeof questionKinds)[number];
-export interface FormQuestion { label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string }; purpose?: 'marketing-consent'; min?:number; max?:number; placeholder?:string }
+export interface FormQuestion { id?:string; label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string }; purpose?: 'marketing-consent'; min?:number; max?:number; placeholder?:string }
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;
 export function normalizeBlocks(value: unknown): ContentBlock[] | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > 100) return null;
@@ -24,6 +24,7 @@ export function normalizeQuestions(value: unknown): FormQuestion[] | null {
   for (const item of value) {
     if (text(item,500)) { result.push({label:item,kind:'text',required:true}); continue; }
     if (!jsonObject(item) || !text(item.label,500) || !questionKinds.some(k => k === item.kind) || typeof item.required !== 'boolean') return null;
+    if(item.id!==undefined&&(!validName(item.id)||result.some(q=>q.id===item.id)))return null;
     const kind = item.kind as QuestionKind;
     const selectable = ['select','radio','checkbox'].includes(kind);
     const options = item.options;
@@ -35,7 +36,7 @@ export function normalizeQuestions(value: unknown): FormQuestion[] | null {
     if(typeof item.min==='number'&&typeof item.max==='number'&&item.min>item.max)return null;
     const rule=item.showWhen;
     if(rule!==undefined && (!jsonObject(rule)||typeof rule.question!=='number'||!Number.isInteger(rule.question)||rule.question<0||rule.question>=result.length||typeof rule.equals!=='string'||rule.equals.length>2000||result[rule.question].kind==='checkbox'))return null;
-    result.push({label:item.label,kind,required:item.required,...(typeof item.min==='number'?{min:item.min}:{}),...(typeof item.max==='number'?{max:item.max}:{}),...(typeof item.placeholder==='string'?{placeholder:item.placeholder}:{}),...(item.purpose==='marketing-consent'?{purpose:'marketing-consent' as const}:{}),...(selectable ? {options:options as string[]} : {}),...(rule===undefined?{}:{showWhen:rule as unknown as NonNullable<FormQuestion['showWhen']>})});
+    result.push({label:item.label,kind,required:item.required,...(typeof item.id==='string'?{id:item.id}:{}),...(typeof item.min==='number'?{min:item.min}:{}),...(typeof item.max==='number'?{max:item.max}:{}),...(typeof item.placeholder==='string'?{placeholder:item.placeholder}:{}),...(item.purpose==='marketing-consent'?{purpose:'marketing-consent' as const}:{}),...(selectable ? {options:options as string[]} : {}),...(rule===undefined?{}:{showWhen:rule as unknown as NonNullable<FormQuestion['showWhen']>})});
   }
   return result;
 }
@@ -71,4 +72,12 @@ export function staticHtml(title: string, blocks: ContentBlock[], images:Record<
   const escape = (v:string) => v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
   const body = blocks.map(b => b.kind==='image' ? (b.assetId && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(images[b.assetId]??'') ? '<figure><img alt="'+escape(b.text)+'" src="'+escape(images[b.assetId])+'"></figure>' : '<p>'+escape(b.text)+'</p>') : b.kind==='divider'?'<hr>':b.kind==='code'?'<pre><code>'+escape(b.text)+'</code></pre>':b.kind === 'list' ? '<ul>' + b.text.split('\n').filter(Boolean).map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>' : b.kind === 'heading' ? '<h2>'+escape(b.text)+'</h2>' : b.kind === 'quote' ? '<blockquote>'+escape(b.text)+'</blockquote>' : '<p>'+escape(b.text)+'</p>').join('\n');
   return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><main><h1>'+escape(title)+'</h1>'+body+'</main></html>';
+}
+
+/** Original Forma answer identity and hidden-answer validation adapted to native ordered storage. */
+export function keyedAnswers(questions:unknown,raw:unknown):string[]|null{
+ const rows=normalizeQuestions(questions);if(!rows||!rows.every(q=>q.id)||!Array.isArray(raw)||raw.length>rows.length)return null;
+ const supplied=new Map<string,unknown>();for(const a of raw){if(!jsonObject(a)||typeof a.questionId!=='string'||supplied.has(a.questionId)||!rows.some(q=>q.id===a.questionId)||Object.keys(a).some(k=>!['questionId','value'].includes(k)))return null;supplied.set(a.questionId,a.value);}
+ const answers:string[]=[];for(const q of rows){const present=supplied.has(q.id!),value=supplied.get(q.id!);const visible=!q.showWhen||visibleQuestions(rows.slice(0,answers.length),answers)[q.showWhen.question]&&answers[q.showWhen.question]===q.showWhen.equals;if(!visible){if(present)return null;answers.push('');continue;}if(!present){answers.push('');continue;}if(q.kind==='checkbox'){if(!Array.isArray(value)||!value.every(x=>typeof x==='string'))return null;answers.push(JSON.stringify(value));}else if(q.kind==='number'||q.kind==='rating'){if(typeof value!=='number'||!Number.isFinite(value))return null;answers.push(String(value));}else{if(typeof value!=='string')return null;answers.push(value);}}
+ return validAnswers(questions,answers)?answers:null;
 }

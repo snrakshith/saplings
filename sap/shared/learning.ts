@@ -15,3 +15,19 @@ export function assessmentInput(value: unknown): AssessmentInput | null {
   }
   return { questions, passPercent: value.passPercent,...(value.maxAttempts===undefined?{}:{maxAttempts:value.maxAttempts as number}) };
 }
+
+import type {JsonObject} from './contracts.ts';
+import {validName} from './validation.ts';
+export type CourseSection={id:string;title:string;chapterId:string;chapterTitle:string};
+/** Original LMS chapter/section model: only published, non-deleted sections contribute to progress. */
+export function courseSections(data:JsonObject):CourseSection[]{
+ if(!Array.isArray(data.chapters))return Array.isArray(data.lessons)?data.lessons.map((x,i)=>({id:String(i),title:String(x),chapterId:'legacy',chapterTitle:'Lessons'})):[];
+ const result:CourseSection[]=[];for(const chapter of data.chapters){if(!jsonObject(chapter)||chapter.deletedAt||!Array.isArray(chapter.sections))continue;for(const section of chapter.sections){if(!jsonObject(section)||section.deletedAt||section.status!=='published')continue;result.push({id:String(section.id),title:String(section.title),chapterId:String(chapter.id),chapterTitle:String(chapter.title)});}}return result;
+}
+export function normalizeCourseData(data:JsonObject):JsonObject|null{
+ if(data.chapters===undefined)return Array.isArray(data.lessons)&&data.lessons.length>0&&data.lessons.length<=50&&data.lessons.every(x=>typeof x==='string'&&!!x.trim()&&x.length<=16000)?data:null;
+ if(!Array.isArray(data.chapters)||!data.chapters.length||data.chapters.length>25)return null;
+ const ids=new Set<string>();let count=0;const title=(x:unknown)=>typeof x==='string'&&!!x.trim()&&x.length<=500;
+ for(const chapter of data.chapters){if(!jsonObject(chapter)||!validName(chapter.id)||ids.has(chapter.id)||!title(chapter.title)||!Array.isArray(chapter.sections)||!chapter.sections.length||chapter.deletedAt!==undefined&&chapter.deletedAt!==null&&typeof chapter.deletedAt!=='string')return null;ids.add(chapter.id);for(const s of chapter.sections){if(++count>50||!jsonObject(s)||!validName(s.id)||ids.has(s.id)||!title(s.title)||!['draft','published'].includes(String(s.status))||s.deletedAt!==undefined&&s.deletedAt!==null&&typeof s.deletedAt!=='string')return null;ids.add(s.id);}}
+ const published=courseSections(data);return {...data,lessons:published.map(s=>s.title)};
+}

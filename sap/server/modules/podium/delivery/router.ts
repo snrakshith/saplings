@@ -11,6 +11,8 @@ export function deliveryRouter(repos:Repositories){
  router.post('/:projectId/:environment/:action',asyncRoute(async(req,res)=>{
  const actor=principal(res),scope=await scoped(actor.tenantId,req.params.projectId,req.params.environment),action=req.params.action;
  if(action==='preview'){res.json(repos.podiumDelivery.preview(scope,req.body));return;}
+ if(action==='inventory'){res.json(await repos.podiumDelivery.inventory(req.body));return;}
+ if(action==='ota-evidence'&&typeof req.body?.id==='string'){res.json(await repos.podiumDelivery.artifacts.evidence(scope,req.body.id));return;}
  if(action==='cost'){res.json(repos.podiumDelivery.cost(scope,req.body));return;}
  const result=await repos.transaction(async()=>{
  let row:unknown;
@@ -18,6 +20,7 @@ export function deliveryRouter(repos:Repositories){
  else if(action==='profile')row=await repos.podiumDelivery.profile(scope,actor,req.body);
  else if(action==='domain')row=await repos.podiumDelivery.domain(scope,req.body?.domain);
  else if(action==='transition'&&typeof req.body?.id==='string')row=await repos.podiumDelivery.transition(scope,actor,req.body.id,req.body);
+ else if(action==='rollback'&&typeof req.body?.id==='string'&&typeof req.body?.currentId==='string'&&Number.isSafeInteger(req.body?.revision)&&req.body.revision>0)row=await repos.podiumDelivery.rollback(scope,actor,req.body.id,req.body.currentId,req.body.revision);
  else if(action==='select'&&typeof req.body?.id==='string'&&Number.isSafeInteger(req.body?.revision)&&req.body.revision>=0)row=await repos.podiumDelivery.select(scope,actor,req.body.id,req.body.revision);
  else throw new HttpError(400,'invalid_delivery_action');
  await repos.identity.record(actor,'podium.delivery.'+action,scope.projectId+':'+scope.environment);return row;

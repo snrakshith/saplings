@@ -46,7 +46,7 @@ export class SizaIntegrations{
    if(kind==='form-lead'){
     const snapshot=(await repos.siza.history(actor.tenantId,'forma',form.id)).find(x=>x.revision===response.formRevision);
     const questions=normalizeQuestions(snapshot?.data.questions);
-    if(!questions||questions[Number(input.consentIndex)]?.purpose!=='marketing-consent'||value(input.consentIndex)!=='yes')throw new HttpError(409,'marketing_consent_required');
+    if(!questions||questions[Number(input.consentIndex)]?.purpose!=='marketing-consent'||value(input.consentIndex).toLowerCase()!=='yes')throw new HttpError(409,'marketing_consent_required');
     const name=value(input.nameIndex),email=value(input.emailIndex).toLowerCase();
     const existing=await repos.business.rows.findOne({tenantId:actor.tenantId,resource:'contacts','data.email':{$eq:email},state:{$nin:['cancelled','disqualified']}},transactionOptions());
     const contact=existing??await create('contacts',name,{email,source:'forma',consented:true});

@@ -5,7 +5,7 @@ import {normalizeQuestions} from '../../../shared/content.ts';
 import type {FeatureId} from '../../../shared/siza.ts';
 import {HttpError} from '../../app/errors.ts';
 const primitive=['text','richtext','number','boolean','date'];
-function validFields(value:unknown,depth=0):boolean{
+export function validFields(value:unknown,depth=0):boolean{
  if(depth>3||!jsonObject(value)||Object.keys(value).length>50)return false;
  return Object.entries(value).every(([key,f])=>/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key)&&jsonObject(f)&&typeof f.type==='string'&&
  (primitive.includes(f.type)||f.type==='relation'&&validName(f.targetModel)||f.type==='media'||f.type==='component'&&validFields(f.fields,depth+1))&&(f.required===undefined||typeof f.required==='boolean')&&

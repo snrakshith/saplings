@@ -18,6 +18,8 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     if ((feature === 'vaulta' || feature === 'business-suite') && !['owner','admin'].includes(principal(res).role)) return next(new HttpError(403, 'use_native_workspace'));
     next();
   });
+  router.get('/cms/models',requirePermission('write'),asyncRoute(async(_req,res)=>res.json({items:await repo.listModels(principal(res).tenantId)})));
+  router.post('/cms/models',requirePermission('members'),asyncRoute(async(req,res)=>{const actor=principal(res);res.status(201).json(await transaction(async()=>{const row=await repo.registerModel(actor,req.body);await identity.record(actor,'siza.cms.model.register',String(req.body?.slug));return row;}));}));
   router.get('/task-master/search',asyncRoute(async(req,res)=>{const actor=principal(res);res.json(await repo.taskSearch(actor.tenantId,actor.userId,taskQuery(req.query)));}));
   router.get('/task-master/board', asyncRoute(async (_req, res) => { const actor = principal(res); res.json(await repo.taskBoard(actor.tenantId, actor.userId)); }));
   router.post('/task-master/:id/favorite', asyncRoute(async (req, res) => {
@@ -119,7 +121,7 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     const answers: unknown = req.body?.answers;
     const revision=req.body?.revision;
     if(revision!==undefined&&(!Number.isSafeInteger(revision)||revision<1))throw new HttpError(400,'invalid_revision');
-    if (!validName(req.params.id) || !Array.isArray(answers) || answers.length > 50 || !answers.every((x) => typeof x === 'string' && x.length <= 2000)) throw new HttpError(400, 'invalid_answers');
+    if (!validName(req.params.id) || !Array.isArray(answers) || answers.length > 50 || !answers.every((x) => typeof x === 'string' && x.length <= 2000 || x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.questionId==='string'&&x.questionId.length<=100&&Object.keys(x).every(k=>['questionId','value'].includes(k)))) throw new HttpError(400, 'invalid_answers');
     const actor = principal(res);
     res.status(201).json(await transaction(async () => {
       const result = await repo.submit(actor, req.params.id, answers,false,revision);
