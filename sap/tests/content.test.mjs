@@ -50,3 +50,13 @@ test('conditional form branches cannot submit hidden fields',()=>{
  assert.equal(validAnswers(q,['yes','detail']),true);
  assert.equal(normalizeQuestions([{...q[1],showWhen:{question:0,equals:'yes'}}]),null);
 });
+
+test('adapted Forma numeric, date and email rules and safe additional content blocks',()=>{
+ const questions=[{kind:'email',label:'Email',required:true},{kind:'number',label:'Amount',required:true,min:1,max:10},{kind:'date',label:'Date',required:true}];
+ assert.equal(validAnswers(questions,['person@example.invalid','3.5','2026-02-28']),true);
+ assert.equal(validAnswers(questions,['invalid','3','2026-02-28']),false);
+ assert.equal(validAnswers(questions,['person@example.invalid','11','2026-02-28']),false);
+ assert.equal(validAnswers(questions,['person@example.invalid','3','2026-02-30']),false);
+ const html=staticHtml('Code',[{kind:'code',text:'<script>alert(1)</script>'},{kind:'divider',text:''}]);
+ assert.ok(html.includes('&lt;script&gt;'));assert.ok(html.includes('<hr>'));assert.ok(!html.includes('<script>'));
+});

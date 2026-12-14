@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {SupportSlaSettings} from './SupportSlaSettings.tsx';
 import {useApi} from '../../app/api.ts';
 import {Button,Field,Notice} from '../../components/primitives.tsx';
 interface Queue {id:string;name:string;memberIds:string[];revision:number}
@@ -15,5 +16,5 @@ export function SupportQueues({admin}:{admin:boolean}){
  <Field label="Routing priority"><select value={priority} onChange={e=>setPriority(e.target.value)}>{['low','normal','high','urgent'].map(p=><option key={p}>{p}</option>)}</select></Field>
  <Field label="Routing queue"><select value={queueId} onChange={e=>setQueueId(e.target.value)}><option value="">No automatic route</option>{items.map(q=><option key={q.id} value={q.id}>{q.name}</option>)}</select></Field>
  <Button disabled={busy} onClick={async()=>{if(await run('/siza/support/routing/'+priority,{queueId:queueId||null}))await load();}}>Save routing rule</Button></>}
- {error&&<Notice error>{error}</Notice>}</section>;
+ {admin&&<SupportSlaSettings/>}{error&&<Notice error>{error}</Notice>}</section>;
 }

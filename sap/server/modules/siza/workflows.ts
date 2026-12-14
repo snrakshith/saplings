@@ -150,6 +150,8 @@ export class MongoSizaRepository implements SizaRepository {
   async submit(actor: Principal, id: string, answers: string[], publicOnly = false, revision?: number) {
     const form = await this.records.findOneAndUpdate({ tenantId: actor.tenantId, feature: 'forma', id, state: 'published', ...(publicOnly ? { 'data.public': true } : {}), ...(revision === undefined ? {} : { revision }) }, { $inc: { interactions: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!form) throw new HttpError(404, 'published_form_not_found');
+    if((typeof form.data.opensAt==='string'&&Date.parse(form.data.opensAt)>Date.now())||(typeof form.data.closesAt==='string'&&Date.parse(form.data.closesAt)<=Date.now()))throw new HttpError(409,'form_unavailable');
+    if(form.data.singleResponse===true&&(publicOnly||await this.responses.findOne({tenantId:actor.tenantId,formId:id,userId:actor.userId},transactionOptions())))throw new HttpError(409,'response_already_submitted');
     if (!validAnswers(form.data.questions, answers)) throw new HttpError(400, 'invalid_answers');
     const response = { id: randomUUID(), tenantId: actor.tenantId, formId: id, userId: actor.userId, answers, formRevision: form.revision, at: new Date().toISOString() };
     await this.responses.insertOne(response, transactionOptions());

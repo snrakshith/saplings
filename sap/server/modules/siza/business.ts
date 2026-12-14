@@ -7,8 +7,8 @@ import type { BusinessRecord, BusinessResource } from '../../../shared/business.
 import { transactionOptions } from '../../db/transaction.ts';
 import { guardBusiness } from './business-guards.ts';
 import { HttpError } from '../../app/errors.ts';
-import {supportMetadata,ensureSla,updateTicketSla} from './support-sla.ts';
-import type {SupportMeta} from './support-sla.ts';
+import {supportMetadata,ensureSla,updateTicketSla,slaSettings} from './support-sla.ts';
+import type {SupportMeta,SlaSettings} from './support-sla.ts';
 
 export interface SupportQueue {tenantId:string;id:string;name:string;memberIds:string[];revision:number}
 export interface SupportRoute {tenantId:string;priority:string;queueId:string}
@@ -18,15 +18,17 @@ const present = ({ id, resource, name, ownerId, state, data, revision, updatedAt
   ({ id, resource, name, ownerId, state, data, revision, updatedAt });
 export class BusinessRepository {
   readonly supportMeta:Collection<SupportMeta>;
+  readonly slaSettings:Collection<SlaSettings>;
   readonly supportQueues:Collection<SupportQueue>;
   readonly supportRoutes:Collection<SupportRoute>;
   readonly fences: Collection<{tenantId:string;version:number}>;
   readonly rows: Collection<Stored>;
   readonly measurements: Collection<Measurement>;
-  constructor(db: Db) { this.supportMeta=supportMetadata(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
+  constructor(db: Db) { this.supportMeta=supportMetadata(db);this.slaSettings=slaSettings(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
   async initialize() {
     await Promise.all([
       this.fences.createIndex({tenantId:1},{unique:true}),
+      this.slaSettings.createIndex({tenantId:1},{unique:true}),
       this.supportQueues.createIndex({tenantId:1,id:1},{unique:true}),
       this.supportQueues.createIndex({tenantId:1,name:1},{unique:true}),
       this.supportRoutes.createIndex({tenantId:1,priority:1},{unique:true}),
@@ -88,7 +90,7 @@ export class BusinessRepository {
     }
     await guardBusiness(this.rows,actor.tenantId,resource,null,input.data,row.state);
     await this.rows.insertOne(row, transactionOptions());
-    if(resource==='tickets')await ensureSla(this.supportMeta,actor.tenantId,row);
+    if(resource==='tickets')await ensureSla(this.supportMeta,actor.tenantId,row,await this.slaSettings.findOne({tenantId:actor.tenantId},transactionOptions()));
     return present(row);
   }
   async change(actor: Principal, resource: BusinessResource, id: string, revision: number, input?: { name: string; data: JsonObject }, state?: string) {

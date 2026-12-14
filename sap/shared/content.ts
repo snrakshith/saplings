@@ -1,18 +1,18 @@
 import { jsonObject, validName } from './validation.ts';
 import type { Json } from './contracts.ts';
-export const blockKinds = ['heading','paragraph','quote','list','image'] as const;
+export const blockKinds = ['heading','paragraph','quote','list','image','code','divider'] as const;
 export type BlockKind = (typeof blockKinds)[number];
 export interface ContentBlock { kind: BlockKind; text: string; assetId?:string }
-export const questionKinds = ['text','textarea','select','radio','checkbox','rating'] as const;
+export const questionKinds = ['text','textarea','select','radio','checkbox','rating','email','number','date'] as const;
 export type QuestionKind = (typeof questionKinds)[number];
-export interface FormQuestion { label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string }; purpose?: 'marketing-consent' }
+export interface FormQuestion { label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string }; purpose?: 'marketing-consent'; min?:number; max?:number; placeholder?:string }
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;
 export function normalizeBlocks(value: unknown): ContentBlock[] | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > 100) return null;
   const result: ContentBlock[] = [];
   for (const item of value) {
     if (text(item,16000)) { result.push({ kind:'paragraph',text:item }); continue; }
-    if (!jsonObject(item) || !blockKinds.some(k => k === item.kind) || !text(item.text,16000)) return null;
+    if (!jsonObject(item) || !blockKinds.some(k => k === item.kind) || !(item.kind==='divider'?item.text==='':text(item.text,16000))) return null;
     if(item.kind==='image'&&!validName(item.assetId))return null;
     result.push({kind:item.kind as BlockKind,text:item.text,...(item.kind==='image'?{assetId:item.assetId as string}:{})});
   }
@@ -29,9 +29,13 @@ export function normalizeQuestions(value: unknown): FormQuestion[] | null {
     const options = item.options;
     if (selectable && (!Array.isArray(options) || options.length < 2 || options.length > 20 || !options.every((x): x is string => text(x,300)) || new Set(options).size !== options.length)) return null;
     if(item.purpose!==undefined&&(item.purpose!=='marketing-consent'||!['radio','select'].includes(kind)||!Array.isArray(options)||options.length!==2||!options.includes('yes')||!options.includes('no')||typeof item.label!=='string'||!item.label.toLowerCase().includes('consent')))return null;
+    if(item.placeholder!==undefined&&(typeof item.placeholder!=='string'||item.placeholder.length>500))return null;
+    if(item.min!==undefined&&(typeof item.min!=='number'||!Number.isFinite(item.min)))return null;
+    if(item.max!==undefined&&(typeof item.max!=='number'||!Number.isFinite(item.max)))return null;
+    if(typeof item.min==='number'&&typeof item.max==='number'&&item.min>item.max)return null;
     const rule=item.showWhen;
     if(rule!==undefined && (!jsonObject(rule)||typeof rule.question!=='number'||!Number.isInteger(rule.question)||rule.question<0||rule.question>=result.length||typeof rule.equals!=='string'||rule.equals.length>2000||result[rule.question].kind==='checkbox'))return null;
-    result.push({label:item.label,kind,required:item.required,...(item.purpose==='marketing-consent'?{purpose:'marketing-consent' as const}:{}),...(selectable ? {options:options as string[]} : {}),...(rule===undefined?{}:{showWhen:rule as unknown as NonNullable<FormQuestion['showWhen']>})});
+    result.push({label:item.label,kind,required:item.required,...(typeof item.min==='number'?{min:item.min}:{}),...(typeof item.max==='number'?{max:item.max}:{}),...(typeof item.placeholder==='string'?{placeholder:item.placeholder}:{}),...(item.purpose==='marketing-consent'?{purpose:'marketing-consent' as const}:{}),...(selectable ? {options:options as string[]} : {}),...(rule===undefined?{}:{showWhen:rule as unknown as NonNullable<FormQuestion['showWhen']>})});
   }
   return result;
 }
@@ -54,6 +58,9 @@ export function validAnswers(questions: unknown, answers: string[]): boolean {
     if (!answer.trim()) return !q.required;
     if (q.kind === 'select' || q.kind === 'radio') return q.options?.includes(answer) === true;
     if (q.kind === 'rating') return /^[1-5]$/.test(answer);
+    if(q.kind==='email')return answer.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer);
+    if(q.kind==='number'){const n=Number(answer);return Number.isFinite(n)&&n>=(q.min??-Infinity)&&n<=(q.max??Infinity);}
+    if(q.kind==='date')return /^\d{4}-\d{2}-\d{2}$/.test(answer)&&Number.isFinite(Date.parse(answer))&&new Date(answer).toISOString().slice(0,10)===answer;
     return true;
   });
 }
@@ -62,6 +69,6 @@ export function publicationBlocks(data: Record<string, Json>): ContentBlock[] {
 }
 export function staticHtml(title: string, blocks: ContentBlock[], images:Record<string,string> = {}): string {
   const escape = (v:string) => v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
-  const body = blocks.map(b => b.kind==='image' ? (b.assetId && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(images[b.assetId]??'') ? '<figure><img alt="'+escape(b.text)+'" src="'+escape(images[b.assetId])+'"></figure>' : '<p>'+escape(b.text)+'</p>') : b.kind === 'list' ? '<ul>' + b.text.split('\n').filter(Boolean).map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>' : b.kind === 'heading' ? '<h2>'+escape(b.text)+'</h2>' : b.kind === 'quote' ? '<blockquote>'+escape(b.text)+'</blockquote>' : '<p>'+escape(b.text)+'</p>').join('\n');
+  const body = blocks.map(b => b.kind==='image' ? (b.assetId && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(images[b.assetId]??'') ? '<figure><img alt="'+escape(b.text)+'" src="'+escape(images[b.assetId])+'"></figure>' : '<p>'+escape(b.text)+'</p>') : b.kind==='divider'?'<hr>':b.kind==='code'?'<pre><code>'+escape(b.text)+'</code></pre>':b.kind === 'list' ? '<ul>' + b.text.split('\n').filter(Boolean).map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>' : b.kind === 'heading' ? '<h2>'+escape(b.text)+'</h2>' : b.kind === 'quote' ? '<blockquote>'+escape(b.text)+'</blockquote>' : '<p>'+escape(b.text)+'</p>').join('\n');
   return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><main><h1>'+escape(title)+'</h1>'+body+'</main></html>';
 }

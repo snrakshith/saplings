@@ -5,7 +5,8 @@ import type {Repositories} from '../../db/contracts.ts';
 import {transactionOptions} from '../../db/transaction.ts';
 import {HttpError} from '../../app/errors.ts';
 import {isBusinessAdmin,canBusiness} from '../../../shared/business.ts';
-import {ensureSla,slaView,supportMetadata} from './support-sla.ts';
+import {ensureSla,slaView,supportMetadata,parseSlaSettings,defaultPolicies} from './support-sla.ts';
+import rules from './closure-rules.cjs';
 import type {SupportMeta} from './support-sla.ts';
 interface Message {tenantId:string;id:string;ticketId:string;authorId:string;body:string;internal:boolean;createdAt:Date}
 export class SupportRepository{
@@ -55,13 +56,15 @@ export class SupportRepository{
   const now=new Date();
   if(action==='pause'){
    if(meta.pausedAt)throw new HttpError(409,'sla_already_paused');
-   await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$set:{pausedAt:now}},transactionOptions());
+   let snapshot:ReturnType<typeof rules.pauseSla>;try{snapshot=rules.pauseSla(now.getTime(),{first_response_at:meta.firstResponseAt,response_due_at:meta.responseDueAt,resolution_due_at:meta.resolutionDueAt,sla_calendar:meta.calendar??null});}catch{throw new HttpError(409,'sla_already_overdue');}
+   await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$set:{pausedAt:now,pauseSnapshot:snapshot}},transactionOptions());
   }else{
    if(!meta.pausedAt)throw new HttpError(409,'sla_not_paused');
    const elapsed=Math.max(0,now.getTime()-meta.pausedAt.getTime());
-   await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$set:{pausedAt:null,
-    ...(!meta.firstResponseAt?{responseDueAt:new Date(meta.responseDueAt!.getTime()+elapsed)}:{}),
-    resolutionDueAt:new Date(meta.resolutionDueAt!.getTime()+elapsed)}},transactionOptions());
+   const resumed=meta.pauseSnapshot?rules.resumeSla(now.getTime(),meta.pauseSnapshot):null;
+   await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$set:{pausedAt:null,pauseSnapshot:null,
+    ...(!meta.firstResponseAt?{responseDueAt:new Date(resumed?.response??meta.responseDueAt!.getTime()+elapsed)}:{}),
+    resolutionDueAt:new Date(resumed?.resolution??meta.resolutionDueAt!.getTime()+elapsed)}},transactionOptions());
   }
   return {action};
  }
@@ -171,5 +174,17 @@ export class SupportRepository{
   if(queueId!==null&&!queue)throw new HttpError(404,'queue_not_found');
   await repos.business.rows.updateOne({tenantId:actor.tenantId,resource:'tickets',id,revision},{$set:{supportQueueId:queueId,supportQueueMembers:queue?.memberIds??[],updatedAt:new Date().toISOString()},$inc:{revision:1}},transactionOptions());
   return {id,queueId,revision:revision+1};
+ }
+ async getSlaSettings(actor:Principal,repos:Repositories){
+  if(!isBusinessAdmin(actor))throw new HttpError(403,'sla_admin_required');
+  const row=await repos.business.slaSettings.findOne({tenantId:actor.tenantId},transactionOptions());
+  return {calendar:row?.calendar??null,policies:row?.policies??defaultPolicies};
+ }
+ async saveSlaSettings(actor:Principal,repos:Repositories,input:unknown){
+  if(!isBusinessAdmin(actor))throw new HttpError(403,'sla_admin_required');
+  await repos.business.fence(actor.tenantId);
+  const settings=parseSlaSettings(input);
+  await repos.business.slaSettings.replaceOne({tenantId:actor.tenantId},{tenantId:actor.tenantId,...settings},{...transactionOptions(),upsert:true});
+  return settings;
  }
 }

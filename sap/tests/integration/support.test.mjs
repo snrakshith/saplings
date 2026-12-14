@@ -72,3 +72,18 @@ test('queue routing, member isolation, revocation and assignment',async t=>{
  await tx(()=>r.support.assign(a,r,ticket.id,agent.userId,unqueued.revision));
  assert.equal((await r.support.details(agent,r,ticket.id)).ownerId,agent.userId);
 });
+
+test('source-derived business calendar and policy snapshot',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),a={tenantId:'a',userId:'owner',role:'owner',email:'',sessionId:'s'},tx=fn=>r.transaction(fn);
+ const policies=Object.fromEntries(['low','normal','high','urgent'].map(k=>[k,{responseHours:1,resolutionHours:2}]));
+ const calendar={timezone:'UTC',weekdays:[1,2,3,4,5],startHour:9,endHour:17,holidays:['2026-12-25']};
+ await tx(()=>r.support.saveSlaSettings(a,r,{calendar,policies}));
+ const customer=await tx(()=>r.business.create(a,'customers',{name:'Customer',data:{email:'customer@example.invalid'}}));
+ const ticket=await tx(()=>r.business.create(a,'tickets',{name:'Issue',data:{customerId:customer.id,priority:'normal',description:'Issue'}}));
+ const meta=await r.support.metadata.findOne({tenantId:'a',ticketId:ticket.id});
+ assert.deepEqual(meta.calendar,calendar);assert.equal(meta.policies.normal.responseHours,1);
+ await tx(()=>r.support.saveSlaSettings(a,r,{calendar:null,policies}));
+ assert.deepEqual((await r.support.metadata.findOne({tenantId:'a',ticketId:ticket.id})).calendar,calendar);
+ await assert.rejects(tx(()=>r.support.saveSlaSettings({...a,role:'editor'},r,{calendar,policies})),{code:'sla_admin_required'});
+});
