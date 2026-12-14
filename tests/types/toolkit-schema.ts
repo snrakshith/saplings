@@ -59,3 +59,14 @@ export function verifyCookieConsumer(baseUrl: string) {
     createStarterSessionClient({ baseUrl }),
   );
 }
+
+import Chance from '@saplings/chance';
+import createError from '@saplings/http-errors';
+
+export function verifyImportedPackages() {
+  const chance = new Chance('fixture');
+  const email: string = chance.email({ domain: 'example.test' });
+  const status: 404 = createError(404).status;
+  const denied: 403 = new createError.Forbidden().statusCode;
+  return { email, status, denied };
+}

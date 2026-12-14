@@ -43,6 +43,9 @@ importers:
       '@saplings/catalog':
         specifier: workspace:*
         version: link:packages/catalog
+      '@saplings/chance':
+        specifier: workspace:*
+        version: link:packages/chance
       '@saplings/cli':
         specifier: workspace:*
         version: link:packages/cli
@@ -52,6 +55,9 @@ importers:
       '@saplings/harbor':
         specifier: workspace:*
         version: link:packages/harbor
+      '@saplings/http-errors':
+        specifier: workspace:*
+        version: link:packages/http-errors
       '@saplings/kingsman':
         specifier: workspace:*
         version: link:packages/kingsman
@@ -296,6 +302,8 @@ importers:
 
   packages/catalog: {}
 
+  packages/chance: {}
+
   packages/charts:
     devDependencies:
       '@types/react':
@@ -387,6 +395,24 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+
+  packages/http-errors:
+    dependencies:
+      depd:
+        specifier: ~2.0.0
+        version: 2.0.0
+      inherits:
+        specifier: ~2.0.4
+        version: 2.0.4
+      setprototypeof:
+        specifier: ~1.2.0
+        version: 1.2.0
+      statuses:
+        specifier: ~2.0.2
+        version: 2.0.2
+      toidentifier:
+        specifier: ~1.0.1
+        version: 1.0.1
 
   packages/icons-core: {}
 
