@@ -12,6 +12,7 @@ export function deliveryRouter(repos:Repositories){
  router.post('/:projectId/:environment/:action',asyncRoute(async(req,res)=>{
  const actor=principal(res),scope=await scoped(actor.tenantId,req.params.projectId,req.params.environment),action=req.params.action;
  const access=await repos.podiumGovernance.teams.access(scope,actor);if(!access.read)throw new HttpError(403,'project_grant_required');
+ if(action==='native-store-status'&&validName(req.body?.id)){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.nativeStoreStatus(scope,req.body.id));return;}
  if(action==='diagnostics'&&validName(req.body?.id)){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.diagnostics(scope,req.body.id));return;}
  if(action==='simulate-rollout'&&validName(req.body?.id)){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.simulateRollout(scope,req.body.id,req.body.device));return;}
  if(action==='delivery-jobs'){res.json({items:await repos.podiumDelivery.jobs.list(scope)});return;}
@@ -33,7 +34,8 @@ export function deliveryRouter(repos:Repositories){
  const current=await repos.podiumGovernance.teams.access(scope,actor);if(!current.write)throw new HttpError(403,'project_write_required');
  if((action==='local-observe'||action==='local-reconcile'||action==='rollback'||action==='select'||action==='domain'||action==='transition'&&['approve','execute'].includes(req.body?.action))&&!current.admin)throw new HttpError(403,'forbidden');
  let row:unknown;
- if(action==='fixture-tls'){if(!current.admin)throw new HttpError(403,'forbidden');row=await repos.podiumDelivery.fixtureTls(scope,actor,req.body);}
+ if(action==='native-store-transition'&&validName(req.body?.id)){if(!current.admin)throw new HttpError(403,'forbidden');row=await repos.podiumDelivery.changeNativeStore(scope,actor,req.body.id,req.body);}
+ else if(action==='fixture-tls'){if(!current.admin)throw new HttpError(403,'forbidden');row=await repos.podiumDelivery.fixtureTls(scope,actor,req.body);}
  else if(action==='queue-execution')row=await repos.podiumDelivery.jobs.enqueue(scope,actor,req.body,repos);
  else if(action==='cancel-execution'||action==='retry-execution')row=await repos.podiumDelivery.jobs.change(scope,actor,req.body,action==='cancel-execution'?'cancel':'retry',repos);
  else if(action==='record-inventory'||action==='record-cost'){if(!current.admin)throw new HttpError(403,'forbidden');await repos.podiumDelivery.fence(scope);const kind=action==='record-inventory'?'inventory':'cost';const value=kind==='inventory'?await repos.podiumDelivery.inventory(req.body):repos.podiumDelivery.cost(scope,req.body);row=await repos.podiumDelivery.observations.save(scope,actor,kind,value);}

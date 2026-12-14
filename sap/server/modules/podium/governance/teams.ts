@@ -58,5 +58,21 @@ export class GovernanceTeams{
  const row:Grant={...scope,id:randomUUID(),userId:raw.userId,permission:raw.permission,expiresAt:Date.now()+raw.ttlHours*3600000,revision:1,issuedBy:actor.userId};await this.grants.insertOne(row,transactionOptions());return present(row);
  }
  async revoke(scope:RuntimeScope,actor:Principal,id:string,revision:number){admin(actor);const r=await this.grants.updateOne({...scope,id:{$eq:id},revision,revokedAt:{$exists:false}},{$set:{revokedAt:Date.now()},$inc:{revision:1}},transactionOptions());if(!r.modifiedCount)throw new HttpError(409,'project_grant_revision_conflict');return {id,revoked:true};}
- async access(scope:RuntimeScope,actor:Principal){if(actor.tenantId!==scope.tenantId)throw new HttpError(403,'forbidden');const grants=await this.grants.find({...scope,userId:actor.userId,expiresAt:{$gt:Date.now()},revokedAt:{$exists:false}},transactionOptions()).limit(200).toArray();const adminRole=['owner','admin'].includes(actor.role);return {read:adminRole||grants.length>0,write:adminRole||actor.role==='editor'&&grants.some(g=>g.permission==='write'),admin:adminRole};}
+ /** Team role rules restrict existing environment grants; they never silently grant access to other environments. */
+ async access(scope:RuntimeScope,actor:Principal){
+ if(actor.tenantId!==scope.tenantId)throw new HttpError(403,'forbidden');
+ if(['owner','admin'].includes(actor.role))return {read:true,write:true,admin:true};
+ const grants=await this.grants.find({...scope,userId:actor.userId,expiresAt:{$gt:Date.now()},revokedAt:{$exists:false}},transactionOptions()).limit(201).toArray();
+ if(grants.length>200)throw new HttpError(409,'project_grant_limit');
+ if(!grants.length)return {read:false,write:false,admin:false};
+ const project={tenantId:scope.tenantId,projectId:scope.projectId},assignments=await this.assignments.find({...project,userId:actor.userId},transactionOptions()).limit(101).toArray();
+ if(assignments.length>100)throw new HttpError(409,'team_assignment_limit');
+ for(const a of assignments){
+  const team=await this.teams.findOne({...project,id:a.teamId,members:actor.userId},transactionOptions());
+  if(!team)continue;
+  const role=await this.roles.findOne({...project,teamId:a.teamId,id:a.roleId},transactionOptions());
+  if(role?.rules.deny.includes('read'))return {read:false,write:false,admin:false};
+ }
+ return {read:true,write:actor.role==='editor'&&grants.some(g=>g.permission==='write'),admin:false};
+ }
 }

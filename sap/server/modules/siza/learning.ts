@@ -58,15 +58,16 @@ export class LearningRepository {
     const course=await this.courses.findOne({tenantId:actor.tenantId,feature:'lms',id:courseId,state:'published'},transactionOptions());
     if(!course)throw new HttpError(404,'course_not_found');
     const filter={tenantId:actor.tenantId,courseId,userId:actor.userId};
-    const [enrollment,assessment,attempts,certificate]=await Promise.all([
+    const [enrollment,assessment,certificate]=await Promise.all([
       this.enrollments.findOne(filter,transactionOptions()),
       this.assessments.findOne({tenantId:actor.tenantId,courseId},transactionOptions()),
-      this.attempts.find(filter,transactionOptions()).sort({at:-1,id:1}).limit(10).toArray(),
       this.certificates.findOne(filter,transactionOptions())
     ]);
+    const epoch=typeof course.data.assessmentEpoch==='number'?course.data.assessmentEpoch:0,cycle=enrollment?.cycle??0;
+    const attempts=await this.attempts.find({...filter,$and:[epoch?{epoch}:{$or:[{epoch:0},{epoch:{$exists:false}}]},cycle?{cycle}:{$or:[{cycle:0},{cycle:{$exists:false}}]}]},transactionOptions()).sort({at:-1,id:1}).limit(10).toArray();
     const approved=!!enrollment&&(course.data.enrollmentApproval!==true||enrollment.approved===true);
     const sections=courseSections(course.data).map((section,index)=>({...section,index,completed:enrollment?.completed.includes(index)??false}));
-    return {revision:course.revision,enrolled:!!enrollment,approved,bookmarks:approved?enrollment?.bookmarks??[]:[],resume:approved?enrollment?.resume??null:null,sections:approved?sections:sections.map(x=>({...x,completed:false})),assessment:assessment?{questions:approved?assessment.questions.map(({prompt,choices})=>({prompt,choices})):[],passPercent:assessment.passPercent,maxAttempts:assessment.maxAttempts??10}:null,attempts:attempts.filter(x=>(x.cycle??0)===(enrollment?.cycle??0)&&(x.epoch??0)===(course.data.assessmentEpoch??0)).map(({id,score,passed,at})=>({id,score,passed,at})),certificate:certificate?{id:certificate.id,courseName:certificate.courseName,issuedAt:certificate.at,expiresAt:certificate.expiresAt??new Date(Date.parse(certificate.at)+365*86400000).toISOString(),revoked:certificate.revoked===true}:null};
+    return {revision:course.revision,enrolled:!!enrollment,approved,bookmarks:approved?enrollment?.bookmarks??[]:[],resume:approved?enrollment?.resume??null:null,sections:approved?sections:sections.map(x=>({...x,completed:false})),assessment:assessment?{questions:approved?assessment.questions.map(({prompt,choices})=>({prompt,choices})):[],passPercent:assessment.passPercent,maxAttempts:assessment.maxAttempts??10}:null,attempts:attempts.map(({id,score,passed,at})=>({id,score,passed,at})),certificate:certificate?{id:certificate.id,courseName:certificate.courseName,issuedAt:certificate.at,expiresAt:certificate.expiresAt??new Date(Date.parse(certificate.at)+365*86400000).toISOString(),revoked:certificate.revoked===true}:null};
   }
   async saveNavigation(actor:Principal,courseId:string,revision:number,sectionId:string,action:'bookmark'|'unbookmark'|'resume'){
     const course=await this.course(actor,courseId,'published');

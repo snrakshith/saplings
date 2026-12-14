@@ -14,7 +14,7 @@ export function portalRouter(repos:Repositories){
  if(admin){res.json(await repos.podiumCatalog.list(actor.tenantId,String(after)));return;}
  const grants=await repos.podiumGovernance.teams.grants.find({tenantId:actor.tenantId,userId:actor.userId,expiresAt:{$gt:Date.now()},revokedAt:{$exists:false}},{projection:{projectId:1,environment:1}}).limit(1001).toArray();if(grants.length>1000)throw new HttpError(409,'portal_grant_limit');
  const ids=[...new Set(grants.map(g=>g.projectId))].sort().filter(x=>x>String(after)),rows=await repos.podiumCatalog.projects.find({tenantId:actor.tenantId,id:{$in:ids}}, {projection:{_id:0,tenantId:0}}).sort({id:1}).limit(51).toArray();
- const items=rows.slice(0,50).map(p=>({...p,environments:p.environments.filter(e=>grants.some(g=>g.projectId===p.id&&g.environment===e))})).filter(p=>p.environments.length);
+ const items=[];for(const p of rows.slice(0,50)){const environments=[];for(const e of p.environments){if(grants.some(g=>g.projectId===p.id&&g.environment===e)&&(await repos.podiumGovernance.teams.access({tenantId:actor.tenantId,projectId:p.id,environment:e},actor)).read)environments.push(e);}if(environments.length)items.push({...p,environments});}
  res.json({items,next:rows.length>50?rows[49].id:null});
  }));
  async function scope(tenantId:string,projectId:string,environment:string){if(!slug(projectId)||!isEnvironment(environment))throw new HttpError(400,'invalid_portal_scope');const project=await repos.podiumCatalog.requireProject(tenantId,projectId);if(!project.environments.includes(environment))throw new HttpError(404,'environment_not_found');return {project,s:{tenantId,projectId,environment}};}

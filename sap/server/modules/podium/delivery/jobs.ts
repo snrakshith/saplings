@@ -1,3 +1,4 @@
+import {MAX_JOB_ATTEMPTS,leaseExhausted} from '../../../app/job-lease.ts';
 import {randomUUID} from 'node:crypto';
 import {retryDelay} from '../../../app/job-retry.ts';
 import {isEnvironment} from '../../../../shared/podium/environments.ts';
@@ -34,10 +35,10 @@ export class DeliveryJobs{
  }
  async tick(repos:Repositories,now=Date.now()){
   const eligible={$or:[{state:'queued' as const,availableAt:{$lte:now}},{state:'running' as const,leaseUntil:{$lte:now}}]};
-  await this.rows.updateMany({...eligible,attempts:{$gte:5}},{$set:{state:'failed',error:'attempt_limit',updatedAt:now},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});
+  await this.rows.updateMany({...eligible,attempts:{$gte:MAX_JOB_ATTEMPTS}},{$set:{state:'failed',error:'attempt_limit',updatedAt:now},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});
   let completed=0;
-  for(const item of await this.rows.find({...eligible,attempts:{$lt:5}}).sort({availableAt:1,id:1}).limit(10).toArray()){
-   const scope={tenantId:item.tenantId,projectId:item.projectId,environment:item.environment},claim=randomUUID(),job=await this.rows.findOneAndUpdate({...scope,id:item.id,...eligible,attempts:{$lt:5}},{$set:{state:'running',claim,leaseUntil:now+120000,updatedAt:now},$inc:{attempts:1,revision:1}},{returnDocument:'after'});if(!job)continue;
+  for(const item of await this.rows.find({...eligible,attempts:{$lt:MAX_JOB_ATTEMPTS}}).sort({availableAt:1,id:1}).limit(10).toArray()){
+   const scope={tenantId:item.tenantId,projectId:item.projectId,environment:item.environment},claim=randomUUID(),job=await this.rows.findOneAndUpdate({...scope,id:item.id,...eligible,attempts:{$lt:MAX_JOB_ATTEMPTS}},{$set:{state:'running',claim,leaseUntil:now+120000,updatedAt:now},$inc:{attempts:1,revision:1}},{returnDocument:'after'});if(!job)continue;
    try{await repos.transaction(async()=>{
     const fence={...scope,id:job.id,claim,state:'running' as const};if(!await this.rows.findOne(fence,transactionOptions()))throw new HttpError(409,'delivery_claim_lost');
     const tenant=await repos.identity.tenantStatus(scope.tenantId),member=(await repos.identity.members(scope.tenantId)).find(x=>x.userId===job.actorId&&x.active);
@@ -50,7 +51,7 @@ export class DeliveryJobs{
     else if(current.approvedBy!==actor.userId||current.revision!==job.operationRevision+2)throw new HttpError(409,'delivery_revision_conflict');
     if(!(await this.rows.updateOne(fence,{$set:{state:'succeeded',updatedAt:now},$unset:{claim:'',leaseUntil:'',error:''},$inc:{revision:1}},transactionOptions())).modifiedCount)throw new HttpError(409,'delivery_claim_lost');
     await repos.identity.record(actor,'podium.delivery.worker',scope.projectId+':'+scope.environment);
-   });completed++;}catch(err){const code=err instanceof HttpError?err.code:'delivery_worker_error';const terminal=job.attempts>=5||err instanceof HttpError&&[400,403,404].includes(err.status);await this.rows.updateOne({...scope,id:job.id,claim,state:'running'},{$set:{state:terminal?'failed':'queued',error:code,updatedAt:now,availableAt:now+retryDelay(job.attempts)},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});}
+   });completed++;}catch(err){const code=err instanceof HttpError?err.code:'delivery_worker_error';const terminal=leaseExhausted(job.attempts)||err instanceof HttpError&&[400,403,404].includes(err.status);await this.rows.updateOne({...scope,id:job.id,claim,state:'running'},{$set:{state:terminal?'failed':'queued',error:code,updatedAt:now,availableAt:now+retryDelay(job.attempts)},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});}
   }return completed;
  }
 }

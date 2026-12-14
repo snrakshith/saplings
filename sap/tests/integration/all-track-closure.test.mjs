@@ -62,3 +62,33 @@ test('provisioning cancellation rejects stale revisions and prevents worker exec
  await assert.rejects(jobs.change(actor,job.id,job.revision+1,'cancel',r),{code:'provisioning_job_conflict'});
  assert.equal((await jobs.change(actor,job.id,job.revision,'cancel',r)).state,'cancelled');assert.equal(await jobs.tick(r),0);assert.equal((await jobs.run(actor,job.id,r)).state,'cancelled');
 });
+
+test('native mobile store fixture requires independent approval, durable published observation and scoped selection',async t=>{
+ const {r,actor,tx,db}=await fixture(t),d=r.podiumDelivery,s={tenantId:'a',projectId:'demo',environment:'development'},reviewer={...actor,userId:'reviewer',role:'admin'};
+ await tx(()=>d.profile(s,actor,{id:'native',name:'Native',repository:'demo/mobile',framework:'expo',androidApplicationId:'com.example.app'}));
+ const p=await tx(()=>d.propose(s,actor,{kind:'mobile',name:'native',spec:{profileId:'native',repository:'demo/mobile',framework:'expo',platform:'android',channel:'stable',releaseKind:'native',androidApplicationId:'com.example.app',commit:'a'.repeat(40),signingRef:'secret:fixture'}}));
+ await tx(()=>d.transition(s,reviewer,p.id,{revision:1,action:'approve'}));
+ await tx(()=>d.transition(s,reviewer,p.id,{revision:2,action:'execute',confirm:p.id}));
+ assert.equal((await d.nativeStoreStatus(s,p.id)).state,'processing');
+ await assert.rejects(tx(()=>d.select(s,reviewer,p.id,0)),{code:'native_store_evidence_unavailable'});
+ await assert.rejects(tx(()=>d.changeNativeStore(s,actor,p.id,{revision:1,state:'review'})),{code:'native_fixture_transition_denied'});
+ await tx(()=>d.changeNativeStore(s,reviewer,p.id,{revision:1,state:'review'}));
+ const done=await tx(()=>d.changeNativeStore(s,reviewer,p.id,{revision:2,state:'published'}));
+ assert.equal(done.fixtureVerified,true);assert.equal(done.providerVerified,false);assert.equal(done.nativeBuildVerified,false);
+ assert.equal((await tx(()=>d.select(s,reviewer,p.id,0))).revision,1);
+ assert.equal((await (await createRepositories(db)).podiumDelivery.nativeStoreStatus(s,p.id)).fixtureVerified,true);
+ await assert.rejects(d.nativeStoreStatus({...s,tenantId:'b'},p.id),{code:'native_release_not_found'});
+ await db.collection('sap_podium_native_store_receipts').updateOne({...s,operationId:p.id},{$set:{fixtureBytes:'tampered'}});
+ assert.equal((await d.nativeStoreStatus(s,p.id)).fixtureVerified,false);
+});
+test('team read deny overrides an existing environment grant without broadening scope',async t=>{
+ const {r,actor,tx,db}=await fixture(t),s={tenantId:'a',projectId:'demo',environment:'development'},member={...actor,userId:'reader',email:'reader@example.invalid',role:'editor'},g=r.podiumGovernance.teams;
+ await db.collection('sap_members').insertOne({tenantId:'a',userId:member.userId,email:member.email,role:'editor',active:true,password:'fixture-not-a-password-hash'});
+ await tx(()=>g.save(s,actor,{id:'engineering',name:'Engineering',owner:actor.userId,members:[member.userId],expectedRevision:0},r));
+ await tx(()=>g.role(s,actor,{teamId:'engineering',id:'reader',name:'Reader',rules:{allow:['read'],deny:[]},expectedRevision:0}));
+ await tx(()=>g.assign(s,actor,{teamId:'engineering',roleId:'reader',userId:member.userId}));
+ assert.equal((await g.access(s,member)).read,false);
+ await tx(()=>g.grant(s,actor,{userId:member.userId,permission:'write',ttlHours:1},r));assert.equal((await g.access(s,member)).write,true);
+ await tx(()=>g.role(s,actor,{teamId:'engineering',id:'reader',name:'Reader',rules:{allow:[],deny:['read']},expectedRevision:1}));assert.deepEqual(await g.access(s,member),{read:false,write:false,admin:false});
+ assert.equal((await g.access({...s,environment:'production'},member)).read,false);
+});
