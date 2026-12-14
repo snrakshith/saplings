@@ -1,0 +1,11 @@
+import mongoose from 'mongoose';
+const common={organizationId:{type:String,required:true,immutable:true},courseId:{type:mongoose.Schema.Types.ObjectId,required:true,immutable:true}};
+const cohortSchema=new mongoose.Schema({...common,name:{type:String,required:true},members:{type:[String],default:[]}},{timestamps:true});
+cohortSchema.index({organizationId:1,courseId:1,name:1},{unique:true});
+export const Cohort=mongoose.model('LmsCohort',cohortSchema);
+const bankSchema=new mongoose.Schema({organizationId:{type:String,required:true,immutable:true},name:{type:String,required:true},questions:{type:[mongoose.Schema.Types.Mixed],required:true}},{timestamps:true});
+bankSchema.index({organizationId:1,name:1},{unique:true});
+export const QuestionBank=mongoose.model('LmsQuestionBank',bankSchema);
+const attendanceSchema=new mongoose.Schema({...common,learnerId:{type:String,required:true},session:{type:String,required:true},present:{type:Boolean,required:true},recordedBy:{type:String,required:true}},{timestamps:true});
+attendanceSchema.index({organizationId:1,courseId:1,learnerId:1,session:1},{unique:true});
+export const Attendance=mongoose.model('LmsAttendance',attendanceSchema);

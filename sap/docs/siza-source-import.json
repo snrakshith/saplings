@@ -1,0 +1,1871 @@
+{
+  "sourceCommit": "f1f7a05479c8157a0ad2cf343323cf6f5089ee08",
+  "scope": "Batch 05 Siza source transfer, not runtime integration",
+  "counts": {
+    "ui": 152,
+    "server": 150,
+    "tests": 8
+  },
+  "files": [
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/business-routes.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/business-routes.ts",
+      "sha": "3a65f75b89018d99b42357ecaa019dde1b58fb9e",
+      "size": 14312
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/business-schema.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/business-schema.ts",
+      "sha": "59b8d34939f4113a130031bbfe377f33a30c08ca",
+      "size": 45909
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/closure-lifecycle.integration.test.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/closure-lifecycle.integration.test.ts",
+      "sha": "b408b858f2b007ed3a132d6458ce07c0a5a536ad",
+      "size": 6246
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/domain-actions.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/domain-actions.ts",
+      "sha": "729e07595ab28b7e121c1ec8af97c0412cbe0a8b",
+      "size": 10035
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/domain-contracts.test.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/domain-contracts.test.ts",
+      "sha": "78444703e7839e4101f8d30711af754e7d67311c",
+      "size": 1351
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/domain-contracts.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/domain-contracts.ts",
+      "sha": "7172361cce191ca261c32cf5b6c7ae347e7854ff",
+      "size": 7399
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/domain-guards.integration.test.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/domain-guards.integration.test.ts",
+      "sha": "8c52e6749b71ad25dd33de5c94b08fb5f1420667",
+      "size": 3185
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/domain-guards.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/domain-guards.ts",
+      "sha": "5b2be346beb84a431ba833c09a9e02610a55b55a",
+      "size": 5514
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-auth.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-auth.ts",
+      "sha": "ce53a77ed0147688e924aa78e75d34d2dfbcf792",
+      "size": 2352
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-events.integration.test.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-events.integration.test.ts",
+      "sha": "e1a54f62ebb10217932de7a19b8b1ad823fc3077",
+      "size": 3559
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-events.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-events.ts",
+      "sha": "dfe68d7056528515f3aaeebce76fc7df79fc28a8",
+      "size": 2717
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-external-references.test.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-external-references.test.ts",
+      "sha": "0f4e9377f6a696168a0f0f9bd8b55fceb80e50e0",
+      "size": 963
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-external-references.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-external-references.ts",
+      "sha": "51cbd96c7e70e2834cc9d9b5130f386b6b835905",
+      "size": 1142
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-identity.test.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-identity.test.ts",
+      "sha": "8afe3e058bea66d2080aae3da4d4370defbf70c3",
+      "size": 1455
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-identity.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-identity.ts",
+      "sha": "eb329a17f6adc477c2caae139edf909ed90f978b",
+      "size": 2435
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-ingress.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-ingress.ts",
+      "sha": "29bcac4db2c33307c91bffccb30f48b85ee76298",
+      "size": 2222
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-members.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-members.ts",
+      "sha": "f176b85cb32ae5cbac6a0bee817c576b54a8dd67",
+      "size": 9141
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-notification-store.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-notification-store.ts",
+      "sha": "0cac911a84f64410990a751ebba21fdc2f94ae7f",
+      "size": 2432
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-policy.test.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-policy.test.ts",
+      "sha": "3f6134cb476312f6acc628f17635fd22d7a6de84",
+      "size": 3632
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-policy.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-policy.ts",
+      "sha": "9aeb2c0efcbf4aa59066e9ce428253551d5282e6",
+      "size": 15408
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-subscription.test.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-subscription.test.ts",
+      "sha": "41a5b9996461ab99ffc9e1a26c467e43fdc6186b",
+      "size": 769
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-subscription.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/foundation-subscription.ts",
+      "sha": "c4541e1d96a76af74ec1dfd258b610389d099d0d",
+      "size": 5474
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/index.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/index.ts",
+      "sha": "ec1c49b2ce3df5654d63e46d42dbfe3cb84c8150",
+      "size": 12027
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/integration-policy.d.mts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/integration-policy.d.mts",
+      "sha": "3c7b169d7a35ec86672e737c771dbd86de08d42e",
+      "size": 277
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/integration-policy.mjs",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/integration-policy.mjs",
+      "sha": "8321253c914f2a671818db86f1ca5fc2bddd8397",
+      "size": 695
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/integration-routes.integration.test.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/integration-routes.integration.test.ts",
+      "sha": "944646c9a721e38dea517f5610c13513be184468",
+      "size": 4040
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/integration-routes.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/integration-routes.ts",
+      "sha": "9fb4b7282051db2d9b747466d623467e962bf0b0",
+      "size": 14914
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/schema.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/schema.ts",
+      "sha": "c10b116900f1ceb21db4d70fdb2bfce8c439ff55",
+      "size": 20273
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/support-routes.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/support-routes.ts",
+      "sha": "a2618d4e8fce1bf243f09711d5ca0cac752e744e",
+      "size": 32238
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/support-rules.d.mts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/support-rules.d.mts",
+      "sha": "5e4f0e7a635c8b02b7d0b24d04d801a1bdfed989",
+      "size": 377
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/support-rules.mjs",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/support-rules.mjs",
+      "sha": "37d2ae83dd7b37232d8560ad57c23c38711e5dbb",
+      "size": 1031
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/api/src/support-rules.test.mjs",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/api/src/support-rules.test.mjs",
+      "sha": "9a6a2f4b79a5d4f9d969fad81599f91727b6100b",
+      "size": 1184
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/compliance-api/src/index.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/compliance-api/src/index.ts",
+      "sha": "17d2854cb88cd383dd822a568766eaef077fd3ba",
+      "size": 4242
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/apps/consent-api/src/index.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/apps/consent-api/src/index.ts",
+      "sha": "4c62aa9fb886f7c844d1396abdc5b075f0e39c20",
+      "size": 4614
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/packages/compliance-sdk/src/index.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/packages/compliance-sdk/src/index.ts",
+      "sha": "57d28594e4e2a158b00e36d3e454c3c9ef9ee4a3",
+      "size": 655
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/packages/consent-sdk/src/index.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/packages/consent-sdk/src/index.ts",
+      "sha": "8fc8a231f629f1ff1e30c977e2d922033fdaf16c",
+      "size": 864
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/packages/contracts/src/index.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/packages/contracts/src/index.ts",
+      "sha": "2d73375df2e3a043f0f36b06e2c02413dedef347",
+      "size": 860
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/packages/database/src/index.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/packages/database/src/index.ts",
+      "sha": "acae5d9044991169b5bafb369ecbe4ccb8f074a0",
+      "size": 318
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/packages/database/src/schema.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/packages/database/src/schema.ts",
+      "sha": "fd5b2c64db006b2566765bb2bf416c3a86f81d09",
+      "size": 1946
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/packages/shared/src/business-catalog.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/packages/shared/src/business-catalog.ts",
+      "sha": "0f90a70e4997ac498790843e32754a82e38fd90d",
+      "size": 8668
+    },
+    {
+      "source": "apps/siza/server/domains/business-suite/packages/shared/src/catalog.ts",
+      "destination": "sap/ports/siza/server/modules/business-suite/packages/shared/src/catalog.ts",
+      "sha": "875c75d2f770a6957188846bb3d413b6f21bf0e0",
+      "size": 1946
+    },
+    {
+      "source": "apps/siza/server/domains/cms/apps/api/src/content-rules.d.mts",
+      "destination": "sap/ports/siza/server/modules/cms/apps/api/src/content-rules.d.mts",
+      "sha": "b007af0aa586a13a1ae6efe34ddbfe2a81ab81a1",
+      "size": 423
+    },
+    {
+      "source": "apps/siza/server/domains/cms/apps/api/src/content-rules.mjs",
+      "destination": "sap/ports/siza/server/modules/cms/apps/api/src/content-rules.mjs",
+      "sha": "7ac7240b5f2de43c56a3966b0dea7716ba057a80",
+      "size": 2274
+    },
+    {
+      "source": "apps/siza/server/domains/cms/apps/api/src/content-rules.test.mjs",
+      "destination": "sap/ports/siza/server/modules/cms/apps/api/src/content-rules.test.mjs",
+      "sha": "abf8a2505c52e6aef4f0e992f88b22c679b32fd5",
+      "size": 1565
+    },
+    {
+      "source": "apps/siza/server/domains/cms/apps/api/src/index.ts",
+      "destination": "sap/ports/siza/server/modules/cms/apps/api/src/index.ts",
+      "sha": "cd8ac4eadb5cb1a4fc7e4cfed31c7ebf62cde852",
+      "size": 39317
+    },
+    {
+      "source": "apps/siza/server/domains/cms/apps/api/src/reference-lifecycle.integration.test.ts",
+      "destination": "sap/ports/siza/server/modules/cms/apps/api/src/reference-lifecycle.integration.test.ts",
+      "sha": "c69e0764b02d5f1526d18e18178abf13d5e459df",
+      "size": 2726
+    },
+    {
+      "source": "apps/siza/server/domains/cms/apps/api/src/reference-lifecycle.ts",
+      "destination": "sap/ports/siza/server/modules/cms/apps/api/src/reference-lifecycle.ts",
+      "sha": "b53d79c639cd4aeb92ecf4992a199adda03f55ee",
+      "size": 2092
+    },
+    {
+      "source": "apps/siza/server/domains/cms/apps/api/src/schema.ts",
+      "destination": "sap/ports/siza/server/modules/cms/apps/api/src/schema.ts",
+      "sha": "d43fa2371ebaea8fa08814c84de7f1b9543b9e95",
+      "size": 5956
+    },
+    {
+      "source": "apps/siza/server/domains/cms/packages/sdk/src/index.ts",
+      "destination": "sap/ports/siza/server/modules/cms/packages/sdk/src/index.ts",
+      "sha": "67273a288db6ad4c1a1387a1d8adfdd64f3ef6ee",
+      "size": 2427
+    },
+    {
+      "source": "apps/siza/server/domains/forma/src/form-rules.test.ts",
+      "destination": "sap/ports/siza/server/modules/forma/src/form-rules.test.ts",
+      "sha": "4d3ad777090cc6e1796b1f5d7f611b972de5d9d2",
+      "size": 1031
+    },
+    {
+      "source": "apps/siza/server/domains/forma/src/form-rules.ts",
+      "destination": "sap/ports/siza/server/modules/forma/src/form-rules.ts",
+      "sha": "73cf3d5ff75ba607c738ab5d6977ee0610ebcd0a",
+      "size": 4894
+    },
+    {
+      "source": "apps/siza/server/domains/forma/src/index.ts",
+      "destination": "sap/ports/siza/server/modules/forma/src/index.ts",
+      "sha": "4ad77220d861d0b087acca9ac8d3acc487ef9dee",
+      "size": 2360
+    },
+    {
+      "source": "apps/siza/server/domains/forma/src/models/Form.ts",
+      "destination": "sap/ports/siza/server/modules/forma/src/models/Form.ts",
+      "sha": "c37b5e30a96e56005b4f76750c2e163c58ff5f5f",
+      "size": 2676
+    },
+    {
+      "source": "apps/siza/server/domains/forma/src/models/Response.ts",
+      "destination": "sap/ports/siza/server/modules/forma/src/models/Response.ts",
+      "sha": "a06fe38bd95df2624a324f1ee190bf7b5dfc6309",
+      "size": 1499
+    },
+    {
+      "source": "apps/siza/server/domains/forma/src/routes/formRoutes.ts",
+      "destination": "sap/ports/siza/server/modules/forma/src/routes/formRoutes.ts",
+      "sha": "c0694a3890a07ad165acd51463c93742dbb54ef4",
+      "size": 5579
+    },
+    {
+      "source": "apps/siza/server/domains/forma/src/routes/responseRoutes.ts",
+      "destination": "sap/ports/siza/server/modules/forma/src/routes/responseRoutes.ts",
+      "sha": "1dababcf6b5b76f489bbf072caded1be9b54b494",
+      "size": 8888
+    },
+    {
+      "source": "apps/siza/server/domains/forma/src/workspace-auth.ts",
+      "destination": "sap/ports/siza/server/modules/forma/src/workspace-auth.ts",
+      "sha": "8b431c06cf23f448a586ae5adc9048b99de0130d",
+      "size": 815
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/config/db.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/config/db.js",
+      "sha": "9774868f72d5640f17ca8953ab905177db57933f",
+      "size": 378
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/controllers/auth.controller.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/controllers/auth.controller.js",
+      "sha": "ab3192692b79e83758956a38be9d74906c5e605b",
+      "size": 2395
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/controllers/course.controller.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/controllers/course.controller.js",
+      "sha": "997ffcb37d1ac734cd1dc9434291c93fb486714c",
+      "size": 12985
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/learning-rules.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/learning-rules.js",
+      "sha": "cac8c0d7c8e02db2fecdc37e227dad4cc5e1e125",
+      "size": 1115
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/middleware/auth.middleware.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/middleware/auth.middleware.js",
+      "sha": "f0520520b1723d04decb38adc902e5aee3fa6f69",
+      "size": 1993
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/middleware/error.middleware.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/middleware/error.middleware.js",
+      "sha": "7e3d7d94df09d366ec3a34774092fa1be14b6fe0",
+      "size": 422
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/middleware/workspace-auth.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/middleware/workspace-auth.js",
+      "sha": "ba2c1043432a3af5af929e217817b97931664875",
+      "size": 747
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/models/course.model.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/models/course.model.js",
+      "sha": "6e9781d45b2d1e3feeaacf3d6df29195d483a8a4",
+      "size": 2821
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/models/learning-ops.model.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/models/learning-ops.model.js",
+      "sha": "fcfb3ae5db1423bfff818e171e8e7dbbd1c658af",
+      "size": 1188
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/models/learning.model.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/models/learning.model.js",
+      "sha": "3906681c110e723c17d3bf38cbe93bf94cf0ba68",
+      "size": 793
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/models/user.model.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/models/user.model.js",
+      "sha": "f943dc43856a5949449c8658c078631f7c7de9a3",
+      "size": 982
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/routes/auth.routes.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/routes/auth.routes.js",
+      "sha": "2ebe0a5443eb6ca21b1e7a17484f5fce0e7235f2",
+      "size": 715
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/routes/course.routes.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/routes/course.routes.js",
+      "sha": "66edd38c5c17e8550e15daab6d11c754deeaa0a4",
+      "size": 2467
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/routes/learning.routes.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/routes/learning.routes.js",
+      "sha": "cc73c3be319c421ab7ec231f7d4ad6e30516288c",
+      "size": 15473
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/scripts/seed.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/scripts/seed.js",
+      "sha": "00db628485b1b54d878fc21f5684911f928ffc9a",
+      "size": 5021
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/server.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/server.js",
+      "sha": "9f44aec7af07b0eb903ca1e647ea9e79da87b645",
+      "size": 4983
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/utils/token.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/utils/token.js",
+      "sha": "b552e728f6e94faada6981735f042e87e12e94b0",
+      "size": 332
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/utils/validate.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/utils/validate.js",
+      "sha": "c539f675cf73fe4b712618cb89d9c7b1090ce1b0",
+      "size": 438
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/validation/auth.schema.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/validation/auth.schema.js",
+      "sha": "70613352ea539dbb5db7f9dde5c7eeb30de99511",
+      "size": 476
+    },
+    {
+      "source": "apps/siza/server/domains/lms/src/validation/course.schema.js",
+      "destination": "sap/ports/siza/server/modules/lms/src/validation/course.schema.js",
+      "sha": "8a2f097239f9d68dcdfc5986aee7d692a0ca51b0",
+      "size": 2525
+    },
+    {
+      "source": "apps/siza/server/domains/lms/test/learning-rules.test.mjs",
+      "destination": "sap/ports/siza/server/modules/lms/test/learning-rules.test.mjs",
+      "sha": "ab2552d66f15dd76dc622444d304ee1b3074c139",
+      "size": 1040
+    },
+    {
+      "source": "apps/siza/server/domains/task-master/src/config/db.js",
+      "destination": "sap/ports/siza/server/modules/task-master/src/config/db.js",
+      "sha": "3d8fb82088f239c14c0c1c9409fb20794b6c6072",
+      "size": 573
+    },
+    {
+      "source": "apps/siza/server/domains/task-master/src/controllers/task.controller.js",
+      "destination": "sap/ports/siza/server/modules/task-master/src/controllers/task.controller.js",
+      "sha": "037e2a848bd2fb5b171ecbea22895ce394884820",
+      "size": 5370
+    },
+    {
+      "source": "apps/siza/server/domains/task-master/src/index.js",
+      "destination": "sap/ports/siza/server/modules/task-master/src/index.js",
+      "sha": "61d3e4c7180c577f4490dc116d372e01815b9fc2",
+      "size": 1096
+    },
+    {
+      "source": "apps/siza/server/domains/task-master/src/middleware/errorHandler.js",
+      "destination": "sap/ports/siza/server/modules/task-master/src/middleware/errorHandler.js",
+      "sha": "471ff1a1a5ebe7b154573fcd358d3202b4e0f33b",
+      "size": 477
+    },
+    {
+      "source": "apps/siza/server/domains/task-master/src/models/task.model.js",
+      "destination": "sap/ports/siza/server/modules/task-master/src/models/task.model.js",
+      "sha": "ecfed24ce33884cd5809abb7d45fc9329246c75a",
+      "size": 2219
+    },
+    {
+      "source": "apps/siza/server/domains/task-master/src/routes/task.routes.js",
+      "destination": "sap/ports/siza/server/modules/task-master/src/routes/task.routes.js",
+      "sha": "2001c203c3c4b4e05880b3032cc652a7a44d230b",
+      "size": 763
+    },
+    {
+      "source": "apps/siza/server/domains/task-master/src/utils/taskQueryBuilder.js",
+      "destination": "sap/ports/siza/server/modules/task-master/src/utils/taskQueryBuilder.js",
+      "sha": "763820c0279278e2fdf759677c2aa97708519291",
+      "size": 1396
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/config/constants.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/config/constants.js",
+      "sha": "0a9ad9efb46aa102c17b6e7c636b90c48e44f313",
+      "size": 1499
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/controllers/authController.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/controllers/authController.js",
+      "sha": "d9921de1e54d25794b900f6d7b959768137f55a0",
+      "size": 5024
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/controllers/binController.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/controllers/binController.js",
+      "sha": "44e32ee36f5f0a028f226a85eb562a144d058ba5",
+      "size": 9813
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/controllers/fileController.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/controllers/fileController.js",
+      "sha": "8b35825c46537be2a392dfba2291fa712ba7a776",
+      "size": 12243
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/controllers/folderController.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/controllers/folderController.js",
+      "sha": "a6800d5be1d79182868af85957b093c42fa2ae9d",
+      "size": 14076
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/controllers/searchController.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/controllers/searchController.js",
+      "sha": "c8e967cb533f8140e82ac9aff4bc4cd40bab5c52",
+      "size": 6052
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/controllers/shareController.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/controllers/shareController.js",
+      "sha": "bb3ae7b8d742b8366af6f1dc2d0128e20612ff3e",
+      "size": 9526
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/controllers/starController.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/controllers/starController.js",
+      "sha": "796767b65f9f105485d5f37ab788e7bdb45a57ea",
+      "size": 3498
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/middleware/auth.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/middleware/auth.js",
+      "sha": "54c76a18cdea5a22a469e8aad9f2052df6238445",
+      "size": 2438
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/middleware/rateLimiter.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/middleware/rateLimiter.js",
+      "sha": "1bcd36174dbf57e45717b32e1e45354a23dc6c9a",
+      "size": 952
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/middleware/validation.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/middleware/validation.js",
+      "sha": "0f14e86ecd37ef09b980059fef376e1ea6ddd76c",
+      "size": 2874
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/models/Bin.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/models/Bin.js",
+      "sha": "168d9ef4305380833b3a6d546acebbee4399a21b",
+      "size": 990
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/models/File.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/models/File.js",
+      "sha": "220e391f7bdfe17ca4189481cfef825d437b4dba",
+      "size": 2100
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/models/Folder.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/models/Folder.js",
+      "sha": "66dab55f2cdf7ddbb1957daf82983ab1c7940369",
+      "size": 2149
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/models/Share.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/models/Share.js",
+      "sha": "4d9f1eda1f8cc6e66799d2bc0cfffe010d777942",
+      "size": 1168
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/models/User.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/models/User.js",
+      "sha": "4f45c160f5cf036ae37f3fb81e2a4a2978ffa18a",
+      "size": 1710
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/routes/auth.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/routes/auth.js",
+      "sha": "d427a722013faaf05b3310ce8e6f11ac44224aaf",
+      "size": 611
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/routes/bin.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/routes/bin.js",
+      "sha": "bb287c1e14a8af8ff90312da1e2b0e086c957c88",
+      "size": 552
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/routes/files.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/routes/files.js",
+      "sha": "453e64e6e27dfeb9ebba58d515ee93cad3e1e1ae",
+      "size": 881
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/routes/folders.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/routes/folders.js",
+      "sha": "509d8ffefb81258733ae5065830941a2554b7d43",
+      "size": 826
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/routes/index.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/routes/index.js",
+      "sha": "9615f2043a0a256bec609597cb8cc2b032e3da5b",
+      "size": 868
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/routes/search.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/routes/search.js",
+      "sha": "1c73167f9cc99ca91642bdf694647015f98686d4",
+      "size": 528
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/routes/share.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/routes/share.js",
+      "sha": "74fb210213da22b89ab7a79fcc3216eae46259ee",
+      "size": 1051
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/routes/star.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/routes/star.js",
+      "sha": "59b90c6107b17faa556ed3d6749605cb91399253",
+      "size": 398
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/server.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/server.js",
+      "sha": "56e67b1281664e6783bc43cb9de5800c7083f720",
+      "size": 2596
+    },
+    {
+      "source": "apps/siza/server/domains/vaulta/src/utils/storageService.js",
+      "destination": "sap/ports/siza/server/modules/vaulta/src/utils/storageService.js",
+      "sha": "66d6d27c708b66ff1d00a72ff66d042b6d394807",
+      "size": 6962
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/server.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/server.js",
+      "sha": "812bd5cf7f61d882d3b27b13524249b1ce9ea7cd",
+      "size": 598
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/app.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/app.js",
+      "sha": "3d37fc5a1f3c6fb85046c27462169e6ebca443eb",
+      "size": 696
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/config/db.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/config/db.js",
+      "sha": "24544a1aa7e1ff76fd554b76fbf5b1b371105f3d",
+      "size": 383
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/controllers/authController.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/controllers/authController.js",
+      "sha": "b5b98bf1125b37129c6a54c8daf2a59a89054596",
+      "size": 1781
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/controllers/projectController.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/controllers/projectController.js",
+      "sha": "dde504079a9fe62cbcb0dd2b5082b60ee137b32f",
+      "size": 2335
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/middleware/authMiddleware.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/middleware/authMiddleware.js",
+      "sha": "c0d94c358b7dbe51f88d1139747406a12ab8c829",
+      "size": 836
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/middleware/errorMiddleware.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/middleware/errorMiddleware.js",
+      "sha": "1fb2f4e9232171d39d8fad59db9488673f8129ba",
+      "size": 424
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/models/Project.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/models/Project.js",
+      "sha": "24a31ebdb5c180ed9281345c9955199a5876b1f5",
+      "size": 1504
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/models/User.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/models/User.js",
+      "sha": "933e8bba988e39d534c7edb8ba14b226141e2574",
+      "size": 591
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/routes/authRoutes.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/routes/authRoutes.js",
+      "sha": "22884be62b64e272710c58fb23a0f68fcc5f4214",
+      "size": 497
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/routes/projectRoutes.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/routes/projectRoutes.js",
+      "sha": "746bed172bf2aa2557a97570c620c72125f6b966",
+      "size": 677
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/server.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/server.js",
+      "sha": "9f45ad995162f472e70a1f2e0593067abf827d5c",
+      "size": 807
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/utils/asyncHandler.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/utils/asyncHandler.js",
+      "sha": "120315789d46c3a2c2f0b93220b6804df1708a32",
+      "size": 135
+    },
+    {
+      "source": "apps/siza/server/domains/web-builder/src/utils/generateToken.js",
+      "destination": "sap/ports/siza/server/modules/web-builder/src/utils/generateToken.js",
+      "sha": "18c872b8cd6a4418bc08dc5afd0dabfad8146570",
+      "size": 195
+    },
+    {
+      "source": "apps/siza/server/src/approval-check.cjs",
+      "destination": "sap/ports/siza/server/shared/approval-check.cjs",
+      "sha": "a24a115a3f74e545041c36010ebef7209bc4c2bd",
+      "size": 1277
+    },
+    {
+      "source": "apps/siza/server/src/approval-check.d.cts",
+      "destination": "sap/ports/siza/server/shared/approval-check.d.cts",
+      "sha": "8db07e222107461cc70cb77a20a2d8a9bc5bcf8a",
+      "size": 401
+    },
+    {
+      "source": "apps/siza/server/src/closure-rules.cjs",
+      "destination": "sap/ports/siza/server/shared/closure-rules.cjs",
+      "sha": "c95ea34c978dea6cff47ba5b5f6bbe01f12c0ffe",
+      "size": 5425
+    },
+    {
+      "source": "apps/siza/server/src/closure-rules.d.cts",
+      "destination": "sap/ports/siza/server/shared/closure-rules.d.cts",
+      "sha": "bea361e22f6e7c45c3bb0b7126327db91178d8f8",
+      "size": 1166
+    },
+    {
+      "source": "apps/siza/server/src/controllers/cmsController.js",
+      "destination": "sap/ports/siza/server/shared/controllers/cmsController.js",
+      "sha": "5b6215c03c5f9050658639372263b50794612cf9",
+      "size": 5943
+    },
+    {
+      "source": "apps/siza/server/src/controllers/configController.js",
+      "destination": "sap/ports/siza/server/shared/controllers/configController.js",
+      "sha": "3c852c731efef771225a05ee06e846b62f21e9d8",
+      "size": 3245
+    },
+    {
+      "source": "apps/siza/server/src/controllers/dcsController.js",
+      "destination": "sap/ports/siza/server/shared/controllers/dcsController.js",
+      "sha": "e9b74582c96e151f19eb36703b5b0018a04990a1",
+      "size": 3001
+    },
+    {
+      "source": "apps/siza/server/src/domains.mjs",
+      "destination": "sap/ports/siza/server/shared/domains.mjs",
+      "sha": "6d3c626dc4025e6a5ae47dac33f457dda8559701",
+      "size": 2399
+    },
+    {
+      "source": "apps/siza/server/src/models/authModel.js",
+      "destination": "sap/ports/siza/server/shared/models/authModel.js",
+      "sha": "8489285be36b850f84da147f41df7ddf5a437b9f",
+      "size": 4771
+    },
+    {
+      "source": "apps/siza/server/src/models/cmsModel.js",
+      "destination": "sap/ports/siza/server/shared/models/cmsModel.js",
+      "sha": "4afbf61275aa38fe0e327c42ae74b4279fabc497",
+      "size": 958
+    },
+    {
+      "source": "apps/siza/server/src/models/configModel.js",
+      "destination": "sap/ports/siza/server/shared/models/configModel.js",
+      "sha": "7c70c9c8dba40c348c27ea78675c02137e7c4525",
+      "size": 309
+    },
+    {
+      "source": "apps/siza/server/src/models/dcsModel.js",
+      "destination": "sap/ports/siza/server/shared/models/dcsModel.js",
+      "sha": "adf89ed7a1403d8b0a816e90c53db471273aa79a",
+      "size": 794
+    },
+    {
+      "source": "apps/siza/server/src/release-policy.mjs",
+      "destination": "sap/ports/siza/server/shared/release-policy.mjs",
+      "sha": "c4b3a334193c37bbcbc4b9d63c6216410e95837a",
+      "size": 1351
+    },
+    {
+      "source": "apps/siza/server/src/routes/cmsRoutes.js",
+      "destination": "sap/ports/siza/server/shared/routes/cmsRoutes.js",
+      "sha": "c2361c8bc4b055f4169aace5aeac871a28511f52",
+      "size": 2059
+    },
+    {
+      "source": "apps/siza/server/src/routes/configRoutes.js",
+      "destination": "sap/ports/siza/server/shared/routes/configRoutes.js",
+      "sha": "ef67832ceac637b6ac1f1783fb5733f51df9601c",
+      "size": 615
+    },
+    {
+      "source": "apps/siza/server/src/routes/dcsRoutes.js",
+      "destination": "sap/ports/siza/server/shared/routes/dcsRoutes.js",
+      "sha": "7589ef2dec3b6c99895b90316c87e83a01014eda",
+      "size": 588
+    },
+    {
+      "source": "apps/siza/server/src/server.js",
+      "destination": "sap/ports/siza/server/shared/server.js",
+      "sha": "fe6cbc8ea344d17af614ca72d46e890c10e12077",
+      "size": 1297
+    },
+    {
+      "source": "apps/siza/server/src/siza.mjs",
+      "destination": "sap/ports/siza/server/shared/siza.mjs",
+      "sha": "b923cd35c0da704c38c5a8a6f31147f77e50bf4e",
+      "size": 6132
+    },
+    {
+      "source": "apps/siza/server/src/support-attachment.cjs",
+      "destination": "sap/ports/siza/server/shared/support-attachment.cjs",
+      "sha": "2f3471eaca11a75d02e7e293a86670b1525fc07c",
+      "size": 1363
+    },
+    {
+      "source": "apps/siza/server/src/support-attachment.d.cts",
+      "destination": "sap/ports/siza/server/shared/support-attachment.d.cts",
+      "sha": "cfae3912b8efe060c3164f78fff749a6e2a28e87",
+      "size": 146
+    },
+    {
+      "source": "apps/siza/server/src/workspace-auth.js",
+      "destination": "sap/ports/siza/server/shared/workspace-auth.js",
+      "sha": "694e5a7f4a61d9f4467db59c4f60fa8ff933e712",
+      "size": 426
+    },
+    {
+      "source": "apps/siza/server/src/workspace-events.cjs",
+      "destination": "sap/ports/siza/server/shared/workspace-events.cjs",
+      "sha": "0faec20764265edb88656676a3c9474d38d730c7",
+      "size": 3048
+    },
+    {
+      "source": "apps/siza/server/src/workspace-events.d.cts",
+      "destination": "sap/ports/siza/server/shared/workspace-events.d.cts",
+      "sha": "d06559a5d6ba4f8f26e313afc2e03005375bc51b",
+      "size": 829
+    },
+    {
+      "source": "apps/siza/server/src/workspace-identity.cjs",
+      "destination": "sap/ports/siza/server/shared/workspace-identity.cjs",
+      "sha": "ed3fdcedbc8f8896ed917ed852674dcb34bb49f9",
+      "size": 2293
+    },
+    {
+      "source": "apps/siza/server/src/workspace-identity.d.cts",
+      "destination": "sap/ports/siza/server/shared/workspace-identity.d.cts",
+      "sha": "3c27a1f8f7e6afa43ebdbe561f7f8311b2e3aafb",
+      "size": 457
+    },
+    {
+      "source": "apps/siza/server/test/approval-check.test.mjs",
+      "destination": "sap/ports/siza/tests/approval-check.test.mjs",
+      "sha": "9443d18eacb6148856935f006e8719755cb8781a",
+      "size": 1401
+    },
+    {
+      "source": "apps/siza/server/test/closure-rules.test.mjs",
+      "destination": "sap/ports/siza/tests/closure-rules.test.mjs",
+      "sha": "6bfdf8c5edd311215bb14bb141a59792e423ae0c",
+      "size": 2425
+    },
+    {
+      "source": "apps/siza/server/test/integration-policy.test.mjs",
+      "destination": "sap/ports/siza/tests/integration-policy.test.mjs",
+      "sha": "a42afa933fd66eddd17a8f2eab8197b1b771103f",
+      "size": 1055
+    },
+    {
+      "source": "apps/siza/server/test/release-policy.test.mjs",
+      "destination": "sap/ports/siza/tests/release-policy.test.mjs",
+      "sha": "013bfa98791b372217cdbabed65b94caf257783d",
+      "size": 1431
+    },
+    {
+      "source": "apps/siza/server/test/routes.test.mjs",
+      "destination": "sap/ports/siza/tests/routes.test.mjs",
+      "sha": "09de0d967edefbfd14a615e2dfe60b9cddcf72b6",
+      "size": 3100
+    },
+    {
+      "source": "apps/siza/server/test/support-attachment.test.mjs",
+      "destination": "sap/ports/siza/tests/support-attachment.test.mjs",
+      "sha": "a871fbb5b682cb1fb6313930a5ab46f704c13fda",
+      "size": 864
+    },
+    {
+      "source": "apps/siza/server/test/workspace-identity.test.mjs",
+      "destination": "sap/ports/siza/tests/workspace-identity.test.mjs",
+      "sha": "f2aabc03dfccb6ae25594e595b886e6014c23ea3",
+      "size": 1391
+    },
+    {
+      "source": "apps/siza/server/test/workspace-membership-closure.test.mjs",
+      "destination": "sap/ports/siza/tests/workspace-membership-closure.test.mjs",
+      "sha": "fc8db5859c9758a18143baa6d49af86005afaa38",
+      "size": 886
+    },
+    {
+      "source": "apps/siza/ui/src/business-suite/App.tsx",
+      "destination": "sap/ports/siza/ui/business-suite/App.tsx",
+      "sha": "0355dac5792c134564bd8eca57052353eef4de74",
+      "size": 10917
+    },
+    {
+      "source": "apps/siza/ui/src/business-suite/DomainActions.tsx",
+      "destination": "sap/ports/siza/ui/business-suite/DomainActions.tsx",
+      "sha": "0ac71c525f491d9cdfafd5ef60f0624e32a1b873",
+      "size": 3392
+    },
+    {
+      "source": "apps/siza/ui/src/business-suite/SupportWorkspace.tsx",
+      "destination": "sap/ports/siza/ui/business-suite/SupportWorkspace.tsx",
+      "sha": "61485b649d581c03a05d34d9a6a52ce08b4d2166",
+      "size": 18082
+    },
+    {
+      "source": "apps/siza/ui/src/business-suite/governance/App.tsx",
+      "destination": "sap/ports/siza/ui/business-suite/governance/App.tsx",
+      "sha": "7ab0d2ebd32cff12b38023cbbe846b316bb76ab4",
+      "size": 3858
+    },
+    {
+      "source": "apps/siza/ui/src/business-suite/governance/style.css",
+      "destination": "sap/ports/siza/ui/business-suite/governance/style.css",
+      "sha": "4ec5c4db388ccc6965414303db646703944c6ea4",
+      "size": 1636
+    },
+    {
+      "source": "apps/siza/ui/src/business-suite/style.css",
+      "destination": "sap/ports/siza/ui/business-suite/style.css",
+      "sha": "01e56d9a6820dff312c47df80f0ff70efe8c6957",
+      "size": 3924
+    },
+    {
+      "source": "apps/siza/ui/src/business-suite/workspace-config.json",
+      "destination": "sap/ports/siza/ui/business-suite/workspace-config.json",
+      "sha": "fee416fc443d50a10c059abc0d860f1bcb98fe9b",
+      "size": 9256
+    },
+    {
+      "source": "apps/siza/ui/src/common/WorkspaceIntegrations.tsx",
+      "destination": "sap/ports/siza/ui/common/WorkspaceIntegrations.tsx",
+      "sha": "ea8420310ba2af0374d2fa5af617c8ff276d76fa",
+      "size": 3832
+    },
+    {
+      "source": "apps/siza/ui/src/common/WorkspaceMembers.tsx",
+      "destination": "sap/ports/siza/ui/common/WorkspaceMembers.tsx",
+      "sha": "44f4564bed1d28c676d554744df0140761dbd51b",
+      "size": 5986
+    },
+    {
+      "source": "apps/siza/ui/src/common/WorkspaceRecovery.tsx",
+      "destination": "sap/ports/siza/ui/common/WorkspaceRecovery.tsx",
+      "sha": "31474d419d4960b6680c4d24408ca9a592e7e8a0",
+      "size": 2200
+    },
+    {
+      "source": "apps/siza/ui/src/common/layout/index.tsx",
+      "destination": "sap/ports/siza/ui/common/layout/index.tsx",
+      "sha": "dc82d15120264f1315c0a9300fd2143ed6d9c4c9",
+      "size": 10947
+    },
+    {
+      "source": "apps/siza/ui/src/common/layout/shell.css",
+      "destination": "sap/ports/siza/ui/common/layout/shell.css",
+      "sha": "89a1e036fb265e21ce8a27a614df4f8a7f611421",
+      "size": 3757
+    },
+    {
+      "source": "apps/siza/ui/src/common/layout/slots.tsx",
+      "destination": "sap/ports/siza/ui/common/layout/slots.tsx",
+      "sha": "56ac1b95d07809873245f802f1b831018a831b1b",
+      "size": 2177
+    },
+    {
+      "source": "apps/siza/ui/src/common/layout/styles.js",
+      "destination": "sap/ports/siza/ui/common/layout/styles.js",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0
+    },
+    {
+      "source": "apps/siza/ui/src/config/App.tsx",
+      "destination": "sap/ports/siza/ui/config/App.tsx",
+      "sha": "806e1925c78a425d2bd690c5c03df573c03beea4",
+      "size": 3997
+    },
+    {
+      "source": "apps/siza/ui/src/config/components/ConfigCard.tsx",
+      "destination": "sap/ports/siza/ui/config/components/ConfigCard.tsx",
+      "sha": "789ee41ff3863fa0c0891e15f261f79ec799215b",
+      "size": 3609
+    },
+    {
+      "source": "apps/siza/ui/src/config/components/ConfigFetcher.tsx",
+      "destination": "sap/ports/siza/ui/config/components/ConfigFetcher.tsx",
+      "sha": "6addfa4e0330ff5f777105806bbd9aff6c87fafc",
+      "size": 4610
+    },
+    {
+      "source": "apps/siza/ui/src/config/components/ConfigForm.tsx",
+      "destination": "sap/ports/siza/ui/config/components/ConfigForm.tsx",
+      "sha": "67b43f334ac9d0ced9b848d2dc4d6096949d2d5a",
+      "size": 7533
+    },
+    {
+      "source": "apps/siza/ui/src/config/components/ConfigList.tsx",
+      "destination": "sap/ports/siza/ui/config/components/ConfigList.tsx",
+      "sha": "4c01c9eb6c236cae1e591fff4be412d6fdf4a4f7",
+      "size": 1745
+    },
+    {
+      "source": "apps/siza/ui/src/config/components/ConfigViewer.tsx",
+      "destination": "sap/ports/siza/ui/config/components/ConfigViewer.tsx",
+      "sha": "9958c09f365b4633914da306c7f4392569138373",
+      "size": 5389
+    },
+    {
+      "source": "apps/siza/ui/src/config/context/ConfigContext.tsx",
+      "destination": "sap/ports/siza/ui/config/context/ConfigContext.tsx",
+      "sha": "4556c6219b6aa0d0ed5550b539db06404f69dbf6",
+      "size": 3368
+    },
+    {
+      "source": "apps/siza/ui/src/config/index.css",
+      "destination": "sap/ports/siza/ui/config/index.css",
+      "sha": "61bf191475f9cb6708081f4fc5dcb69cff1056cc",
+      "size": 937
+    },
+    {
+      "source": "apps/siza/ui/src/config/services/api.ts",
+      "destination": "sap/ports/siza/ui/config/services/api.ts",
+      "sha": "47b2bf046a926b1c0994d118d88ad02e9446e39b",
+      "size": 2206
+    },
+    {
+      "source": "apps/siza/ui/src/config/types/index.ts",
+      "destination": "sap/ports/siza/ui/config/types/index.ts",
+      "sha": "0df9290ae1f39d723bf290f82efa42a8b9de7ead",
+      "size": 1007
+    },
+    {
+      "source": "apps/siza/ui/src/content-studio/App.tsx",
+      "destination": "sap/ports/siza/ui/content-studio/App.tsx",
+      "sha": "299e6122a0cf9539b3cbc359c828dfe27773c018",
+      "size": 10363
+    },
+    {
+      "source": "apps/siza/ui/src/content-studio/ContentOperations.tsx",
+      "destination": "sap/ports/siza/ui/content-studio/ContentOperations.tsx",
+      "sha": "7ddcc15264a350bb0368e1dee253839de83edf93",
+      "size": 2593
+    },
+    {
+      "source": "apps/siza/ui/src/content-studio/EditorialPanel.tsx",
+      "destination": "sap/ports/siza/ui/content-studio/EditorialPanel.tsx",
+      "sha": "35df997b299cc9a5e70787af5c7d7f0e62832b9b",
+      "size": 5068
+    },
+    {
+      "source": "apps/siza/ui/src/content-studio/WebhookDeliveryPanel.tsx",
+      "destination": "sap/ports/siza/ui/content-studio/WebhookDeliveryPanel.tsx",
+      "sha": "d6dd98d8f37e4337b734f05265e2d029e53425ca",
+      "size": 1168
+    },
+    {
+      "source": "apps/siza/ui/src/content-studio/style.css",
+      "destination": "sap/ports/siza/ui/content-studio/style.css",
+      "sha": "6f114673cac0fb609602aec110fdf5dec9559382",
+      "size": 1312
+    },
+    {
+      "source": "apps/siza/ui/src/dcs/App.tsx",
+      "destination": "sap/ports/siza/ui/dcs/App.tsx",
+      "sha": "4404b213151eb4d5a23afa48fd19de6d30efa306",
+      "size": 3347
+    },
+    {
+      "source": "apps/siza/ui/src/dcs/components/AccountMappingModal.tsx",
+      "destination": "sap/ports/siza/ui/dcs/components/AccountMappingModal.tsx",
+      "sha": "33ed347ede61ead831817f49ed54f422c766de60",
+      "size": 5342
+    },
+    {
+      "source": "apps/siza/ui/src/dcs/components/FlagCard.tsx",
+      "destination": "sap/ports/siza/ui/dcs/components/FlagCard.tsx",
+      "sha": "86608bee89e5f8f55b0af50e2a15082247209cee",
+      "size": 4408
+    },
+    {
+      "source": "apps/siza/ui/src/dcs/components/FlagForm.tsx",
+      "destination": "sap/ports/siza/ui/dcs/components/FlagForm.tsx",
+      "sha": "1e28f21d3079a7d83c9098028241ce5409f4ff0a",
+      "size": 9306
+    },
+    {
+      "source": "apps/siza/ui/src/dcs/components/FlagList.tsx",
+      "destination": "sap/ports/siza/ui/dcs/components/FlagList.tsx",
+      "sha": "4364c65970d637b5b9902ac8e13ac8dd4e4b2f0b",
+      "size": 1672
+    },
+    {
+      "source": "apps/siza/ui/src/dcs/components/StatusChecker.tsx",
+      "destination": "sap/ports/siza/ui/dcs/components/StatusChecker.tsx",
+      "sha": "bb2adc4359b0a952cc5e24238fe6c9d1bbf5522d",
+      "size": 4552
+    },
+    {
+      "source": "apps/siza/ui/src/dcs/context/DCSContext.tsx",
+      "destination": "sap/ports/siza/ui/dcs/context/DCSContext.tsx",
+      "sha": "853b960c8eebc7dfa610b3f8cb3d6ce75eb22dba",
+      "size": 2519
+    },
+    {
+      "source": "apps/siza/ui/src/dcs/index.css",
+      "destination": "sap/ports/siza/ui/dcs/index.css",
+      "sha": "61bf191475f9cb6708081f4fc5dcb69cff1056cc",
+      "size": 937
+    },
+    {
+      "source": "apps/siza/ui/src/dcs/services/api.ts",
+      "destination": "sap/ports/siza/ui/dcs/services/api.ts",
+      "sha": "26a99bce56a7691918703f7c6efa9206e868e0c7",
+      "size": 2166
+    },
+    {
+      "source": "apps/siza/ui/src/dcs/types/index.ts",
+      "destination": "sap/ports/siza/ui/dcs/types/index.ts",
+      "sha": "c7f9f1d50b82f62d909f78f8e08b01ee90d5f6b6",
+      "size": 1311
+    },
+    {
+      "source": "apps/siza/ui/src/editor/App.tsx",
+      "destination": "sap/ports/siza/ui/editor/App.tsx",
+      "sha": "089e079d41518f16e061bafa03032b86dbd2ef38",
+      "size": 387
+    },
+    {
+      "source": "apps/siza/ui/src/editor/components/CMSEditor.tsx",
+      "destination": "sap/ports/siza/ui/editor/components/CMSEditor.tsx",
+      "sha": "c066ef5c7f3a2f803ff313ca44c53d6ff9496df5",
+      "size": 7702
+    },
+    {
+      "source": "apps/siza/ui/src/editor/components/DocumentTypeSelector.tsx",
+      "destination": "sap/ports/siza/ui/editor/components/DocumentTypeSelector.tsx",
+      "sha": "02be5d01694a1fc0bd0b0ad1a900035e35961d16",
+      "size": 1433
+    },
+    {
+      "source": "apps/siza/ui/src/editor/components/QuillEditor.tsx",
+      "destination": "sap/ports/siza/ui/editor/components/QuillEditor.tsx",
+      "sha": "7886cb435cf0a6653b718510877afe85a7c1aa00",
+      "size": 1513
+    },
+    {
+      "source": "apps/siza/ui/src/editor/components/VersionBumpSelector.tsx",
+      "destination": "sap/ports/siza/ui/editor/components/VersionBumpSelector.tsx",
+      "sha": "35f97efcc0686fa611132b715705d6c349edcee3",
+      "size": 2252
+    },
+    {
+      "source": "apps/siza/ui/src/editor/context/CMSContext.tsx",
+      "destination": "sap/ports/siza/ui/editor/context/CMSContext.tsx",
+      "sha": "2003d016cd226e193041d753ac247b2f40dbae90",
+      "size": 5149
+    },
+    {
+      "source": "apps/siza/ui/src/editor/index.css",
+      "destination": "sap/ports/siza/ui/editor/index.css",
+      "sha": "8290572af02eb586b363b4b44db175eca98a756a",
+      "size": 400
+    },
+    {
+      "source": "apps/siza/ui/src/editor/services/api.ts",
+      "destination": "sap/ports/siza/ui/editor/services/api.ts",
+      "sha": "75c6f4d72510f6b35428d0fb08990ba698584884",
+      "size": 1977
+    },
+    {
+      "source": "apps/siza/ui/src/editor/types/index.ts",
+      "destination": "sap/ports/siza/ui/editor/types/index.ts",
+      "sha": "72d5f8d6624d2bd57d66c37a096cf5e352e4a954",
+      "size": 1039
+    },
+    {
+      "source": "apps/siza/ui/src/forma/App.tsx",
+      "destination": "sap/ports/siza/ui/forma/App.tsx",
+      "sha": "c828d41b82e09cabe03c73326198fecc9aa66ef3",
+      "size": 780
+    },
+    {
+      "source": "apps/siza/ui/src/forma/SizaModule.tsx",
+      "destination": "sap/ports/siza/ui/forma/SizaModule.tsx",
+      "sha": "aee9b54240c69318e3b782561a8bd32caeadd2c0",
+      "size": 253
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/CreateFormButton.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/CreateFormButton.tsx",
+      "sha": "6ad28a85332c26347159f3ae468e759e3480bc50",
+      "size": 794
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/FormCard.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/FormCard.tsx",
+      "sha": "cfb0fcc9078b5f2d9019015b7ddcf6b6314d1e85",
+      "size": 4236
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/FormHeader.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/FormHeader.tsx",
+      "sha": "ec4e45d461d7a28362c994eed90ddda43a6f0276",
+      "size": 3960
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/FormRenderer.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/FormRenderer.tsx",
+      "sha": "d0cf156ef227e1676dcbd588780d777e3e3726dc",
+      "size": 3704
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/QuestionEditor.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/QuestionEditor.tsx",
+      "sha": "3e806298c68a0bb17602c2b1e7cc9d85b6c0e22b",
+      "size": 8004
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/QuestionItem.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/QuestionItem.tsx",
+      "sha": "6af98b53b11974eed4206ac96c20b8ebb81ee102",
+      "size": 5915
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/QuestionList.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/QuestionList.tsx",
+      "sha": "45016df775f985b5bc8b00c42d3a832404e4ece1",
+      "size": 2314
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/QuestionPalette.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/QuestionPalette.tsx",
+      "sha": "cc9eedeafbf3fbdaebd713a63640527c236e3f9f",
+      "size": 2311
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/QuestionRenderer.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/QuestionRenderer.tsx",
+      "sha": "9dfd565d6bc055b87fd701247e260758b2800768",
+      "size": 6711
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/ResponseList.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/ResponseList.tsx",
+      "sha": "aecc70fa6f853fcb004346a163831ff3dbf3d89b",
+      "size": 5847
+    },
+    {
+      "source": "apps/siza/ui/src/forma/components/ResponseStatsComponent.tsx",
+      "destination": "sap/ports/siza/ui/forma/components/ResponseStatsComponent.tsx",
+      "sha": "b5fcb239b3986e63495d895ffd10f6928eda1be6",
+      "size": 2361
+    },
+    {
+      "source": "apps/siza/ui/src/forma/index.css",
+      "destination": "sap/ports/siza/ui/forma/index.css",
+      "sha": "c21b9002a21d5b2103bee764f5248f4cb623faed",
+      "size": 400
+    },
+    {
+      "source": "apps/siza/ui/src/forma/pages/Dashboard.tsx",
+      "destination": "sap/ports/siza/ui/forma/pages/Dashboard.tsx",
+      "sha": "e133b0afab989a4c001ddced579bfb22ea2b9579",
+      "size": 3150
+    },
+    {
+      "source": "apps/siza/ui/src/forma/pages/FormBuilder.tsx",
+      "destination": "sap/ports/siza/ui/forma/pages/FormBuilder.tsx",
+      "sha": "7c6973868e04a492aea05427f1766a25cfd5e6c2",
+      "size": 9173
+    },
+    {
+      "source": "apps/siza/ui/src/forma/pages/FormView.tsx",
+      "destination": "sap/ports/siza/ui/forma/pages/FormView.tsx",
+      "sha": "6eb2312c3c67d8336df7d112dd083b159a7a6742",
+      "size": 4554
+    },
+    {
+      "source": "apps/siza/ui/src/forma/pages/Responses.tsx",
+      "destination": "sap/ports/siza/ui/forma/pages/Responses.tsx",
+      "sha": "79063439b7b31333fbb17690d90e6168f04dc337",
+      "size": 6179
+    },
+    {
+      "source": "apps/siza/ui/src/forma/services/api.ts",
+      "destination": "sap/ports/siza/ui/forma/services/api.ts",
+      "sha": "d1d66c3b297de6fefefc321f2b691c6eb56998fa",
+      "size": 2467
+    },
+    {
+      "source": "apps/siza/ui/src/forma/types/index.ts",
+      "destination": "sap/ports/siza/ui/forma/types/index.ts",
+      "sha": "1894e4a94bcd88c64fb8896c03ce7f5bdeba1f64",
+      "size": 1201
+    },
+    {
+      "source": "apps/siza/ui/src/lms/App.jsx",
+      "destination": "sap/ports/siza/ui/lms/App.jsx",
+      "sha": "3025f0f335e012262aa2d3e8fc48db4d4e594c7f",
+      "size": 1729
+    },
+    {
+      "source": "apps/siza/ui/src/lms/SizaModule.jsx",
+      "destination": "sap/ports/siza/ui/lms/SizaModule.jsx",
+      "sha": "5282c6b6f1b30b09380394165713ddeeaa331aa3",
+      "size": 586
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/auth/AuthLayout.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/auth/AuthLayout.jsx",
+      "sha": "d997c707387854f927b1d2ed9220c8d2d12ae71c",
+      "size": 1457
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/common/FormField.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/common/FormField.jsx",
+      "sha": "bd5168d649fe27dc35310ce925eb5a8d8d6ac6a4",
+      "size": 743
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/common/Modal.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/common/Modal.jsx",
+      "sha": "7d4f92fcfdd120dbb545c9f421dce49a75b90900",
+      "size": 1527
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/common/StatusBadge.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/common/StatusBadge.jsx",
+      "sha": "40ac2dcaa753c6b536f720cad3479612cc84a735",
+      "size": 539
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/common/ToastContainer.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/common/ToastContainer.jsx",
+      "sha": "0f2f60b5b19cfbbc66adcc9eb90ac05c6c975f68",
+      "size": 996
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/courses/CourseCard.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/courses/CourseCard.jsx",
+      "sha": "f809324398c05e9601ad7de6efa6be8c2fc1aeba",
+      "size": 1211
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/courses/MediaPreview.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/courses/MediaPreview.jsx",
+      "sha": "7d03db60e32414f336454e2ec5541eefb5a2269d",
+      "size": 3258
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/forms/ChapterForm.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/forms/ChapterForm.jsx",
+      "sha": "62d9f198944074b21f4747e58273e9e1047b27ce",
+      "size": 6505
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/forms/CourseBasicForm.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/forms/CourseBasicForm.jsx",
+      "sha": "4daee2083f2a0c8bbe7c8715ba79bd389802a74d",
+      "size": 8675
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/forms/SectionForm.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/forms/SectionForm.jsx",
+      "sha": "2b3276653aa7d7ef1e20dc06241a6b160c468e7c",
+      "size": 3362
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/learning/InstructorPanel.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/learning/InstructorPanel.jsx",
+      "sha": "a1ee0a1fe148fa09e4ce18ad99a21d54dfdc9605",
+      "size": 6452
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/learning/LearningPanel.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/learning/LearningPanel.jsx",
+      "sha": "2e82e9b328a929c09e1fede8f4542e8b09cf0b01",
+      "size": 5258
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/navigation/Breadcrumbs.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/navigation/Breadcrumbs.jsx",
+      "sha": "abadf0ecf4e71a9952689dafd040ee2a8f58bd8b",
+      "size": 2423
+    },
+    {
+      "source": "apps/siza/ui/src/lms/components/navigation/WorkspaceNavigation.jsx",
+      "destination": "sap/ports/siza/ui/lms/components/navigation/WorkspaceNavigation.jsx",
+      "sha": "582a4aef3fbd7c3d93636a9b5197b87524e9503c",
+      "size": 521
+    },
+    {
+      "source": "apps/siza/ui/src/lms/context/AuthContext.jsx",
+      "destination": "sap/ports/siza/ui/lms/context/AuthContext.jsx",
+      "sha": "6527c794ffb13434a1d1baa718cf371d799d7058",
+      "size": 2598
+    },
+    {
+      "source": "apps/siza/ui/src/lms/context/LmsContext.jsx",
+      "destination": "sap/ports/siza/ui/lms/context/LmsContext.jsx",
+      "sha": "ab830729311ef1ec519b28c9fdc2fc6a373aafc0",
+      "size": 7709
+    },
+    {
+      "source": "apps/siza/ui/src/lms/context/ToastContext.jsx",
+      "destination": "sap/ports/siza/ui/lms/context/ToastContext.jsx",
+      "sha": "713ac03de94c3669775e2bc6dce582a11b5b4be9",
+      "size": 1145
+    },
+    {
+      "source": "apps/siza/ui/src/lms/hooks/useCourse.js",
+      "destination": "sap/ports/siza/ui/lms/hooks/useCourse.js",
+      "sha": "88150ecca03876abbd823cadcf5e9df24d2349f0",
+      "size": 1046
+    },
+    {
+      "source": "apps/siza/ui/src/lms/index.css",
+      "destination": "sap/ports/siza/ui/lms/index.css",
+      "sha": "ab6b6f655757d73f694c57452c10880f1b180a91",
+      "size": 209
+    },
+    {
+      "source": "apps/siza/ui/src/lms/lib/api.js",
+      "destination": "sap/ports/siza/ui/lms/lib/api.js",
+      "sha": "d77834a4e58f98f4d01166bd10c55ba75349ab37",
+      "size": 5940
+    },
+    {
+      "source": "apps/siza/ui/src/lms/pages/CourseCreatePage.jsx",
+      "destination": "sap/ports/siza/ui/lms/pages/CourseCreatePage.jsx",
+      "sha": "9386d00449f6c66a2f29091fc8aeaef1364d001d",
+      "size": 918
+    },
+    {
+      "source": "apps/siza/ui/src/lms/pages/CourseDetailsPage.jsx",
+      "destination": "sap/ports/siza/ui/lms/pages/CourseDetailsPage.jsx",
+      "sha": "6e3415871a353a61f5a78860202a7df319f07598",
+      "size": 14400
+    },
+    {
+      "source": "apps/siza/ui/src/lms/pages/CourseEditPage.jsx",
+      "destination": "sap/ports/siza/ui/lms/pages/CourseEditPage.jsx",
+      "sha": "cbcfe2ed7aaaac2440db956600dc798587cf0f72",
+      "size": 18155
+    },
+    {
+      "source": "apps/siza/ui/src/lms/pages/CoursesPage.jsx",
+      "destination": "sap/ports/siza/ui/lms/pages/CoursesPage.jsx",
+      "sha": "3e55df7a4db023ac15d8be99f73a9936163f31f2",
+      "size": 12243
+    },
+    {
+      "source": "apps/siza/ui/src/lms/pages/DashboardPage.jsx",
+      "destination": "sap/ports/siza/ui/lms/pages/DashboardPage.jsx",
+      "sha": "f6e8fb5416d65b05ff7984b13aa687985780de9f",
+      "size": 3056
+    },
+    {
+      "source": "apps/siza/ui/src/main.tsx",
+      "destination": "sap/ports/siza/ui/main.tsx",
+      "sha": "e7362170f0e241fe283d050b13aefda745eface4",
+      "size": 2852
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/App.tsx",
+      "destination": "sap/ports/siza/ui/task-master/App.tsx",
+      "sha": "2694e4065af647deffdb2975446fe879f2ac753e",
+      "size": 825
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/SizaModule.tsx",
+      "destination": "sap/ports/siza/ui/task-master/SizaModule.tsx",
+      "sha": "fcb1c362af3f684abfb98c7cb2b031f1a81b34ac",
+      "size": 388
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/api/client.ts",
+      "destination": "sap/ports/siza/ui/task-master/api/client.ts",
+      "sha": "8e3b98092ddd8a026316adf056f58a8a559d206a",
+      "size": 628
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/api/tasks.ts",
+      "destination": "sap/ports/siza/ui/task-master/api/tasks.ts",
+      "sha": "687c24eaca26bba0c6e55c7f9f8dd5a371fec47f",
+      "size": 1691
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/components/TaskFilters.tsx",
+      "destination": "sap/ports/siza/ui/task-master/components/TaskFilters.tsx",
+      "sha": "a13d30e1a7b39e7b2e6fe86bf82da4f676dbf55f",
+      "size": 5338
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/components/TaskList.tsx",
+      "destination": "sap/ports/siza/ui/task-master/components/TaskList.tsx",
+      "sha": "d3b037fd1b8b0af71160968a3a69e27c05bf17ee",
+      "size": 6044
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/components/TaskSummary.tsx",
+      "destination": "sap/ports/siza/ui/task-master/components/TaskSummary.tsx",
+      "sha": "18ebd76cb649cd41ca03a4c7d6b39b0e572d68dd",
+      "size": 832
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/components/WorkspaceNavigation.tsx",
+      "destination": "sap/ports/siza/ui/task-master/components/WorkspaceNavigation.tsx",
+      "sha": "bf68e87d5eb1b42c58c0da53a9cec73673afc313",
+      "size": 618
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/counter.ts",
+      "destination": "sap/ports/siza/ui/task-master/counter.ts",
+      "sha": "09e5afd2d8ad2b43f4c8073eef5ad57688caef7b",
+      "size": 274
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/hooks/useTasks.ts",
+      "destination": "sap/ports/siza/ui/task-master/hooks/useTasks.ts",
+      "sha": "ce85dc7d7bd2db2a4b89e970eaa6e49c829fa279",
+      "size": 2288
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/pages/CalendarPage.tsx",
+      "destination": "sap/ports/siza/ui/task-master/pages/CalendarPage.tsx",
+      "sha": "974fec1510e9c00d1323aaa9c7cbceaef4b98468",
+      "size": 15389
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/pages/DashboardPage.tsx",
+      "destination": "sap/ports/siza/ui/task-master/pages/DashboardPage.tsx",
+      "sha": "1e909f42b7749146e14e4698965f0db71cc9639c",
+      "size": 5968
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/pages/TasksPage.tsx",
+      "destination": "sap/ports/siza/ui/task-master/pages/TasksPage.tsx",
+      "sha": "93ae403bca5918750c35072bd28de7bc26ae2620",
+      "size": 16341
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/style.css",
+      "destination": "sap/ports/siza/ui/task-master/style.css",
+      "sha": "53b64f55d0c3ceeab0cbdb72b9d0a5aa29ff65bd",
+      "size": 35934
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/types/task.ts",
+      "destination": "sap/ports/siza/ui/task-master/types/task.ts",
+      "sha": "398f9bd4d353252933443b773626911ac9d85c6c",
+      "size": 1568
+    },
+    {
+      "source": "apps/siza/ui/src/task-master/typescript.svg",
+      "destination": "sap/ports/siza/ui/task-master/typescript.svg",
+      "sha": "d91c910cc30bf4af39bb51adecdc71dd03d3832e",
+      "size": 1435
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/App.css",
+      "destination": "sap/ports/siza/ui/vaulta/App.css",
+      "sha": "b9d355df2a5956b526c004531b7b0ffe412461e0",
+      "size": 606
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/App.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/App.tsx",
+      "sha": "3f5eeac2c5c6d4e2208fc448681ab6bb74cbf7da",
+      "size": 3184
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/assets/react.svg",
+      "destination": "sap/ports/siza/ui/vaulta/assets/react.svg",
+      "sha": "6c87de9bb3358469122cc991d5cf578927246184",
+      "size": 4126
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/components/Common/Button.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/components/Common/Button.tsx",
+      "sha": "6ff47e80b7ef338ae8b139ed9ed5441ad6d0d945",
+      "size": 4485
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/components/Common/Input.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/components/Common/Input.tsx",
+      "sha": "5a9ba1297ec55a184e5376bb1bc14beedeae9917",
+      "size": 3778
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/components/Common/LoadingSpinner.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/components/Common/LoadingSpinner.tsx",
+      "sha": "412a677f8a8c9dcdb8cb8eb0167b4591fe33c4b3",
+      "size": 1941
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/components/Layout/Header.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/components/Layout/Header.tsx",
+      "sha": "a75b3e42a14fe4334c2988e9e8002707ef325fdf",
+      "size": 1078
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/components/Layout/Layout.styles.ts",
+      "destination": "sap/ports/siza/ui/vaulta/components/Layout/Layout.styles.ts",
+      "sha": "1de7607102001440c25074ed24acd56056b57300",
+      "size": 4143
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/components/Layout/ProtectedWorkspace.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/components/Layout/ProtectedWorkspace.tsx",
+      "sha": "a3f96b5ae04227a162e27775ea95557a607945dd",
+      "size": 275
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/components/Layout/Sidebar.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/components/Layout/Sidebar.tsx",
+      "sha": "c579d405daa05afba6fcac261a6d2ec51cacbb22",
+      "size": 914
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/components/Upload/FileUpload.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/components/Upload/FileUpload.tsx",
+      "sha": "aa30c6629e4e0afa9d8926fc71d7516d8f706e40",
+      "size": 10592
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/contexts/AuthContext.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/contexts/AuthContext.tsx",
+      "sha": "aa357d481f6989978c13401cb1e8e4175bb4ef52",
+      "size": 4420
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/pages/BinPage.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/pages/BinPage.tsx",
+      "sha": "b884dc3f4d0cb301560816edff9b7c00da9e9ad2",
+      "size": 340
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/pages/DashboardPage.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/pages/DashboardPage.tsx",
+      "sha": "58ea6e1585da1e6b33aea285bf890b9f6ac91462",
+      "size": 10426
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/pages/FilesPage.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/pages/FilesPage.tsx",
+      "sha": "f3ca2baa8cd53d9585d1182248331ee4394ec34c",
+      "size": 13605
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/pages/FoldersPage.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/pages/FoldersPage.tsx",
+      "sha": "0b5092907c6a4d7c30e7a71ff1cc4140fe02a16a",
+      "size": 16113
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/pages/LoginPage.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/pages/LoginPage.tsx",
+      "sha": "ce2d095fedb71a02e602ef9149461ae534e7821e",
+      "size": 5665
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/pages/ProfilePage.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/pages/ProfilePage.tsx",
+      "sha": "732355e197d3f84ae38e3a3b95c48d7f052fd523",
+      "size": 21371
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/pages/RegisterPage.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/pages/RegisterPage.tsx",
+      "sha": "43cd0b899c131a66071eb45fdd26aa0850567bcb",
+      "size": 10486
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/pages/SearchPage.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/pages/SearchPage.tsx",
+      "sha": "87528214f7e79c8de883bb551571bd2702273008",
+      "size": 352
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/pages/SharedPage.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/pages/SharedPage.tsx",
+      "sha": "63d3bf5239c7307456096c5b128b39e502bb79d1",
+      "size": 24382
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/pages/StarredPage.tsx",
+      "destination": "sap/ports/siza/ui/vaulta/pages/StarredPage.tsx",
+      "sha": "c1efff46751c21458ee9d2ad6b410bbc92cb916d",
+      "size": 17093
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/services/api.ts",
+      "destination": "sap/ports/siza/ui/vaulta/services/api.ts",
+      "sha": "db8a1357eb6161abda3a41f2aa87288df1183ecb",
+      "size": 12761
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/styles/GlobalStyles.ts",
+      "destination": "sap/ports/siza/ui/vaulta/styles/GlobalStyles.ts",
+      "sha": "640b67d0e53fed8e38c2f958e087f7840d47f23a",
+      "size": 4077
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/styles/theme.ts",
+      "destination": "sap/ports/siza/ui/vaulta/styles/theme.ts",
+      "sha": "bf72519f9f0ee0c084f0665ff26c7ef6d7ab0735",
+      "size": 2283
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/types/index.ts",
+      "destination": "sap/ports/siza/ui/vaulta/types/index.ts",
+      "sha": "35f7e966836674469897b2806ce9bff9cd224785",
+      "size": 2297
+    },
+    {
+      "source": "apps/siza/ui/src/vaulta/types/styled.d.ts",
+      "destination": "sap/ports/siza/ui/vaulta/types/styled.d.ts",
+      "sha": "c417350da35a683f08b8243a55a2de8995b907ec",
+      "size": 377
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/App-old.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/App-old.jsx",
+      "sha": "2a62621bc3aebf837bb93877c8dff7fae1b1f3d5",
+      "size": 18856
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/App.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/App.jsx",
+      "sha": "43df03ee5e561a4b6ba12ead7241416fc9bfd248",
+      "size": 17961
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/SizaModule.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/SizaModule.jsx",
+      "sha": "a07692a487bdada4e2731ebe01a1c13557b387c0",
+      "size": 187
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/builder/BuilderContext.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/builder/BuilderContext.jsx",
+      "sha": "bc9569f8976a2eeb87aa482d8aa49aa5c63f3013",
+      "size": 4198
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/builder/ComponentRenderer.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/builder/ComponentRenderer.jsx",
+      "sha": "913f734610b2055d71ef681365325d733c320ac2",
+      "size": 1861
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/components/Button.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/components/Button.jsx",
+      "sha": "f82009ad5ccaa09c96b5ce337c5cf9c0538dc2a1",
+      "size": 960
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/components/Container.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/components/Container.jsx",
+      "sha": "9dbdf4e81d14098b3b6d6c73a21ece7ac519f40e",
+      "size": 836
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/components/Grid.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/components/Grid.jsx",
+      "sha": "96894f4e11f3044b01e37e1309ce11a2dd60e402",
+      "size": 744
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/components/Image.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/components/Image.jsx",
+      "sha": "54e3bb84e8f79de57d534100f74b8b6fe1e4cc87",
+      "size": 565
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/components/Input.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/components/Input.jsx",
+      "sha": "d66964f734a799bddb0ef85066f250642584aba2",
+      "size": 1077
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/components/Text.jsx",
+      "destination": "sap/ports/siza/ui/web-builder/components/Text.jsx",
+      "sha": "5415eeb407db080a11b111242c6455e38762180e",
+      "size": 818
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/components/index.js",
+      "destination": "sap/ports/siza/ui/web-builder/components/index.js",
+      "sha": "42d24559791d7d651529b2144991e8d27ec4a939",
+      "size": 204
+    },
+    {
+      "source": "apps/siza/ui/src/web-builder/index.css",
+      "destination": "sap/ports/siza/ui/web-builder/index.css",
+      "sha": "b5c61c956711f981a41e95f7fcf0038436cfbb22",
+      "size": 59
+    }
+  ]
+}

@@ -14,7 +14,7 @@ export function normalizeBlocks(value: unknown): ContentBlock[] | null {
     if (text(item,16000)) { result.push({ kind:'paragraph',text:item }); continue; }
     if (!jsonObject(item) || !blockKinds.some(k => k === item.kind) || !(item.kind==='divider'?item.text==='':text(item.text,16000))) return null;
     if(item.kind==='image'&&!validName(item.assetId))return null;
-    result.push({kind:item.kind as BlockKind,text:item.text,...(item.kind==='image'?{assetId:item.assetId as string}:{})});
+    result.push({kind:item.kind as BlockKind,text:item.text as string,...(item.kind==='image'?{assetId:item.assetId as string}:{})});
   }
   return result;
 }

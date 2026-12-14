@@ -3,8 +3,8 @@
 ## Boundary
 
 - One application in sap/ with one React root, one Express listener and one MongoDB database.
-- No imports from original applications, no compatibility routes, no legacy subprocesses, no reverse proxy to legacy application runtimes, and no duplicate source trees.
-- The original applications are untouched. Historical snapshots and source hashes are documentation/verification inputs, not runtime dependencies.
+- No imports from original applications, no compatibility routes, no legacy subprocesses, no reverse proxy to legacy application runtimes, and no duplicate **active runtime** source trees. The user-authorized Batch 05 source transfer is staged under sap/ports/siza outside the build and runtime roots; no active runtime imports from it.
+- The original applications are untouched. Historical snapshots, staged source ports and source hashes are integration/verification inputs, not runtime dependencies.
 - Existing shared libraries may be deliberately adopted by the new architecture after suitability and dependency review; never depend on old application entry points.
 - All application files and changes in this PR stay under sap/. The only infrastructure exception is .github/workflows/sap-qualification.yml; existing workflows are unchanged.
 
