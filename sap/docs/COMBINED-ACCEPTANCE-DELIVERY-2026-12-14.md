@@ -12,3 +12,5 @@ PR #149, same unified UI and server. Baseline: 31 implemented, 19 partial, 7 ver
 
 ## Qualification
 Previous full qualification: 49240128463. Earlier development run 49242951953 passed through Mongo before cancellation by superseding commit. Current code run 49244487587 passed preservation, locked install, typecheck, unit/HTTP and build at observation; Mongo/browser/audit not confirmed. CI and DevSecOps blocked by existing security findings; no suppressions added. Source preserved. Remaining partial scope is not waived.
+
+Final observation: 49244487587 failed an existing synchronous Business catalog test after catalog became async; corrected test callers, without bypassing entitlement checks. Browser/audit skipped. New qualification required.

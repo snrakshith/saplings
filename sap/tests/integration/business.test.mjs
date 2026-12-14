@@ -16,8 +16,8 @@ test('business catalog covers 105 resources and CRM conversion, grants, referenc
   const viewer = { ...a,userId:'viewer',role:'viewer',businessGrants:{CRM:'read'} };
   const foreign = { ...a,tenantId:'b' };
   assert.equal(Object.keys(businessCatalog).length,105);
-  assert.equal(r.business.catalog(a).length,105);
-  assert.ok(r.business.catalog(editor).every(x => ['CRM','Marketing'].includes(x.capability)));
+  assert.equal((await r.business.catalog(a)).length,105);
+  assert.ok((await r.business.catalog(editor)).every(x => ['CRM','Marketing'].includes(x.capability)));
   assert.equal(businessInput('contacts',{name:'contact',data:{email:'invalid'}}),null);
   assert.equal(businessInput('campaigns',{name:'campaign',data:{channel:'web',budgetMinor:-1,currency:'INR',startAt:'2025-01-01T00:00:00Z',endAt:'2026-01-01T00:00:00Z',objective:'test'}}),null);
   const contact = await r.transaction(() => r.business.create(editor,'contacts',{name:'contact',data:{email:'contact@example.invalid'}}));
