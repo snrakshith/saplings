@@ -40,5 +40,5 @@ export function moduleRouters(repos: Repositories): Record<ModuleId, Router> {
   const pulse=pulseRouter(repos.events,repos.identity,repos.transaction);
   pulse.use('/flags',pulseFlagsRouter(repos));
   pulse.use('/analytics',analyticsRouter(repos));
-  return {siza,pulse,podium:podiumRouter(),harbor:harborRouter(repos),pigeon:pigeonRouter(repos),kubera:kuberaRouter(repos),kingsman:kingsmanRouter(repos)};
+  return {siza,pulse,podium:podiumRouter(repos),harbor:harborRouter(repos),pigeon:pigeonRouter(repos),kubera:kuberaRouter(repos),kingsman:kingsmanRouter(repos)};
 }

@@ -79,3 +79,17 @@ test('Pulse analytics windows and Kubera orders enforce tenant boundaries, repla
  assert.equal((await r.kuberaOrders.list('a')).length,1);assert.equal((await r.kuberaOrders.listInvoices('a')).length,1);assert.equal(await r.kuberaOrders.outbox.countDocuments({tenantId:'a'}),1);
  assert.equal((await r.kuberaOrders.listInvoices('b')).length,0);
 });
+
+test('Podium project directory and components preserve tenant scope, revisions and pagination',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),catalog=r.podiumCatalog;
+ const p={id:'demo',name:'Demo',environments:['development','test']};
+ assert.equal((await catalog.saveProject('a',p,0)).revision,1);await assert.rejects(catalog.saveProject('a',p,0),{code:'project_revision_conflict'});
+ assert.equal((await catalog.saveProject('a',{...p,name:'Renamed'},1)).revision,2);
+ const c={id:'api',name:'api',kind:'service',owner:'team',documentation:null,version:null,status:'active'};
+ assert.equal((await catalog.saveComponent('a','demo',c,0)).revision,1);await assert.rejects(catalog.saveComponent('b','demo',c,0),{code:'project_not_found'});
+ assert.equal((await catalog.search('a','api','component','demo')).items.length,1);
+ assert.equal((await catalog.search('a','.*','project')).items.length,0);assert.equal((await catalog.search('b','renamed','project')).items.length,0);
+ await catalog.saveComponent('a','demo',{...c,status:'archived'},1);assert.equal((await catalog.search('a','api','component','demo')).items.length,0);
+ assert.equal((await catalog.listComponents('a','demo')).items[0].revision,2);
+});

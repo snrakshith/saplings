@@ -465,21 +465,21 @@
     },
     {
       "source": "platforms/podium/src/directory-search.ts",
-      "destination": "sap/shared/podium/_source/directory-search.ts",
+      "destination": "sap/shared/podium/directory-search.ts",
       "sha": "619aa8fc185430f266b552bf03de27e3a3ac469f",
       "size": 360,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/shared/directory-search.ts",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/src/environments.ts",
-      "destination": "sap/shared/podium/_source/environments.ts",
+      "destination": "sap/shared/podium/environments.ts",
       "sha": "e930a4ba594286f7870ea3c831224eb0066dfa83",
       "size": 284,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/shared/environments.ts",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/src/onboarding.ts",

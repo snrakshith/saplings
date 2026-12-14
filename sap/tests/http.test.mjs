@@ -51,7 +51,7 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
   assert.equal(denied.status, 401);
   assert.equal((await denied.json()).requestId, denied.headers.get('x-request-id'));
   assert.equal((await (await request('/api/modules')).json()).modules.length, 7);
-  assert.equal((await request('/api/podium/projects')).status, 404);
+  assert.equal((await request('/api/podium/projects',{})).status, 400);
   assert.equal((await (await request('/api/podium/templates')).json()).items.length,3);
   assert.equal((await request('/api/podium/templates',undefined,false)).status,401);
   assert.equal((await request('/api/pulse/flags',{projectId:'demo',environment:'development',flag:{},expectedVersion:0})).status,400);

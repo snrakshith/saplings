@@ -33,7 +33,9 @@ import type {PigeonTemplates} from '../modules/pigeon/templates.ts';
 import type {KuberaProducts} from '../modules/kubera/products.ts';
 import type {PulseAnalytics} from '../modules/pulse/analytics.ts';
 import type {KuberaOrders} from '../modules/kubera/orders.ts';
+import type {PodiumCatalog} from '../modules/podium/catalog.ts';
 export interface Repositories {
+ podiumCatalog:PodiumCatalog;
  pulseAnalytics:PulseAnalytics;
  kuberaOrders:KuberaOrders;
  harborProjects:HarborProjects;
