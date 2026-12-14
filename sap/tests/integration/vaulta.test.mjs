@@ -98,3 +98,13 @@ test('recursive folder copy preserves bytes, excludes trash and shares, and roll
  const trash=await tx(()=>r.vaulta.mutate(a,file.id,file.revision,'trash'));
  await tx(()=>r.vaulta.purge(a,file.id,trash.revision));assert.equal(await db.collection('sap_vaulta_objects').countDocuments({tenantId:'a',id:file.id}),0);
  });
+
+test('Vaulta expiring member grants and bounded confirmed trash cleanup',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),a={tenantId:'a',userId:'alice',role:'editor',email:'',sessionId:'s'},b={...a,userId:'bob'},tx=f=>r.transaction(f);
+ const file=await tx(()=>r.vaulta.create(a,'private.txt',null,Buffer.from('private').toString('base64')));
+ await tx(()=>r.vaulta.share(a,file.id,b.userId,true,new Date(Date.now()+3600000).toISOString()));assert.equal((await r.vaulta.list(b,null,'shared')).length,1);
+ await db.collection('sap_vaulta_items').updateOne({tenantId:'a',id:file.id},{$set:{'memberGrants.0.expiresAt':'2000-01-01T00:00:00.000Z'}});
+ assert.equal((await r.vaulta.list(b,null,'shared')).length,0);await assert.rejects(r.vaulta.download(b,file.id),{code:'file_not_found'});
+ await tx(()=>r.vaulta.mutate(a,file.id,file.revision,'trash'));assert.equal((await tx(()=>r.vaulta.emptyTrash(a,true))).deleted,0);assert.equal((await tx(()=>r.vaulta.emptyTrash(b,false))).deleted,0);assert.equal((await tx(()=>r.vaulta.emptyTrash(a,false))).deleted,1);
+});

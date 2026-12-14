@@ -7,7 +7,7 @@ import { digestToken } from '../../identity/credentials.ts';
 import { HttpError } from '../../app/errors.ts';
 import {MongoVaultaObjects,type VaultaObjectStore} from './vaulta-objects.ts';
 
-interface Stored extends Omit<VaultaItem, 'starred'> { tenantId: string; base64?: string; objectSha256?:string; starredBy: string[]; sharedWith: string[]; trashRoot?: string }
+interface Stored extends Omit<VaultaItem, 'starred'> { tenantId: string; base64?: string; objectSha256?:string; starredBy: string[]; sharedWith: string[]; memberGrants?:{userId:string;expiresAt:string|null}[]; trashRoot?: string }
 interface Upload {tenantId:string;id:string;ownerId:string;name:string;parentId:string|null;size:number;received:number;parts:string[];expectedSha256?:string;expiresAt:Date}
 interface Share {tenantId:string;id:string;fileId:string;digest:string;expiresAt:Date;ownerId:string}
 interface Fence {tenantId:string;version:number}
@@ -121,10 +121,17 @@ export class VaultaRepository {
     if(!row)throw new HttpError(404,'share_not_found');
     return {name:row.name,...await this.content(row)};
   }
+  async emptyTrash(actor:Principal,expiredOnly:boolean){
+    await this.fence(actor.tenantId);
+    const filter:Filter<Stored>={...this.owned(actor),trashed:true,$or:[{trashRoot:{$exists:false}},{trashRoot:''},{$expr:{$eq:['$trashRoot','$id']}}],...(expiredOnly?{updatedAt:{$lte:new Date(Date.now()-30*86400000).toISOString()}}:{})};
+    const rows=await this.items.find(filter,transactionOptions()).sort({updatedAt:1,id:1}).limit(5).toArray();let deleted=0;for(const row of rows)deleted+=(await this.purge(actor,row.id,row.revision)).deleted;
+    return {deleted,remaining:await this.items.countDocuments(filter,transactionOptions())};
+  }
   async purge(actor:Principal,id:string,revision:number){
     await this.fence(actor.tenantId);
     const row=await this.items.findOne({...this.owned(actor),id:{$eq:id},revision:{$eq:revision},trashed:true},transactionOptions());
     if(!row)throw new HttpError(404,'item_not_found');
+    if(row.trashRoot&&row.trashRoot!==row.id)throw new HttpError(409,'purge_parent_first');
     const children=row.kind==='folder'?await this.descendants(actor.tenantId,row.id):[];
     if(children.some(x=>!x.trashed))throw new HttpError(409,'folder_not_trashed');
     const ids=[row.id,...children.map(x=>x.id)];
@@ -133,8 +140,9 @@ export class VaultaRepository {
     await this.shares.deleteMany({tenantId:actor.tenantId,fileId:{$in:ids}},transactionOptions());
     return {deleted:ids.length};
   }
+  memberAccess(userId:string):Filter<Stored> {return {$or:[{sharedWith:userId,'memberGrants.userId':{$ne:userId}},{memberGrants:{$elemMatch:{userId,$or:[{expiresAt:null},{expiresAt:{$gt:new Date().toISOString()}}]}}}]};}
   visible(actor: Principal): Filter<Stored> {
-    return { tenantId: actor.tenantId, ...(admin(actor) ? {} : { $or: [{ ownerId: actor.userId }, { sharedWith: actor.userId }] }) };
+    return { tenantId: actor.tenantId, ...(admin(actor) ? {} : { $or: [{ ownerId: actor.userId }, this.memberAccess(actor.userId)] }) };
   }
   owned(actor: Principal): Filter<Stored> {
     return { tenantId: actor.tenantId, ...(admin(actor) ? {} : { ownerId: actor.userId }) };
@@ -153,7 +161,7 @@ export class VaultaRepository {
   async list(actor: Principal, parentId: string | null, mode: 'folder' | 'trash' | 'starred' | 'shared' | 'search', query = '') {
     const filter: Filter<Stored> = { ...this.visible(actor), trashed: mode === 'trash' };
     if (mode === 'folder') filter.parentId = { $eq: parentId === null ? null : String(parentId) };
-    if (mode === 'shared') filter.sharedWith = actor.userId;
+    if (mode === 'shared') filter.$and=[this.memberAccess(actor.userId)];
     if (mode === 'starred') filter.starredBy = actor.userId;
     if (mode === 'search') filter.name = { $regex: query.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&'), $options: 'i' };
     return (await this.items.find(filter, { projection: { base64: 0 }, ...transactionOptions() }).sort({ kind: -1, name: 1, id: 1 }).limit(200).toArray()).map(x => this.view(actor, x));
@@ -264,11 +272,15 @@ export class VaultaRepository {
     if (!result.matchedCount) throw new HttpError(404, 'item_not_found');
     return { starred: enabled };
   }
-  async share(actor: Principal, id: string, userId: string, enabled: boolean) {
+  async share(actor: Principal, id: string, userId: string, enabled: boolean,expiresAt:string|null=null) {
+    await this.fence(actor.tenantId);
+    if(expiresAt!==null&&(!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=Date.now()))throw new HttpError(400,'invalid_expiry');
     const row = await this.items.findOne({ ...this.owned(actor), id, kind: 'file', trashed: false }, transactionOptions());
     if (!row) throw new HttpError(404, 'file_not_found');
     if (row.ownerId === userId) throw new HttpError(400, 'already_owner');
-    await this.items.updateOne({ ...this.owned(actor), id }, enabled ? { $addToSet: { sharedWith: userId } } : { $pull: { sharedWith: userId } }, transactionOptions());
+    const grants=(row.memberGrants??[]).filter(x=>x.userId!==userId);
+    if(enabled)grants.push({userId,expiresAt:expiresAt===null?null:new Date(expiresAt).toISOString()});
+    await this.items.updateOne({ ...this.owned(actor), id },{$set:{memberGrants:grants,sharedWith:enabled?[...new Set([...row.sharedWith,userId])]:row.sharedWith.filter(x=>x!==userId)}},transactionOptions());
     return { shared: enabled };
   }
 }

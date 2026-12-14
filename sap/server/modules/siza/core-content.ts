@@ -26,7 +26,7 @@ export function validateCoreContent(feature:FeatureId,data:JsonObject){
  }
  }
  if(feature==='forma'){
- const questions=normalizeQuestions(data.questions);if(!questions)throw Error('Invalid questions');
+ const questions=Array.isArray(data.questions)&&!data.questions.length?[]:normalizeQuestions(data.questions);if(!questions)throw Error('Invalid questions');
  if(data.accessMode!==undefined&&(!['public','private','embed'].includes(String(data.accessMode))||((data.accessMode==='private')!==(data.public!==true))))throw Error('Invalid access');
  if(data.collectEmail!==undefined&&typeof data.collectEmail!=='boolean')throw Error('Invalid email setting');
  if(data.collectEmail===true&&!questions.some(q=>q.kind==='email'&&q.required&&!q.showWhen))throw Error('Required email question missing');

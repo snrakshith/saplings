@@ -60,18 +60,18 @@ export function flagLifecycle(data:JsonObject):boolean {
   return true;
 }
 export function featureInput(feature: FeatureId, value: unknown): { name: string; data: JsonObject } | null {
-  if (!jsonObject(value) || !validName(value.name) || !jsonObject(value.data)) return null;
+  if (!jsonObject(value) || !(feature==='forma'?typeof value.name==='string'&&!!value.name.trim()&&value.name.length<=256:validName(value.name)) || !jsonObject(value.data)) return null;
   const d = feature==='lms'?normalizeCourseData(value.data):value.data;
   if(!d)return null;
   if(d.approvalRequired!==undefined&&typeof d.approvalRequired!=='boolean')return null;
   const valid = feature === 'flags' ? flagLifecycle(d) && text(d.description) && (d.requireRegisteredAccount===undefined||typeof d.requireRegisteredAccount==='boolean') && (d.projectId===undefined||validName(d.projectId)) && (d.environment===undefined||environments.some(x=>x===d.environment)) && (d.segments===undefined||flagSegments(d.segments)!==null) && (d.rules === undefined || flagRules(d.rules) !== null) && (d.rolloutPercent === undefined || (typeof d.rolloutPercent === 'number' && Number.isInteger(d.rolloutPercent) && d.rolloutPercent >= 0 && d.rolloutPercent <= 100)) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
     feature === 'task-master' ? text(d.description) && (d.projectId===undefined||validName(d.projectId)) && (d.category===undefined||validName(d.category)) && (d.reminders===undefined||Array.isArray(d.reminders)&&d.reminders.length<=20&&d.reminders.every(x=>typeof x==='string'&&Number.isFinite(Date.parse(x)))) && (d.assigneeId === undefined || validName(d.assigneeId)) && (d.priority === undefined || ['low', 'normal', 'high', 'urgent'].includes(String(d.priority))) && (d.dueAt === undefined || (typeof d.dueAt === 'string' && Number.isFinite(Date.parse(d.dueAt)))) :
     feature === 'cms' || feature === 'content-studio' ? (d.blocks === undefined ? text(d.body) : !!normalizeBlocks(d.blocks)) && (d.public === undefined || typeof d.public === 'boolean') :
-    feature === 'forma' ? !!normalizeQuestions(d.questions) && (d.public === undefined || typeof d.public === 'boolean') && [d.opensAt,d.closesAt].every(x=>x===undefined||(typeof x==='string'&&Number.isFinite(Date.parse(x)))) && (typeof d.opensAt!=='string'||typeof d.closesAt!=='string'||Date.parse(d.opensAt)<Date.parse(d.closesAt)) && (d.singleResponse===undefined||typeof d.singleResponse==='boolean') && !(d.singleResponse===true&&d.public===true) :
+    feature === 'forma' ? (Array.isArray(d.questions)&&!d.questions.length||!!normalizeQuestions(d.questions)) && (d.public === undefined || typeof d.public === 'boolean') && [d.opensAt,d.closesAt].every(x=>x===undefined||(typeof x==='string'&&Number.isFinite(Date.parse(x)))) && (typeof d.opensAt!=='string'||typeof d.closesAt!=='string'||Date.parse(d.opensAt)<Date.parse(d.closesAt)) && (d.singleResponse===undefined||typeof d.singleResponse==='boolean') && !(d.singleResponse===true&&d.public===true) :
     feature === 'lms' ? (d.chapters!==undefined||strings(d.lessons)) && (d.sections===undefined || (Array.isArray(d.sections) && d.sections.length>0 && d.sections.length<=50 && d.sections.every((section,i)=>jsonObject(section)&&text(section.title)&&typeof section.start==='number'&&Number.isInteger(section.start)&&section.start>=0&&section.start<(d.lessons as unknown[]).length&&(i===0?section.start===0:(d.sections as JsonObject[])[i-1].start!==undefined&&Number((d.sections as JsonObject[])[i-1].start)<section.start)))) :
     feature === 'vaulta' ? text(d.content) :
     feature === 'web-builder' ? !!normalizeBlocks(d.blocks) && (d.public === undefined || typeof d.public === 'boolean') : text(d.contact);
-  return valid ? { name: value.name, data: d } : null;
+  return valid ? { name: String(value.name).trim(), data: d } : null;
 }
 export function transitionAllowed(feature: FeatureId, from: string, to: string): boolean {
   const graph: Record<FeatureId, Record<string, string[]>> = {

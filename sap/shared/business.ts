@@ -615,6 +615,7 @@ export function businessInput(resource: BusinessResource, body: unknown): { name
 const approvals = new Set(['campaigns','quotes','proposals','leave_requests','workforce_shifts','time_entries','timesheets','shift_swap_requests','compensation_records','expenses','expense_approvals','purchase_orders','journal_entries','approval_requests']);
 export function initialBusinessState(resource: BusinessResource): string { return resource === 'leads' ? 'new' : resource === 'opportunities' ? 'qualification' : resource === 'tickets' ? 'open' : 'draft'; }
 export function businessTransitions(resource: BusinessResource, state: string, admin: boolean): string[] {
+  if(resource==='knowledge_articles')return ({draft:['published','archived'],published:['draft','archived'],archived:[],active:['published','archived'],completed:['published','archived']} as Record<string,string[]>)[state]??[];
   if (resource === 'tickets') return ({open:['pending','resolved'],pending:['open','resolved'],resolved:['open','closed'],closed:[]} as Record<string,string[]>)[state]??[];
   if (resource === 'leads') return ({new:['qualified','disqualified'],qualified:['disqualified'],disqualified:[],converted:[]} as Record<string,string[]>)[state] ?? [];
   if (resource === 'opportunities') return ({qualification:['discovery','lost'],discovery:['proposal','lost'],proposal:['negotiation','lost'],negotiation:['won','lost'],won:[],lost:[]} as Record<string,string[]>)[state] ?? [];
@@ -622,4 +623,4 @@ export function businessTransitions(resource: BusinessResource, state: string, a
   if (approvals.has(resource)) return ({draft:['pending'],pending:admin?['approved','rejected']:[],rejected:['draft'],approved:admin?['completed']:[]} as Record<string,string[]>)[state] ?? [];
   return ({draft:['active','cancelled'],active:['completed','cancelled'],completed:[],cancelled:[]} as Record<string,string[]>)[state] ?? [];
 }
-export const businessEditable = (resource: BusinessResource, state: string) => approvals.has(resource) ? ['draft','rejected'].includes(state) : !['completed','cancelled','won','lost','converted','disqualified','closed'].includes(state);
+export const businessEditable = (resource: BusinessResource, state: string) => resource==='knowledge_articles'?['draft','active'].includes(state):approvals.has(resource) ? ['draft','rejected'].includes(state) : !['completed','cancelled','won','lost','converted','disqualified','closed'].includes(state);

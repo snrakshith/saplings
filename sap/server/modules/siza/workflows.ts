@@ -221,7 +221,7 @@ export class MongoSizaRepository implements SizaRepository {
     if (current.revision !== revision) throw new HttpError(409, 'revision_conflict');
     if(feature==='task-master'&&to!=='done')await this.workspace.validateTask(actor,current.data);
     if (!transitionAllowed(feature, current.state, to)) throw new HttpError(409, 'invalid_transition');
-    if(to==='published'){await this.workspace.requireApproval(actor.tenantId,current);validateCoreContent(feature,current.data);if(feature==='lms'&&!courseSections(current.data).length)throw new HttpError(409,'course_has_no_published_lessons');}
+    if(to==='published'){await this.workspace.requireApproval(actor.tenantId,current);validateCoreContent(feature,current.data);if(feature==='forma'&&!normalizeQuestions(current.data.questions))throw new HttpError(409,'form_has_no_questions');if(feature==='lms'&&!courseSections(current.data).length)throw new HttpError(409,'course_has_no_published_lessons');}
     if(['cms','content-studio'].includes(feature)&&(current.data.model!==undefined||contentReferences(current.data).length)){await this.graphFence(actor.tenantId);if(to==='published'){await this.bindModel(actor.tenantId,current.data,id);await this.validateReferences(actor.tenantId,current.data,true,id);}if((to==='archived'||current.state==='published'&&to==='draft')&&await this.incoming(actor.tenantId,id,to!=='archived'))throw new HttpError(409,'content_relation_in_use');}
     const next = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { state: to, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!next) throw new HttpError(409, 'revision_conflict');

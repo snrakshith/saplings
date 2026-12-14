@@ -10,7 +10,7 @@ export function OperationsWorkspace({feature,items}:{feature:FeatureId;items:Siz
  const writable=!!principal&&permits(principal.role,'write'),admin=!!principal&&permits(principal.role,'members');
  useEffect(()=>{setRaw('');setResult(undefined);setSelected('');setComment('');setMessage('');},[token,feature]);
  if(feature==='task-master')return <TaskProjectWorkspace/>;
- if(!['flags','task-master','cms','content-studio','web-builder'].includes(feature))return null;
+ if(!['flags','task-master','cms','content-studio','web-builder','lms'].includes(feature))return null;
  const account=feature==='flags',task=false,base=account?'/siza/features/flags/accounts':'/siza/features/task-master/projects';
  const sample=account?{projectId:project,environment,account:'account-one',expectedRevision:0,active:true,expiresAt:null,attributes:{plan:'pro'},poc:{name:'',escalationMail:'',oncallId:''}}:{name:'Project',description:'',owner:principal?.userId??'',members:[],state:'active',expectedRevision:0};
  const current=items.find(x=>x.id===selected);

@@ -235,3 +235,13 @@ test('paid LMS metadata requires approval and enrollment requests are tenant sco
  await tx(()=>r.siza.transition(a.principal,'lms',course.id,1,'published'));const base='/siza/learning/'+course.id;
  assert.equal((await request(base+'/enroll',{})).body.approved,false);assert.equal((await request(base+'/enrollment-requests')).body.items.length,1);assert.equal((await request(base+'/enrollment-requests',undefined,b)).status,404);
 });
+
+test('Forma permits empty drafts and full titles but fences empty publication; knowledge articles have a real publication lifecycle',async t=>{
+ const {r,a,b,request,tx}=await fixture(t);
+ const draft=await request('/siza/features/forma',{name:'Customer satisfaction survey',data:{questions:[],public:false}});assert.equal(draft.status,201);
+ const id=draft.body.id;assert.equal((await request('/siza/features/forma/'+id)).status,200);assert.equal((await request('/siza/features/forma/'+id,undefined,b)).status,404);
+ await assert.rejects(tx(()=>r.siza.transition(a.principal,'forma',id,1,'published')),{code:'form_has_no_questions'});
+ const article=await tx(()=>r.business.create(a.principal,'knowledge_articles',{name:'Help article',data:{body:'Help'}}));
+ const published=await tx(()=>r.business.change(a.principal,'knowledge_articles',article.id,article.revision,undefined,'published'));assert.equal(published.state,'published');
+ await assert.rejects(tx(()=>r.business.change(a.principal,'knowledge_articles',published.id,published.revision,{name:'Changed',data:{body:'Changed'}})),{code:'record_not_editable'});
+});

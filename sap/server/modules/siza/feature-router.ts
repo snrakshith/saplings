@@ -87,8 +87,9 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     if (!feature) throw new HttpError(404, 'unknown_feature');
     const actor=principal(res),items=await repo.list(actor.tenantId,feature.id);
     if(actor.role==='viewer'&&feature.id==='lms'){res.json({items:items.filter(x=>x.state==='published').map(x=>({...x,data:{lessons:courseSections(x.data).map(s=>s.title),enrollmentApproval:x.data.enrollmentApproval===true}}))});return;}
-    res.json({items});
+    res.json({items:actor.role==='viewer'&&feature.id==='forma'?items.filter(x=>x.state==='published'):items});
   }));
+  router.get('/forma/:id',asyncRoute(async(req,res)=>{const actor=principal(res);if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const item=await repo.get(actor.tenantId,'forma',req.params.id);if(!item||actor.role==='viewer'&&item.state!=='published')throw new HttpError(404,'record_not_found');res.json(item);}));
   router.post('/:feature', requirePermission('write'), asyncRoute(async (req, res) => {
     const feature = findFeature(req.params.feature);
     if (!feature) throw new HttpError(404, 'unknown_feature');

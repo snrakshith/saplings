@@ -47,6 +47,7 @@ export function vaultaRouter(repos: Repositories) {
   router.post('/uploads/:id/abort',requirePermission('write'),asyncRoute(async(req,res)=>{
     if(!validName(req.params.id))throw new HttpError(400,'invalid_id');res.json(await repos.transaction(()=>repos.vaulta.abortUpload(principal(res),req.params.id)));
   }));
+  router.post('/trash/empty',requirePermission('write'),asyncRoute(async(req,res)=>{if(req.body?.confirm!=='EMPTY_TRASH'||typeof req.body?.expiredOnly!=='boolean')throw new HttpError(400,'confirmation_required');const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.vaulta.emptyTrash(actor,req.body.expiredOnly);await repos.identity.record(actor,'siza.vaulta.empty_trash',actor.userId);return result;}));}));
   router.post('/:id/purge',requirePermission('write'),asyncRoute(async(req,res)=>{
     const revision=req.body?.revision;if(!validName(req.params.id)||!Number.isSafeInteger(revision)||revision<1||req.body?.confirm!==req.params.id)throw new HttpError(400,'confirmation_required');
     const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.vaulta.purge(actor,req.params.id,revision);await repos.identity.record(actor,'siza.vaulta.purge',req.params.id);return result;}));
@@ -78,9 +79,10 @@ export function vaultaRouter(repos: Repositories) {
     res.json(await repos.transaction(async () => { const result = await repos.vaulta.star(actor, req.params.id, req.body.enabled); await repos.identity.record(actor, 'siza.vaulta.star', req.params.id); return result; }));
   }));
   router.post('/:id/share', requirePermission('write'), asyncRoute(async (req,res) => {
-    const actor = principal(res), { userId, enabled } = req.body ?? {};
+    const actor = principal(res), { userId, enabled,expiresAt=null } = req.body ?? {};
+    if(expiresAt!==null&&typeof expiresAt!=='string')throw new HttpError(400,'invalid_expiry');
     if (!validName(req.params.id) || !validName(userId) || typeof enabled !== 'boolean' || !(await repos.identity.members(actor.tenantId)).some(m => m.userId === userId && m.active)) throw new HttpError(400, 'invalid_share');
-    res.json(await repos.transaction(async () => { const result = await repos.vaulta.share(actor, req.params.id, userId, enabled); await repos.identity.record(actor, 'siza.vaulta.share', req.params.id); return result; }));
+    res.json(await repos.transaction(async () => { const result = await repos.vaulta.share(actor, req.params.id, userId, enabled,expiresAt); await repos.identity.record(actor, 'siza.vaulta.share', req.params.id); return result; }));
   }));
   return router;
 }
