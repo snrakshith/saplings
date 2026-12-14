@@ -5,5 +5,29 @@ export function supportRouter(repos:Repositories){
  router.post('/tickets/:id/messages',requirePermission('write'),asyncRoute(async(req,res)=>{const {body,internal}=req.body??{};if(!validName(req.params.id)||typeof body!=='string'||!body.trim()||body.length>4000||typeof internal!=='boolean')throw new HttpError(400,'invalid_message');const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const result=await repos.support.message(actor,repos,req.params.id,body,internal);await repos.identity.record(actor,'siza.support.message',result.id);return result;}));}));
  router.post('/tickets/:id/tags',requirePermission('write'),asyncRoute(async(req,res)=>{const tags=req.body?.tags;if(!validName(req.params.id)||!Array.isArray(tags)||tags.length>20||!tags.every(x=>typeof x==='string'&&x.trim()&&x.length<=40))throw new HttpError(400,'invalid_tags');const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.support.tags(actor,repos,req.params.id,[...new Set<string>(tags.map(x=>x.trim().toLowerCase()))]);await repos.identity.record(actor,'siza.support.tags',req.params.id);return result;}));}));
  router.post('/tickets/:id/escalate',requirePermission('write'),asyncRoute(async(req,res)=>{const {priority,reason}=req.body??{};if(!validName(req.params.id)||!['high','urgent'].includes(priority)||typeof reason!=='string'||!reason.trim()||reason.length>1000)throw new HttpError(400,'invalid_escalation');const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.support.escalate(actor,repos,req.params.id,priority,reason);await repos.identity.record(actor,'siza.support.escalate',req.params.id);return result;}));}));
+ router.post('/tickets/:id/sla/:action',requirePermission('write'),asyncRoute(async(req,res)=>{
+  const action=req.params.action;if(!validName(req.params.id)||(action!=='pause'&&action!=='resume'))throw new HttpError(400,'invalid_sla_action');
+  const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.support.pause(actor,repos,req.params.id,action);await repos.identity.record(actor,'siza.support.sla.'+action,req.params.id);return result;}));
+ }));
+ router.post('/tickets/:id/merge',requirePermission('write'),asyncRoute(async(req,res)=>{
+  const targetId=req.body?.targetId;if(!validName(req.params.id)||!validName(targetId))throw new HttpError(400,'invalid_merge');
+  const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.support.merge(actor,repos,req.params.id,targetId);if(!result.replayed){await repos.identity.record(actor,'siza.support.merge',req.params.id);await repos.identity.record(actor,'siza.support.merge_received',targetId);}return result;}));
+ }));
+ router.post('/tickets/:id/attachments',requirePermission('write'),asyncRoute(async(req,res)=>{
+  const {fileId,internal}=req.body??{};if(!validName(req.params.id)||!validName(fileId)||typeof internal!=='boolean')throw new HttpError(400,'invalid_attachment');
+  const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const result=await repos.support.attach(actor,repos,req.params.id,fileId,internal);await repos.identity.record(actor,'siza.support.attachment',req.params.id);return result;}));
+ }));
+ router.get('/tickets/:id/attachments/:fileId',asyncRoute(async(req,res)=>{
+  if(!validName(req.params.id)||!validName(req.params.fileId))throw new HttpError(400,'invalid_attachment');
+  res.set('Cache-Control','no-store').json(await repos.support.attachment(principal(res),repos,req.params.id,req.params.fileId));
+ }));
+ router.post('/tickets/:id/rating',requirePermission('write'),asyncRoute(async(req,res)=>{
+  const {score,comment}=req.body??{};if(!validName(req.params.id)||!Number.isInteger(score)||score<1||score>5||typeof comment!=='string'||comment.length>1000)throw new HttpError(400,'invalid_rating');
+  const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const result=await repos.support.recordRating(actor,repos,req.params.id,score,comment);await repos.identity.record(actor,'siza.support.rating_recorded',req.params.id);return result;}));
+ }));
+ router.post('/tickets/:id/assign',requirePermission('write'),asyncRoute(async(req,res)=>{
+  const {userId,revision}=req.body??{};if(!validName(req.params.id)||!validName(userId)||!Number.isSafeInteger(revision)||revision<1)throw new HttpError(400,'invalid_assignment');
+  const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.support.assign(actor,repos,req.params.id,userId,revision);await repos.identity.record(actor,'siza.support.assign',req.params.id);return result;}));
+ }));
  return router;
 }

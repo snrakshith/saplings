@@ -4,22 +4,29 @@ import type {Principal} from '../../../shared/identity.ts';
 import type {Repositories} from '../../db/contracts.ts';
 import {transactionOptions} from '../../db/transaction.ts';
 import {HttpError} from '../../app/errors.ts';
+import {isBusinessAdmin,canBusiness} from '../../../shared/business.ts';
+import {ensureSla,slaView,supportMetadata} from './support-sla.ts';
+import type {SupportMeta} from './support-sla.ts';
 interface Message {tenantId:string;id:string;ticketId:string;authorId:string;body:string;internal:boolean;createdAt:Date}
-interface Meta {tenantId:string;ticketId:string;tags:string[];firstResponseAt?:Date;escalations?:Array<{priority:string;reason:string;at:Date}>}
 export class SupportRepository{
- readonly messages:Collection<Message>;readonly metadata:Collection<Meta>;
- constructor(db:Db){this.messages=db.collection<Message>('sap_support_messages');this.metadata=db.collection<Meta>('sap_support_metadata');}
- async initialize(){await Promise.all([this.messages.createIndex({tenantId:1,ticketId:1,createdAt:1,id:1}),this.metadata.createIndex({tenantId:1,ticketId:1},{unique:true})]);}
+ readonly messages:Collection<Message>;readonly metadata:Collection<SupportMeta>;
+ constructor(db:Db){this.messages=db.collection<Message>('sap_support_messages');this.metadata=supportMetadata(db);}
+ async initialize(){await Promise.all([this.messages.createIndex({tenantId:1,ticketId:1,createdAt:1,id:1}),this.metadata.createIndex({tenantId:1,ticketId:1},{unique:true}),this.metadata.createIndex({tenantId:1,mergedInto:1})]);}
  async details(actor:Principal,repos:Repositories,id:string){
   const ticket=await repos.business.get(actor,'tickets',id);
   const filter={tenantId:actor.tenantId,ticketId:{$eq:id}};
   const meta=await this.metadata.findOne(filter,{projection:{_id:0,tenantId:0}});
   const messages=await this.messages.find(filter,{projection:{_id:0,tenantId:0}}).sort({createdAt:1,id:1}).limit(500).toArray();
-  return {id:ticket.id,state:ticket.state,tags:meta?.tags??[],firstResponseAt:meta?.firstResponseAt??null,escalations:meta?.escalations??[],messages};
+  const sources=await this.metadata.find({tenantId:actor.tenantId,mergedInto:id},{projection:{ticketId:1,_id:0}}).limit(20).toArray();
+  const linked:string[]=[];
+  for(const source of sources){try{const row=await repos.business.get(actor,'tickets',source.ticketId);if(row.ownerId===ticket.ownerId&&row.data.customerId===ticket.data.customerId)linked.push(row.id);}catch(e){if(!(e instanceof HttpError)||e.code!=='record_not_found')throw e;}}
+  return {id:ticket.id,state:ticket.state,tags:meta?.tags??[],firstResponseAt:meta?.firstResponseAt??null,escalations:meta?.escalations??[],messages,sla:slaView(meta,ticket),mergedInto:meta?.mergedInto??null,mergedSources:linked,rating:meta?.rating??null,attachments:meta?.attachments??[]};
  }
  async message(actor:Principal,repos:Repositories,id:string,body:string,internal:boolean){
   await repos.business.fence(actor.tenantId);const ticket=await repos.business.get(actor,'tickets',id,'write');
   if(ticket.state==='closed')throw new HttpError(409,'ticket_closed');
+  const sla=await ensureSla(this.metadata,actor.tenantId,ticket);
+  if(sla.pausedAt&&!internal)throw new HttpError(409,'resume_sla_first');
   const row={tenantId:actor.tenantId,id:randomUUID(),ticketId:id,authorId:actor.userId,body,internal,createdAt:new Date()};
   await this.messages.insertOne(row,transactionOptions());
   const filter={tenantId:actor.tenantId,ticketId:id};
@@ -27,7 +34,8 @@ export class SupportRepository{
   return {id:row.id};
  }
  async tags(actor:Principal,repos:Repositories,id:string,tags:string[]){
-  await repos.business.fence(actor.tenantId);await repos.business.get(actor,'tickets',id,'write');
+  await repos.business.fence(actor.tenantId);const ticket=await repos.business.get(actor,'tickets',id,'write');
+  if(ticket.state==='closed')throw new HttpError(409,'ticket_closed');
   const filter={tenantId:actor.tenantId,ticketId:id};await this.metadata.updateOne(filter,{$set:{tags},$setOnInsert:filter},{...transactionOptions(),upsert:true});return {tags};
  }
  async escalate(actor:Principal,repos:Repositories,id:string,priority:string,reason:string){
@@ -38,5 +46,80 @@ export class SupportRepository{
   const filter={tenantId:actor.tenantId,ticketId:id};
   await this.metadata.updateOne(filter,{$push:{escalations:{priority,reason,at:new Date()}},$setOnInsert:{...filter,tags:[]}},{...transactionOptions(),upsert:true});
   return {priority};
+ }
+ async pause(actor:Principal,repos:Repositories,id:string,action:'pause'|'resume'){
+  await repos.business.fence(actor.tenantId);
+  const ticket=await repos.business.get(actor,'tickets',id,'write');
+  const meta=await ensureSla(this.metadata,actor.tenantId,ticket);
+  if(!['open','pending'].includes(ticket.state)||meta.mergedInto)throw new HttpError(409,'ticket_not_active');
+  const now=new Date();
+  if(action==='pause'){
+   if(meta.pausedAt)throw new HttpError(409,'sla_already_paused');
+   await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$set:{pausedAt:now}},transactionOptions());
+  }else{
+   if(!meta.pausedAt)throw new HttpError(409,'sla_not_paused');
+   const elapsed=Math.max(0,now.getTime()-meta.pausedAt.getTime());
+   await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$set:{pausedAt:null,
+    ...(!meta.firstResponseAt?{responseDueAt:new Date(meta.responseDueAt!.getTime()+elapsed)}:{}),
+    resolutionDueAt:new Date(meta.resolutionDueAt!.getTime()+elapsed)}},transactionOptions());
+  }
+  return {action};
+ }
+ async merge(actor:Principal,repos:Repositories,sourceId:string,targetId:string){
+  if(!isBusinessAdmin(actor))throw new HttpError(403,'merge_admin_required');
+  if(sourceId===targetId)throw new HttpError(409,'incompatible_merge');
+  await repos.business.fence(actor.tenantId);
+  const source=await repos.business.get(actor,'tickets',sourceId,'write'),target=await repos.business.get(actor,'tickets',targetId,'write');
+  const sm=await ensureSla(this.metadata,actor.tenantId,source),tm=await ensureSla(this.metadata,actor.tenantId,target);
+  if(sm.mergedInto===targetId)return {sourceId,targetId,replayed:true};
+  if(sm.mergedInto||tm.mergedInto||sm.pausedAt||tm.pausedAt||source.ownerId!==target.ownerId||!source.data.customerId||source.data.customerId!==target.data.customerId||!['open','pending','resolved'].includes(source.state)||!['open','pending'].includes(target.state))throw new HttpError(409,'incompatible_merge');
+  if(await this.metadata.countDocuments({tenantId:actor.tenantId,mergedInto:sourceId},transactionOptions()))throw new HttpError(409,'merge_chain_denied');
+  if(await this.metadata.countDocuments({tenantId:actor.tenantId,mergedInto:targetId},transactionOptions())>=20)throw new HttpError(409,'merge_limit');
+  const resolved=source.state==='resolved'?source:await repos.business.change(actor,'tickets',sourceId,source.revision,undefined,'resolved');
+  await repos.business.change(actor,'tickets',sourceId,resolved.revision,undefined,'closed');
+  await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:sourceId},{$set:{mergedInto:targetId}},transactionOptions());
+  return {sourceId,targetId,replayed:false};
+ }
+ async attach(actor:Principal,repos:Repositories,id:string,fileId:string,internal:boolean){
+  await repos.business.fence(actor.tenantId);
+  const ticket=await repos.business.get(actor,'tickets',id,'write');
+  if(ticket.state==='closed')throw new HttpError(409,'ticket_closed');
+  const file=await repos.vaulta.download(actor,fileId);
+  const meta=await ensureSla(this.metadata,actor.tenantId,ticket);
+  const existing=meta.attachments?.find(x=>x.fileId===fileId);
+  if(existing){if(existing.internal!==internal)throw new HttpError(409,'attachment_conflict');return existing;}
+  if((meta.attachments?.length??0)>=20)throw new HttpError(409,'attachment_limit');
+  const attachment={fileId,name:file.name,size:file.size,internal};
+  await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$push:{attachments:attachment}},transactionOptions());
+  return attachment;
+ }
+ async attachment(actor:Principal,repos:Repositories,id:string,fileId:string){
+  await repos.business.get(actor,'tickets',id);
+  const meta=await this.metadata.findOne({tenantId:actor.tenantId,ticketId:id},transactionOptions());
+  if(!meta?.attachments?.some(x=>x.fileId===fileId))throw new HttpError(404,'attachment_not_found');
+  return repos.vaulta.download(actor,fileId);
+ }
+ async recordRating(actor:Principal,repos:Repositories,id:string,score:number,comment:string){
+  if(!Number.isInteger(score)||score<1||score>5||typeof comment!=='string'||comment.length>1000)throw new HttpError(400,'invalid_rating');
+  await repos.business.fence(actor.tenantId);
+  const ticket=await repos.business.get(actor,'tickets',id,'write');
+  const meta=await ensureSla(this.metadata,actor.tenantId,ticket);
+  if(!['resolved','closed'].includes(ticket.state)||meta.mergedInto||meta.rating)throw new HttpError(409,'rating_not_available');
+  const rating={score,comment,recordedBy:actor.userId,at:new Date()};
+  await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$set:{rating}},transactionOptions());
+  return rating;
+ }
+ async assign(actor:Principal,repos:Repositories,id:string,userId:string,revision:number){
+  if(!isBusinessAdmin(actor))throw new HttpError(403,'assignment_admin_required');
+  await repos.business.fence(actor.tenantId);
+  const ticket=await repos.business.get(actor,'tickets',id,'write');
+  if(!['open','pending'].includes(ticket.state))throw new HttpError(409,'ticket_not_active');
+  if(await this.metadata.countDocuments({tenantId:actor.tenantId,mergedInto:id},transactionOptions()))throw new HttpError(409,'merged_ticket_assignment_denied');
+  const member=(await repos.identity.members(actor.tenantId)).find(m=>m.active&&m.userId===userId);
+  if(!member||!canBusiness({...member,sessionId:''},'tickets','write'))throw new HttpError(400,'invalid_assignee');
+  if(ticket.revision!==revision)throw new HttpError(409,'revision_conflict');
+  const changed=await repos.business.rows.updateOne({tenantId:actor.tenantId,resource:'tickets',id,revision},{$set:{ownerId:userId,updatedAt:new Date().toISOString()},$inc:{revision:1}},transactionOptions());
+  if(!changed.modifiedCount)throw new HttpError(409,'revision_conflict');
+  return {id,ownerId:userId,revision:revision+1};
  }
 }

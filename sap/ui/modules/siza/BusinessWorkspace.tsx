@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import {SupportActions} from './SupportActions.tsx';
 import { useApi } from '../../app/api.ts';
 import { useSession } from '../../app/session.tsx';
 import { businessInput, businessTransitions, isBusinessAdmin, businessEditable } from '../../../shared/business.ts';
@@ -74,7 +75,7 @@ export function BusinessWorkspace() {
           {resource==='proposals'&&admin&&item.state==='approved'&&<Button disabled={busy} onClick={async()=>{const r=await run('/siza/business/presales/proposals/'+item.id+'/handoff',{});if(r){setResult(r);await refresh();}}}>Commercial handoff</Button>}
           {resource==='tickets'&&<><Button disabled={busy} onClick={async()=>setResult(await run('/siza/support/tickets/'+item.id))}>Ticket conversation</Button>{definition?.writable&&<><Button disabled={busy||!ticketMessage.trim()||item.state==='closed'} onClick={async()=>{if(await run('/siza/support/tickets/'+item.id+'/messages',{body:ticketMessage,internal})){setTicketMessage('');setResult(await run('/siza/support/tickets/'+item.id));}}}>Add message</Button><Button disabled={busy} onClick={async()=>setResult(await run('/siza/support/tickets/'+item.id+'/tags',{tags:tags.split(',').map(x=>x.trim()).filter(Boolean)}))}>Save tags</Button><Button disabled={busy||!ticketMessage.trim()} onClick={async()=>{if(await run('/siza/support/tickets/'+item.id+'/escalate',{priority,reason:ticketMessage}))await refresh();}}>Escalate</Button></>}</>}
           {resource === 'campaigns' && <Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/measurements'))}>Campaign report</Button>}
-        </div></article>)}
+        </div>{resource==='tickets'&&<SupportActions ticket={item} writable={!!definition?.writable} admin={admin} refresh={refresh}/>}</article>)}
     </>}
     {(message || error) && <Notice error>{message || error}</Notice>}<Result value={result}/>
   </Panel>;

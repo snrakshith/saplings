@@ -7,16 +7,19 @@ import type { BusinessRecord, BusinessResource } from '../../../shared/business.
 import { transactionOptions } from '../../db/transaction.ts';
 import { guardBusiness } from './business-guards.ts';
 import { HttpError } from '../../app/errors.ts';
+import {supportMetadata,ensureSla,updateTicketSla} from './support-sla.ts';
+import type {SupportMeta} from './support-sla.ts';
 
 interface Stored extends BusinessRecord { tenantId: string; converted?: { requestId: string; opportunityId: string; amountMinor: number; currency: string; name: string }; measurementTotal?: number; handoffAt?: string; handoffBy?:string }
 interface Measurement { id: string; tenantId: string; campaignId: string; requestId: string; kind: string; costMinor: number; at: string }
 const present = ({ id, resource, name, ownerId, state, data, revision, updatedAt }: Stored): BusinessRecord =>
   ({ id, resource, name, ownerId, state, data, revision, updatedAt });
 export class BusinessRepository {
+  readonly supportMeta:Collection<SupportMeta>;
   readonly fences: Collection<{tenantId:string;version:number}>;
   readonly rows: Collection<Stored>;
   readonly measurements: Collection<Measurement>;
-  constructor(db: Db) { this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
+  constructor(db: Db) { this.supportMeta=supportMetadata(db); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
   async initialize() {
     await Promise.all([
       this.fences.createIndex({tenantId:1},{unique:true}),
@@ -71,6 +74,7 @@ export class BusinessRepository {
     const row: Stored = { ...input, tenantId: actor.tenantId, resource, id: randomUUID(), ownerId: actor.userId, state: initialBusinessState(resource), revision: 1, updatedAt: new Date().toISOString() };
     await guardBusiness(this.rows,actor.tenantId,resource,null,input.data,row.state);
     await this.rows.insertOne(row, transactionOptions());
+    if(resource==='tickets')await ensureSla(this.supportMeta,actor.tenantId,row);
     return present(row);
   }
   async change(actor: Principal, resource: BusinessResource, id: string, revision: number, input?: { name: string; data: JsonObject }, state?: string) {
@@ -84,6 +88,7 @@ export class BusinessRepository {
     await guardBusiness(this.rows,actor.tenantId,resource,id,input?.data??row.data,state??row.state);
     const changed = await this.rows.findOneAndUpdate({ ...this.filter(actor, resource, 'write'), id: { $eq: String(id) }, revision: { $eq: Number(revision) } }, { $set: { ...(input ? { name: input.name, data: input.data } : {}), ...(state ? { state: String(state) } : {}), updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!changed) throw new HttpError(409, 'revision_conflict');
+    if(resource==='tickets')await updateTicketSla(this.supportMeta,actor.tenantId,row,changed);
     return present(changed);
   }
   async report(actor: Principal, resource: BusinessResource) {

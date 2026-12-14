@@ -13,3 +13,35 @@ test('support conversation, private ownership, escalation and commercial handoff
  let proposal=await create('proposals','Proposal',{opportunityId:op.id,currency:'INR',amountMinor:1000,version:1,summary:'Terms'});proposal=await state(await state(proposal,'pending'),'approved');
  const result=await r.transaction(()=>r.business.handoff(a,proposal.id));assert.equal(result.replayed,false);assert.equal((await r.business.get(a,'opportunities',op.id)).state,'won');assert.equal((await r.transaction(()=>r.business.handoff(a,proposal.id))).replayed,true);
 });
+
+test('support SLA pause, merge, attachment and staff rating boundaries',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),a={tenantId:'a',userId:'owner',role:'owner',email:'',sessionId:'s'};
+ const create=(resource,name,data)=>r.transaction(()=>r.business.create(a,resource,{name,data}));
+ const customer=await create('customers','Customer',{email:'customer@example.invalid'});
+ const other=await create('customers','Other',{email:'other@example.invalid'});
+ const make=(customerId)=>create('tickets','Issue',{customerId,priority:'normal',description:'Issue'});
+ const source=await make(customer.id),target=await make(customer.id),foreign=await make(other.id);
+ const tx=fn=>r.transaction(fn);
+ const before=await r.support.details(a,r,source.id);
+ await tx(()=>r.support.pause(a,r,source.id,'pause'));
+ await assert.rejects(tx(()=>r.business.change(a,'tickets',source.id,source.revision,undefined,'resolved')),{code:'resume_sla_first'});
+ assert.equal((await r.business.get(a,'tickets',source.id)).state,'open');
+ await assert.rejects(tx(()=>r.support.message(a,r,source.id,'Reply',false)),{code:'resume_sla_first'});
+ await tx(()=>r.support.pause(a,r,source.id,'resume'));
+ assert.ok((await r.support.details(a,r,source.id)).sla.responseDueAt>=before.sla.responseDueAt);
+ await assert.rejects(tx(()=>r.support.merge(a,r,source.id,foreign.id)),{code:'incompatible_merge'});
+ await assert.rejects(tx(()=>r.support.merge({...a,tenantId:'b'},r,source.id,target.id)),{code:'record_not_found'});
+ const file=await tx(()=>r.vaulta.create(a,'note.txt',null,Buffer.from('attachment').toString('base64')));
+ await tx(()=>r.support.attach(a,r,target.id,file.id,true));
+ assert.equal((await r.support.attachment(a,r,target.id,file.id)).base64,Buffer.from('attachment').toString('base64'));
+ await assert.rejects(r.support.attachment({...a,tenantId:'b'},r,target.id,file.id),{code:'record_not_found'});
+ assert.equal((await tx(()=>r.support.merge(a,r,source.id,target.id))).replayed,false);
+ assert.equal((await tx(()=>r.support.merge(a,r,source.id,target.id))).replayed,true);
+ assert.deepEqual((await r.support.details(a,r,target.id)).mergedSources,[source.id]);
+ assert.equal((await r.business.get(a,'tickets',source.id)).state,'closed');
+ await assert.rejects(tx(()=>r.support.recordRating(a,r,target.id,5,'feedback')),{code:'rating_not_available'});
+ await tx(()=>r.business.change(a,'tickets',target.id,target.revision,undefined,'resolved'));
+ assert.equal((await tx(()=>r.support.recordRating(a,r,target.id,5,'feedback'))).score,5);
+ await assert.rejects(tx(()=>r.support.recordRating(a,r,target.id,4,'again')),{code:'rating_not_available'});
+});
