@@ -9,7 +9,7 @@ test('native form conversions are tenant-scoped and idempotent; response paginat
  const first=await r.siza.responsePage('a',form.id,'',1);assert.ok(first.nextCursor);const second=await r.siza.responsePage('a',form.id,first.nextCursor,1);assert.equal(second.nextCursor,null);assert.notEqual(first.items[0].id,second.items[0].id);
  const input={formId:form.id,responseId:response.id,nameIndex:0,emailIndex:1,consentIndex:2};
  const convert=()=>r.transaction(()=>r.integrations.run(a,r,'form-lead',input));
- const lead=await convert();assert.equal(lead.replayed,false);assert.equal((await convert()).leadId,lead.leadId);assert.equal((await r.business.list(a,'leads')).length,1);
+ const lead=await convert();assert.equal(lead.replayed,false);assert.equal((await convert()).leadId,lead.leadId);assert.equal((await r.transaction(()=>r.integrations.run(a,r,'form-lead',Object.fromEntries(Object.entries(input).reverse())))).leadId,lead.leadId);await assert.rejects(r.transaction(()=>r.integrations.run(a,r,'form-lead',{...input,emailIndex:0})),{code:'integration_input_conflict'});assert.equal((await r.business.list(a,'leads')).length,1);
  await assert.rejects(r.transaction(()=>r.integrations.run({...a,tenantId:'b'},r,'form-lead',input)),{code:'submission_not_found'});
  const other=[first.items[0],second.items[0]].find(x=>x.id!==response.id);
  await assert.rejects(r.transaction(()=>r.integrations.run(a,r,'form-lead',{...input,responseId:other.id})),{code:'marketing_consent_required'});

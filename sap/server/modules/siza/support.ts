@@ -1,3 +1,4 @@
+import attachmentRules from './support/support-attachment.cjs';
 import {CustomerPortal} from './support/customer-portal.ts';
 import {randomUUID} from 'node:crypto';
 import type {Db,Collection} from 'mongodb';
@@ -99,11 +100,28 @@ export class SupportRepository{
   await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$push:{attachments:attachment}},transactionOptions());
   return attachment;
  }
+ /** Original direct upload contract, stored through native Vaulta in the same transaction. */
+ async uploadAttachment(actor:Principal,repos:Repositories,id:string,input:{filename:string;mime:string;contentBase64:string;internal:boolean}){
+  if(!transactionOptions().session)throw new HttpError(409,'attachment_transaction_required');
+  let proof:{bytes:number;digest:string};try{proof=attachmentRules.attachment(input);}catch{throw new HttpError(400,'invalid_attachment');}
+  await repos.business.fence(actor.tenantId);
+  const ticket=await repos.business.get(actor,'tickets',id,'write');
+  if(ticket.state==='closed')throw new HttpError(409,'ticket_closed');
+  const meta=await ensureSla(this.metadata,actor.tenantId,ticket);
+  if((meta.attachments?.length??0)>=20)throw new HttpError(409,'attachment_limit');
+  // Store a distinct immutable object; the original safe display name is retained in metadata.
+  const file=await repos.vaulta.create(actor,randomUUID()+'-'+input.filename,null,input.contentBase64);
+  const attachment={fileId:file.id,name:input.filename,size:proof.bytes,internal:input.internal,mime:input.mime,digest:proof.digest};
+  await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$push:{attachments:attachment}},transactionOptions());
+  return attachment;
+ }
  async attachment(actor:Principal,repos:Repositories,id:string,fileId:string){
   await repos.business.get(actor,'tickets',id);
   const meta=await this.metadata.findOne({tenantId:actor.tenantId,ticketId:id},transactionOptions());
-  if(!meta?.attachments?.some(x=>x.fileId===fileId))throw new HttpError(404,'attachment_not_found');
-  return repos.vaulta.download(actor,fileId);
+  const link=meta?.attachments?.find(x=>x.fileId===fileId);if(!link)throw new HttpError(404,'attachment_not_found');
+  const file=await repos.vaulta.download(actor,fileId);
+  if(link.digest){let actual:{bytes:number;digest:string};try{actual=attachmentRules.attachment({filename:link.name,mime:link.mime??'',contentBase64:file.base64});}catch{throw new HttpError(409,'attachment_integrity_conflict');}if(actual.digest!==link.digest||actual.bytes!==link.size)throw new HttpError(409,'attachment_integrity_conflict');}
+  return {...file,name:link.name};
  }
  async recordRating(actor:Principal,repos:Repositories,id:string,score:number,comment:string){
   if(!Number.isInteger(score)||score<1||score>5||typeof comment!=='string'||comment.length>1000)throw new HttpError(400,'invalid_rating');

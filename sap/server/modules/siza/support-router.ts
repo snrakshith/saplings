@@ -40,6 +40,10 @@ export function supportRouter(repos:Repositories){
   const {fileId,internal}=req.body??{};if(!validName(req.params.id)||!validName(fileId)||typeof internal!=='boolean')throw new HttpError(400,'invalid_attachment');
   const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const result=await repos.support.attach(actor,repos,req.params.id,fileId,internal);await repos.identity.record(actor,'siza.support.attachment',req.params.id);return result;}));
  }));
+ router.post('/tickets/:id/attachments/upload',requirePermission('write'),asyncRoute(async(req,res)=>{
+  const {filename,mime,contentBase64,internal}=req.body??{};if(!validName(req.params.id)||typeof filename!=='string'||typeof mime!=='string'||typeof contentBase64!=='string'||typeof internal!=='boolean')throw new HttpError(400,'invalid_attachment');
+  const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const result=await repos.support.uploadAttachment(actor,repos,req.params.id,{filename,mime,contentBase64,internal});await repos.identity.record(actor,'siza.support.attachment',req.params.id);return result;}));
+ }));
  router.get('/tickets/:id/attachments/:fileId',asyncRoute(async(req,res)=>{
   if(!validName(req.params.id)||!validName(req.params.fileId))throw new HttpError(400,'invalid_attachment');
   res.set('Cache-Control','no-store').json(await repos.support.attachment(principal(res),repos,req.params.id,req.params.fileId));

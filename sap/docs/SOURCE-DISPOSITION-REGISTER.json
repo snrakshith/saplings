@@ -21,7 +21,7 @@
       "source": "apps/siza/server/domains/business-suite/apps/api/src/closure-lifecycle.integration.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/closure-lifecycle.integration.test.ts",
       "sha": "b408b858f2b007ed3a132d6458ce07c0a5a536ad",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -35,7 +35,7 @@
       "source": "apps/siza/server/domains/business-suite/apps/api/src/domain-contracts.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/domain-contracts.test.ts",
       "sha": "78444703e7839e4101f8d30711af754e7d67311c",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -49,7 +49,7 @@
       "source": "apps/siza/server/domains/business-suite/apps/api/src/domain-guards.integration.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/domain-guards.integration.test.ts",
       "sha": "8c52e6749b71ad25dd33de5c94b08fb5f1420667",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -70,7 +70,7 @@
       "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-events.integration.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-events.integration.test.ts",
       "sha": "e1a54f62ebb10217932de7a19b8b1ad823fc3077",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -84,7 +84,7 @@
       "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-external-references.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-external-references.test.ts",
       "sha": "0f4e9377f6a696168a0f0f9bd8b55fceb80e50e0",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -98,7 +98,7 @@
       "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-identity.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-identity.test.ts",
       "sha": "8afe3e058bea66d2080aae3da4d4370defbf70c3",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -133,7 +133,7 @@
       "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-policy.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-policy.test.ts",
       "sha": "3f6134cb476312f6acc628f17635fd22d7a6de84",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -147,7 +147,7 @@
       "source": "apps/siza/server/domains/business-suite/apps/api/src/foundation-subscription.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-subscription.test.ts",
       "sha": "41a5b9996461ab99ffc9e1a26c467e43fdc6186b",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -166,23 +166,23 @@
     {
       "product": "siza",
       "source": "apps/siza/server/domains/business-suite/apps/api/src/integration-policy.d.mts",
-      "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/integration-policy.d.mts",
+      "destination": "sap/server/modules/siza/integration-policy.d.mts",
       "sha": "3c7b169d7a35ec86672e737c771dbd86de08d42e",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-native-exact"
     },
     {
       "product": "siza",
       "source": "apps/siza/server/domains/business-suite/apps/api/src/integration-policy.mjs",
-      "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/integration-policy.mjs",
+      "destination": "sap/server/modules/siza/integration-policy.mjs",
       "sha": "8321253c914f2a671818db86f1ca5fc2bddd8397",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-native-exact"
     },
     {
       "product": "siza",
       "source": "apps/siza/server/domains/business-suite/apps/api/src/integration-routes.integration.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/integration-routes.integration.test.ts",
       "sha": "944646c9a721e38dea517f5610c13513be184468",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -224,7 +224,7 @@
       "source": "apps/siza/server/domains/business-suite/apps/api/src/support-rules.test.mjs",
       "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/support-rules.test.mjs",
       "sha": "9a6a2f4b79a5d4f9d969fad81599f91727b6100b",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -308,7 +308,7 @@
       "source": "apps/siza/server/domains/cms/apps/api/src/content-rules.test.mjs",
       "destination": "sap/server/modules/siza/_source/modules/cms/apps/api/src/content-rules.test.mjs",
       "sha": "abf8a2505c52e6aef4f0e992f88b22c679b32fd5",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -322,7 +322,7 @@
       "source": "apps/siza/server/domains/cms/apps/api/src/reference-lifecycle.integration.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/cms/apps/api/src/reference-lifecycle.integration.test.ts",
       "sha": "c69e0764b02d5f1526d18e18178abf13d5e459df",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -350,7 +350,7 @@
       "source": "apps/siza/server/domains/forma/src/form-rules.test.ts",
       "destination": "sap/server/modules/siza/_source/modules/forma/src/form-rules.test.ts",
       "sha": "4d3ad777090cc6e1796b1f5d7f611b972de5d9d2",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -546,7 +546,7 @@
       "source": "apps/siza/server/domains/lms/test/learning-rules.test.mjs",
       "destination": "sap/server/modules/siza/_source/modules/lms/test/learning-rules.test.mjs",
       "sha": "ab2552d66f15dd76dc622444d304ee1b3074c139",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-verification-input"
     },
     {
       "product": "siza",
@@ -1006,16 +1006,16 @@
     {
       "product": "siza",
       "source": "apps/siza/server/src/support-attachment.cjs",
-      "destination": "sap/server/modules/siza/_source/shared/support-attachment.cjs",
+      "destination": "sap/server/modules/siza/support/support-attachment.cjs",
       "sha": "2f3471eaca11a75d02e7e293a86670b1525fc07c",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-native-exact"
     },
     {
       "product": "siza",
       "source": "apps/siza/server/src/support-attachment.d.cts",
-      "destination": "sap/server/modules/siza/_source/shared/support-attachment.d.cts",
+      "destination": "sap/server/modules/siza/support/support-attachment.d.cts",
       "sha": "cfae3912b8efe060c3164f78fff749a6e2a28e87",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-native-exact"
     },
     {
       "product": "siza",

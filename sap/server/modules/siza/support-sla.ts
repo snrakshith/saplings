@@ -22,7 +22,7 @@ export interface SupportMeta {
  escalations?:Array<{priority:string;reason:string;at:Date}>;
  calendar?:BusinessCalendar|null;policies?:SlaSettings['policies'];pauseSnapshot?:ReturnType<typeof rules.pauseSla>|null;responseDueAt?:Date;resolutionDueAt?:Date;resolvedAt?:Date|null;pausedAt?:Date|null;
  mergedInto?:string;rating?:{score:number;comment:string;recordedBy:string;at:Date};
- attachments?:Array<{fileId:string;name:string;size:number;internal:boolean}>;
+ attachments?:Array<{fileId:string;name:string;size:number;internal:boolean;mime?:string;digest?:string}>;
 }
 export const supportMetadata=(db:Db):Collection<SupportMeta>=>db.collection<SupportMeta>('sap_support_metadata');
 export function deadlines(priority:unknown,at:Date,settings?:Pick<SlaSettings,'calendar'|'policies'>){

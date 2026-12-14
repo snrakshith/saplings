@@ -5,10 +5,17 @@ import {Button,Field,Notice,Result} from '../../components/primitives.tsx';
 interface Detail {queueId:string|null;ownerId:string;sla:{pausedAt:string|null;responseDueAt:string;resolutionDueAt:string;responseOverdue:boolean;resolutionOverdue:boolean};mergedInto:string|null;mergedSources:string[];attachments:Array<{fileId:string;name:string;size:number;internal:boolean}>;rating:unknown;messages:unknown[]}
 export function SupportActions({ticket,writable,admin,refresh}:{ticket:BusinessRecord;writable:boolean;admin:boolean;refresh:()=>Promise<void>}){
  const {run,busy,error}=useApi();
- const [detail,setDetail]=useState<Detail|null>(null),[target,setTarget]=useState(''),[queue,setQueue]=useState(''),[assignee,setAssignee]=useState(''),[fileId,setFileId]=useState(''),[internal,setInternal]=useState(false),[score,setScore]=useState('5'),[comment,setComment]=useState('');
+ const [detail,setDetail]=useState<Detail|null>(null),[target,setTarget]=useState(''),[queue,setQueue]=useState(''),[assignee,setAssignee]=useState(''),[fileId,setFileId]=useState(''),[internal,setInternal]=useState(false),[upload,setUpload]=useState<File|null>(null),[uploadError,setUploadError]=useState(''),[score,setScore]=useState('5'),[comment,setComment]=useState('');
  const base='/siza/support/tickets/'+ticket.id,active=['open','pending'].includes(ticket.state);
  async function load(){const result=await run<Detail>(base);if(result)setDetail(result);}
  async function change(path:string,body:unknown){if(await run(base+path,body)){await load();await refresh();}}
+ async function uploadFile(){
+  if(!upload)return;setUploadError('');
+  if(upload.size<1||upload.size>256*1024||!['text/plain','image/png','image/jpeg'].includes(upload.type)){setUploadError('Choose a TXT, PNG or JPEG file up to 256 KB.');return;}
+  const bytes=new Uint8Array(await upload.arrayBuffer());let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
+  await change('/attachments/upload',{filename:upload.name,mime:upload.type,contentBase64:btoa(binary),internal});
+  setUpload(null);
+ }
  async function download(id:string){
   const file=await run<{name:string;base64:string}>(base+'/attachments/'+encodeURIComponent(id));if(!file)return;
   const bytes=Uint8Array.from(atob(file.base64),x=>x.charCodeAt(0));
@@ -24,6 +31,7 @@ export function SupportActions({ticket,writable,admin,refresh}:{ticket:BusinessR
    <Result value={detail.rating}/><Result value={detail.messages}/>
    {writable&&active&&<><Button disabled={busy} onClick={()=>void change('/sla/'+(detail.sla.pausedAt?'resume':'pause'),{})}>{detail.sla.pausedAt?'Resume SLA':'Pause SLA'}</Button>
     <Field label="Vaulta attachment ID"><input value={fileId} onChange={e=>setFileId(e.target.value)}/></Field><Field label="Internal attachment"><input type="checkbox" checked={internal} onChange={e=>setInternal(e.target.checked)}/></Field><Button disabled={busy||!fileId.trim()} onClick={()=>void change('/attachments',{fileId,internal})}>Link attachment</Button>
+    <Field label="Upload support attachment"><input type="file" accept=".txt,.png,.jpg,.jpeg,text/plain,image/png,image/jpeg" onChange={e=>{setUpload(e.target.files?.[0]??null);setUploadError('');}}/></Field><Button disabled={busy||!upload} onClick={()=>void uploadFile()}>Upload validated attachment</Button>{uploadError&&<Notice error>{uploadError}</Notice>}
     {admin&&<><Field label="Destination queue ID (empty removes queue)"><input value={queue} onChange={e=>setQueue(e.target.value)}/></Field><Button disabled={busy} onClick={()=>void change('/queue',{queueId:queue||null,revision:ticket.revision})}>Move ticket to queue</Button><Field label="Assignee member ID"><input value={assignee} onChange={e=>setAssignee(e.target.value)}/></Field><Button disabled={busy||!assignee.trim()} onClick={()=>void change('/assign',{userId:assignee,revision:ticket.revision})}>Assign ticket</Button></>}
    </>}
    {admin&&writable&&ticket.state!=='closed'&&<><Field label="Merge target ticket ID"><input value={target} onChange={e=>setTarget(e.target.value)}/></Field><Button disabled={busy||!target.trim()||target===ticket.id} onClick={()=>{if(window.confirm('Close this source ticket and link it to the target?'))void change('/merge',{targetId:target});}}>Merge ticket</Button></>}

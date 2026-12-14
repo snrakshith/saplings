@@ -34,6 +34,12 @@ test('support SLA pause, merge, attachment and staff rating boundaries',async t=
  await assert.rejects(tx(()=>r.support.merge({...a,tenantId:'b'},r,source.id,target.id)),{code:'record_not_found'});
  const file=await tx(()=>r.vaulta.create(a,'note.txt',null,Buffer.from('attachment').toString('base64')));
  await tx(()=>r.support.attach(a,r,target.id,file.id,true));
+ const body={filename:'proof.txt',mime:'text/plain',contentBase64:Buffer.from('hello').toString('base64'),internal:true};
+ const uploaded=await tx(()=>r.support.uploadAttachment(a,r,target.id,body));assert.equal(uploaded.digest,'2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824');
+ assert.equal((await r.support.attachment(a,r,target.id,uploaded.fileId)).name,'proof.txt');
+ await assert.rejects(tx(()=>r.support.uploadAttachment(a,r,target.id,{...body,mime:'image/png'})),{code:'invalid_attachment'});
+ await assert.rejects(tx(()=>r.support.uploadAttachment({...a,tenantId:'b'},r,target.id,body)),{code:'record_not_found'});
+ assert.equal((await r.support.details(a,r,target.id)).attachments.length,2);
  assert.equal((await r.support.attachment(a,r,target.id,file.id)).base64,Buffer.from('attachment').toString('base64'));
  await assert.rejects(r.support.attachment({...a,tenantId:'b'},r,target.id,file.id),{code:'record_not_found'});
  assert.equal((await tx(()=>r.support.merge(a,r,source.id,target.id))).replayed,false);

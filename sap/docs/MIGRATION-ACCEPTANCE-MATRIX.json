@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "baselineQualifiedCommit": "87b5d83203fd72d560eb84a2034035d449248c5f",
-  "baselineQualification": 49262163891,
+  "baselineQualifiedCommit": "a1c953df0ff8db7e9cd8b40f227f3336b78bf23c",
+  "baselineQualification": 49265097826,
   "policy": "Paths establish executable coverage inventory, not proof of latest run success or exhaustive original parity. Live providers are separate C08-08. Root legacy tests retain their reference architecture assertions; native HTTP/Mongo/browser tests are distinct.",
   "sizaOriginal": [
     {
@@ -17,7 +17,7 @@
     {
       "original": "tests/source/siza/integration-policy.test.mjs",
       "regression": "tests/siza-original-integration-policy.test.mjs",
-      "mode": "relocated-reference-contract"
+      "mode": "native-exact-contract"
     },
     {
       "original": "tests/source/siza/release-policy.test.mjs",
@@ -32,7 +32,7 @@
     {
       "original": "tests/source/siza/support-attachment.test.mjs",
       "regression": "tests/siza-original-support-attachment.test.mjs",
-      "mode": "relocated-reference-contract"
+      "mode": "native-exact-contract"
     },
     {
       "original": "tests/source/siza/workspace-identity.test.mjs",
@@ -133,11 +133,11 @@
     }
   ],
   "baselineCoreResults": {
-    "unitHttp": 150,
-    "mongo": 94,
-    "browser": 12,
+    "unitHttp": 152,
+    "mongo": 96,
+    "browser": 13,
     "dependencyAudit": "passed",
-    "generatedTemplates": "failed"
+    "generatedTemplates": "all three local packages install/test/build passed; public registry failed"
   },
   "sizaEmbedded": [
     {
@@ -243,7 +243,7 @@
         "tests/siza-source-learning.test.mjs",
         "tests/integration/learning.test.mjs"
       ],
-      "mode": "related-native-coverage-review-required"
+      "mode": "native-contract"
     }
   ],
   "recovery": [
@@ -282,5 +282,18 @@
         "single-use invitation"
       ]
     }
-  ]
+  ],
+  "localGeneratedEvidence": {
+    "job": 151568663872,
+    "sourceBuiltPackages": 21,
+    "categories": [
+      "api-as-a-service",
+      "internal-enterprise-tools",
+      "mobile-saas"
+    ],
+    "install": "passed",
+    "test": "passed",
+    "build": "passed",
+    "publicRegistry": "failed: @saplings/uikit HTTP 404"
+  }
 }

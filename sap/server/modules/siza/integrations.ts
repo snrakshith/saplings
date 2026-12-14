@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {integrationFingerprint} from './integration-policy.mjs';
 import type {Db,Collection} from 'mongodb';
 import type {Principal} from '../../../shared/identity.ts';
 import type {JsonObject} from '../../../shared/contracts.ts';
@@ -11,7 +12,7 @@ import {HttpError} from '../../app/errors.ts';
 type Kind='form-lead'|'form-ticket'|'cms-knowledge'|'crm-customer'|'crm-discovery'|'hr-member-link'|'hr-training'|'hr-training-sync';
 interface EmployeeLink {tenantId:string;employeeId:string;userId:string}
 interface Training {tenantId:string;id:string;employeeId:string;userId:string;courseId:string;revision:number;status:'requested'|'completed';certificateId?:string;completedAt?:string}
-interface Receipt {tenantId:string;id:string;kind:Kind;source:string;input:JsonObject;result:JsonObject;createdAt:Date}
+interface Receipt {tenantId:string;id:string;kind:Kind;source:string;input:JsonObject;fingerprint?:string;result:JsonObject;createdAt:Date}
 export class SizaIntegrations{
  readonly receipts:Collection<Receipt>;readonly links:Collection<EmployeeLink>;readonly training:Collection<Training>;
  constructor(db:Db){this.receipts=db.collection<Receipt>('sap_siza_integration_receipts');this.links=db.collection<EmployeeLink>('sap_siza_employee_links');this.training=db.collection<Training>('sap_siza_training_links');}
@@ -52,9 +53,10 @@ export class SizaIntegrations{
   // Business fence serializes conversion and receipt creation across workers.
   await repos.business.fence(actor.tenantId);
   for(const resource of resources[kind])await repos.business.entitlements.require(actor.tenantId,businessCatalog[resource].capability);
+  const fingerprint=integrationFingerprint(input);
   const prior=await this.receipts.findOne({tenantId:actor.tenantId,kind,source:{$eq:source}},transactionOptions());
   if(prior){
-   if(JSON.stringify(Object.entries(prior.input).sort())!==JSON.stringify(Object.entries(input).sort()))throw new HttpError(409,'integration_input_conflict');
+   if((prior.fingerprint??integrationFingerprint(prior.input))!==fingerprint||integrationFingerprint(prior.input)!==fingerprint)throw new HttpError(409,'integration_input_conflict');
    return {id:prior.id,...prior.result,replayed:true};
   }
   const create=async(resource:BusinessResource,name:string,data:JsonObject)=>{
@@ -127,6 +129,6 @@ export class SizaIntegrations{
    const onboarding=await create('onboardings','Onboard '+customer.name,{customerId:customer.id,description:'Customer handoff from won opportunity '+opportunity.id});
    result={customerId:customer.id,onboardingId:onboarding.id,opportunityId:opportunity.id};
   }
-  const id=randomUUID();await this.receipts.insertOne({tenantId:actor.tenantId,id,kind,source,input,result,createdAt:new Date()},transactionOptions());return {id,...result,replayed:false};
+  const id=randomUUID();await this.receipts.insertOne({tenantId:actor.tenantId,id,kind,source,input,fingerprint,result,createdAt:new Date()},transactionOptions());return {id,...result,replayed:false};
  }
 }
