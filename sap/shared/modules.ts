@@ -10,9 +10,9 @@ export interface ModuleDefinition {
 
 export const modules: readonly ModuleDefinition[] = Object.freeze([
   { id: 'siza', name: 'Siza', status: 'partial', scope: 'Configuration and business applications' },
-  { id: 'podium', name: 'Podium', status: 'planned', scope: 'Developer portal, delivery and provisioning' },
+  { id: 'podium', name: 'Podium', status: 'partial', scope: 'Developer portal, delivery and provisioning' },
   { id: 'harbor', name: 'Harbor', status: 'planned', scope: 'API gateway and administration' },
-  { id: 'kingsman', name: 'Kingsman', status: 'planned', scope: 'Identity, policy and access management' },
+  { id: 'kingsman', name: 'Kingsman', status: 'partial', scope: 'Identity, policy and access management' },
   { id: 'pigeon', name: 'Pigeon', status: 'planned', scope: 'Notifications, templates and delivery' },
   { id: 'pulse', name: 'Pulse', status: 'partial', scope: 'Product events, analytics and experimentation' },
   { id: 'kubera', name: 'Kubera', status: 'planned', scope: 'Billing, payments and jobs' },

@@ -27,7 +27,9 @@ import type { PublishingRepository } from '../modules/siza/publishing.ts';
 import type {LearningAdmin} from '../modules/siza/learning-admin.ts';
 import type {SizaIntegrations} from '../modules/siza/integrations.ts';
 import type {SupportRepository} from '../modules/siza/support.ts';
+import type {PulseFlags} from '../modules/pulse/flags.ts';
 export interface Repositories {
+  pulseFlags:PulseFlags;
   support:SupportRepository;
   integrations:SizaIntegrations;
   learningAdmin:LearningAdmin;

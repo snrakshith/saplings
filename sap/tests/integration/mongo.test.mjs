@@ -38,3 +38,16 @@ test('Mongo indexes, concurrent config versions, idempotency, scope and persiste
   assert.equal((await reopened.configs.list('a')).length, 1);
   assert.equal((await reopened.events.list('a', { projectId: 'demo', environment: 'development' })).length, 1);
 });
+
+test('Pulse source-derived flags persist, evaluate and isolate tenant and environment',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),scope={projectId:'demo',environment:'development'},flag={key:'checkout',enabled:true,defaultValue:false,rules:[{attribute:'plan',operator:'eq',value:'pro'}],rollout:100};
+ const first=await r.pulseFlags.save('a',scope,flag,0);assert.equal(first.version,1);
+ assert.equal((await r.pulseFlags.evaluate('a',scope,'checkout','user',{plan:'pro'})).value,true);
+ assert.equal((await r.pulseFlags.evaluate('a',scope,'checkout','user',{plan:'free'})).reason,'not_targeted');
+ await assert.rejects(r.pulseFlags.save('a',scope,flag,0),{code:'flag_revision_conflict'});
+ assert.equal((await r.pulseFlags.save('a',scope,{...flag,enabled:false},1)).version,2);
+ assert.equal((await r.pulseFlags.list('b',scope)).length,0);
+ await assert.rejects(r.pulseFlags.evaluate('a',{...scope,environment:'production'},'checkout','user',{}),{code:'flag_not_found'});
+ assert.equal((await (await createRepositories(db)).pulseFlags.list('a',scope))[0].version,2);
+});

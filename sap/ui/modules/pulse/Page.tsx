@@ -1,3 +1,4 @@
+import {FlagsWorkspace} from './FlagsWorkspace.tsx';
 import { permits } from '../../../shared/identity.ts';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -33,7 +34,7 @@ export default function PulsePage() {
     setValidation('');
     setResult(await run<EventList>('/pulse/events?' + new URLSearchParams({ projectId, environment })) ?? null);
   }
-  return <Panel title="Product events">
+  return <><Panel title="Product events">
     {!token && <Notice>Sign in to use this module.</Notice>}
     <form onSubmit={record}>
       <Field label="Project"><input required value={projectId} onChange={(e) => setProject(e.target.value)} /></Field>
@@ -45,5 +46,5 @@ export default function PulsePage() {
       <Button type="button" disabled={busy || !token} onClick={list}>List events</Button></div>
     </form>
     {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}<Result value={result} />
-  </Panel>;
+  </Panel><FlagsWorkspace key={projectId+':'+environment} scope={{projectId,environment}}/></>;
 }

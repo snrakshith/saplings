@@ -180,3 +180,11 @@ Source-first transfer from original Git blobs at 8e8ed5b3e355fe036df0472901a62a0
 | kubera | 22 | docs: 14, ui: 2, server: 2, shared: 4 |
 
 Total 1240 files across six products. Per-product manifests in `sap/docs/*-source-import.json`. Transfer is not feature parity; active runtime integration requires shared identity, tenant-scoped Mongo persistence, native Express routes and unified React navigation. Atlas remains excluded. No batch promoted to implemented from source transfer alone.
+
+### Native integration following platform source transfer
+
+- Pulse: exact original shared flag/evaluation engine (blob a3c9c53ad375bc29116a6f7dd6da5dbd78b70d11) adopted in `sap/shared/pulse.ts`; validated flag definitions, tenant/project/environment scoped Mongo storage, optimistic versioning, existing shared identity/audit, native list/save/evaluate routes and React workspace. Existing event routes unchanged. Experiment lifecycle, analytics and external SDK ingestion remain separate.
+- Podium: original provisioning contracts (blob 37af2b415793f80a0da0835fbf74050e8350a7b4) copied into active shared code; native authenticated catalog and React view expose original categories. No live provisioning or template generation claimed.
+- Kingsman: existing native identity/member/session/audit/OIDC-link administration surfaced in product navigation without a second identity store. Original realms/groups parity remains open.
+- Harbor, Pigeon and Kubera: source transfer verified; runtime adapters not yet wired. No live gateway, delivery provider or payment execution enabled.
+- Qualification pending for this increment.

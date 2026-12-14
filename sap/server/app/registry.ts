@@ -18,6 +18,8 @@ import {publishingRouter} from '../modules/siza/publishing-router.ts';
 import {learningAdminRouter} from '../modules/siza/learning-admin-router.ts';
 import {integrationRouter} from '../modules/siza/integration-router.ts';
 import {supportRouter} from '../modules/siza/support-router.ts';
+import {pulseFlagsRouter} from '../modules/pulse/flags-router.ts';
+import {podiumRouter} from '../modules/podium/router.ts';
 export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Router>> {
   const siza = sizaRouter(repos.configs, repos.identity, repos.transaction);
   siza.use('/integrations',integrationRouter(repos));
@@ -30,5 +32,7 @@ export function moduleRouters(repos: Repositories): Partial<Record<ModuleId, Rou
   siza.use('/learning-admin',learningAdminRouter(repos));
   siza.use('/learning', learningRouter(repos));
   siza.use('/features', featureRouter(repos.siza, repos.identity, repos.transaction));
-  return { siza, pulse: pulseRouter(repos.events, repos.identity, repos.transaction) };
+  const pulse=pulseRouter(repos.events,repos.identity,repos.transaction);
+  pulse.use('/flags',pulseFlagsRouter(repos));
+  return {siza,pulse,podium:podiumRouter()};
 }
