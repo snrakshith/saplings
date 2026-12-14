@@ -148,3 +148,24 @@ test('configuration restore is independent of the bounded history listing and sc
  const restored=await request(path,payload,a);assert.equal(restored.status,201);assert.equal(restored.body.revision,103);assert.deepEqual(restored.body.data,{value:0});
  assert.equal((await request(path,payload,a)).status,409);
 });
+
+test('CMS publication delivery is atomic, tenant-scoped, signed and retryable',async t=>{
+ const {r,a,b,request,tx}=await fixture(t),base='/siza/features/cms/delivery';
+ const hook=await request(base+'/hooks',{name:'test',events:['content.published'],failFirst:1});assert.equal(hook.status,201);assert.equal(hook.body.provider,'mock');
+ const draft=await tx(()=>r.siza.create(a.principal,'cms',{name:'Delivery',data:{body:'Content'}}));
+ await assert.rejects(tx(async()=>{await r.siza.transition(a.principal,'cms',draft.id,1,'published');throw Error('rollback');}),/rollback/);
+ assert.equal((await request(base+'/history')).body.items.length,0);
+ await tx(()=>r.siza.transition(a.principal,'cms',draft.id,1,'published'));
+ assert.equal((await request(base+'/history',undefined,b)).body.items.length,0);
+ const first=await request(base+'/tick',{});assert.equal(first.body.state,'pending');
+ const second=await tx(()=>r.siza.delivery.tick(a.principal,new Date(Date.now()+60000)));assert.equal(second.state,'delivered');
+ const receipt=await r.siza.delivery.receipts.findOne({tenantId:'a',id:second.id});assert.equal(receipt.payload.id,draft.id);assert.match(receipt.signature,/^[a-f0-9]{64}$/);
+ assert.equal((await request(base+'/tick',{})).body.processed,false);
+ assert.equal((await request(base+'/hooks')).body.items[0].secret,undefined);
+});
+test('Forma supports the original 200-question limit and 10000-character text answers',async t=>{
+ const {r,a,request,tx}=await fixture(t);const questions=Array.from({length:200},(_,i)=>({id:'q'+i,label:'Question '+i,kind:'text',required:i===0}));
+ const row=await tx(()=>r.siza.create(a.principal,'forma',{name:'Large',data:{questions}}));const pub=await tx(()=>r.siza.transition(a.principal,'forma',row.id,1,'published'));
+ const result=await request('/siza/features/forma/'+row.id+'/submit',{revision:pub.revision,answers:questions.map((_,i)=>i===0?'x'.repeat(10000):'')});assert.equal(result.status,201);
+ assert.equal((await request('/siza/features/forma/'+row.id+'/submit',{revision:pub.revision,answers:[...questions.map(()=>''),'extra']})).status,400);
+});

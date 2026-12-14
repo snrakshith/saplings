@@ -35,6 +35,13 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     const feature=req.params.feature;if((feature!=='cms'&&feature!=='content-studio')||!validName(req.params.id))throw new HttpError(400,'invalid_template');
     const actor=principal(res);res.json(await transaction(async()=>{const result=await repo.removeTemplate(actor,feature,req.params.id);await identity.record(actor,'siza.template.remove',req.params.id);return result;}));
   }));
+  router.get('/cms/delivery/hooks',requirePermission('members'),asyncRoute(async(_req,res)=>res.json({items:await repo.delivery.list(principal(res))})));
+  router.post('/cms/delivery/hooks',requirePermission('members'),asyncRoute(async(req,res)=>{const {name,events,failFirst=0}=req.body??{};if(!validName(name))throw new HttpError(400,'invalid_hook');const actor=principal(res);res.status(201).json(await transaction(async()=>{await repo.workspace.fence(actor.tenantId);const item=await repo.delivery.register(actor,name,events,failFirst);await identity.record(actor,'siza.cms.hook.register',item.id);return item;}));}));
+  router.get('/cms/delivery/history',requirePermission('members'),asyncRoute(async(_req,res)=>res.json({items:await repo.delivery.history(principal(res))})));
+  router.post('/cms/delivery/tick',requirePermission('members'),asyncRoute(async(_req,res)=>{const actor=principal(res);res.json(await transaction(()=>repo.delivery.tick(actor)));}));
+  router.post('/cms/delivery/prune',requirePermission('members'),asyncRoute(async(_req,res)=>{const actor=principal(res);res.json(await transaction(()=>repo.delivery.prune(actor)));}));
+  router.post('/cms/delivery/hooks/:id/disable',requirePermission('members'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);res.json(await transaction(async()=>{const result=await repo.delivery.disable(actor,req.params.id);await identity.record(actor,'siza.cms.hook.disable',req.params.id);return result;}));}));
+  router.post('/cms/delivery/:id/replay',requirePermission('members'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);res.json(await transaction(async()=>{const result=await repo.delivery.replay(actor,req.params.id);await identity.record(actor,'siza.cms.delivery.replay',req.params.id);return result;}));}));
   router.get('/cms/models',requirePermission('write'),asyncRoute(async(_req,res)=>res.json({items:await repo.listModels(principal(res).tenantId)})));
   router.post('/cms/models',requirePermission('members'),asyncRoute(async(req,res)=>{const actor=principal(res);res.status(201).json(await transaction(async()=>{const row=await repo.registerModel(actor,req.body);await identity.record(actor,'siza.cms.model.register',String(req.body?.slug));return row;}));}));
   router.get('/task-master/projects',asyncRoute(async(_req,res)=>res.json({items:await repo.workspace.listProjects(principal(res))})));
@@ -168,7 +175,7 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     const answers: unknown = req.body?.answers;
     const revision=req.body?.revision;
     if(revision!==undefined&&(!Number.isSafeInteger(revision)||revision<1))throw new HttpError(400,'invalid_revision');
-    if (!validName(req.params.id) || !Array.isArray(answers) || answers.length > 50 || !answers.every((x) => typeof x === 'string' && x.length <= 2000 || x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.questionId==='string'&&x.questionId.length<=100&&Object.keys(x).every(k=>['questionId','value'].includes(k)))) throw new HttpError(400, 'invalid_answers');
+    if (!validName(req.params.id) || !Array.isArray(answers) || answers.length > 200 || !answers.every((x) => typeof x === 'string' && x.length <= 10000 || x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.questionId==='string'&&x.questionId.length<=100&&Object.keys(x).every(k=>['questionId','value'].includes(k)))) throw new HttpError(400, 'invalid_answers');
     const actor = principal(res);
     res.status(201).json(await transaction(async () => {
       const result = await repo.submit(actor, req.params.id, answers,false,revision);

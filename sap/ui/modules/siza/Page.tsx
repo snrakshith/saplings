@@ -1,3 +1,4 @@
+import {ContentDeliveryWorkspace} from './ContentDeliveryWorkspace.tsx';
 import {CustomerPortalWorkspace} from './CustomerPortalWorkspace.tsx';
 import { downloadText } from '../../app/download.ts';
 import {IntegrationWorkspace} from './IntegrationWorkspace.tsx';
@@ -61,5 +62,5 @@ export default function SizaPage() {
     <Button type="button" disabled={!canWrite||busy||!name||!Number.isSafeInteger(Number(restoreRevision))||Number(restoreRevision)<1||!Number.isSafeInteger(Number(expected))||Number(expected)<=Number(restoreRevision)} onClick={async()=>{setValidation('');const item=await run<ConfigVersion>('/siza/config/'+encodeURIComponent(name)+'/restore'+query,{revision:Number(restoreRevision),expectedRevision:Number(expected)});if(item){setResult(item);setExpected(String(item.revision));setData(JSON.stringify(item.data,null,2));}}}>Restore as new version</Button>
     <p>Set the expected current revision and the historical revision. Restoring creates an audited new version without deleting history.</p>
     {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}{result && <Button type="button" onClick={()=>downloadText('siza-config.json',JSON.stringify(result,null,2),'application/json')}>Export displayed configurations</Button>}<Result value={result} />
-  </Panel><FeatureWorkspace /><ScheduleWorkspace /><SdkWorkspace /><PublishingWorkspace /><LearningAdminWorkspace /><IntegrationWorkspace /><CustomerPortalWorkspace/></>;
+  </Panel><FeatureWorkspace /><ScheduleWorkspace /><SdkWorkspace /><PublishingWorkspace /><ContentDeliveryWorkspace /><LearningAdminWorkspace /><IntegrationWorkspace /><CustomerPortalWorkspace/></>;
 }

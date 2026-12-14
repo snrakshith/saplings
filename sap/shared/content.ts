@@ -3,6 +3,8 @@ import type { Json } from './contracts.ts';
 export const blockKinds = ['heading','paragraph','quote','list','image','code','divider'] as const;
 export type BlockKind = (typeof blockKinds)[number];
 export interface ContentBlock { kind: BlockKind; text: string; assetId?:string }
+export const MAX_FORM_QUESTIONS=200;
+export const MAX_FORM_ANSWER=10000;
 export const questionKinds = ['text','textarea','select','radio','checkbox','rating','email','number','date'] as const;
 export type QuestionKind = (typeof questionKinds)[number];
 export interface FormQuestion { id?:string; label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string }; purpose?: 'marketing-consent'; min?:number; max?:number; placeholder?:string;description?:string;section?:string;step?:number }
@@ -19,7 +21,7 @@ export function normalizeBlocks(value: unknown): ContentBlock[] | null {
   return result;
 }
 export function normalizeQuestions(value: unknown): FormQuestion[] | null {
-  if (!Array.isArray(value) || !value.length || value.length > 50) return null;
+  if (!Array.isArray(value) || !value.length || value.length > MAX_FORM_QUESTIONS) return null;
   const result: FormQuestion[] = [];
   for (const item of value) {
     if (text(item,500)) { result.push({label:item,kind:'text',required:true}); continue; }
@@ -28,7 +30,7 @@ export function normalizeQuestions(value: unknown): FormQuestion[] | null {
     const kind = item.kind as QuestionKind;
     const selectable = ['select','radio','checkbox'].includes(kind);
     const options = item.options;
-    if (selectable && (!Array.isArray(options) || options.length < 2 || options.length > 20 || !options.every((x): x is string => text(x,300)) || new Set(options).size !== options.length)) return null;
+    if (selectable && (!Array.isArray(options) || options.length < 1 || options.length > 100 || !options.every((x): x is string => text(x,500)) || new Set(options).size !== options.length)) return null;
     if(item.purpose!==undefined&&(item.purpose!=='marketing-consent'||!['radio','select'].includes(kind)||!Array.isArray(options)||options.length!==2||!options.includes('yes')||!options.includes('no')||typeof item.label!=='string'||!item.label.toLowerCase().includes('consent')))return null;
     if(item.description!==undefined&&(typeof item.description!=='string'||item.description.length>2000)||item.section!==undefined&&(typeof item.section!=='string'||item.section.length>100)||item.step!==undefined&&(typeof item.step!=='number'||!Number.isFinite(item.step)||item.step<=0))return null;
     if(kind==='rating'&&[item.min,item.max].some(v=>v!==undefined&&(typeof v!=='number'||!Number.isInteger(v)||v<1||v>10)))return null;
@@ -53,7 +55,7 @@ export function validAnswers(questions: unknown, answers: string[]): boolean {
   const visible=visibleQuestions(rows,answers);
   return rows.every((q,i) => {
     const answer = answers[i];
-    if (typeof answer !== 'string' || answer.length > 2000) return false;
+    if (typeof answer !== 'string' || answer.length > MAX_FORM_ANSWER) return false;
     if (!visible[i]) return answer === '';
     if (q.kind === 'checkbox') {
       try { const values: unknown = JSON.parse(answer || '[]'); return Array.isArray(values) && (!q.required || values.length > 0) && new Set(values).size === values.length && values.every(x => typeof x === 'string' && q.options?.includes(x)); } catch { return false; }

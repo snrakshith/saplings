@@ -1,3 +1,4 @@
+import {ContentDelivery} from './cms/delivery.ts';
 import {WorkspaceOperations} from './workspace-operations.ts';
 import { randomUUID } from 'node:crypto';
 import type { Collection, Db } from 'mongodb';
@@ -25,6 +26,7 @@ interface Submission { id: string; tenantId: string; formId: string; userId: str
 interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
 export interface SizaRepository {
   workspace:WorkspaceOperations;
+  delivery:ContentDelivery;
   taskProjectBoard(actor:Principal,id:string):Promise<unknown>;
   saveTaskProject(actor:Principal,raw:unknown,activeMember:(id:string)=>Promise<boolean>):Promise<unknown>;
   reviewContent(actor:Principal,feature:FeatureId,id:string,revision:number,action:unknown,comment:unknown):Promise<unknown>;
@@ -64,6 +66,7 @@ const present = ({ id, feature, name, data, state, revision, updatedAt, updatedB
   ({ id, feature, name, data, state, revision, updatedAt, updatedBy });
 export class MongoSizaRepository implements SizaRepository {
   readonly workspace:WorkspaceOperations;
+  readonly delivery:ContentDelivery;
   readonly models:ContentModels;
   readonly templates:Collection<EditorialTemplate>;
   readonly records: Collection<Stored>;
@@ -75,6 +78,7 @@ export class MongoSizaRepository implements SizaRepository {
   readonly enrollments: Collection<Enrollment>;
   constructor(db: Db) {
     this.workspace=new WorkspaceOperations(db);
+    this.delivery=new ContentDelivery(db);
     this.models=new ContentModels(db);
     this.templates=db.collection<EditorialTemplate>('sap_siza_editorial_templates');
     this.records = db.collection<Stored>('sap_siza_records');
@@ -88,6 +92,7 @@ export class MongoSizaRepository implements SizaRepository {
   async initialize() {
     await Promise.all([
       this.workspace.initialize(),
+      this.delivery.initialize(),
       this.models.initialize(),
       this.templates.createIndex({tenantId:1,feature:1,id:1},{unique:true}),
       this.templates.createIndex({tenantId:1,feature:1,name:1},{unique:true}),
@@ -209,6 +214,7 @@ export class MongoSizaRepository implements SizaRepository {
     const next = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { state: to, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!next) throw new HttpError(409, 'revision_conflict');
     await this.snapshot(next);
+    await this.delivery.enqueue(actor,present(next),current.state);
     return present(next);
   }
   async update(actor: Principal, feature: FeatureId, id: string, revision: number, input: { name: string; data: JsonObject }) {

@@ -31,7 +31,7 @@ export function publicSizaRouter(repos: Repositories): Router {
     if(feature==='forma'&&((typeof row.data.opensAt==='string'&&Date.parse(row.data.opensAt)>Date.now())||(typeof row.data.closesAt==='string'&&Date.parse(row.data.closesAt)<=Date.now())))throw new HttpError(404,'publication_not_found');
     // Explicit projection; never expose tenant metadata, draft fields, author IDs or hidden form answers.
     const content = feature === 'forma' ? row.data.questions : feature === 'web-builder' || row.data.blocks !== undefined ? publicationBlocks(row.data) : row.data.body;
-    res.set('Cache-Control', 'no-store').json({ name: row.name, feature, revision: row.revision, content, ...(feature==='forma'?{showProgressBar:row.data.showProgressBar===true}:{}) });
+    res.set('Cache-Control', 'no-store').json({ name: row.name, feature, revision: row.revision, content, ...(feature==='forma'?{showProgressBar:row.data.showProgressBar===true,description:typeof row.data.description==='string'?row.data.description:''}:{}) });
   }));
   router.get('/:tenant/:feature/:id/html', asyncRoute(async (req,res) => {
     const {tenant,feature,id}=req.params;
@@ -42,7 +42,7 @@ export function publicSizaRouter(repos: Repositories): Router {
   router.post('/:tenant/forma/:id', asyncRoute(async (req, res) => {
     const { tenant, id } = req.params;
     const { answers, revision } = req.body ?? {};
-    if (!validName(tenant) || !validName(id) || !Number.isSafeInteger(revision) || revision < 1 || !Array.isArray(answers) || answers.length > 50 || !answers.every(x => typeof x === 'string' && x.length <= 2000 || x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.questionId==='string'&&x.questionId.length<=100&&Object.keys(x).every(k=>['questionId','value'].includes(k)))) throw new HttpError(400, 'invalid_answers');
+    if (!validName(tenant) || !validName(id) || !Number.isSafeInteger(revision) || revision < 1 || !Array.isArray(answers) || answers.length > 200 || !answers.every(x => typeof x === 'string' && x.length <= 10000 || x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.questionId==='string'&&x.questionId.length<=100&&Object.keys(x).every(k=>['questionId','value'].includes(k)))) throw new HttpError(400, 'invalid_answers');
     const actor = { tenantId: tenant, userId: 'anonymous', email: '', role: 'viewer' as const, sessionId: 'public' };
     const result = await repos.transaction(async () => {
       if (!(await repos.identity.tenantStatus(tenant)).active) throw new HttpError(404, 'publication_not_found');
