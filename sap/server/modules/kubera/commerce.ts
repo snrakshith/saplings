@@ -1,5 +1,6 @@
 import {CommerceProjectBindings} from './project-bindings.ts';
-import {createHash,createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
+import {createHash,randomBytes,randomUUID} from 'node:crypto';
+import {verifySignedEvent} from '../../app/signed-event.ts';
 import type {Collection,Db} from 'mongodb';
 import type {Principal} from '../../../shared/identity.ts';
 import {validEmail} from '../../../shared/identity.ts';
@@ -25,8 +26,7 @@ const int=(x:unknown,min:number,max:number):x is number=>typeof x==='number'&&Nu
 const text=(x:unknown,max=120):x is string=>typeof x==='string'&&x.trim().length>0&&x.length<=max;
 const admin=(a:Principal)=>{if(!['owner','admin'].includes(a.role))throw new HttpError(403,'forbidden');};
 export function verifySettlementSignature(body:string,timestamp:number,signature:string,key:string,now=Date.now()){
- if(!int(timestamp,0,Number.MAX_SAFE_INTEGER)||Math.abs(now-timestamp)>300000||! /^[a-f0-9]{64}$/.test(signature)||key.length<32||body.length>16000)return false;
- return timingSafeEqual(Buffer.from(signature,'hex'),createHmac('sha256',key).update(timestamp+'.'+body).digest());
+ return verifySignedEvent(body,timestamp,signature,key,now);
 }
 export function nextPeriod(at:number,interval:'month'|'year'){const d=new Date(at),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+(interval==='month'?1:12));const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.getTime();}
 export class Commerce{

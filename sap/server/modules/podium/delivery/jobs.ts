@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {retryDelay} from '../../../app/job-retry.ts';
 import {isEnvironment} from '../../../../shared/podium/environments.ts';
 import type {Collection,Db} from 'mongodb';
 import type {RuntimeScope} from '../../../../shared/podium/delivery/index.ts';
@@ -49,7 +50,7 @@ export class DeliveryJobs{
     else if(current.approvedBy!==actor.userId||current.revision!==job.operationRevision+2)throw new HttpError(409,'delivery_revision_conflict');
     if(!(await this.rows.updateOne(fence,{$set:{state:'succeeded',updatedAt:now},$unset:{claim:'',leaseUntil:'',error:''},$inc:{revision:1}},transactionOptions())).modifiedCount)throw new HttpError(409,'delivery_claim_lost');
     await repos.identity.record(actor,'podium.delivery.worker',scope.projectId+':'+scope.environment);
-   });completed++;}catch(err){const code=err instanceof HttpError?err.code:'delivery_worker_error';const terminal=job.attempts>=5||err instanceof HttpError&&[400,403,404].includes(err.status);await this.rows.updateOne({...scope,id:job.id,claim,state:'running'},{$set:{state:terminal?'failed':'queued',error:code,updatedAt:now,availableAt:now+Math.min(60000,1000*2**job.attempts)},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});}
+   });completed++;}catch(err){const code=err instanceof HttpError?err.code:'delivery_worker_error';const terminal=job.attempts>=5||err instanceof HttpError&&[400,403,404].includes(err.status);await this.rows.updateOne({...scope,id:job.id,claim,state:'running'},{$set:{state:terminal?'failed':'queued',error:code,updatedAt:now,availableAt:now+retryDelay(job.attempts)},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});}
   }return completed;
  }
 }

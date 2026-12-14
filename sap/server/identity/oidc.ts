@@ -11,7 +11,7 @@ export interface OidcProvider {
   authorize(state: string, nonce: string, verifier: string): Promise<string>;
   exchange(code: string, state: string, nonce: string, verifier: string): Promise<string>;
 }
-export async function configureOidc(env: NodeJS.ProcessEnv, transport?: typeof fetch): Promise<OidcProvider | undefined> {
+export async function configureOidc(env: NodeJS.ProcessEnv, transport?: client.DiscoveryRequestOptions[typeof client.customFetch]): Promise<OidcProvider | undefined> {
   const issuer = env.SAP_OIDC_ISSUER;
   if (!issuer) return undefined;
   const id = env.SAP_OIDC_CLIENT_ID;
