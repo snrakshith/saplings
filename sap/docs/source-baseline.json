@@ -1,0 +1,80 @@
+{
+  "baseline": "0e01309c481815bd0cf888a45fec47cabf895b7d",
+  "snapshotCommit": "034ee885096c0cca4bdf1be54424ade74e3a4c15",
+  "excluded": [
+    "platforms/atlas"
+  ],
+  "products": [
+    {
+      "id": "siza",
+      "original": "apps/siza",
+      "snapshot": "sap/reference/siza",
+      "tree": "a71cb919b4b56a0e0c1aaf8bcf14e94dbc3fa7a6",
+      "files": 557,
+      "codeFiles": 307,
+      "documentationFiles": 168,
+      "testFiles": 22
+    },
+    {
+      "id": "podium",
+      "original": "platforms/podium",
+      "snapshot": "sap/reference/podium",
+      "tree": "c37ba46b54140246e4bdab5da92217c783f0fdda",
+      "files": 1072,
+      "codeFiles": 918,
+      "documentationFiles": 73,
+      "testFiles": 214
+    },
+    {
+      "id": "harbor",
+      "original": "platforms/harbor",
+      "snapshot": "sap/reference/harbor",
+      "tree": "0f531f26e8990caa9c782c7abfd1a25c37ae3f02",
+      "files": 122,
+      "codeFiles": 103,
+      "documentationFiles": 8,
+      "testFiles": 0
+    },
+    {
+      "id": "kingsman",
+      "original": "platforms/kingsmen",
+      "snapshot": "sap/reference/kingsmen",
+      "tree": "83d0a9c9d5f86b904225f19a676d13e648bc1a94",
+      "files": 43,
+      "codeFiles": 21,
+      "documentationFiles": 5,
+      "testFiles": 0,
+      "countExcludes": "pigeon/"
+    },
+    {
+      "id": "pigeon",
+      "original": "platforms/kingsmen/pigeon",
+      "snapshot": "sap/reference/kingsmen/pigeon",
+      "tree": "66432ce6e29f4cb227fe57e351e87d881aa80e2c",
+      "files": 27,
+      "codeFiles": 7,
+      "documentationFiles": 7,
+      "testFiles": 0
+    },
+    {
+      "id": "pulse",
+      "original": "platforms/pulse",
+      "snapshot": "sap/reference/pulse",
+      "tree": "e941c043e0a148bb1f1cf877181643e48ab4b69f",
+      "files": 25,
+      "codeFiles": 8,
+      "documentationFiles": 3,
+      "testFiles": 1
+    },
+    {
+      "id": "kubera",
+      "original": "platforms/kubera",
+      "snapshot": "sap/reference/kubera",
+      "tree": "e6d5de3bdcb85e2fc1bd2604a66fc48c7e3186bf",
+      "files": 44,
+      "codeFiles": 9,
+      "documentationFiles": 14,
+      "testFiles": 0
+    }
+  ]
+}

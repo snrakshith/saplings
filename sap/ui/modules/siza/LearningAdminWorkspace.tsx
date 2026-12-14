@@ -1,0 +1,21 @@
+import {useState} from 'react';import {useApi} from '../../app/api.ts';import {useSession} from '../../app/session.tsx';import {permits} from '../../../shared/identity.ts';import {Button,Field,Panel,Result,Notice} from '../../components/primitives.tsx';
+export function LearningAdminWorkspace(){
+ const {principal}=useSession(),{run,busy,error}=useApi();const [course,setCourse]=useState(''),[cohort,setCohort]=useState(''),[user,setUser]=useState(''),[name,setName]=useState(''),[session,setSession]=useState(''),[due,setDue]=useState(''),[question,setQuestion]=useState('{"prompt":"Choose A","choices":["A","B"],"correct":0}'),[ids,setIds]=useState(''),[result,setResult]=useState<unknown>(null),[message,setMessage]=useState(''),[cohortRevision,setCohortRevision]=useState('1');
+ if(!principal||!permits(principal.role,'write'))return null;
+ const call=async(path:string,body?:unknown)=>setResult(await run('/siza/learning-admin'+path,body));
+ const c='/cohorts/'+encodeURIComponent(cohort);
+ return <Panel title="LMS administration"><p>Manage cohorts, attendance, question banks and assignments delivered as native TaskMaster tasks. Course sections can be defined in course data as ordered title/start-index pairs.</p>
+ <Field label="Course record ID"><input value={course} onChange={e=>setCourse(e.target.value)}/></Field><Field label="Cohort or assignment name"><input value={name} onChange={e=>setName(e.target.value)}/></Field>
+ <Button disabled={busy||!course||!name} onClick={()=>void call('/cohorts',{courseId:course,name})}>Create cohort</Button><Button disabled={busy||!course} onClick={()=>void call('/cohorts/'+encodeURIComponent(course))}>List cohorts</Button>
+ <Field label="Cohort ID"><input value={cohort} onChange={e=>setCohort(e.target.value)}/></Field><Field label="Member ID"><input value={user} onChange={e=>setUser(e.target.value)}/></Field>
+ {[true,false].map(enabled=><Button key={String(enabled)} disabled={busy||!cohort||!user} onClick={()=>void call(c+'/member',{userId:user,enabled})}>{enabled?'Add learner':'Remove learner'}</Button>)}
+ <Field label="Expected cohort revision"><input type="number" min={1} value={cohortRevision} onChange={e=>setCohortRevision(e.target.value)}/></Field>
+ {['active','archived'].map(state=><Button key={state} disabled={busy||!cohort||!Number.isSafeInteger(Number(cohortRevision))||Number(cohortRevision)<1} onClick={()=>void call(c+'/lifecycle',{state,expectedRevision:Number(cohortRevision)})}>{state==='active'?'Reopen cohort':'Archive cohort'}</Button>)}
+ <Button disabled={busy||!cohort||!name} onClick={()=>void call(c+'/lifecycle',{state:'active',name,expectedRevision:Number(cohortRevision)})}>Rename active cohort</Button>
+ <Field label="Attendance session"><input value={session} onChange={e=>setSession(e.target.value)}/></Field>{[true,false].map(present=><Button key={String(present)} disabled={busy||!cohort||!user||!session} onClick={()=>void call(c+'/attendance',{session,userId:user,present})}>{present?'Mark present':'Mark absent'}</Button>)}
+ <Button disabled={busy||!cohort} onClick={()=>void call(c+'/report')}>Attendance report</Button>
+ <Field label="Assignment due time"><input type="datetime-local" value={due} onChange={e=>setDue(e.target.value)}/></Field><Button disabled={busy||!cohort||!name||!due} onClick={()=>void call(c+'/assign',{name,description:'Complete assigned course work',dueAt:new Date(due).toISOString()})}>Assign cohort task</Button><Button disabled={busy||!cohort} onClick={()=>void call(c+'/assignments')}>List assignments</Button>
+ <Field label="Question bank entry (JSON)"><textarea value={question} onChange={e=>setQuestion(e.target.value)}/></Field><Button disabled={busy||!name} onClick={()=>{try{setMessage('');void call('/bank',{name,question:JSON.parse(question)});}catch{setMessage('Invalid question JSON');}}}>Add question</Button><Button disabled={busy} onClick={()=>void call('/bank')}>List question bank</Button>
+ <Field label="Question IDs (comma-separated)"><input value={ids} onChange={e=>setIds(e.target.value)}/></Field><Button disabled={busy||!course||!ids} onClick={()=>void call('/courses/'+encodeURIComponent(course)+'/bank-assessment',{ids:ids.split(',').map(x=>x.trim()),passPercent:80})}>Configure draft assessment</Button>
+ {(error||message)&&<Notice error>{error||message}</Notice>}<Result value={result}/></Panel>;
+}

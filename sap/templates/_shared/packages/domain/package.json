@@ -1,0 +1,14 @@
+{
+  "name": "@__SAPLINGS_APP_NAME__/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.mjs",
+  "scripts": {
+    "test": "node --test domain.test.mjs",
+    "build": "node --check index.mjs"
+  },
+  "dependencies": {
+    "@saplings/sdk": "__SAPLINGS_SDK_VERSION__"
+  }
+}

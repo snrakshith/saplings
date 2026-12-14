@@ -1,0 +1,34 @@
+import type {BusinessEntitlements} from './entitlements.ts';
+import {randomUUID} from 'node:crypto';
+import type {Collection,Db} from 'mongodb';
+import type {Principal} from '../../../shared/identity.ts';
+import type {JsonObject} from '../../../shared/contracts.ts';
+import {specialtyModule,specialtyInput,decisionInput,categoryAllowed,type SpecialtyDomain} from '../../../shared/specialty.ts';
+import {transactionOptions} from '../../db/transaction.ts';
+import {HttpError} from '../../app/errors.ts';
+type RecordRow={tenantId:string;domain:SpecialtyDomain;module:string;id:string;name:string;status:string;data:JsonObject;revision:number;createdAt:Date;updatedAt:Date;archived?:boolean};
+type Decision=NonNullable<ReturnType<typeof decisionInput>>&{tenantId:string;id:string;revision:number;createdAt:Date;actorId:string};
+type Check={tenantId:string;id:string;controlId:string;controlRevision:number;passed:boolean;details:JsonObject;actorId:string;createdAt:Date};
+const view=({tenantId:_t,...row}:RecordRow)=>row;
+const decisionView=({tenantId:_t,...row}:Decision)=>row;
+export class SpecialtyRepository{
+ readonly rows:Collection<RecordRow>;readonly decisions:Collection<Decision>;readonly checks:Collection<Check>;
+ readonly entitlements:BusinessEntitlements;
+ constructor(db:Db,entitlements:BusinessEntitlements){this.entitlements=entitlements;this.rows=db.collection('sap_specialty_records');this.decisions=db.collection('sap_consent_decisions');this.checks=db.collection('sap_compliance_checks');}
+ async initialize(){await Promise.all([this.rows.createIndex({tenantId:1,domain:1,module:1,id:1},{unique:true}),this.decisions.createIndex({tenantId:1,subjectId:1,domainId:1,revision:-1},{unique:true}),this.checks.createIndex({tenantId:1,controlId:1,createdAt:-1})]);}
+ async authorize(actor:Principal,domain:SpecialtyDomain,action:'read'|'write'){await this.entitlements.require(actor.tenantId,domain==='consent'?'ConsentOS':'ComplianceOS');if(['owner','admin'].includes(actor.role))return;const grant=actor.businessGrants?.[domain==='consent'?'ConsentOS':'ComplianceOS'];if(action==='read'&&(grant==='read'||grant==='write')||action==='write'&&actor.role==='editor'&&grant==='write')return;throw new HttpError(403,'forbidden');}
+ private tx(){if(!transactionOptions().session)throw new HttpError(409,'specialty_transaction_required');}
+ async list(actor:Principal,domain:SpecialtyDomain,module:string,after=''){await this.authorize(actor,domain,'read');if(!specialtyModule(domain,module))throw new HttpError(404,'unknown_module');const rows=await this.rows.find({tenantId:actor.tenantId,domain,module,archived:{$ne:true},id:{$gt:after}},transactionOptions()).sort({id:1}).limit(201).toArray();return {items:rows.slice(0,200).map(view),nextCursor:rows.length>200?rows[199].id:null};}
+ async get(actor:Principal,domain:SpecialtyDomain,module:string,id:string){await this.authorize(actor,domain,'read');if(!specialtyModule(domain,module))throw new HttpError(404,'unknown_module');const row=await this.rows.findOne({tenantId:actor.tenantId,domain,module,id:{$eq:id},archived:{$ne:true}},transactionOptions());if(!row)throw new HttpError(404,'record_not_found');return view(row);}
+ async save(actor:Principal,domain:SpecialtyDomain,module:string,raw:unknown,id?:string,revision=0){
+  await this.authorize(actor,domain,'write');this.tx();if(!specialtyModule(domain,module))throw new HttpError(404,'unknown_module');const input=specialtyInput(raw);if(!input)throw new HttpError(400,'invalid_specialty_record');const now=new Date();
+  if(!id){if(await this.rows.countDocuments({tenantId:actor.tenantId,domain,module},transactionOptions())>=2000)throw new HttpError(409,'specialty_limit');const row:RecordRow={tenantId:actor.tenantId,domain,module,id:randomUUID(),...input,revision:1,createdAt:now,updatedAt:now};await this.rows.insertOne(row,transactionOptions());return view(row);}
+  const row=await this.rows.findOneAndUpdate({tenantId:actor.tenantId,domain,module,id:{$eq:id},revision,archived:{$ne:true}},{$set:{...input,updatedAt:now},$inc:{revision:1}},{...transactionOptions(),returnDocument:'after'});if(!row)throw new HttpError(409,'revision_conflict');return view(row);
+ }
+ async archive(actor:Principal,domain:SpecialtyDomain,module:string,id:string,revision:number){await this.authorize(actor,domain,'write');this.tx();if(!specialtyModule(domain,module))throw new HttpError(404,'unknown_module');if(!(await this.rows.updateOne({tenantId:actor.tenantId,domain,module,id:{$eq:id},revision,archived:{$ne:true}},{$set:{archived:true,updatedAt:new Date()},$inc:{revision:1}},transactionOptions())).modifiedCount)throw new HttpError(409,'revision_conflict');return {archived:true};}
+ async decide(actor:Principal,raw:unknown){await this.authorize(actor,'consent','write');this.tx();const input=decisionInput(raw);if(!input)throw new HttpError(400,'invalid_decision');const filter={tenantId:actor.tenantId,subjectId:input.subjectId,domainId:input.domainId};const prior=await this.decisions.findOne(filter,{...transactionOptions(),sort:{revision:-1}});const row:Decision={...filter,...input,id:randomUUID(),revision:(prior?.revision??0)+1,createdAt:new Date(),actorId:actor.userId};await this.decisions.insertOne(row,transactionOptions());return decisionView(row);}
+ async history(actor:Principal,subjectId:string,domainId:string){await this.authorize(actor,'consent','read');return (await this.decisions.find({tenantId:actor.tenantId,subjectId:{$eq:subjectId},domainId:{$eq:domainId}},transactionOptions()).sort({revision:-1}).limit(100).toArray()).map(decisionView);}
+ async allowed(actor:Principal,subjectId:string,domainId:string,category:string){await this.authorize(actor,'consent','read');const latest=await this.decisions.findOne({tenantId:actor.tenantId,subjectId:{$eq:subjectId},domainId:{$eq:domainId}},{...transactionOptions(),sort:{revision:-1}});return {allowed:categoryAllowed(category,latest?.categories??{}),revision:latest?.revision??null};}
+ async check(actor:Principal,controlId:string,revision:number,passed:boolean,details:JsonObject){await this.authorize(actor,'compliance','write');this.tx();const control=await this.get(actor,'compliance','controls',controlId);if(control.revision!==revision)throw new HttpError(409,'revision_conflict');const row:Check={tenantId:actor.tenantId,id:randomUUID(),controlId,controlRevision:revision,passed,details,actorId:actor.userId,createdAt:new Date()};await this.checks.insertOne(row,transactionOptions());const {tenantId:_t,...result}=row;return result;}
+ async checkHistory(actor:Principal,controlId:string){await this.authorize(actor,'compliance','read');await this.get(actor,'compliance','controls',controlId);return this.checks.find({tenantId:actor.tenantId,controlId:{$eq:controlId}},{projection:{_id:0,tenantId:0}}).sort({createdAt:-1,id:1}).limit(200).toArray();}
+}

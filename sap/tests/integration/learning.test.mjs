@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { randomUUID } from 'node:crypto';
+import { MongoClient } from 'mongodb';
+import { createRepositories } from '../../server/db/mongo.ts';
+
+test('LMS enrollment approvals, assessment grading, certificate issuance and revocation', async t => {
+  const client = new MongoClient(process.env.SAP_TEST_MONGO_URI);
+  await client.connect();
+  const db = client.db('sap_test_' + randomUUID().replaceAll('-', ''));
+  t.after(async () => { try { await db.dropDatabase(); } finally { await client.close(); } });
+  const r = await createRepositories(db);
+  const actor = { tenantId: 'a', userId: 'teacher', email: '', role: 'owner', sessionId: 'session' };
+  const learner = { ...actor, userId: 'learner', role: 'viewer' };
+  const other = { ...learner, tenantId: 'b' };
+  const course = await r.transaction(() => r.siza.create(actor, 'lms', { name: 'course', data: { lessons: ['one'], enrollmentApproval: true } }));
+  await r.transaction(() => r.learning.setAssessment(actor, course.id, { questions: [{ prompt: 'Choose A', choices: ['A','B'], correct: 0 }], passPercent: 100 }));
+  await r.transaction(() => r.siza.transition(actor, 'lms', course.id, 1, 'published'));
+  assert.equal((await r.transaction(() => r.learning.enroll(learner, course.id))).approved, false);
+  await assert.rejects(r.transaction(() => r.siza.learn(learner, course.id, 0)), { code: 'enrollment_approval_required' });
+  await r.transaction(() => r.learning.approve(actor, course.id, learner.userId));
+  await r.transaction(() => r.siza.learn(learner, course.id, 0));
+  await assert.rejects(r.transaction(() => r.learning.certificate(learner, course.id)), { code: 'assessment_required' });
+  assert.equal((await r.learning.assessment(learner, course.id)).questions[0].correct, undefined);
+  await assert.rejects(r.learning.assessment(other, course.id), { code: 'course_not_found' });
+  assert.equal((await r.transaction(() => r.learning.attempt(learner, course.id, [1]))).passed, false);
+  assert.equal((await r.transaction(() => r.learning.attempt(learner, course.id, [0]))).passed, true);
+  const cert = await r.transaction(() => r.learning.certificate(learner, course.id));
+  assert.equal((await r.transaction(() => r.learning.certificate(learner, course.id))).id, cert.id);
+  await r.transaction(() => r.learning.revoke(actor, course.id, cert.id));
+  await assert.rejects(r.transaction(() => r.learning.certificate(learner, course.id)), { code: 'certificate_revoked' });
+});

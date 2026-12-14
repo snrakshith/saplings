@@ -1,0 +1,441 @@
+{
+  "version": 1,
+  "baselineQualifiedCommit": "bb5390078cda000ed3230f6bb0096071686757cf",
+  "baselineQualification": 49286602415,
+  "policy": "Paths establish executable coverage inventory, not proof of latest run success or exhaustive original parity. Live providers are separate C08-08. Root legacy tests retain their reference architecture assertions; native HTTP/Mongo/browser tests are distinct.",
+  "sizaOriginal": [
+    {
+      "original": "tests/source/siza/closure-rules.test.mjs",
+      "regression": "tests/source-closure-rules.test.mjs",
+      "mode": "native-exact-contract",
+      "acceptance": "Native closure rules; independent approval, grant merge contract, tenant and ownership fences.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ]
+    },
+    {
+      "original": "tests/source/siza/approval-check.test.mjs",
+      "regression": "tests/siza-original-approval-check.test.mjs",
+      "mode": "relocated-reference-contract",
+      "acceptance": "Original signed approval reference retained; native independent revision-bound approval replaces internal HTTP.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs",
+        "tests/integration/publishing.test.mjs"
+      ]
+    },
+    {
+      "original": "tests/source/siza/integration-policy.test.mjs",
+      "regression": "tests/siza-original-integration-policy.test.mjs",
+      "mode": "native-exact-contract",
+      "acceptance": "Exact canonical integration fingerprint and replay policy; native transactional receipt.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ]
+    },
+    {
+      "original": "tests/source/siza/release-policy.test.mjs",
+      "regression": "tests/siza-original-release-policy.test.mjs",
+      "mode": "relocated-reference-contract",
+      "acceptance": "Original release policy reference retained; unified server health/build/route contracts replace per-process environment and readiness.",
+      "nativeEvidence": [
+        "tests/integration/identity-siza.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ]
+    },
+    {
+      "original": "tests/source/siza/routes.test.mjs",
+      "regression": "tests/siza-original-routes.test.mjs",
+      "mode": "relocated-reference-contract",
+      "acceptance": "Original proxy routing reference retained; native registry routes and no-proxy boundary replace legacy paths.",
+      "nativeEvidence": [
+        "tests/integration/identity-siza.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ]
+    },
+    {
+      "original": "tests/source/siza/support-attachment.test.mjs",
+      "regression": "tests/siza-original-support-attachment.test.mjs",
+      "mode": "native-exact-contract",
+      "acceptance": "Original byte validation and direct attachment contract in native support runtime.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ]
+    },
+    {
+      "original": "tests/source/siza/workspace-identity.test.mjs",
+      "regression": "tests/siza-original-workspace-identity.test.mjs",
+      "mode": "relocated-reference-contract",
+      "acceptance": "Legacy bearer introspection reference retained; local tenant/session and OIDC identity, membership checks replace remote service.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ]
+    },
+    {
+      "original": "tests/source/siza/workspace-membership-closure.test.mjs",
+      "regression": "tests/siza-original-workspace-membership-closure.test.mjs",
+      "mode": "relocated-reference-contract",
+      "acceptance": "Legacy membership shape reference retained; native explicit domain grants, role ceilings, revoked sessions and plan gates.",
+      "nativeEvidence": [
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/integration/identity-siza.test.mjs"
+      ]
+    }
+  ],
+  "products": [
+    {
+      "id": "siza",
+      "mongo": [
+        "tests/integration/identity-siza.test.mjs",
+        "tests/integration/learning.test.mjs",
+        "tests/integration/vaulta.test.mjs",
+        "tests/integration/business.test.mjs",
+        "tests/integration/integrations.test.mjs",
+        "tests/integration/all-track-closure.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/shell.spec.ts",
+        "tests/browser/siza-podium-closure.spec.ts",
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser/functional-acceptance.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
+      ]
+    },
+    {
+      "id": "podium",
+      "mongo": [
+        "tests/integration/governance-acceptance.test.mjs",
+        "tests/integration/podium-provisioning.test.mjs",
+        "tests/integration/podium-local-runtime.test.mjs",
+        "tests/integration/delivery-migration.test.mjs",
+        "tests/integration/all-track-closure.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/siza-podium-closure.spec.ts",
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser/functional-acceptance.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
+      ]
+    },
+    {
+      "id": "harbor",
+      "mongo": [
+        "tests/integration/harbor-gateway.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/harbor.spec.ts",
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
+      ]
+    },
+    {
+      "id": "kingsman",
+      "mongo": [
+        "tests/integration/oidc.test.mjs",
+        "tests/integration/planned-platform-closure.test.mjs",
+        "tests/integration/all-track-closure.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/planned-platforms.spec.ts",
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser/functional-acceptance.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
+      ]
+    },
+    {
+      "id": "pigeon",
+      "mongo": [
+        "tests/integration/planned-platform-closure.test.mjs",
+        "tests/integration/all-track-closure.test.mjs",
+        "tests/integration/scheduler.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/planned-platforms.spec.ts",
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser/functional-acceptance.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
+      ]
+    },
+    {
+      "id": "pulse",
+      "mongo": [
+        "tests/integration/pulse-profiles.test.mjs",
+        "tests/integration/sdk.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/planned-platforms.spec.ts",
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
+      ]
+    },
+    {
+      "id": "kubera",
+      "mongo": [
+        "tests/integration/planned-platform-closure.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/planned-platforms.spec.ts",
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser/functional-acceptance.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
+      ]
+    }
+  ],
+  "baselineCoreResults": {
+    "unitHttp": 153,
+    "mongo": 96,
+    "browser": 18,
+    "dependencyAudit": "passed",
+    "generatedTemplates": "source-built local passed; public registry unavailable"
+  },
+  "sizaEmbedded": [
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/closure-lifecycle.integration.test.ts",
+      "regressions": [
+        "tests/integration/business.test.mjs",
+        "tests/integration/c02-c03-followthrough.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ],
+      "mode": "native-architecture-replacement",
+      "acceptance": "Signed entitlement lifecycle; replay and monotonic revision; automatic SLA escalation and audit."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/domain-contracts.test.ts",
+      "regressions": [
+        "tests/integration/business.test.mjs",
+        "tests/siza-original-domain-parity.test.mjs"
+      ],
+      "mode": "native-equivalent-contract",
+      "acceptance": "Native validation/approval/transition contracts; stricter reviewed campaign start and commercial handoff."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/domain-guards.integration.test.ts",
+      "regressions": [
+        "tests/integration/business.test.mjs"
+      ],
+      "mode": "native-architecture-replacement",
+      "acceptance": "Active employee/availability, shift overlap, approved leave conflicts and timesheet reconciliation."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-events.integration.test.ts",
+      "regressions": [
+        "tests/integration/planned-platform-closure.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ],
+      "mode": "native-architecture-replacement",
+      "acceptance": "Transactional Mongo business event consumer, receipt deduplication, recipient authorization, replay and rollback."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-external-references.test.ts",
+      "regressions": [
+        "tests/integration/siza-core-migration.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ],
+      "mode": "native-architecture-replacement",
+      "acceptance": "Native CMS, form and LMS references with tenant/grant fences; no external URL or legacy service fetch."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-identity.test.ts",
+      "regressions": [
+        "tests/integration/oidc.test.mjs",
+        "tests/integration/identity-siza.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ],
+      "mode": "native-architecture-replacement",
+      "acceptance": "OIDC signature/audience/expiry/nonce and local current membership replace legacy introspection."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-policy.test.ts",
+      "regressions": [
+        "tests/identity-siza.test.mjs",
+        "tests/integration/business.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/siza-original-domain-parity.test.mjs"
+      ],
+      "mode": "native-equivalent-contract",
+      "acceptance": "Default-deny role/grant/ownership checks, private HR grant and redacted directory, plan entitlement."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-subscription.test.ts",
+      "regressions": [
+        "tests/integration/planned-platform-closure.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ],
+      "mode": "native-equivalent-contract",
+      "acceptance": "Signed plan states, monotonic revisions and replay; immutable native plan registration rejects duplicate capability declarations."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/integration-routes.integration.test.ts",
+      "regressions": [
+        "tests/integration/integrations.test.mjs",
+        "tests/integration/hr-bridge.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ],
+      "mode": "native-architecture-replacement",
+      "acceptance": "Real native HTTP authorization, tenant isolation, CRM concurrent replay, audit/event/receipt and other integration flows."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/support-rules.test.mjs",
+      "regressions": [
+        "tests/siza-source-support.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ],
+      "mode": "native-contract",
+      "acceptance": "Exact support rules plus native closed-ticket reopen/SLA, merge and redaction regressions."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/cms/apps/api/src/content-rules.test.mjs",
+      "regressions": [
+        "tests/siza-source-cms.test.mjs"
+      ],
+      "mode": "native-contract",
+      "acceptance": "Native source CMS contract tests and typed validation."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/cms/apps/api/src/reference-lifecycle.integration.test.ts",
+      "regressions": [
+        "tests/integration/siza-core-migration.test.mjs",
+        "tests/integration/publishing.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ],
+      "mode": "native-architecture-replacement",
+      "acceptance": "Mongo CMS nested relations, declared refs, publication/template lifecycle, archive guards."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/forma/src/form-rules.test.ts",
+      "regressions": [
+        "tests/forma-capacity.test.mjs",
+        "tests/integration/integrations.test.mjs",
+        "tests/siza-original-domain-parity.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
+      ],
+      "mode": "native-equivalent-contract",
+      "acceptance": "Native conditional answers, numeric zero, hidden fields and closed-form enforcement."
+    },
+    {
+      "original": "server/modules/siza/_source/modules/lms/test/learning-rules.test.mjs",
+      "regressions": [
+        "tests/siza-source-learning.test.mjs",
+        "tests/integration/learning.test.mjs"
+      ],
+      "mode": "native-contract",
+      "acceptance": "Native exact learning rules and real enrollment, assessment and certificate scenarios."
+    }
+  ],
+  "recovery": [
+    {
+      "system": "pigeon",
+      "test": "tests/integration/all-track-closure.test.mjs",
+      "scenarios": [
+        "expired-claim concurrent worker",
+        "atomic rollback of audit and queue",
+        "receipt tamper and replay"
+      ]
+    },
+    {
+      "system": "podium-delivery",
+      "test": "tests/integration/podium-local-runtime.test.mjs",
+      "scenarios": [
+        "expired-claim concurrent worker",
+        "scope isolation",
+        "persisted resource and health"
+      ]
+    },
+    {
+      "system": "podium-provisioning",
+      "test": "tests/integration/podium-provisioning.test.mjs",
+      "scenarios": [
+        "concurrent worker claim",
+        "idempotent registration",
+        "scope isolation"
+      ]
+    },
+    {
+      "system": "identity",
+      "test": "tests/integration/all-track-closure.test.mjs",
+      "scenarios": [
+        "concurrent OIDC callback",
+        "single-use invitation"
+      ]
+    }
+  ],
+  "localGeneratedEvidence": {
+    "job": 151568663872,
+    "sourceBuiltPackages": 21,
+    "categories": [
+      "api-as-a-service",
+      "internal-enterprise-tools",
+      "mobile-saas"
+    ],
+    "install": "passed",
+    "test": "passed",
+    "build": "passed",
+    "publicRegistry": "failed: @saplings/uikit HTTP 404"
+  },
+  "browserFunctionalEvidence": {
+    "mode": "UI request fixtures; distinct from real Mongo backend acceptance",
+    "scenarios": [
+      "Siza configuration/forms/validated attachment",
+      "Podium release gate and reviewed role",
+      "Harbor scoped route",
+      "Kingsman directory and route guard",
+      "Pigeon mock receipt",
+      "Pulse report/export",
+      "Kubera settlement/reconciliation"
+    ],
+    "latestCommitQualification": "pending"
+  },
+  "sizaClosure": {
+    "mode": "bounded native implementation acceptance; original PostgreSQL/process/proxy topology not recreated",
+    "pendingQualification": true,
+    "delivered": [
+      "durable business event consumer with receipts, replay and recipient ACL",
+      "automatic SLA escalation with transactional audit and event",
+      "commercial handoff fence",
+      "explicit scoped all-record grants and redacted staff directory",
+      "original embedded test scenarios for billing, discovery and events",
+      "default-deny original workspace domain grants, read/write ceilings, plan revocation, public delivery scope",
+      "native local reference graph lifecycle, fixed scoped references, OIDC audience and expiry checks",
+      "original closed ticket reopen with SLA renewal, CMS business references and employee directory UI"
+    ],
+    "remainingReview": [
+      "Final grouped qualification after isolated identity acceptance phases",
+      "C08 cross-product verification and live providers",
+      "C08 capability-by-capability source disposition; original source preserved"
+    ],
+    "qualifiedBaseline": {
+      "commit": "e4aa737fdd56a37c7fe3eccd7c6be024aea055b6",
+      "run": 49301720874,
+      "job": 151695481693,
+      "unit": 156,
+      "mongo": 101,
+      "browser": 18
+    },
+    "subsequentQualification": {
+      "commit": "51d4b4410621ae31e7299075f5680437430486bb",
+      "run": 49303987792,
+      "job": 151703423029,
+      "unit": 156,
+      "mongoPassed": 104,
+      "mongoTotal": 105,
+      "failure": "Integration test exhausted 120-request API rate-limit budget at final revoked-session assertion; split into fresh API process with shared persisted state and independently verify original limit."
+    },
+    "intentionalDifferences": [
+      "unified local session/OIDC instead of original inter-service HTTP identity",
+      "Mongo instead of original PostgreSQL",
+      "stricter independent approvals and explicit named workspace grants",
+      "redacted employee directory; full employee records require private HR access",
+      "old proxy and per-process environment contracts retained as reference, not recreated"
+    ]
+  },
+  "realBrowserQualification": {
+    "mode": "built React + real Express + disposable Mongo replica set; no intercepted HTTP",
+    "test": "tests/browser-real/seven-product.spec.ts",
+    "status": "awaiting CI",
+    "scope": "Seven native product workflows and session revocation; not exhaustive legacy or live provider parity."
+  }
+}

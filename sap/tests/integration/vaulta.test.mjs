@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { randomUUID } from 'node:crypto';
+import { MongoClient } from 'mongodb';
+import { createRepositories } from '../../server/db/mongo.ts';
+test('Vaulta binary roundtrip, folder isolation, sharing, trash and revisions', async t => {
+  const client = new MongoClient(process.env.SAP_TEST_MONGO_URI);
+  await client.connect();
+  const db = client.db('sap_test_' + randomUUID().replaceAll('-', ''));
+  t.after(async () => { try { await db.dropDatabase(); } finally { await client.close(); } });
+  const r = await createRepositories(db);
+  const a = { tenantId: 'a', userId: 'alice', email: '', role: 'editor', sessionId: 's' };
+  const b = { ...a, userId: 'bob' }, foreign = { ...b, tenantId: 'b' };
+  const folder = await r.transaction(() => r.vaulta.create(a, 'Documents', null));
+  const data = Buffer.from([0, 1, 255, 9]).toString('base64');
+  const file = await r.transaction(() => r.vaulta.create(a, 'binary.bin', folder.id, data));
+  assert.equal((await r.vaulta.download(a, file.id)).base64, data);
+  await assert.rejects(r.vaulta.download(b, file.id), { code: 'file_not_found' });
+  await assert.rejects(r.transaction(() => r.vaulta.create(b, 'foreign.bin', folder.id, data)), { code: 'folder_not_found' });
+  await r.transaction(() => r.vaulta.share(a, file.id, b.userId, true));
+  assert.equal((await r.vaulta.list(b, null, 'shared')).length, 1);
+  assert.equal((await r.vaulta.download(b, file.id)).base64, data);
+  await assert.rejects(r.vaulta.download(foreign, file.id), { code: 'file_not_found' });
+  await assert.rejects(r.transaction(() => r.vaulta.mutate(b, file.id, file.revision, 'trash')), { code: 'item_not_found' });
+  await r.transaction(() => r.vaulta.star(b, file.id, true));
+  assert.equal((await r.vaulta.list(b, null, 'starred')).length, 1);
+  const trashed = await r.transaction(() => r.vaulta.mutate(a, file.id, file.revision, 'trash'));
+  await assert.rejects(r.vaulta.download(b, file.id), { code: 'file_not_found' });
+  const restored = await r.transaction(() => r.vaulta.mutate(a, file.id, trashed.revision, 'restore'));
+  await r.transaction(() => r.vaulta.share(a, file.id, b.userId, false));
+  await assert.rejects(r.vaulta.download(b, file.id), { code: 'file_not_found' });
+  assert.equal((await r.vaulta.list(a, null, 'search', 'binary')).length, 1);
+  await assert.rejects(r.transaction(() => r.vaulta.mutate(a, file.id, 1, 'rename', 'wrong')), { code: 'revision_conflict' });
+  assert.equal((await r.transaction(() => r.vaulta.mutate(a, file.id, restored.revision, 'rename', 'new.bin'))).name, 'new.bin');
+});
+
+test('chunk upload, recursive trash/restore, quota accounting and revocable links',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db);const a={tenantId:'a',userId:'alice',role:'owner',email:'',sessionId:'s'},b={...a,tenantId:'b'};
+ const folder=await r.transaction(()=>r.vaulta.create(a,'folder',null));
+ const child=await r.transaction(()=>r.vaulta.create(a,'child',folder.id));
+ const bytes=Buffer.alloc(200000,42);
+ const up=await r.transaction(()=>r.vaulta.beginUpload(a,'file.bin',child.id,bytes.length));
+ await assert.rejects(r.transaction(()=>r.vaulta.chunk(b,up.id,0,bytes.subarray(0,131072).toString('base64'))),{code:'upload_not_found'});
+ await r.transaction(()=>r.vaulta.chunk(a,up.id,0,bytes.subarray(0,131072).toString('base64')));
+ await assert.rejects(r.transaction(()=>r.vaulta.finishUpload(a,up.id)),{code:'upload_incomplete'});
+ await r.transaction(()=>r.vaulta.chunk(a,up.id,131072,bytes.subarray(131072).toString('base64')));
+ const file=await r.transaction(()=>r.vaulta.finishUpload(a,up.id));
+ assert.deepEqual(Buffer.from((await r.vaulta.download(a,file.id)).base64,'base64'),bytes);
+ assert.equal((await r.vaulta.usage('a')).bytes,200000);
+ const link=await r.transaction(()=>r.vaulta.issueShare(a,file.id,1));
+ assert.equal((await r.vaulta.publicDownload(link.token,async()=>true)).size,200000);
+ await assert.rejects(r.vaulta.publicDownload(link.token,async()=>false),{code:'share_not_found'});
+ const root=(await r.vaulta.list(a,null,'folder'))[0];
+ await assert.rejects(r.transaction(()=>r.vaulta.mutate(a,folder.id,root.revision,'move',child.id)),{code:'invalid_parent'});
+ const trash=await r.transaction(()=>r.vaulta.mutate(a,folder.id,root.revision,'trash'));
+ await assert.rejects(r.vaulta.download(a,file.id),{code:'file_not_found'});
+ await assert.rejects(r.vaulta.publicDownload(link.token,async()=>true),{code:'share_not_found'});
+ const restored=await r.transaction(()=>r.vaulta.mutate(a,folder.id,trash.revision,'restore'));
+ assert.equal((await r.vaulta.download(a,file.id)).size,200000);
+ const again=await r.transaction(()=>r.vaulta.mutate(a,folder.id,restored.revision,'trash'));
+ assert.equal((await r.transaction(()=>r.vaulta.purge(a,folder.id,again.revision))).deleted,3);
+ assert.equal((await r.vaulta.usage('a')).bytes,0);
+});
+
+test('recursive folder copy preserves bytes, excludes trash and shares, and rolls back conflicts',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),a={tenantId:'a',userId:'alice',role:'editor',email:'',sessionId:'s'},b={...a,userId:'bob'},foreign={...a,tenantId:'b'};
+ const tx=fn=>r.transaction(fn);
+ const root=await tx(()=>r.vaulta.create(a,'root',null)),child=await tx(()=>r.vaulta.create(a,'nested',root.id));
+ const data=Buffer.from('content').toString('base64'),file=await tx(()=>r.vaulta.create(a,'file.txt',child.id,data)),trash=await tx(()=>r.vaulta.create(a,'trash.txt',child.id,data));
+ await tx(()=>r.vaulta.share(a,file.id,b.userId,true));
+ await tx(()=>r.vaulta.mutate(a,trash.id,trash.revision,'trash'));
+ const latest=(await r.vaulta.list(a,null,'folder')).find(x=>x.id===root.id);
+ await assert.rejects(tx(()=>r.vaulta.mutate(foreign,root.id,latest.revision,'copy','foreign')),{code:'item_not_found'});
+ await assert.rejects(tx(()=>r.vaulta.mutate(b,root.id,latest.revision,'copy','denied')),{code:'item_not_found'});
+ const before=await r.vaulta.usage('a');
+ const cloned=await tx(()=>r.vaulta.mutate(a,root.id,latest.revision,'copy','copy'));
+ const children=await r.vaulta.list(a,cloned.id,'folder');assert.equal(children.length,1);
+ const copied=await r.vaulta.list(a,children[0].id,'folder');assert.equal(copied.length,1);assert.notEqual(copied[0].id,file.id);
+ assert.equal((await r.vaulta.download(a,copied[0].id)).base64,data);
+ await assert.rejects(r.vaulta.download(b,copied[0].id),{code:'file_not_found'});
+ assert.equal((await r.vaulta.usage('a')).items,before.items+3);
+ assert.equal((await r.vaulta.usage('a')).bytes,before.bytes+7);
+ await assert.rejects(tx(()=>r.vaulta.mutate(a,root.id,latest.revision,'copy','copy')),{code:'name_conflict'});
+ assert.equal((await r.vaulta.usage('a')).items,before.items+3);
+});
+
+ test('Vaulta local object provider is immutable, tenant scoped and transactionally removed',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),a={tenantId:'a',userId:'owner',role:'owner',email:'',sessionId:'s'},tx=f=>r.transaction(f);
+ const file=await tx(()=>r.vaulta.create(a,'immutable.bin',null,Buffer.from('original').toString('base64')));
+ const meta=await db.collection('sap_vaulta_items').findOne({tenantId:'a',id:file.id});assert.equal(meta.base64,undefined);assert.equal(meta.objectSha256.length,64);
+ assert.equal((await r.vaulta.download(a,file.id)).base64,Buffer.from('original').toString('base64'));
+ await assert.rejects(r.vaulta.objects.read('b',file.id),{code:'file_content_missing'});
+ await db.collection('sap_vaulta_objects').updateOne({tenantId:'a',id:file.id},{$set:{base64:Buffer.from('modified').toString('base64')}});
+ await assert.rejects(r.vaulta.download(a,file.id),{code:'file_integrity_conflict'});
+ const trash=await tx(()=>r.vaulta.mutate(a,file.id,file.revision,'trash'));
+ await tx(()=>r.vaulta.purge(a,file.id,trash.revision));assert.equal(await db.collection('sap_vaulta_objects').countDocuments({tenantId:'a',id:file.id}),0);
+ });
+
+test('Vaulta expiring member grants and bounded confirmed trash cleanup',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),a={tenantId:'a',userId:'alice',role:'editor',email:'',sessionId:'s'},b={...a,userId:'bob'},tx=f=>r.transaction(f);
+ const file=await tx(()=>r.vaulta.create(a,'private.txt',null,Buffer.from('private').toString('base64')));
+ await tx(()=>r.vaulta.share(a,file.id,b.userId,true,new Date(Date.now()+3600000).toISOString()));assert.equal((await r.vaulta.list(b,null,'shared')).length,1);
+ await db.collection('sap_vaulta_items').updateOne({tenantId:'a',id:file.id},{$set:{'memberGrants.0.expiresAt':'2000-01-01T00:00:00.000Z'}});
+ assert.equal((await r.vaulta.list(b,null,'shared')).length,0);await assert.rejects(r.vaulta.download(b,file.id),{code:'file_not_found'});
+ await tx(()=>r.vaulta.mutate(a,file.id,file.revision,'trash'));assert.equal((await tx(()=>r.vaulta.emptyTrash(a,true))).deleted,0);assert.equal((await tx(()=>r.vaulta.emptyTrash(b,false))).deleted,0);assert.equal((await tx(()=>r.vaulta.emptyTrash(a,false))).deleted,1);
+});
+
+test('Vaulta folder read inheritance is dynamic and direct write grants authorize rename only',async t=>{const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});const r=await createRepositories(db),a={tenantId:'a',userId:'alice',role:'editor',email:'',sessionId:'s'},b={...a,userId:'bob'},tx=f=>r.transaction(f);const folder=await tx(()=>r.vaulta.create(a,'shared',null));const file=await tx(()=>r.vaulta.create(a,'file',folder.id,Buffer.from('data').toString('base64')));await tx(()=>r.vaulta.share(a,folder.id,b.userId,true));assert.equal((await r.vaulta.list(b,folder.id,'folder')).length,1);assert.equal((await r.vaulta.download(b,file.id)).size,4);await assert.rejects(tx(()=>r.vaulta.mutate(b,file.id,file.revision,'rename','denied')),{code:'item_not_found'});await tx(()=>r.vaulta.share(a,file.id,b.userId,true,null,'write'));const renamed=await tx(()=>r.vaulta.mutate(b,file.id,file.revision,'rename','allowed'));assert.equal(renamed.name,'allowed');await assert.rejects(tx(()=>r.vaulta.mutate(b,file.id,renamed.revision,'trash')),{code:'item_not_found'});await tx(()=>r.vaulta.share(a,file.id,b.userId,false));await tx(()=>r.vaulta.share(a,folder.id,b.userId,false));await assert.rejects(r.vaulta.download(b,file.id),{code:'file_not_found'});});

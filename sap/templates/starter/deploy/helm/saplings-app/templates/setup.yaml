@@ -1,0 +1,63 @@
+{{- $phase := .Values.setup.phase -}}
+{{- if $phase -}}
+{{- if not (has $phase (list "migrate" "bootstrap")) -}}
+{{- fail "setup.phase must be migrate or bootstrap" -}}
+{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-{{ $phase }}
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 300
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: {{ $phase }}
+          image: {{ include "saplings.apiImage" . | quote }}
+          command: ['node', {{ printf "dist/deployment/%s.js" $phase | quote }}]
+          {{- if eq $phase "migrate" }}
+          envFrom:
+            - secretRef:
+                name: {{ required "existingMigrationSecret required" .Values.setup.existingMigrationSecret | quote }}
+          {{- else }}
+          envFrom:
+            - secretRef:
+                name: {{ required "existingRuntimeSecret required" .Values.existingRuntimeSecret | quote }}
+          env:
+            - { name: NODE_ENV, value: production }
+            - { name: SAPLINGS_STARTER_PROFILE, value: durable }
+            - { name: SAPLINGS_SANDBOX, value: 'false' }
+            - { name: SAPLINGS_DEPLOYMENT_ENVIRONMENT, value: {{ .Values.environment | quote }} }
+            - { name: SAPLINGS_SIGNING_KEY_FILE, value: /run/starter/signing-key.pem }
+            - { name: SAPLINGS_BOOTSTRAP_FILE, value: /run/bootstrap/accounts.json }
+          volumeMounts:
+            - { name: signing, mountPath: /run/starter, readOnly: true }
+            - { name: bootstrap, mountPath: /run/bootstrap, readOnly: true }
+          {{- end }}
+          securityContext:
+            {{- include "saplings.runtimeSecurity" . | nindent 12 }}
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: '1', memory: 768Mi }
+      {{- if eq $phase "bootstrap" }}
+      volumes:
+        - name: signing
+          secret:
+            secretName: {{ required "existingSigningSecret required" .Values.existingSigningSecret | quote }}
+            defaultMode: 0440
+        - name: bootstrap
+          secret:
+            secretName: {{ required "existingBootstrapSecret required" .Values.setup.existingBootstrapSecret | quote }}
+            defaultMode: 0440
+      {{- end }}
+{{- end }}

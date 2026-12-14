@@ -1,0 +1,213 @@
+{
+  "sourceCommit": "8e8ed5b3e355fe036df0472901a62a0ab2643c65",
+  "product": "kubera",
+  "sourceRoot": "platforms/kubera",
+  "counts": {
+    "docs": 14,
+    "ui": 2,
+    "server": 2,
+    "shared": 4
+  },
+  "files": [
+    {
+      "source": "platforms/kubera/README.md",
+      "destination": "sap/docs/source/kubera/README.md",
+      "sha": "a69769322f0362ddb8c5d56cdee14f1c26e32977",
+      "size": 3634,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/README.md",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/apps/admin/src/main.tsx",
+      "destination": "sap/ui/modules/kubera/_source/main.tsx",
+      "sha": "f9bf2da7560db596da6ba43f2e73b8baf4f574c5",
+      "size": 7241,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/ui/main.tsx",
+      "state": "awaiting-adaptation"
+    },
+    {
+      "source": "platforms/kubera/apps/admin/src/style.css",
+      "destination": "sap/ui/modules/kubera/_source/style.css",
+      "sha": "a5f739cd91b7917d3ad58e380e94df7d13b8aeb6",
+      "size": 3417,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/ui/style.css",
+      "state": "awaiting-adaptation"
+    },
+    {
+      "source": "platforms/kubera/apps/api/src/index.ts",
+      "destination": "sap/server/modules/kubera/_source/index.ts",
+      "sha": "0018053dda38d621ddc0a80c19347ebca98dd1f3",
+      "size": 10179,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/server/index.ts",
+      "state": "awaiting-adaptation"
+    },
+    {
+      "source": "platforms/kubera/apps/worker/src/index.ts",
+      "destination": "sap/server/modules/kubera/_source/worker/index.ts",
+      "sha": "24031a72b730e45876d98a2061b5de612eea5561",
+      "size": 1206,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/server/worker/index.ts",
+      "state": "awaiting-adaptation"
+    },
+    {
+      "source": "platforms/kubera/docs/01-platform-architecture-and-contracts.pdf",
+      "destination": "sap/docs/source/kubera/01-platform-architecture-and-contracts.pdf",
+      "sha": "086d0fd3edea1387e6e66c8f484228169e78ce54",
+      "size": 17996,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/01-platform-architecture-and-contracts.pdf",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/02-catalog-checkout-and-orders.pdf",
+      "destination": "sap/docs/source/kubera/02-catalog-checkout-and-orders.pdf",
+      "sha": "baac4e1cc8dc70ea2dc4123168b2a664d633fd02",
+      "size": 10373,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/02-catalog-checkout-and-orders.pdf",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/03-payments-ledger-and-reconciliation.pdf",
+      "destination": "sap/docs/source/kubera/03-payments-ledger-and-reconciliation.pdf",
+      "sha": "19743a624ba60955b0ead4e2ca2d22c4ae878ec4",
+      "size": 9695,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/03-payments-ledger-and-reconciliation.pdf",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/04-billing-usage-and-credits.pdf",
+      "destination": "sap/docs/source/kubera/04-billing-usage-and-credits.pdf",
+      "sha": "2920b854819280d854d20d55d60a116bde2d2792",
+      "size": 11324,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/04-billing-usage-and-credits.pdf",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/05-entitlements-distribution-licenses-affiliates.pdf",
+      "destination": "sap/docs/source/kubera/05-entitlements-distribution-licenses-affiliates.pdf",
+      "sha": "3f5d7b53b547d2070f2e9848266efb2a4bbb9155",
+      "size": 13701,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/05-entitlements-distribution-licenses-affiliates.pdf",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/06-kubera-unified-client-sdk.pdf",
+      "destination": "sap/docs/source/kubera/06-kubera-unified-client-sdk.pdf",
+      "sha": "ba42e366fc556413cced4d873484bdfa237781aa",
+      "size": 17602,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/06-kubera-unified-client-sdk.pdf",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/07-api-json-schema-and-events.pdf",
+      "destination": "sap/docs/source/kubera/07-api-json-schema-and-events.pdf",
+      "sha": "d6cc7e8cfbbb1896c750d3cdc9bf56a9b250dddb",
+      "size": 8202,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/07-api-json-schema-and-events.pdf",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/API.md",
+      "destination": "sap/docs/source/kubera/API.md",
+      "sha": "778f45b23bd884d36c3b40e3693ba214cf508699",
+      "size": 1646,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/API.md",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/ARCHITECTURE.md",
+      "destination": "sap/docs/source/kubera/ARCHITECTURE.md",
+      "sha": "e03f529652a5e83a90ac915d1f5ffae5fbfea73e",
+      "size": 2352,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/ARCHITECTURE.md",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/DEVELOPMENT_NOTES.md",
+      "destination": "sap/docs/source/kubera/DEVELOPMENT_NOTES.md",
+      "sha": "d62a1147824cc33b0d949e2078e478ae6011f91c",
+      "size": 719,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/DEVELOPMENT_NOTES.md",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/IMPLEMENTATION_GAPS.md",
+      "destination": "sap/docs/source/kubera/IMPLEMENTATION_GAPS.md",
+      "sha": "d9c09396bb0be2b1d61eb93887e973333a24e707",
+      "size": 5630,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/IMPLEMENTATION_GAPS.md",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/SDK_USAGE.md",
+      "destination": "sap/docs/source/kubera/SDK_USAGE.md",
+      "sha": "79f95f22674c01021e64548da872286da23075ba",
+      "size": 878,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/SDK_USAGE.md",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/docs/TEST_PLAN.md",
+      "destination": "sap/docs/source/kubera/TEST_PLAN.md",
+      "sha": "d203d816042feafce9df6fff0c31842a02bc932d",
+      "size": 1772,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/docs/TEST_PLAN.md",
+      "state": "source-document"
+    },
+    {
+      "source": "platforms/kubera/packages/contracts/src/index.ts",
+      "destination": "sap/shared/kubera/_source/contracts/index.ts",
+      "sha": "792ab2a6321b016bba49be70d5763739e96ecae1",
+      "size": 1444,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/shared/contracts/index.ts",
+      "state": "awaiting-adaptation"
+    },
+    {
+      "source": "platforms/kubera/packages/db/src/index.ts",
+      "destination": "sap/shared/kubera/_source/db/index.ts",
+      "sha": "f7cd10a66dd22c527018a74b945dfcde9c16e082",
+      "size": 403,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/shared/db/index.ts",
+      "state": "awaiting-adaptation"
+    },
+    {
+      "source": "platforms/kubera/packages/db/src/schema.ts",
+      "destination": "sap/shared/kubera/_source/db/schema.ts",
+      "sha": "5dd84874aafb448fcec8bd972dcc791641f9b0dd",
+      "size": 5194,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/shared/db/schema.ts",
+      "state": "awaiting-adaptation"
+    },
+    {
+      "source": "platforms/kubera/packages/sdk/src/index.ts",
+      "destination": "sap/shared/kubera/_source/sdk/index.ts",
+      "sha": "7cc113adee6f768af6e6ffedceb5ee27760f5778",
+      "size": 3438,
+      "mode": "100644",
+      "previousDestination": "sap/ports/kubera/shared/sdk/index.ts",
+      "state": "awaiting-adaptation"
+    }
+  ],
+  "relocationBase": "00d2824cb3076b5e4f2cd8b1e23b8ec72a66395a",
+  "scope": "Canonical source provenance. Awaiting-adaptation is not runtime integration."
+}

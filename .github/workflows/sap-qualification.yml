@@ -1,0 +1,142 @@
+name: SAP Qualification
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sap-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: sap
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - name: Verify source preservation
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$PR_HEAD_SHA" ]; then
+            # The PR event base can race a newer merge-ref checkout. Compare to
+            # the exact first parent of the checked-out merge, while verifying
+            # the PR head is exactly its second parent. Preserve the full gate.
+            test "$(git rev-parse HEAD^2)" = "$PR_HEAD_SHA"
+            ACTUAL_BASE="$(git rev-parse HEAD^1)"
+            npm run verify:baseline -- "$ACTUAL_BASE"
+          elif [ -n "$BASE_SHA" ]; then
+            npm run verify:baseline -- "$BASE_SHA"
+          else
+            npm run verify:baseline
+          fi
+      - name: Require committed lockfile
+        run: git ls-files --error-unmatch package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --workspaces=false
+      - name: Verify source disposition integrity
+        run: npm run verify:disposition
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit and HTTP contracts
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Start disposable Mongo replica set
+        run: |
+          docker run -d --name sap-qualification-mongo -p 127.0.0.1:27017:27017 mongo:8 --replSet saprs --bind_ip_all
+          for attempt in $(seq 1 60); do
+            if docker exec sap-qualification-mongo mongosh --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec sap-qualification-mongo mongosh --quiet --eval 'rs.initiate({_id:"saprs",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 60); do
+            if docker exec sap-qualification-mongo mongosh --quiet --eval 'if (!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Real MongoDB integration
+        env:
+          SAP_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=saprs
+        run: npm run test:mongo
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Real built UI and Mongo browser qualification
+        env:
+          SAP_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=saprs
+        run: |
+          export SAP_BROWSER_TEST_PASSWORD="$(node -e 'process.stdout.write("Aa1!" + require("node:crypto").randomBytes(24).toString("hex"))')"
+          echo "::add-mask::$SAP_BROWSER_TEST_PASSWORD"
+          npm run test:browser:real
+      - name: Stop disposable Mongo
+        if: always()
+        run: docker rm -f sap-qualification-mongo || true
+      - name: Browser qualification
+        run: npm run test:browser
+      - name: Dependency audit
+        run: npm audit --audit-level=high --workspaces=false
+
+  qualify-generated:
+    name: Generated template (${{ matrix.category }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        category: [api-as-a-service, internal-enterprise-tools, mobile-saas]
+    defaults:
+      run:
+        working-directory: sap
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+      - name: Install SAP dependencies
+        run: npm ci --ignore-scripts --workspaces=false
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@10.11.0 --ignore-scripts
+      - name: Qualify generated archive installation, tests and build
+        env:
+          CATEGORY: ${{ matrix.category }}
+        run: node --experimental-strip-types scripts/qualify-generated-template.mjs "$CATEGORY"
+  qualify-generated-local:
+    name: Generated templates (source-built local packages)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: sap
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+      - name: Install SAP dependencies and pinned pnpm
+        run: |
+          npm ci --ignore-scripts --workspaces=false
+          npm install --global pnpm@10.11.0 --ignore-scripts
+      - name: Build and pack required local Saplings packages
+        run: node --experimental-strip-types scripts/prepare-local-template-packs.mjs "$RUNNER_TEMP/sap-local-packs"
+      - name: Install, test and build all three generated templates using local packs
+        run: |
+          export SAP_LOCAL_PACKAGE_MANIFEST="$RUNNER_TEMP/sap-local-packs/packs.json"
+          result=0
+          for category in api-as-a-service internal-enterprise-tools mobile-saas; do
+            node --experimental-strip-types scripts/qualify-generated-template.mjs "$category" || result=1
+          done
+          exit "$result"

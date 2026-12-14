@@ -1,0 +1,6 @@
+import type {JsonObject} from './contracts.ts';
+/** Browser/React-compatible SDK. The ingestion key is write-only, scoped and revocable. */
+export function createPulseClient(options:{baseUrl:string;key:string;fetcher?:typeof fetch}){
+ const send=async(path:string,body:unknown)=>{const res=await (options.fetcher??fetch)(options.baseUrl.replace(/\/$/,'')+'/api/sdk/pulse/'+path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+options.key},body:JSON.stringify(body)});if(!res.ok)throw Error('Pulse request failed: '+res.status);return res.json() as Promise<unknown>;};
+ return {track:(event:string,distinctId:string,properties:JsonObject={},eventId=crypto.randomUUID())=>send('events',{events:[{event,distinctId,properties,eventId}]}),batch:(events:unknown[])=>send('events',{events}),expose:(id:string,distinctId:string,attributes:JsonObject={})=>send('expose',{id,distinctId,attributes}),error:(message:string,name='Error',release?:string,id=crypto.randomUUID())=>send('error',{id,message,name,...(release?{release}:{})}),metric:(name:string,value:number,id=crypto.randomUUID())=>send('metric',{id,name,value}),evaluate:(key:string,distinctId:string,attributes:JsonObject={})=>send('evaluate',{key,distinctId,attributes})};
+}
