@@ -175,8 +175,35 @@ export class VaultaRepository {
     if (row.trashed && action !== 'restore') throw new HttpError(409, 'item_trashed');
     if (!row.trashed && action === 'restore') throw new HttpError(409, 'not_trashed');
     if (action === 'copy') {
-      if (row.kind !== 'file' || row.base64 === undefined || typeof value !== 'string') throw new HttpError(400, 'invalid_copy');
-      return this.create(actor, value, row.ownerId === actor.userId ? row.parentId : null, row.base64);
+      if (typeof value !== 'string') throw new HttpError(400, 'invalid_copy');
+      const parentId=row.ownerId===actor.userId?row.parentId:null;
+      if(row.kind==='file'){
+        if(row.base64===undefined)throw new HttpError(409,'file_content_missing');
+        return this.create(actor,value,parentId,row.base64);
+      }
+      // Breadth-first metadata traversal, no trashed descendants or cross-owner copies.
+      const descendants=await this.descendants(actor.tenantId,row.id);
+      const active=[row,...descendants.filter(x=>!x.trashed)];
+      if(active.some(x=>x.ownerId!==row.ownerId))throw new HttpError(409,'folder_owner_mismatch');
+      const usage=await this.usage(actor.tenantId),bytes=active.reduce((sum,x)=>sum+x.size,0);
+      if(usage.bytes+bytes>VAULTA_QUOTA||usage.items+active.length>1000)throw new HttpError(409,'quota_exceeded');
+      await this.parent(actor,parentId,actor.userId);
+      const ids=new Map<string,string>();
+      let root:Stored|undefined;
+      for(const item of active){
+        const isRoot=item.id===row.id;
+        const destination=isRoot?parentId:ids.get(item.parentId??'');
+        if(destination===undefined)throw new HttpError(409,'folder_tree_invalid');
+        const id=randomUUID();
+        const source=item.kind==='file'?await this.items.findOne({tenantId:actor.tenantId,id:item.id,ownerId:row.ownerId,trashed:false,kind:'file'},transactionOptions()):null;
+        if(item.kind==='file'&&(source?.base64===undefined||source.size!==item.size))throw new HttpError(409,'file_content_missing');
+        const next:Stored={tenantId:actor.tenantId,id,ownerId:actor.userId,parentId:destination,kind:item.kind,name:isRoot?value:item.name,size:item.size,
+          ...(source?.base64!==undefined?{base64:source.base64}:{}),trashed:false,starredBy:[],sharedWith:[],revision:1,updatedAt:new Date().toISOString()};
+        try{await this.items.insertOne(next,transactionOptions());}catch(e){this.conflict(e);}
+        ids.set(item.id,id);if(isRoot)root=next;
+      }
+      if(!root)throw new Error('Missing copied folder');
+      return this.view(actor,root);
     }
     const children=row.kind==='folder'&&['move','trash','restore'].includes(action)?await this.descendants(actor.tenantId,row.id):[];
     if(action==='move'&&(value===id||children.some(x=>x.id===value)))throw new HttpError(409,'invalid_parent');

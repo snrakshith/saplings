@@ -62,3 +62,26 @@ test('chunk upload, recursive trash/restore, quota accounting and revocable link
  assert.equal((await r.transaction(()=>r.vaulta.purge(a,folder.id,again.revision))).deleted,3);
  assert.equal((await r.vaulta.usage('a')).bytes,0);
 });
+
+test('recursive folder copy preserves bytes, excludes trash and shares, and rolls back conflicts',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),a={tenantId:'a',userId:'alice',role:'editor',email:'',sessionId:'s'},b={...a,userId:'bob'},foreign={...a,tenantId:'b'};
+ const tx=fn=>r.transaction(fn);
+ const root=await tx(()=>r.vaulta.create(a,'root',null)),child=await tx(()=>r.vaulta.create(a,'nested',root.id));
+ const data=Buffer.from('content').toString('base64'),file=await tx(()=>r.vaulta.create(a,'file.txt',child.id,data)),trash=await tx(()=>r.vaulta.create(a,'trash.txt',child.id,data));
+ await tx(()=>r.vaulta.share(a,file.id,b.userId,true));
+ await tx(()=>r.vaulta.mutate(a,trash.id,trash.revision,'trash'));
+ const latest=(await r.vaulta.list(a,null,'folder')).find(x=>x.id===root.id);
+ await assert.rejects(tx(()=>r.vaulta.mutate(foreign,root.id,latest.revision,'copy','foreign')),{code:'item_not_found'});
+ await assert.rejects(tx(()=>r.vaulta.mutate(b,root.id,latest.revision,'copy','denied')),{code:'item_not_found'});
+ const before=await r.vaulta.usage('a');
+ const cloned=await tx(()=>r.vaulta.mutate(a,root.id,latest.revision,'copy','copy'));
+ const children=await r.vaulta.list(a,cloned.id,'folder');assert.equal(children.length,1);
+ const copied=await r.vaulta.list(a,children[0].id,'folder');assert.equal(copied.length,1);assert.notEqual(copied[0].id,file.id);
+ assert.equal((await r.vaulta.download(a,copied[0].id)).base64,data);
+ await assert.rejects(r.vaulta.download(b,copied[0].id),{code:'file_not_found'});
+ assert.equal((await r.vaulta.usage('a')).items,before.items+3);
+ assert.equal((await r.vaulta.usage('a')).bytes,before.bytes+7);
+ await assert.rejects(tx(()=>r.vaulta.mutate(a,root.id,latest.revision,'copy','copy')),{code:'name_conflict'});
+ assert.equal((await r.vaulta.usage('a')).items,before.items+3);
+});
