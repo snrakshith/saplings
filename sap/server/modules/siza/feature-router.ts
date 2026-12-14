@@ -147,11 +147,11 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     res.json({count:page.items.length,limit:100,nextCursor:page.nextCursor,csv:csvRows([['response_id','form_revision','submitted_at','answers_json'],...page.items.map(row=>[row.id,row.formRevision,row.at,JSON.stringify(row.answers)])])});
   }));
   router.post('/lms/:id/learn', asyncRoute(async (req, res) => {
-    const lesson = req.body?.lesson;
-    if (!validName(req.params.id) || !Number.isSafeInteger(lesson) || lesson < 0) throw new HttpError(400, 'invalid_lesson');
+    const lesson = req.body?.lesson,revision=req.body?.revision,sectionId=req.body?.sectionId;
+    if (!validName(req.params.id) || !Number.isSafeInteger(lesson) || lesson < 0||revision!==undefined&&(!Number.isSafeInteger(revision)||revision<1)||sectionId!==undefined&&!validName(sectionId)) throw new HttpError(400, 'invalid_lesson');
     const actor = principal(res);
     res.json(await transaction(async () => {
-      const result = await repo.learn(actor, req.params.id, lesson);
+      const result = await repo.learn(actor, req.params.id, lesson,revision,sectionId);
       await identity.record(actor, 'siza.lms.learn', req.params.id);
       return result;
     }));

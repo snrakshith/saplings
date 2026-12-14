@@ -1,6 +1,6 @@
 import type {Collection,Db} from 'mongodb';
 import {createHash} from 'node:crypto';
-import {registerVersion,transitionVersion,packageRequirements,compatibility as assessCompatibility,dependencyGraph} from '../../../../shared/podium/templates/core.mjs';
+import {registerVersion,transitionVersion,packageRequirements,compatibility as assessCompatibility,dependencyGraph,migrationGuidance} from '../../../../shared/podium/templates/core.mjs';
 import type {Version} from '../../../../shared/podium/templates/core.mjs';
 import {reviewEvidence,verifyReviewEvidence,eligibleReviewedVersion,snapshotEvidence} from '../../../../shared/podium/templates/review-evidence.mjs';
 import {generateTemplate} from './generate.ts';
@@ -29,7 +29,7 @@ export class PodiumTemplateRegistry{
  const packages=catalog.packages();
  const compatibility=assessCompatibility(generated.plan,packages);
  // Source commit identifies the original input checkout, not registry installation or deployment.
- const source=snapshotEvidence({sourceCommit:'62b70c6fde8fabdd2d959be9b3c1d459f2e45fe8',packages,archiveSha256:generated.sha256});
+ const source=snapshotEvidence({sourceCommit:'34e5c9d2c41d3102dbcfcae1cab881e5e6453871',packages,archiveSha256:generated.sha256});
  const evidence=reviewEvidence(generated.plan,input.category,source,compatibility,dependencyGraph(generated.plan,packages));
  const filter={tenantId:actor.tenantId,id:input.category,version:input.version};
  if(await this.rows.findOne(filter,transactionOptions()))throw new HttpError(409,'template_version_exists');
@@ -58,6 +58,11 @@ export class PodiumTemplateRegistry{
  const {_id,...replacement}=next as Row&{_id?:unknown};
  const changed=await this.rows.replaceOne({...filter,revision:row.revision,useCount:row.useCount},replacement,transactionOptions());if(!changed.modifiedCount)throw new HttpError(409,'template_revision_conflict');
  return view(next);
+ }
+ async migration(actor:Principal,id:string,from:string,to:string){
+ admin(actor);if(!semver(from)||!semver(to)||from===to)throw new HttpError(400,'invalid_template_version');
+ const rows=await this.rows.find({tenantId:actor.tenantId,id:{$eq:id},version:{$in:[from,to]}},transactionOptions()).toArray();const old=rows.find(r=>r.version===from),next=rows.find(r=>r.version===to);if(!old||!next||!eligibleReviewedVersion(next))throw new HttpError(409,'migration_target_unavailable');
+ try{return migrationGuidance(old,next);}catch{throw new HttpError(409,'migration_target_unavailable');}
  }
  async consume(actor:Principal,id:string,version:string,name:string,archiveSha256:string){
  admin(actor);if(!semver(version))throw new HttpError(400,'invalid_template_version');

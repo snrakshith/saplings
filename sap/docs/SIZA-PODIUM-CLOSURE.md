@@ -18,3 +18,5 @@ C02/C03: native runtime work, same PR and source trees unchanged.
 | C03-08 | release checklist and integrated native acceptance tests | qualification and complete original coverage |
 
 The original 45 gates are displayed as advisory, matching signed evidence against a supplied release head. No user-provided report can authorize production release. Existing mock provisioning and fixture delivery are explicitly local. No provider credentials or external infrastructure changed. Prior Harbor qualification passed 49223457177.
+
+Additional native work: original Forma draft/answer schema adapter and question editor (sections, descriptions, rating bounds, number step), chapter editor, optional lesson revision/ID fence, 21-package source dependency snapshot and original template migration guidance, canonical signed gate ingestion. Source inventory is not installed dependency evidence. Latest qualification required.

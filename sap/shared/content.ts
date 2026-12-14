@@ -5,7 +5,7 @@ export type BlockKind = (typeof blockKinds)[number];
 export interface ContentBlock { kind: BlockKind; text: string; assetId?:string }
 export const questionKinds = ['text','textarea','select','radio','checkbox','rating','email','number','date'] as const;
 export type QuestionKind = (typeof questionKinds)[number];
-export interface FormQuestion { id?:string; label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string }; purpose?: 'marketing-consent'; min?:number; max?:number; placeholder?:string }
+export interface FormQuestion { id?:string; label: string; kind: QuestionKind; required: boolean; options?: string[]; showWhen?: { question: number; equals: string }; purpose?: 'marketing-consent'; min?:number; max?:number; placeholder?:string;description?:string;section?:string;step?:number }
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;
 export function normalizeBlocks(value: unknown): ContentBlock[] | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > 100) return null;
@@ -30,13 +30,15 @@ export function normalizeQuestions(value: unknown): FormQuestion[] | null {
     const options = item.options;
     if (selectable && (!Array.isArray(options) || options.length < 2 || options.length > 20 || !options.every((x): x is string => text(x,300)) || new Set(options).size !== options.length)) return null;
     if(item.purpose!==undefined&&(item.purpose!=='marketing-consent'||!['radio','select'].includes(kind)||!Array.isArray(options)||options.length!==2||!options.includes('yes')||!options.includes('no')||typeof item.label!=='string'||!item.label.toLowerCase().includes('consent')))return null;
+    if(item.description!==undefined&&(typeof item.description!=='string'||item.description.length>2000)||item.section!==undefined&&(typeof item.section!=='string'||item.section.length>100)||item.step!==undefined&&(typeof item.step!=='number'||!Number.isFinite(item.step)||item.step<=0))return null;
+    if(kind==='rating'&&[item.min,item.max].some(v=>v!==undefined&&(typeof v!=='number'||!Number.isInteger(v)||v<1||v>10)))return null;
     if(item.placeholder!==undefined&&(typeof item.placeholder!=='string'||item.placeholder.length>500))return null;
     if(item.min!==undefined&&(typeof item.min!=='number'||!Number.isFinite(item.min)))return null;
     if(item.max!==undefined&&(typeof item.max!=='number'||!Number.isFinite(item.max)))return null;
     if(typeof item.min==='number'&&typeof item.max==='number'&&item.min>item.max)return null;
     const rule=item.showWhen;
     if(rule!==undefined && (!jsonObject(rule)||typeof rule.question!=='number'||!Number.isInteger(rule.question)||rule.question<0||rule.question>=result.length||typeof rule.equals!=='string'||rule.equals.length>2000||result[rule.question].kind==='checkbox'))return null;
-    result.push({label:item.label,kind,required:item.required,...(typeof item.id==='string'?{id:item.id}:{}),...(typeof item.min==='number'?{min:item.min}:{}),...(typeof item.max==='number'?{max:item.max}:{}),...(typeof item.placeholder==='string'?{placeholder:item.placeholder}:{}),...(item.purpose==='marketing-consent'?{purpose:'marketing-consent' as const}:{}),...(selectable ? {options:options as string[]} : {}),...(rule===undefined?{}:{showWhen:rule as unknown as NonNullable<FormQuestion['showWhen']>})});
+    result.push({label:item.label,kind,required:item.required,...(typeof item.id==='string'?{id:item.id}:{}),...(typeof item.min==='number'?{min:item.min}:{}),...(typeof item.max==='number'?{max:item.max}:{}),...(typeof item.placeholder==='string'?{placeholder:item.placeholder}:{}),...(typeof item.description==='string'?{description:item.description}:{}),...(typeof item.section==='string'?{section:item.section}:{}),...(typeof item.step==='number'?{step:item.step}:{}),...(item.purpose==='marketing-consent'?{purpose:'marketing-consent' as const}:{}),...(selectable ? {options:options as string[]} : {}),...(rule===undefined?{}:{showWhen:rule as unknown as NonNullable<FormQuestion['showWhen']>})});
   }
   return result;
 }
@@ -58,9 +60,9 @@ export function validAnswers(questions: unknown, answers: string[]): boolean {
     }
     if (!answer.trim()) return !q.required;
     if (q.kind === 'select' || q.kind === 'radio') return q.options?.includes(answer) === true;
-    if (q.kind === 'rating') return /^[1-5]$/.test(answer);
+    if (q.kind === 'rating') {const n=Number(answer);return /^\d+$/.test(answer)&&Number.isInteger(n)&&n>=(q.min??1)&&n<=(q.max??5);}
     if(q.kind==='email')return answer.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer);
-    if(q.kind==='number'){const n=Number(answer);return Number.isFinite(n)&&n>=(q.min??-Infinity)&&n<=(q.max??Infinity);}
+    if(q.kind==='number'){const n=Number(answer);return Number.isFinite(n)&&n>=(q.min??-Infinity)&&n<=(q.max??Infinity)&&(!q.step||Math.abs((n-(q.min??0))/q.step-Math.round((n-(q.min??0))/q.step))<1e-8);}
     if(q.kind==='date')return /^\d{4}-\d{2}-\d{2}$/.test(answer)&&Number.isFinite(Date.parse(answer))&&new Date(answer).toISOString().slice(0,10)===answer;
     return true;
   });

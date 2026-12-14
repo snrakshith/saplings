@@ -49,7 +49,7 @@ export interface SizaRepository {
   submission(tenantId:string,formId:string,id:string):Promise<Omit<Submission,'tenantId'>|null>;
   responsePage(tenantId:string,formId:string,after:string,limit:number):Promise<{items:Array<Omit<Submission,'tenantId'>>;nextCursor:string|null}>;
   submissions(tenantId: string, id: string): Promise<Array<Omit<Submission, 'tenantId'>>>;
-  learn(actor: Principal, id: string, lesson: number): Promise<{ completed: number[] }>;
+  learn(actor: Principal, id: string, lesson: number,revision?:number,sectionId?:string): Promise<{ completed: number[] }>;
 }
 const present = ({ id, feature, name, data, state, revision, updatedAt, updatedBy }: Stored): SizaRecord =>
   ({ id, feature, name, data, state, revision, updatedAt, updatedBy });
@@ -221,7 +221,7 @@ export class MongoSizaRepository implements SizaRepository {
   async evaluate(tenantId: string, id: string, account: string, attributes?: Record<string,string>) {
     const record = await this.records.findOne({ tenantId, feature: 'flags', id }, transactionOptions());
     if (!record) throw new HttpError(404, 'not_found');
-    return { enabled: await this.evaluateScoped(tenantId,present(record), account, attributes) };
+    return { enabled: await this.evaluateScoped(tenantId,present(record), account, attributes??{}) };
   }
   async submit(actor: Principal, id: string, answers: string[] | {questionId:string;value:unknown}[], publicOnly = false, revision?: number) {
     const form = await this.records.findOneAndUpdate({ tenantId: actor.tenantId, feature: 'forma', id, state: 'published', ...(publicOnly ? { 'data.public': true } : {}), ...(revision === undefined ? {} : { revision }) }, { $inc: { interactions: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
@@ -247,9 +247,11 @@ export class MongoSizaRepository implements SizaRepository {
     return (await this.responses.find({ tenantId, formId: id }, transactionOptions()).sort({ at: -1 }).limit(100).toArray())
       .map(({ id: responseId, formId, userId, answers, at, formRevision }) => ({ id: responseId, formId, userId, answers, at, formRevision }));
   }
-  async learn(actor: Principal, id: string, lesson: number) {
+  async learn(actor: Principal, id: string, lesson: number,revision?:number,sectionId?:string) {
     const course = await this.records.findOneAndUpdate({ tenantId: actor.tenantId, feature: 'lms', id, state: 'published' }, { $inc: { interactions: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!course) throw new HttpError(404, 'published_course_not_found');
+    if(revision!==undefined&&course.revision!==revision)throw new HttpError(409,'course_revision_conflict');
+    if(sectionId!==undefined&&courseSections(course.data)[lesson]?.id!==sectionId)throw new HttpError(409,'course_section_conflict');
     if (!Number.isSafeInteger(lesson)||lesson<0||lesson >= courseSections(course.data).length) throw new HttpError(400, 'invalid_lesson');
     const filter = { tenantId: actor.tenantId, courseId: id, userId: actor.userId };
     if (course.data.enrollmentApproval === true && !(await this.enrollments.findOne({ ...filter, approved: true }, transactionOptions()))) throw new HttpError(403, 'enrollment_approval_required');

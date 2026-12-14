@@ -49,6 +49,7 @@ export class Scorecards{
  if(!key||key.validFrom>s.observedAt||key.validUntil<=now||s.expiresAt>key.validUntil||!safe(()=>verify(null,Buffer.from(JSON.stringify([scope.tenantId,s])),key.publicKey,Buffer.from(raw.signature as string,'base64'))))throw new HttpError(409,'scorecard_evidence_untrusted');
  const doc=safe(()=>JSON.parse(raw.artifact as string));if(!jsonObject(doc)||doc.schema!=='saplings-scorecard-measurements-v1')throw new HttpError(400,'invalid_scorecard_artifact');
  const projected=safe(()=>projectScorecardMeasurements(doc.kind,doc.data));if(!projected?.length)throw new HttpError(400,'invalid_scorecard_artifact');
+ if(projected.some(p=>p.metric==='release.gates'&&p.details?.commit!==s.commit))throw new HttpError(409,'scorecard_evidence_scope');
  const id=sha(JSON.stringify([scope.tenantId,s]));const prior=await this.observations.find({...scope,id},transactionOptions()).toArray();if(prior.length)return {id,replayed:true,metrics:prior.length};
  if(await this.observations.countDocuments(scope,transactionOptions())+projected.length>2000)throw new HttpError(409,'scorecard_evidence_limit');
  const rows:Observation[]=projected.map(p=>({...scope,...s,...p,id,fingerprint:key.fingerprint}));await this.observations.insertMany(rows,transactionOptions());return {id,replayed:false,metrics:rows.length};

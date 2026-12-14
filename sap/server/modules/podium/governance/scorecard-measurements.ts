@@ -1,5 +1,7 @@
+import {requiredReleaseGates} from '../../../../shared/podium/release-gates.ts';
 /** Canonical projection of signed structured measurements. No provider calls. */
 type Metric =
+  | 'release.gates'
   | 'tests.passRate'
   | 'tests.failed'
   | 'tests.skipped'
@@ -50,7 +52,16 @@ export function projectScorecardMeasurements(kind: unknown, data: unknown): Proj
       details,
       ...(unavailable ? { unavailable: true as const } : {}),
     });
-  if (kind === 'tests') {
+  if(kind==='release'){
+    const d=exact(data,['commit','release','revision','digest','repositoryId','ref','gates']);
+    const hex=(v:unknown,n:number)=>typeof v==='string'&&v.length===n&&/^[a-f0-9]+$/.test(v);
+    const id=(v:unknown)=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.-]{0,119}$/.test(v);
+    if(!hex(d.commit,40)||!id(d.release)||!Number.isSafeInteger(d.revision)||Number(d.revision)<1||!hex(d.digest,64)||!id(d.repositoryId)||typeof d.ref!=='string'||! /^refs\/heads\/[A-Za-z0-9._/-]{1,100}$/.test(d.ref)||!Array.isArray(d.gates)||!d.gates.length||d.gates.length>requiredReleaseGates.length)throw Error('Invalid release evidence');
+    const gates=d.gates.map(raw=>{const g=exact(raw,['id','status','evidenceDigest']);if(!requiredReleaseGates.some(x=>x===g.id)||!['passed','failed','unknown'].includes(String(g.status))||!hex(g.evidenceDigest,64))throw Error('Invalid release gate');return {id:g.id,status:g.status,evidenceDigest:g.evidenceDigest};});
+    if(new Set(gates.map(g=>g.id)).size!==gates.length)throw Error('Duplicate release gate');
+    const passed=gates.filter(g=>g.status==='passed').length;
+    add('release.gates',100*passed/requiredReleaseGates.length,{commit:d.commit,release:d.release,revision:d.revision,digest:d.digest,repositoryId:d.repositoryId,ref:d.ref,gates});
+  } else if (kind === 'tests') {
     const d = exact(data, ['passed', 'failed', 'skipped']);
     const passed = count(d.passed),
       failed = count(d.failed),
