@@ -5,7 +5,7 @@ import {principal} from '../../identity/router.ts';
 import {asyncRoute,HttpError} from '../../app/errors.ts';
 import type {Repositories} from '../../db/contracts.ts';
 const longText=(v:unknown):v is string=>typeof v==='string'&&!!v.trim()&&v.length<=12000;
-const index=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0&&v<50;
+const index=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0&&v<200;
 export function integrationRouter(repos:Repositories){
  const router=Router();
  router.use((_req,res,next)=>{if(!['owner','admin'].includes(principal(res).role))return next(new HttpError(403,'forbidden'));next();});

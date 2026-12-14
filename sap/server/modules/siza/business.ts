@@ -1,3 +1,4 @@
+import {SpecialtyRepository} from './specialty.ts';
 import { randomUUID } from 'node:crypto';
 import type { Collection, Db, Filter } from 'mongodb';
 import type { Principal } from '../../../shared/identity.ts';
@@ -17,6 +18,7 @@ interface Measurement { id: string; tenantId: string; campaignId: string; reques
 const present = ({ id, resource, name, ownerId, state, data, revision, updatedAt }: Stored): BusinessRecord =>
   ({ id, resource, name, ownerId, state, data, revision, updatedAt });
 export class BusinessRepository {
+  readonly specialty:SpecialtyRepository;
   readonly supportMeta:Collection<SupportMeta>;
   readonly slaSettings:Collection<SlaSettings>;
   readonly supportQueues:Collection<SupportQueue>;
@@ -24,9 +26,10 @@ export class BusinessRepository {
   readonly fences: Collection<{tenantId:string;version:number}>;
   readonly rows: Collection<Stored>;
   readonly measurements: Collection<Measurement>;
-  constructor(db: Db) { this.supportMeta=supportMetadata(db);this.slaSettings=slaSettings(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
+  constructor(db: Db) { this.specialty=new SpecialtyRepository(db);this.supportMeta=supportMetadata(db);this.slaSettings=slaSettings(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
   async initialize() {
     await Promise.all([
+      this.specialty.initialize(),
       this.fences.createIndex({tenantId:1},{unique:true}),
       this.slaSettings.createIndex({tenantId:1},{unique:true}),
       this.supportQueues.createIndex({tenantId:1,id:1},{unique:true}),

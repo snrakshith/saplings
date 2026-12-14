@@ -1,3 +1,4 @@
+import {SpecialtyWorkspace} from './SpecialtyWorkspace.tsx';
 import { useState } from 'react';
 import {SupportActions} from './SupportActions.tsx';
 import {SupportQueues} from './SupportQueues.tsx';
@@ -52,7 +53,7 @@ export function BusinessWorkspace() {
     const response = await run('/siza/business/crm/leads/' + item.id + '/convert', { requestId: id, name: item.name + ' opportunity', amountMinor: Number(amount), currency });
     if (response) { setRequestId(''); setResult(response); await refresh(); }
   }
-  return <Panel title="Business Suite">
+  return <><Panel title="Business Suite">
     <p>105 native resource definitions across 23 capabilities. Access is limited by domain grants, ownership and tenant membership. Financial and advertising records are local bookkeeping and simulation, not external transactions.</p>
     <Button disabled={!token || busy} onClick={() => void loadCatalog()}>Load available applications</Button>
     {catalog.length > 0 && <><Field label="Business resource"><select value={resource} onChange={e => selectResource(e.target.value as BusinessResource)}>{catalog.map(x => <option key={x.id} value={x.id}>{x.application} / {x.capability} / {x.id.replaceAll('_',' ')}</option>)}</select></Field>
@@ -81,5 +82,5 @@ export function BusinessWorkspace() {
         </div>{resource==='tickets'&&<SupportActions ticket={item} writable={!!definition?.writable} admin={admin} refresh={refresh}/>}</article>)}
     </>}
     {(message || error) && <Notice error>{message || error}</Notice>}<Result value={result}/>
-  </Panel>;
+  </Panel><SpecialtyWorkspace/></>;
 }

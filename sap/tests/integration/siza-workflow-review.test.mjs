@@ -199,3 +199,21 @@ test('Business invoice reconciliation prevents overpayment, mismatched currency 
  await assert.rejects(change(await create('payments',{invoiceId:invoice.id,amountMinor:1,currency:'INR',reference:'local-2'}),'active'),{code:'invoice_overpayment'});
  assert.equal((await request(path+'/balance')).body.balanceMinor,0);assert.equal((await request(path+'/balance',undefined,b)).status,404);assert.equal((await request(path+'/settle',{revision:invoice.revision})).body.state,'completed');
 });
+
+test('original consent and compliance modules have native authenticated lifecycle and immutable receipts',async t=>{
+ const {r,a,b,request}=await fixture(t),root='/siza/business/specialty';
+ const record=await request(root+'/compliance/controls',{name:'Access review',data:{description:'Review permissions'}});assert.equal(record.status,201);
+ const id=record.body.id;assert.equal((await request(root+'/compliance/controls/'+id,undefined,b)).status,404);
+ assert.equal((await request(root+'/compliance/control-checks',{controlId:id,controlRevision:2,passed:true})).status,409);
+ assert.equal((await request(root+'/compliance/control-checks',{controlId:id,controlRevision:1,passed:true})).status,201);
+ assert.equal((await request(root+'/compliance/control-checks/'+id)).body.items.length,1);
+ const changed=await request(root+'/compliance/controls/'+id+'/change',{revision:1,input:{name:'Revised',status:'active',data:{}}});assert.equal(changed.body.revision,2);
+ assert.equal((await request(root+'/compliance/controls/'+id+'/archive',{revision:1})).status,409);
+ const input={subjectId:'subject',domainId:'site',policyVersion:'v1',categories:{marketing:true,analytics:false}};
+ assert.equal((await request(root+'/consent/decisions',input)).status,201);assert.equal((await request(root+'/consent/decisions/subject/site/marketing')).body.allowed,true);
+ assert.equal((await request(root+'/consent/decisions',{...input,categories:{marketing:false}})).status,201);
+ assert.equal((await request(root+'/consent/decisions/subject/site/marketing')).body.allowed,false);
+ assert.equal((await request(root+'/consent/decisions/subject/site/necessary')).body.allowed,true);
+ assert.equal((await request(root+'/consent/decisions/subject/site')).body.items.length,2);assert.equal((await request(root+'/consent/decisions/subject/site',undefined,b)).body.items.length,0);
+ assert.equal(await r.business.specialty.decisions.countDocuments({tenantId:'a'}),2);
+});
