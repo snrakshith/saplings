@@ -5,6 +5,7 @@ import { sizaRouter } from '../modules/siza/router.ts';
 import {pulseOperationsRouter} from '../modules/pulse/operations-router.ts';
 import { pulseRouter } from '../modules/pulse/router.ts';
 
+import {workspaceGuard} from '../modules/siza/workspace-access.ts';
 import { featureRouter } from '../modules/siza/feature-router.ts';
 
 import { learningRouter } from '../modules/siza/learning-router.ts';
@@ -30,15 +31,15 @@ import {HarborUpstreams} from '../modules/harbor/upstream.ts';
 export function moduleRouters(repos: Repositories,harborUpstreams=HarborUpstreams.configured(process.env)): Record<ModuleId, Router> {
   const siza = sizaRouter(repos.configs, repos.identity, repos.transaction);
   siza.use('/integrations',integrationRouter(repos));
-  siza.use('/publishing',publishingRouter(repos));
+  siza.use('/publishing',workspaceGuard(repos,'publishing'),publishingRouter(repos));
   siza.use('/sdk',sdkAdminRouter(repos));
   siza.use('/scheduler',schedulerRouter(repos));
   siza.use('/support',supportRouter(repos));
   siza.use('/business', businessRouter(repos));
   siza.use('/vaulta', vaultaRouter(repos));
-  siza.use('/learning-admin',learningAdminRouter(repos));
-  siza.use('/learning', learningRouter(repos));
-  siza.use('/features', featureRouter(repos.siza, repos.identity, repos.transaction));
+  siza.use('/learning-admin',workspaceGuard(repos,'learning-admin'),learningAdminRouter(repos));
+  siza.use('/learning',workspaceGuard(repos,'learning'),learningRouter(repos));
+  siza.use('/features',workspaceGuard(repos,'features'),featureRouter(repos.siza, repos.identity, repos.transaction));
   const pulse=pulseRouter(repos.events,repos.identity,repos.transaction);
   pulse.use('/operations',pulseOperationsRouter(repos));
   pulse.use('/flags',pulseFlagsRouter(repos));

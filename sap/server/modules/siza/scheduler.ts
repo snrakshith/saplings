@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Db, Collection } from 'mongodb';
 import type { Principal } from '../../../shared/identity.ts';
+import {workspaceCapability,canWorkspace} from '../../../shared/workspace-access.ts';
+import {requireWorkspace} from './workspace-access.ts';
 import { permits } from '../../../shared/identity.ts';
 import { transactionOptions } from '../../db/transaction.ts';
 import type { Repositories } from '../../db/contracts.ts';
@@ -24,6 +26,7 @@ export class SizaScheduler {
     ]);
   }
   async enqueue(actor:Principal, repos:Repositories, input:Pick<Job,'kind'|'feature'|'targetId'|'revision'|'dueAt'>){
+    const cap=workspaceCapability(input.feature);if(cap)await requireWorkspace(repos,actor,cap,'write');
     const target=await repos.siza.get(actor.tenantId,input.feature,input.targetId);
     if(!target||target.revision!==input.revision)throw new HttpError(409,'revision_conflict');
     if(input.kind==='publish' && !((input.feature==='content-studio' && target.state==='review')||(['cms','web-builder'].includes(input.feature)&&target.state==='draft')))throw new HttpError(409,'invalid_publication');
@@ -55,9 +58,10 @@ export class SizaScheduler {
 
         const members=await repos.identity.members(row.tenantId);
         const member=members.find(m=>m.userId===row.actorId&&m.active);
-        const actor:Principal={tenantId:row.tenantId,userId:row.actorId,email:member?.email??'',role:member?.role??'viewer',sessionId:'scheduled-job'};
+        const actor:Principal={tenantId:row.tenantId,userId:row.actorId,email:member?.email??'',role:member?.role??'viewer',businessGrants:member?.businessGrants,sessionId:'scheduled-job'};
         const target=await repos.siza.get(row.tenantId,row.feature,row.targetId);
-        const valid=tenant.active&&!!member&&permits(member.role,'write')&&!!target&&target.revision===row.revision;
+        const cap=workspaceCapability(row.feature),workspaceAllowed=!cap||canWorkspace(actor,cap,'write')&&await repos.business.entitlements.enabled(row.tenantId,cap);
+        const valid=tenant.active&&!!member&&permits(member.role,'write')&&workspaceAllowed&&!!target&&target.revision===row.revision;
         const recipient=target?.data.assigneeId;
         const canPublish=valid&&row.kind==='publish'&&((row.feature==='content-studio'&&target?.state==='review')||(['cms','web-builder'].includes(row.feature)&&target?.state==='draft'));
         const canRemind=valid&&row.kind==='remind'&&target?.state!=='done'&&typeof recipient==='string'&&members.some(m=>m.userId===recipient&&m.active);

@@ -75,3 +75,56 @@ test('employee directory redacts private fields and all-record grants do not exp
  const directory=await r.business.employeeDirectory(member);assert.equal(directory[0].department,'IT');assert.ok(!JSON.stringify(directory).includes('private@example.invalid'));await assert.rejects(r.business.list(member,'employees'),{code:'forbidden'});
  const contact=await tx(()=>r.business.create(actor,'contacts',{name:'Shared',data:{email:'contact@example.invalid'}}));assert.equal((await r.business.get(member,'contacts',contact.id)).id,contact.id);await assert.rejects(tx(()=>r.business.change(member,'contacts',contact.id,1,{name:'Unauthorized',data:contact.data})),{code:'record_not_found'});
 });
+
+test('unified workspace identity enforces explicit grants, role ceiling, tenant entitlement and revocation on original domains',async t=>{
+ const {r,a,b,actor,tx}=await fixture(t);
+ await tx(()=>r.identity.addMember(actor,'editor@example.invalid','example-only-password','editor'));await tx(()=>r.identity.addMember(actor,'viewer@example.invalid','example-only-password','viewer'));
+ const editor=await r.identity.login('a','editor@example.invalid','example-only-password'),viewer=await r.identity.login('a','viewer@example.invalid','example-only-password');
+ const app=createApp(r),server=app.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));const origin='http://127.0.0.1:'+server.address().port+'/api';
+ const call=(path,token,body)=>fetch(origin+path,{headers:{...(token?{authorization:'Bearer '+token}:{}),'content-type':'application/json'},...(body===undefined?{}:{method:'POST',body:JSON.stringify(body)})});
+ assert.equal((await call('/siza/features/cms',editor.token)).status,403);assert.equal((await call('/siza/features/lms',null)).status,401);
+ await tx(()=>r.identity.setBusinessGrants(actor,editor.principal.userId,{CMS:'write',Forma:'read',LMS:'read'}));
+ await tx(()=>r.identity.setBusinessGrants(actor,viewer.principal.userId,{CMS:'write'}));
+ const e=await r.identity.login('a','editor@example.invalid','example-only-password'),v=await r.identity.login('a','viewer@example.invalid','example-only-password');
+ assert.equal((await call('/siza/features/cms',editor.token)).status,401);
+ assert.equal((await call('/siza/features/forma',e.token)).status,200);
+ assert.equal((await call('/siza/features/forma',e.token,{name:'Form',data:{questions:['Question']}})).status,403);
+ assert.equal((await call('/siza/features/lms/course/history',e.token)).status,403);
+ assert.equal((await call('/siza/learning/course/report',e.token)).status,403);
+ assert.equal((await call('/siza/features/cms',v.token,{name:'Article',data:{body:'Text'}})).status,403);
+ const article=await (await call('/siza/features/cms',e.token,{name:'Article',data:{body:'Text',public:true}})).json();assert.ok(article.id);
+ assert.equal((await call('/siza/features/cms/'+article.id+'/transition',e.token,{revision:1,state:'published'})).status,200);
+ assert.equal((await call('/public/siza/a/cms/'+article.id,null)).status,200);
+ assert.equal((await (await call('/siza/features/cms',b.token)).json()).items.length,0);
+ await tx(()=>r.business.entitlements.register(actor,{key:'limited',version:1,capabilities:['Forma']}));
+ const timestamp=Date.now(),body=JSON.stringify({eventId:'workspace-plan',tenantId:'a',revision:1,planKey:'limited',planVersion:1,state:'active'}),key='fixture-signing-key-'.repeat(4),signature=createHmac('sha256',key).update(timestamp+'.'+body).digest('hex');
+ await tx(()=>r.business.entitlements.sync(actor,{body,timestamp,signature},key,timestamp));
+ assert.equal((await call('/siza/features/cms',a.token)).status,403);assert.equal((await call('/siza/features/cms',e.token)).status,403);
+ assert.equal((await call('/public/siza/a/cms/'+article.id,null)).status,404);
+ assert.equal((await call('/siza/features/forma',e.token)).status,200);
+});
+test('native CMS nested relations and template graph preserve the original destructive-action contract',async t=>{
+ const {r,actor,b,tx}=await fixture(t),repo=r.siza;
+ const target=await tx(()=>repo.create(actor,'cms',{name:'Target',data:{body:'Target',model:'article',public:true}}));const published=await tx(()=>repo.transition(actor,'cms',target.id,1,'published'));
+ const sourceFields={text:{type:'text'},nested:{type:'component',fields:{ref:{type:'relation',targetModel:'article'}}}};
+ const source=await tx(()=>repo.create(actor,'cms',{name:'Text only',data:{body:'Source',model:'source',fields:sourceFields,values:{text:target.id}}}));
+ assert.equal(await repo.incoming('a',target.id,false),false);
+ await assert.rejects(tx(()=>repo.create(b.principal,'cms',{name:'Foreign',data:{body:'Source',model:'source',fields:sourceFields,values:{nested:{ref:target.id}}}})),{code:'content_relation_unavailable'});
+ const linked=await tx(()=>repo.update(actor,'cms',source.id,1,{name:'Linked',data:{body:'Source',model:'source',fields:sourceFields,values:{nested:{ref:target.id}}}}));
+ assert.equal(await repo.incoming('a',target.id,false),true);assert.equal(await repo.incoming('a',target.id,true),false);
+ const live=await tx(()=>repo.transition(actor,'cms',linked.id,linked.revision,'published'));assert.equal(await repo.incoming('a',target.id,true),true);
+ await assert.rejects(tx(()=>repo.transition(actor,'cms',target.id,published.revision,'archived')),{code:'content_relation_in_use'});
+ const template=await tx(()=>repo.saveTemplate(actor,'cms','nested-template',live.id,live.revision));await tx(()=>repo.transition(actor,'cms',live.id,live.revision,'archived'));
+ assert.equal(await repo.incoming('a',target.id,true),false);assert.equal(await repo.incoming('a',target.id,false),true);
+ await tx(()=>repo.removeTemplate(actor,'cms',template.id));assert.equal(await repo.incoming('a',target.id,false),false);
+ assert.equal((await tx(()=>repo.transition(actor,'cms',target.id,published.revision,'archived'))).state,'archived');
+});
+test('native fixed-domain integration references are tenant fenced and never interpreted as external URLs',async t=>{
+ const {r,actor,b,tx}=await fixture(t);
+ const doc=await tx(()=>r.siza.create(actor,'cms',{name:'Document',data:{body:'Knowledge text'}}));await tx(()=>r.siza.transition(actor,'cms',doc.id,1,'published'));
+ await assert.rejects(tx(()=>r.integrations.run(b.principal,r,'cms-knowledge',{documentId:doc.id,revision:2})),{code:'publication_revision_conflict'});
+ await assert.rejects(tx(()=>r.integrations.run(actor,r,'cms-knowledge',{documentId:'https://example.invalid',revision:2})),{code:'publication_revision_conflict'});
+ assert.ok((await tx(()=>r.integrations.run(actor,r,'cms-knowledge',{documentId:doc.id,revision:2}))).articleId);
+ const form=await tx(()=>r.siza.create(actor,'forma',{name:'Closed form',data:{questions:['Answer'],closesAt:'2020-01-01T00:00:00Z',public:true}}));await tx(()=>r.siza.transition(actor,'forma',form.id,1,'published'));
+ await assert.rejects(tx(()=>r.siza.submit(actor,form.id,['Value'])),{code:'form_unavailable'});
+});

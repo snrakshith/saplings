@@ -180,7 +180,8 @@
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-external-references.test.ts",
       "regressions": [
-        "tests/integration/siza-core-migration.test.mjs"
+        "tests/integration/siza-core-migration.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
@@ -188,7 +189,8 @@
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-identity.test.ts",
       "regressions": [
         "tests/integration/oidc.test.mjs",
-        "tests/integration/identity-siza.test.mjs"
+        "tests/integration/identity-siza.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
@@ -237,7 +239,8 @@
       "original": "server/modules/siza/_source/modules/cms/apps/api/src/reference-lifecycle.integration.test.ts",
       "regressions": [
         "tests/integration/siza-core-migration.test.mjs",
-        "tests/integration/publishing.test.mjs"
+        "tests/integration/publishing.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
@@ -246,7 +249,8 @@
       "regressions": [
         "tests/forma-capacity.test.mjs",
         "tests/integration/integrations.test.mjs",
-        "tests/siza-original-domain-parity.test.mjs"
+        "tests/siza-original-domain-parity.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
@@ -330,12 +334,13 @@
       "automatic SLA escalation with transactional audit and event",
       "commercial handoff fence",
       "explicit scoped all-record grants and redacted staff directory",
-      "original embedded test scenarios for billing, discovery and events"
+      "original embedded test scenarios for billing, discovery and events",
+      "default-deny original workspace domain grants, read/write ceilings, plan revocation, public delivery scope",
+      "native local reference graph lifecycle, fixed scoped references, OIDC audience and expiry checks"
     ],
     "remainingReview": [
-      "legacy external reference HTTP protocol replaced by local references; verify original cases",
-      "legacy identity introspection replaced by shared OIDC/session; verify original cases",
-      "full embedded matrix evidence after new CI"
+      "new grouped core qualification",
+      "verify original case-level mapping and intentional greenfield differences"
     ]
   }
 }

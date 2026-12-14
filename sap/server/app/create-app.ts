@@ -36,6 +36,8 @@ export function createApp(repos: Repositories, dist?: string, oidc?: OidcService
   // Gateway ingress uses bounded raw JSON parsing and a separate consumer auth boundary.
   app.use('/api/gateway/harbor',gatewayRouter(repos,harborUpstreams));
   app.use('/api/gateway/harbor',(_req,res)=>res.status(404).json({error:'gateway_route_not_found',requestId:res.locals.requestId}));
+  // Authenticated direct attachments require a bounded base64 envelope above the default JSON ceiling.
+  app.post('/api/siza/support/tickets/:id/attachments/upload',sessionAuth(repos.identity),requirePermission('write'),express.json({limit:'360kb'}));
   app.use('/api', express.json({ limit: '256kb' }));
   app.use('/api/sdk/pulse',pulseSdkRouter(repos));
   app.use('/api/sdk/pigeon',pigeonSdkRouter(repos));

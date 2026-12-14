@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {requireWorkspace} from './workspace-access.ts';
 import {integrationFingerprint} from './integration-policy.mjs';
 import type {Db,Collection} from 'mongodb';
 import type {Principal} from '../../../shared/identity.ts';
@@ -53,6 +54,9 @@ export class SizaIntegrations{
   // Business fence serializes conversion and receipt creation across workers.
   await repos.business.fence(actor.tenantId);
   for(const resource of resources[kind])await repos.business.entitlements.require(actor.tenantId,businessCatalog[resource].capability);
+  if(kind.startsWith('form-'))await requireWorkspace(repos,actor,'Forma','read');
+  if(kind==='cms-knowledge')await requireWorkspace(repos,actor,'CMS','read');
+  if(kind==='hr-training'||kind==='hr-training-sync')await requireWorkspace(repos,actor,'LMS','read');
   const fingerprint=integrationFingerprint(input);
   const prior=await this.receipts.findOne({tenantId:actor.tenantId,kind,source:{$eq:source}},transactionOptions());
   if(prior){

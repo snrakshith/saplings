@@ -56,7 +56,7 @@ test('configured OIDC validates discovery, PKCE, nonce and signed ID token throu
     assert.equal(form.get('code_verifier'),verifier);
     assert.equal(form.get('grant_type'),'authorization_code');
     const now=Math.floor(Date.now()/1000),code=form.get('code');
-    const unsigned=encoded({alg:'RS256',kid:'fixture-key'})+'.'+encoded({iss:issuer,aud:'fixture-client',sub:'subject-a',iat:now,exp:now+300,nonce:code==='wrong-nonce'?'incorrect':nonce});
+    const unsigned=encoded({alg:'RS256',kid:'fixture-key'})+'.'+encoded({iss:issuer,aud:code==='wrong-audience'?'other-client':'fixture-client',sub:'subject-a',iat:code==='expired'?now-600:now,exp:code==='expired'?now-300:now+300,nonce:code==='wrong-nonce'?'incorrect':nonce});
     const signature=code==='bad-signature'?Buffer.alloc(256):sign('RSA-SHA256',Buffer.from(unsigned),privateKey);
     return Response.json({access_token:'fixture-access',token_type:'Bearer',id_token:unsigned+'.'+signature.toString('base64url')});
   };
@@ -68,4 +68,6 @@ test('configured OIDC validates discovery, PKCE, nonce and signed ID token throu
   assert.equal(await provider.exchange('valid',state,nonce,verifier),'subject-a');
   await assert.rejects(provider.exchange('wrong-nonce',state,nonce,verifier));
   await assert.rejects(provider.exchange('bad-signature',state,nonce,verifier));
+  await assert.rejects(provider.exchange('wrong-audience',state,nonce,verifier));
+  await assert.rejects(provider.exchange('expired',state,nonce,verifier));
 });

@@ -1,3 +1,4 @@
+import {workspaceCapabilities} from './workspace-access.ts';
 import { jsonObject, validName } from './validation.ts';
 import { validEmail, permits, roles } from './identity.ts';
 import type { Principal } from './identity.ts';
@@ -532,7 +533,8 @@ export const businessCatalog = {
 } as const;
 export type BusinessResource = keyof typeof businessCatalog;
 export const businessCapabilities = [...new Set(Object.values(businessCatalog).map(x => x.capability)), 'HR-private','ConsentOS','ComplianceOS'] as readonly string[];
-export const businessGrantKeys = [...businessCapabilities,'CRM-all','PreSales-all','CareOS-all'] as readonly string[];
+export const businessGrantKeys = [...businessCapabilities,...workspaceCapabilities,'CRM-all','PreSales-all','CareOS-all'] as readonly string[];
+export const entitlementCapabilities = [...businessCapabilities.filter(x=>x!=='HR-private'),...workspaceCapabilities] as readonly string[];
 export const isBusinessResource = (v: unknown): v is BusinessResource => typeof v === 'string' && Object.hasOwn(businessCatalog, v);
 const restricted = new Set(['performance_reviews','offers','candidates','interviews','leave_requests','training_enrollments','compensation_records','hr_cases','employee_goals','employee_skills','onboarding_checklists','employees']);
 const owned = new Set(['contacts','leads','opportunities','quotes','contracts','tickets','onboardings','renewals','activities','companies','sales_activities','price_books','discovery_records','demo_requests','solution_designs','rfp_responses','poc_evaluations','proposals']);
