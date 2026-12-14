@@ -42,3 +42,12 @@ test('rollout percentage is bounded, stable and overrides take precedence', () =
   assert.equal(evaluateFlag({ ...row, data: { rolloutPercent: 100, disabledAccounts: ['blocked'] } }, 'blocked'), false);
   assert.equal(featureInput('flags', { name: 'flag', data: { description: 'test', rolloutPercent: 101 } }), null);
 });
+
+test('DCS flag expiry disables explicit overrides and lifecycle validation bounds metadata',()=>{
+ const row={id:'flag',state:'enabled',data:{expiresAt:1000,enabledAccounts:['a']}};
+ assert.equal(evaluateFlag(row,'a',{},999),true);
+ assert.equal(evaluateFlag(row,'a',{},1000),false);
+ const valid={description:'Flag',expiresAt:null,poc:{name:'Ops',escalationMail:'ops@example.invalid',oncallId:'team'}};
+ assert.ok(featureInput('flags',{name:'feature',data:valid}));
+ for(const patch of [{expiresAt:-1},{expiresAt:'tomorrow'},{poc:{escalationMail:'invalid'}},{poc:{unexpected:'value'}}])assert.equal(featureInput('flags',{name:'feature',data:{...valid,...patch}}),null);
+});

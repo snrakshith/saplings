@@ -6,7 +6,7 @@ export function supportRouter(repos:Repositories){
  router.post('/portal/tickets',asyncRoute(async(req,res)=>{
   const {requestId,subject,body,priority='normal'}=req.body??{};
   if(!validName(requestId)||typeof subject!=='string'||!subject.trim()||subject.length>256||typeof body!=='string'||!body.trim()||body.length>4000||!['low','normal','high','urgent'].includes(priority)||Object.keys(req.body??{}).some(k=>!['requestId','subject','body','priority'].includes(k)))throw new HttpError(400,'invalid_intake');
-  const actor=principal(res);const value=await repos.transaction(async()=>{const result=await repos.support.portal.intake(actor,repos,{requestId,subject:subject.trim(),body:body.trim(),priority});if(!result.replayed)await repos.identity.record(actor,'siza.portal.intake',result.ticket.id);return result;});
+  const actor=principal(res);const value=await repos.transaction(async()=>{const result=await repos.support.portal.intake(actor,repos,{requestId,subject:subject.trim(),body:body.trim(),priority});if(!result.replayed)await repos.identity.record(actor,'siza.portal.intake',String(result.ticket.id));return result;});
   res.status(value.replayed?200:201).set('Cache-Control','no-store').json(value);
  }));
  router.get('/portal/tickets',asyncRoute(async(_req,res)=>{res.set('Cache-Control','no-store').json(await repos.support.portal.list(principal(res),repos));}));

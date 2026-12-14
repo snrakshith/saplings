@@ -47,12 +47,23 @@ export function flagSegments(value:unknown):FlagSegment[]|null {
  }
  return result;
 }
+export function flagLifecycle(data:JsonObject):boolean {
+  if(data.expiresAt!==undefined&&data.expiresAt!==null&&(typeof data.expiresAt!=='number'||!Number.isSafeInteger(data.expiresAt)||data.expiresAt<0||data.expiresAt>8640000000000000))return false;
+  if(data.poc!==undefined){
+    if(!jsonObject(data.poc)||Object.keys(data.poc).some(k=>!['name','escalationMail','oncallId'].includes(k)))return false;
+    for(const [key,value] of Object.entries(data.poc)){
+      if(typeof value!=='string'||value.length>200)return false;
+      if(key==='escalationMail'&&value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))return false;
+    }
+  }
+  return true;
+}
 export function featureInput(feature: FeatureId, value: unknown): { name: string; data: JsonObject } | null {
   if (!jsonObject(value) || !validName(value.name) || !jsonObject(value.data)) return null;
   const d = feature==='lms'?normalizeCourseData(value.data):value.data;
   if(!d)return null;
   if(d.approvalRequired!==undefined&&typeof d.approvalRequired!=='boolean')return null;
-  const valid = feature === 'flags' ? text(d.description) && (d.requireRegisteredAccount===undefined||typeof d.requireRegisteredAccount==='boolean') && (d.projectId===undefined||validName(d.projectId)) && (d.environment===undefined||environments.some(x=>x===d.environment)) && (d.segments===undefined||flagSegments(d.segments)!==null) && (d.rules === undefined || flagRules(d.rules) !== null) && (d.rolloutPercent === undefined || (typeof d.rolloutPercent === 'number' && Number.isInteger(d.rolloutPercent) && d.rolloutPercent >= 0 && d.rolloutPercent <= 100)) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
+  const valid = feature === 'flags' ? flagLifecycle(d) && text(d.description) && (d.requireRegisteredAccount===undefined||typeof d.requireRegisteredAccount==='boolean') && (d.projectId===undefined||validName(d.projectId)) && (d.environment===undefined||environments.some(x=>x===d.environment)) && (d.segments===undefined||flagSegments(d.segments)!==null) && (d.rules === undefined || flagRules(d.rules) !== null) && (d.rolloutPercent === undefined || (typeof d.rolloutPercent === 'number' && Number.isInteger(d.rolloutPercent) && d.rolloutPercent >= 0 && d.rolloutPercent <= 100)) && [d.enabledAccounts, d.disabledAccounts].every((x) => x === undefined || (Array.isArray(x) && x.length <= 200 && x.every(validName))) :
     feature === 'task-master' ? text(d.description) && (d.projectId===undefined||validName(d.projectId)) && (d.category===undefined||validName(d.category)) && (d.reminders===undefined||Array.isArray(d.reminders)&&d.reminders.length<=20&&d.reminders.every(x=>typeof x==='string'&&Number.isFinite(Date.parse(x)))) && (d.assigneeId === undefined || validName(d.assigneeId)) && (d.priority === undefined || ['low', 'normal', 'high', 'urgent'].includes(String(d.priority))) && (d.dueAt === undefined || (typeof d.dueAt === 'string' && Number.isFinite(Date.parse(d.dueAt)))) :
     feature === 'cms' || feature === 'content-studio' ? (d.blocks === undefined ? text(d.body) : !!normalizeBlocks(d.blocks)) && (d.public === undefined || typeof d.public === 'boolean') :
     feature === 'forma' ? !!normalizeQuestions(d.questions) && (d.public === undefined || typeof d.public === 'boolean') && [d.opensAt,d.closesAt].every(x=>x===undefined||(typeof x==='string'&&Number.isFinite(Date.parse(x)))) && (typeof d.opensAt!=='string'||typeof d.closesAt!=='string'||Date.parse(d.opensAt)<Date.parse(d.closesAt)) && (d.singleResponse===undefined||typeof d.singleResponse==='boolean') && !(d.singleResponse===true&&d.public===true) :
@@ -76,7 +87,8 @@ export function transitionAllowed(feature: FeatureId, from: string, to: string):
   return graph[feature][from]?.includes(to) ?? false;
 }
 
-export function evaluateFlag(record: SizaRecord, account: string, attributes: Record<string,string> = {}): boolean {
+export function evaluateFlag(record: SizaRecord, account: string, attributes: Record<string,string> = {}, now=Date.now()): boolean {
+  if(typeof record.data.expiresAt==='number'&&record.data.expiresAt<=now)return false;
   const disabled = record.data.disabledAccounts;
   const enabled = record.data.enabledAccounts;
   if (Array.isArray(disabled) && disabled.includes(account)) return false;

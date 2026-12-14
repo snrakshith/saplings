@@ -32,6 +32,7 @@ function Feature({ feature }: { feature: FeatureId }) {
   const [modelSpec,setModelSpec]=useState('{"slug":"articles","name":"Articles","kind":"collection","fields":{"title":{"type":"text","required":true}},"expectedRevision":0}');
   const [taskSearch,setTaskSearch]=useState(''),[taskStatus,setTaskStatus]=useState(''),[taskFavorite,setTaskFavorite]=useState(false),[taskAfter,setTaskAfter]=useState('');
   const [account, setAccount] = useState('');
+  const [lookupName,setLookupName]=useState(''),[lookupProject,setLookupProject]=useState('default'),[lookupEnvironment,setLookupEnvironment]=useState('development');
   const [attributes,setAttributes]=useState('{}');
   const [message, setMessage] = useState('');
   const [result, setResult] = useState<unknown>(null);
@@ -65,6 +66,7 @@ function Feature({ feature }: { feature: FeatureId }) {
       {['cms','content-studio'].includes(feature)&&<><Field label="Content locale"><input value={typeof draft.locale==='string'?draft.locale:''} placeholder="en-US" onChange={e=>{const next={...draft};if(e.target.value)next.locale=e.target.value;else delete next.locale;setData(JSON.stringify(next,null,2));}}/></Field><Field label="SEO title"><input maxLength={70} value={typeof (draft.seo as {title?:unknown}|undefined)?.title==='string'?(draft.seo as {title:string}).title:''} onChange={e=>changeDraft({seo:{...(typeof draft.seo==='object'&&draft.seo?draft.seo:{}),title:e.target.value}})}/></Field><p>Optional model, typed fields and values can be specified in the record JSON. Typed relation fields may target same-tenant model records; media fields use registered asset IDs.</p></>}
       {feature==='forma'&&<><Field label="Require authenticated single response"><input type="checkbox" checked={draft.singleResponse===true} onChange={e=>changeDraft(e.target.checked?{singleResponse:true,public:false,accessMode:'private'}:{singleResponse:false})}/></Field><Field label="Require email question"><input type="checkbox" checked={draft.collectEmail===true} onChange={e=>changeDraft({collectEmail:e.target.checked})}/></Field><p>Optional consentQuestion uses a zero-based required yes/no question index in the record JSON.</p></>}
       {feature==='forma'&&<><Field label="Original Forma draft JSON"><textarea value={originalDraft} onChange={e=>setOriginalDraft(e.target.value)}/></Field><Button type="button" disabled={!originalDraft} onClick={()=>{try{const converted=originalFormaDraft(JSON.parse(originalDraft));if(!converted)throw Error();setName(converted.name);setData(JSON.stringify(converted.data,null,2));setMessage('Original draft imported into the editor. Review and save.');}catch{setMessage('Invalid original Forma draft.');}}}>Import original Forma draft</Button><Field label="Show response progress"><input type="checkbox" checked={draft.showProgressBar===true} onChange={e=>changeDraft({showProgressBar:e.target.checked})}/></Field></>}
+      {feature==='flags'&&<FlagLifecycleEditor draft={draft} change={changeDraft}/>}
       {feature==='lms'&&<CurriculumEditor data={draft} onChange={changeDraft}/>}
       {feature==='forma' && <QuestionEditor value={draft.questions} onChange={questions=>changeDraft({questions})} />}
       {(blockFeature || feature==='forma') && <Field label="Enable public publication"><input type="checkbox" checked={draft.public===true} onChange={e=>changeDraft(feature==='forma'?{public:e.target.checked,accessMode:e.target.checked?'public':'private',...(e.target.checked?{singleResponse:false}:{})}:{public:e.target.checked})}/></Field>}
@@ -77,6 +79,7 @@ function Feature({ feature }: { feature: FeatureId }) {
     {feature === 'task-master' && <Field label="Task comment"><textarea maxLength={4000} value={comment} onChange={e => setComment(e.target.value)} /></Field>}
     {feature === 'flags' && <><Field label="Account to evaluate"><input value={account} onChange={(e) => setAccount(e.target.value)} /></Field><Field label="Target attributes (JSON)"><textarea value={attributes} onChange={e=>setAttributes(e.target.value)}/></Field></>}
     {feature === 'forma' && <Field label="Answers (JSON array)"><textarea value={answers} onChange={(e) => setAnswers(e.target.value)} /></Field>}
+    {feature==='flags'&&<><h3>Check flag status by name</h3><Field label="Flag name"><input value={lookupName} onChange={e=>setLookupName(e.target.value)}/></Field><Field label="Project"><input value={lookupProject} onChange={e=>setLookupProject(e.target.value)}/></Field><Field label="Environment"><select value={lookupEnvironment} onChange={e=>setLookupEnvironment(e.target.value)}>{['development','staging','production'].map(v=><option key={v}>{v}</option>)}</select></Field><Field label="Account for status check"><input value={account} onChange={e=>setAccount(e.target.value)}/></Field><Button disabled={busy||!lookupName||!lookupProject||!account} onClick={async()=>{try{setResult(await run(base+'/by-name/evaluate',{name:lookupName,projectId:lookupProject,environment:lookupEnvironment,account,attributes:JSON.parse(attributes)}));}catch{setMessage('Invalid attributes JSON.');}}}>Check flag status</Button></>}
     {feature === 'lms' && <><p>Optional chapters contain sections with stable IDs, titles and draft/published status.</p><Field label="Lesson index (starts at 0)"><input type="number" min={0} value={lesson} onChange={(e) => setLesson(Number(e.target.value))} /></Field>{writable && <><Field label="Assessment JSON"><textarea value={assessment} onChange={e => setAssessment(e.target.value)} /></Field><Field label="Learner member ID"><input value={learner} onChange={e => setLearner(e.target.value)} /></Field></>}<Field label="Quiz answer indexes (JSON)"><input value={quizAnswers} onChange={e => setQuizAnswers(e.target.value)} /></Field></>}
     {['cms','content-studio','forma'].includes(feature)&&writable&&<Field label="Historical revision to restore"><input type="number" min={1} step={1} value={restoreRevision} onChange={e=>setRestoreRevision(e.target.value)}/></Field>}
     {items.map((item) => <article className="module-card" key={item.id}>
@@ -102,4 +105,17 @@ function Feature({ feature }: { feature: FeatureId }) {
     </article>)}
     {(message || error) && <Notice error>{message || error}</Notice>}<Result value={result} />
   </Panel><SizaRecordWorkspaces feature={feature} items={items} refresh={refresh}/><OperationsWorkspace feature={feature} items={items}/></>;
+}
+
+function FlagLifecycleEditor({draft,change}:{draft:Record<string,unknown>;change:(patch:Record<string,unknown>)=>void}){
+ const poc=draft.poc&&typeof draft.poc==='object'&&!Array.isArray(draft.poc)?draft.poc as Record<string,unknown>:{};
+ const expiry=typeof draft.expiresAt==='number'&&Number.isFinite(draft.expiresAt)&&Math.abs(draft.expiresAt)<=8640000000000000?new Date(draft.expiresAt).toISOString().slice(0,16):'';
+ return <fieldset><legend>Flag lifecycle and ownership</legend>
+ <Field label="Flag project"><input value={String(draft.projectId??'default')} onChange={e=>change({projectId:e.target.value})}/></Field>
+ <Field label="Flag environment"><select value={String(draft.environment??'development')} onChange={e=>change({environment:e.target.value})}>{['development','staging','production'].map(v=><option key={v}>{v}</option>)}</select></Field>
+ <Field label="Expires at (UTC; blank means no expiry)"><input type="datetime-local" value={expiry} onChange={e=>change({expiresAt:e.target.value?Date.parse(e.target.value+'Z'):null})}/></Field>
+ <Field label="Rollout percentage"><input type="number" min={0} max={100} value={String(draft.rolloutPercent??100)} onChange={e=>change({rolloutPercent:Number(e.target.value)})}/></Field>
+ <Field label="Require registered account"><input type="checkbox" checked={draft.requireRegisteredAccount===true} onChange={e=>change({requireRegisteredAccount:e.target.checked})}/></Field>
+ {(['name','escalationMail','oncallId'] as const).map(k=><Field key={k} label={k==='name'?'Point of contact':k==='escalationMail'?'Escalation email':'On-call ID'}><input type={k==='escalationMail'?'email':'text'} maxLength={200} value={String(poc[k]??'')} onChange={e=>change({poc:{...poc,[k]:e.target.value}})}/></Field>)}
+ <p>Expiry disables evaluation even for explicit account overrides. Account mappings and rule precedence remain revision-fenced.</p></fieldset>;
 }

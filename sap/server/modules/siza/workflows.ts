@@ -29,6 +29,7 @@ export interface SizaRepository {
   reviewContent(actor:Principal,feature:FeatureId,id:string,revision:number,action:unknown,comment:unknown):Promise<unknown>;
   assertAssetUnused(tenantId:string,id:string):Promise<void>;
   evaluateScoped(tenantId:string,record:SizaRecord,account:string,attributes:Record<string,string>):Promise<boolean>;
+  flagByName(tenantId:string,name:string,projectId:string,environment:string):Promise<SizaRecord|null>;
   listModels(tenantId:string):Promise<unknown[]>;
   registerModel(actor:Principal,raw:unknown):Promise<unknown>;
   get(tenantId: string, feature: FeatureId, id: string): Promise<SizaRecord | null>;
@@ -86,6 +87,7 @@ export class MongoSizaRepository implements SizaRepository {
       this.commentRows.createIndex({ tenantId: 1, taskId: 1, at: -1 }),
       this.records.createIndex({ tenantId: 1, feature: 1, id: 1 }, { unique: true }),
       this.records.createIndex({ tenantId: 1, feature: 1, updatedAt: -1, id: 1 }),
+      this.records.createIndex({tenantId:1,feature:1,name:1,'data.projectId':1,'data.environment':1}),
       this.responses.createIndex({ tenantId: 1, formId: 1, at: -1 }),
       this.responses.createIndex({tenantId:1,formId:1,id:1},{unique:true}),
       this.enrollments.createIndex({ tenantId: 1, courseId: 1, userId: 1 }, { unique: true }),
@@ -94,6 +96,14 @@ export class MongoSizaRepository implements SizaRepository {
   async get(tenantId: string, feature: FeatureId, id: string) {
     const row = await this.records.findOne({tenantId,feature,id:{$eq:id}},transactionOptions());
     return row ? present(row) : null;
+  }
+  async flagByName(tenantId:string,name:string,projectId:string,environment:string){
+    const rows=await this.records.find({tenantId,feature:'flags',name:{$eq:name},$and:[
+      projectId==='default'?{$or:[{'data.projectId':'default'},{'data.projectId':{$exists:false}}]}:{'data.projectId':{$eq:projectId}},
+      environment==='development'?{$or:[{'data.environment':'development'},{'data.environment':{$exists:false}}]}:{'data.environment':{$eq:environment}}
+    ]},transactionOptions()).limit(2).toArray();
+    if(rows.length>1)throw new HttpError(409,'ambiguous_flag_name');
+    return rows[0]?present(rows[0]):null;
   }
   async list(tenantId: string, feature: FeatureId) {
     return (await this.records.find({ tenantId, feature }, transactionOptions()).sort({ updatedAt: -1, id: 1 }).limit(100).toArray()).map(present);

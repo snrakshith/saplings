@@ -20,14 +20,14 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | Batch | Scope | Total | Implemented | Partial | Planned | Verification pending | Blocked |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | C01 | Structural consolidation | 8 | 8 | 0 | 0 | 0 | 0 |
-| C02 | Siza | 8 | 0 | 7 | 0 | 1 | 0 |
+| C02 | Siza | 8 | 1 | 7 | 0 | 0 | 0 |
 | C03 | Podium | 8 | 1 | 6 | 0 | 1 | 0 |
 | C04 | Harbor | 7 | 7 | 0 | 0 | 0 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 2 | 3 | 0 | 2 | 0 |
 | C06 | Pulse | 7 | 5 | 1 | 0 | 1 | 0 |
 | C07 | Kubera | 7 | 5 | 1 | 0 | 1 | 0 |
 | C08 | End-to-end closure | 8 | 1 | 4 | 1 | 0 | 2 |
-| Total | | 60 | 29 | 22 | 1 | 6 | 2 |
+| Total | | 60 | 30 | 22 | 1 | 5 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -50,7 +50,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Versioned CMS model registry, typed content/SEO, locale, immutable public snapshots, historical restore and scoped relation/media checks; independent revision-bound approval and asset reference deletion protection added; broader original template/editor parity pending |
 | C02-03 | Forma: branching, validation, submissions and integrations | Partial | Native forms, access/consent/email settings, stable question IDs, original draft import, section/description/rating/step editor, keyed public and private answer validation, revision-fenced submission, historical restore and local integrations; full editor parity pending |
 | C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Original completion checks and attempt caps; chapter/section editor, curriculum and progress, configurable attempts and optional revision/section completion fence; external LMS providers pending |
-| C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Verification pending | Native structured project management and task board, assignments, revision and active-member removal guard; existing reminders, filters, comments, favorites; new acceptance tests |
+| C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Implemented | Original task-master source preserved; native workflows.ts, workspace-operations.ts and TaskProjectWorkspace.tsx; structured project management, task board, assignments, revision and active-member removal guard, existing reminders, filters, comments and favorites. SAP Qualification [49233392384](https://github.com/snrakshith/saplings/actions/runs/49233392384) passed on cb7494d including MongoDB and Chromium. |
 | C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native bounded storage, reservation-aware resumable upload with expected digest, share/revoke and download digest; external object store pending |
 | C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native business resources; original support rules promoted with unit tests; explicit customer viewer binding and safe portal projections integrated; advanced workflows and full parity open |
 | C02-08 | Port original domain tests and end-to-end parity evidence | Partial | Existing SAP tests; full source coverage pending |
@@ -211,3 +211,5 @@ Previous head d603821 passed SAP Qualification 49230672355; three verification i
 Native DCS account mapping (revision-bound, registered-account validation and audit), Forma historical response review (revision-specific question labels, bounded pagination and tenant checks), LMS learner journey (own enrollment, safe assessment projection, progress and certificate status), editorial revision preview, and Vaulta client-side download digest verification added. Regression tests exercise the new DCS, Forma and LMS HTTP workflows against disposable MongoDB. Fixed the existing support test tenant bootstrap and Pulse flag scope override exposed by qualification 49232185529. C02 statuses remain conservative until the new qualification and original parity review: external storage/LMS providers and wider original editor/business parity are not closed. Original source remains unchanged.
 
 Additional C02-06/C02-07 source-derived closure: native Vaulta local immutable object adapter, metadata/content separation with legacy read fallback, verified content reads, transactional purge/copy and reservation-aware recursive copy. CMS asset registration and public downloads use the verified content boundary. Customer portal supports self-service ticket intake bound to the linked customer, idempotent request keys, priority routing, SLA and initial public message. No live S3 or other external provider configured. Additional real-Mongo regressions added; C02 remains open pending qualification and full original parity.
+
+C02-01 additional original DCS flag lifecycle adoption: explicit UTC expiry, point-of-contact and escalation/on-call metadata, structured editor, authenticated name-based scope resolution, SDK name-based evaluation bound to key project/environment, ambiguity rejection and expiry before account overrides. Unit and Mongo HTTP regression coverage added. Second run 49233770724 stopped at a customer intake audit identifier type mismatch; corrected in this delivery. TaskMaster prior qualification reconciled, other C02 partial items retained pending broader parity review.

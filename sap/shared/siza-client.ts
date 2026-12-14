@@ -14,6 +14,9 @@ export function createSizaClient(options:{baseUrl:string;token:string;timeoutMs?
  };
  return {
   config(name:string){if(!validName(name))throw new Error('Invalid configuration name');return request<ConfigVersion>('/config/'+encodeURIComponent(name));},
+  async flagByName(name:string,account:string,attributes:Record<string,string>={},fallback=false){
+   try{if(!validName(name)||!validName(account))throw new Error('Invalid evaluation identity');return (await request<{enabled:boolean}>('/flags/by-name/evaluate',{name,account,attributes})).enabled===true;}catch{return fallback;}
+  },
   async flag(id:string,account:string,attributes:Record<string,string>={},fallback=false){
    try{if(!validName(id)||!validName(account))throw new Error('Invalid evaluation identity');return (await request<{enabled:boolean}>('/flags/'+encodeURIComponent(id)+'/evaluate',{account,attributes})).enabled===true;}catch{return fallback;}
   },

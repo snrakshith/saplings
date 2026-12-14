@@ -33,6 +33,14 @@ export function sdkPublicRouter(repos:Repositories){
   const value=await repos.configs.latest(key.tenantId,req.params.name,key.environment,key.projectId??'default');
   if(!value)throw new HttpError(404,'not_found');res.json(value);
  }));
+ router.post('/flags/by-name/evaluate',asyncRoute(async(req,res)=>{
+  const {name,account,attributes={}}=req.body??{},context=flagAttributes(attributes);
+  if(!validName(name)||!validName(account)||!context)throw new HttpError(400,'invalid_flag_query');
+  const key=res.locals.sdk as {tenantId:string;environment:Environment;projectId?:string};
+  const flag=await repos.siza.flagByName(key.tenantId,name,key.projectId??'default',key.environment);
+  if(!flag)throw new HttpError(404,'not_found');
+  res.json({enabled:await repos.siza.evaluateScoped(key.tenantId,flag,account,context),revision:flag.revision});
+ }));
  router.post('/flags/:id/evaluate',asyncRoute(async(req,res)=>{
   const {account,attributes={}}=req.body??{},context=flagAttributes(attributes);
   if(!validName(req.params.id)||!validName(account)||!context)throw new HttpError(400,'invalid_flag_query');

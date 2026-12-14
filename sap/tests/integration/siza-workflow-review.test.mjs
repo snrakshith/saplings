@@ -56,3 +56,19 @@ test('LMS journey projects only own enrollment, hides correct answers and expose
  state=(await request(path+'/journey')).body;assert.equal(state.sections[0].completed,true);assert.equal(state.attempts[0].passed,true);assert.equal(state.certificate.id,certificate.id);
  assert.equal((await request(path+'/journey',undefined,b)).status,404);
 });
+
+test('DCS name lookup enforces project environment tenant and expiry',async t=>{
+ const {r,a,b,request,tx}=await fixture(t),actor=a.principal;
+ const data={description:'Feature',projectId:'demo',environment:'development',enabledAccounts:['customer'],expiresAt:Date.now()+60000,poc:{name:'Ops',escalationMail:'ops@example.invalid',oncallId:'team'}};
+ const flag=await tx(()=>r.siza.create(actor,'flags',{name:'Feature',data}));
+ const path='/siza/features/flags/by-name/evaluate',payload={name:'Feature',projectId:'demo',environment:'development',account:'customer'};
+ assert.equal((await request(path,payload)).body.enabled,true);
+ assert.equal((await request(path,{...payload,projectId:'other'})).status,404);
+ assert.equal((await request(path,{...payload,environment:'production'})).status,404);
+ assert.equal((await request(path,payload,b)).status,404);
+ const expired=await tx(()=>r.siza.update(actor,'flags',flag.id,flag.revision,{name:'Feature',data:{...data,expiresAt:Date.now()-1000}}));
+ assert.equal((await request(path,payload)).body.enabled,false);
+ assert.equal((await request('/siza/features/flags/'+expired.id+'/evaluate',{account:'customer'})).body.enabled,false);
+ await tx(()=>r.siza.create(actor,'flags',{name:'Feature',data}));
+ assert.equal((await request(path,payload)).status,409);
+});

@@ -99,6 +99,13 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     });
     res.json(item);
   }));
+  router.post('/flags/by-name/evaluate',asyncRoute(async(req,res)=>{
+    const {name,account,projectId='default',environment='development',attributes={}}=req.body??{},context=flagAttributes(attributes);
+    if(!validName(name)||!validName(account)||!validName(projectId)||!['development','staging','production'].includes(environment)||!context)throw new HttpError(400,'invalid_flag_query');
+    const tenantId=principal(res).tenantId,flag=await repo.flagByName(tenantId,name,projectId,environment);
+    if(!flag)throw new HttpError(404,'flag_not_found');
+    res.set('Cache-Control','no-store').json({id:flag.id,revision:flag.revision,enabled:await repo.evaluateScoped(tenantId,flag,account,context)});
+  }));
   router.get('/flags/:id/evaluate', asyncRoute(async (req, res) => {
     if (!validName(req.params.id) || !validName(req.query.account)) throw new HttpError(400, 'invalid_flag_query');
     res.json(await repo.evaluate(principal(res).tenantId, req.params.id, req.query.account));
