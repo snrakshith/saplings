@@ -7,6 +7,7 @@ import {HttpError} from '../../app/errors.ts';
 import {isBusinessAdmin,canBusiness} from '../../../shared/business.ts';
 import {ensureSla,slaView,supportMetadata,parseSlaSettings,defaultPolicies} from './support-sla.ts';
 import rules from './closure-rules.cjs';
+import {mergeEligible,validPriority} from './support/support-rules.mjs';
 import type {SupportMeta} from './support-sla.ts';
 interface Message {tenantId:string;id:string;ticketId:string;authorId:string;body:string;internal:boolean;createdAt:Date}
 export class SupportRepository{
@@ -42,7 +43,7 @@ export class SupportRepository{
  async escalate(actor:Principal,repos:Repositories,id:string,priority:string,reason:string){
   await repos.business.fence(actor.tenantId);const ticket=await repos.business.get(actor,'tickets',id,'write');
   const rank=['low','normal','high','urgent'];
-  if(!['open','pending'].includes(ticket.state)||rank.indexOf(priority)<=rank.indexOf(String(ticket.data.priority)))throw new HttpError(409,'invalid_escalation');
+  if(!validPriority(priority)||!['open','pending'].includes(ticket.state)||rank.indexOf(priority)<=rank.indexOf(String(ticket.data.priority)))throw new HttpError(409,'invalid_escalation');
   await repos.business.change(actor,'tickets',id,ticket.revision,{name:ticket.name,data:{...ticket.data,priority}});
   const filter={tenantId:actor.tenantId,ticketId:id};
   await this.metadata.updateOne(filter,{$push:{escalations:{priority,reason,at:new Date()}},$setOnInsert:{...filter,tags:[]}},{...transactionOptions(),upsert:true});
@@ -75,7 +76,8 @@ export class SupportRepository{
   const source=await repos.business.get(actor,'tickets',sourceId,'write'),target=await repos.business.get(actor,'tickets',targetId,'write');
   const sm=await ensureSla(this.metadata,actor.tenantId,source),tm=await ensureSla(this.metadata,actor.tenantId,target);
   if(sm.mergedInto===targetId)return {sourceId,targetId,replayed:true};
-  if(sm.mergedInto||tm.mergedInto||sm.pausedAt||tm.pausedAt||source.ownerId!==target.ownerId||(source.supportQueueId??null)!==(target.supportQueueId??null)||!source.data.customerId||source.data.customerId!==target.data.customerId||!['open','pending','resolved'].includes(source.state)||!['open','pending'].includes(target.state))throw new HttpError(409,'incompatible_merge');
+  const originalView=(row:typeof source,meta:typeof sm)=>({id:row.id,organization_id:actor.tenantId,customer_id:row.data.customerId,record_owner_id:row.ownerId,queue_id:row.supportQueueId??null,status:row.state,merged_into:meta.mergedInto??null});
+  if(sm.pausedAt||tm.pausedAt||!mergeEligible(originalView(source,sm),originalView(target,tm)))throw new HttpError(409,'incompatible_merge');
   if(await this.metadata.countDocuments({tenantId:actor.tenantId,mergedInto:sourceId},transactionOptions()))throw new HttpError(409,'merge_chain_denied');
   if(await this.metadata.countDocuments({tenantId:actor.tenantId,mergedInto:targetId},transactionOptions())>=20)throw new HttpError(409,'merge_limit');
   const resolved=source.state==='resolved'?source:await repos.business.change(actor,'tickets',sourceId,source.revision,undefined,'resolved');

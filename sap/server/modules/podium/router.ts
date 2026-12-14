@@ -1,4 +1,6 @@
 import {Router} from 'express';
+import {templatePreflight} from './templates/source-preflight.ts';
+import {driftPreview} from './infrastructure/drift-preview.ts';
 import {listTemplates,templateRequest} from './templates.ts';
 import {principal,requirePermission} from '../../identity/router.ts';
 import {asyncRoute,HttpError} from '../../app/errors.ts';
@@ -11,6 +13,8 @@ export function podiumRouter(repos:Repositories){
  const router=Router();
  router.get('/templates',requirePermission('read'),asyncRoute(async(req,res)=>{res.json({items:listTemplates(req.query.q)});}));
  router.post('/templates/:id/validate',requirePermission('read'),asyncRoute(async(req,res)=>{res.json(templateRequest(req.params.id,req.body));}));
+ router.get('/templates/:id/preflight',requirePermission('read'),asyncRoute(async(req,res)=>{res.json(templatePreflight(req.params.id));}));
+ router.post('/infrastructure/drift-preview',requirePermission('members'),asyncRoute(async(req,res)=>{res.json(driftPreview(req.body));}));
  router.get('/projects',requirePermission('members'),asyncRoute(async(req,res)=>res.json(await repos.podiumCatalog.list(principal(res).tenantId,cursor(req.query.after)))));
  router.post('/projects',requirePermission('members'),asyncRoute(async(req,res)=>{const input=projectInput(req.body),expected=req.body?.expectedRevision;if(!input||!revision(expected))throw new HttpError(400,'invalid_project');const actor=principal(res);res.status(expected===0?201:200).json(await repos.transaction(async()=>{const item=await repos.podiumCatalog.saveProject(actor.tenantId,input,expected);await repos.identity.record(actor,'podium.project.save',item.id);return item;}));}));
  router.get('/projects/:id/components',requirePermission('members'),asyncRoute(async(req,res)=>{if(!slug(req.params.id))throw new HttpError(400,'invalid_project');res.json(await repos.podiumCatalog.listComponents(principal(res).tenantId,req.params.id,cursor(req.query.after)));}));

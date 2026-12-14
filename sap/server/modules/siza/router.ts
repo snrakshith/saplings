@@ -33,6 +33,23 @@ export function sizaRouter(repo: ConfigRepository, identity: IdentityRepository,
     if (!item) throw new HttpError(404, 'not_found');
     res.json(item);
   }));
+  router.post('/config/:name/restore', requirePermission('write'), asyncRoute(async (req, res) => {
+    const name = req.params.name;
+    const environment = scope(req.query.environment);
+    const { revision, expectedRevision } = req.body ?? {};
+    if (!validName(name) || !Number.isSafeInteger(revision) || revision < 1 ||
+        !Number.isSafeInteger(expectedRevision) || expectedRevision < 1 || revision >= expectedRevision)
+      throw new HttpError(400, 'invalid_restore_revision');
+    const actor = principal(res);
+    const item = await transaction(async () => {
+      const previous = (await repo.history(actor.tenantId, name, environment)).find(row => row.revision === revision);
+      if (!previous) throw new HttpError(404, 'revision_not_found');
+      const restored = await repo.create(actor.tenantId, { name, environment, data: previous.data, bumpType: 'patch' }, expectedRevision);
+      await identity.record(actor, 'siza.config.restore', environment + ':' + name + ':' + revision + ':' + restored.revision);
+      return restored;
+    });
+    res.status(201).json(item);
+  }));
   router.post('/config', requirePermission('write'), asyncRoute(async (req, res) => {
     const input = configInput(req.body);
     if (!input) throw new HttpError(400, 'invalid_config');

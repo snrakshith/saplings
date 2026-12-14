@@ -23,6 +23,7 @@ export default function SizaPage() {
   const [name, setName] = useState('');
   const [data, setData] = useState('{}');
   const [expected, setExpected] = useState('');
+  const [restoreRevision,setRestoreRevision]=useState('');
   const [bumpType, setBump] = useState<BumpType>('patch');
   const [result, setResult] = useState<ConfigList | ConfigVersion | null>(null);
   const [validation, setValidation] = useState('');
@@ -41,7 +42,7 @@ export default function SizaPage() {
   return <><Panel title="Configuration versions">
     {!token && <Notice>Sign in to use this module.</Notice>}
     <form onSubmit={save}>
-      <Field label="Configuration environment"><select value={environment} onChange={e=>{setEnvironment(e.target.value as Environment);setExpected('');setResult(null);}}><option>development</option><option>staging</option><option>production</option></select></Field>
+      <Field label="Configuration environment"><select value={environment} onChange={e=>{setEnvironment(e.target.value as Environment);setExpected('');setRestoreRevision('');setResult(null);}}><option>development</option><option>staging</option><option>production</option></select></Field>
       <Field label="Configuration name"><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="Configuration JSON"><textarea required value={data} onChange={(e) => setData(e.target.value)} /></Field>
       <Field label="Version bump"><select value={bumpType} onChange={(e) => setBump(e.target.value as BumpType)}><option>patch</option><option>minor</option><option>major</option></select></Field>
@@ -53,6 +54,9 @@ export default function SizaPage() {
         <Button type="button" disabled={busy || !token || !name} onClick={async () => { const history = await run<{ items: ConfigVersion[] }>('/siza/config/' + encodeURIComponent(name) + '/history'+query); if (history) setResult({ count: history.items.length, configs: history.items }); }}>Version history</Button>
       </div>
     </form>
+    <Field label="Restore historical revision"><input type="number" min={1} step={1} value={restoreRevision} onChange={e=>setRestoreRevision(e.target.value)}/></Field>
+    <Button type="button" disabled={!canWrite||busy||!name||!Number.isSafeInteger(Number(restoreRevision))||Number(restoreRevision)<1||!Number.isSafeInteger(Number(expected))||Number(expected)<=Number(restoreRevision)} onClick={async()=>{setValidation('');const item=await run<ConfigVersion>('/siza/config/'+encodeURIComponent(name)+'/restore'+query,{revision:Number(restoreRevision),expectedRevision:Number(expected)});if(item){setResult(item);setExpected(String(item.revision));setData(JSON.stringify(item.data,null,2));}}}>Restore as new version</Button>
+    <p>Set the expected current revision and the historical revision. Restoring creates an audited new version without deleting history.</p>
     {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}{result && <Button type="button" onClick={()=>downloadText('siza-config.json',JSON.stringify(result,null,2),'application/json')}>Export displayed configurations</Button>}<Result value={result} />
   </Panel><FeatureWorkspace /><ScheduleWorkspace /><SdkWorkspace /><PublishingWorkspace /><LearningAdminWorkspace /><IntegrationWorkspace /></>;
 }

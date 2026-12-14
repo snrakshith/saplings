@@ -21,13 +21,13 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | C01 | Structural consolidation | 8 | 7 | 0 | 0 | 1 | 0 |
 | C02 | Siza | 8 | 0 | 8 | 0 | 0 | 0 |
-| C03 | Podium | 8 | 1 | 1 | 6 | 0 | 0 |
+| C03 | Podium | 8 | 1 | 2 | 5 | 0 | 0 |
 | C04 | Harbor | 7 | 0 | 1 | 6 | 0 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 0 | 4 | 3 | 0 | 0 |
 | C06 | Pulse | 7 | 2 | 2 | 3 | 0 | 0 |
 | C07 | Kubera | 7 | 1 | 1 | 5 | 0 | 0 |
 | C08 | End-to-end closure | 8 | 0 | 3 | 3 | 0 | 2 |
-| Total | | 60 | 11 | 20 | 26 | 1 | 2 |
+| Total | | 60 | 11 | 21 | 25 | 1 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -40,13 +40,13 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C01-05 | Keep unadapted code outside active compilation and imports; guard dev serving | Implemented | tsconfig, Vite and boundary tests |
 | C01-06 | Relocate scaffold templates, source tests, tools and docs | Implemented | Manifest mapping; templates are inert |
 | C01-07 | Proposal and progress tracker; update README and historical tracker | Implemented | This document and proposal |
-| C01-08 | Qualify relocated checkout and verify unchanged originals | Verification pending | Run 49201492757 failed Kingsman type-only import after relocation; path corrected, rerun pending |
+| C01-08 | Qualify relocated checkout and verify unchanged originals | Verification pending | Prior head c0c45a1 SAP Qualification 49216192826 passed; new head qualification pending |
 
 ## C02 — Siza
 
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
-| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Partial | Native config/DCS; original parity unverified |
+| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Partial | Native config/DCS; audited environment-scoped historical restore creates new revision with expected-revision fence; dimension and SDK parity remain |
 | C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Original typed content, SEO and publication rules promoted with original tests; native blocks and publication remain; schema/revision wiring pending |
 | C02-03 | Forma: branching, validation, submissions and integrations | Partial | Native form and submission workflows |
 | C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Course hierarchy and provider parity pending |
@@ -60,11 +60,11 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
 | C03-01 | Project catalog, search, components and environments | Implemented | Original environment/search contracts adopted; tenant-admin project/component create/update/list, revision checks, paginated API search and four environments, UI and tests. Team/application directory and project grants remain open; qualification pending |
-| C03-02 | Template generation, archives, provenance and validation | Partial | Original template rules, compatibility, review evidence and wizard binding promoted; catalog search and parameter validation wired to API/UI. Generation, archives, persisted approval and qualification pending |
+| C03-02 | Template generation, archives, provenance and validation | Partial | Original template rules and review binding wired; source preflight reports actual asset hashes/missing paths; original MCP archive and path parser ported with tests. Generator catalog, missing source asset, persisted approval and generation/download pending |
 | C03-03 | Provisioning, SCM and onboarding workflows | Planned | Original source available |
 | C03-04 | Flow/Altair static and container deployment, domains and TLS | Planned | Original source available |
 | C03-05 | Mobile OTA, releases, approvals and rollback | Planned | Original source available |
-| C03-06 | Infrastructure, inventory, drift, workloads and costs | Planned | Original declared-field drift rule and tests promoted; native runtime inventory/provider/UI not started |
+| C03-06 | Infrastructure, inventory, drift, workloads and costs | Partial | Original declared-field drift wired to admin-only fixture preview API/UI, no live inventory or remediation; workload/cost parity open |
 | C03-07 | Governance, scorecards, audit, storage and observability | Planned | Original scorecard assessment promoted with unit tests; native governance/storage/observability integration not started |
 | C03-08 | Portal screens and original acceptance fixtures | Planned | Source tests relocated |
 
@@ -152,3 +152,7 @@ Next priority: C01 qualification, then C02–C07 functional adoption. C08 is the
 See [source adoption plan](C02-C03-SOURCE-ADOPTION.md). Previous head e1eaad0 passed SAP Qualification [49212755183](https://github.com/snrakshith/saplings/actions/runs/49212755183); repository CI and DevSecOps failed. New source promotion requires a fresh run. No original trees changed. Original grading uses nearest-integer rounding rather than the native floor; confirm original parity via tests. Exact source movement is not full acceptance closure.
 
 - Additional source adoption: original support rules and declarations, Podium deployment diff and scorecard assessment promoted with unit tests. Catalog validation uses source provisioning defaults (mobile local, other categories starter) and preserves authenticated read access. Native inventory/governance acceptance remains Planned until runtime wiring. Qualification pending.
+
+## Delivery increment 3
+
+Prior head c0c45a1: [SAP Qualification passed](https://github.com/snrakshith/saplings/actions/runs/49216192826), [Documentation Pages passed](https://github.com/snrakshith/saplings/actions/runs/49216192840); [CI failed](https://github.com/snrakshith/saplings/actions/runs/49216192767) and [DevSecOps failed](https://github.com/snrakshith/saplings/actions/runs/49216192760). New increment adds Siza restore and original support merge integration, Podium source preflight, safe archive helper and fixture drift UI/API. Original MCP generated catalog is absent from checkout; common template security-evidence.mjs is missing at both copied and original paths. Do not treat an incomplete scaffold as deployable. Full generator/SCM delivery remains next; no provider side effects. New qualification required.

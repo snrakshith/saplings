@@ -34,3 +34,10 @@ Eight Podium template library source records and three Siza CMS/LMS rule records
 ## Second source promotion
 
 Two Siza support rule records and two Podium drift/scorecard records promoted exactly. Original support and drift tests are adapted; scorecard tests exercise conservative evidence handling. Catalog default foundations and authenticated read access preserved. No native provider, drift inventory or scorecard repository claimed complete.
+
+## Delivery increment 3 — prioritized runtime integration
+
+1. C03-02/C03-03: source preflight and original MCP bounded archive/path parser port; original generator needs its catalog snapshot and missing shared security asset. Do not generate a partial scaffold. Restore source assets and construct reviewed catalog, then integrate generation/download and durable mock SCM.
+2. C02-01/C02-07: audited config restore with optimistic fence and original support merge/priority rules wired to native repository. Remaining dimensions, customer portal and domain parity remain open.
+3. C03-06: original declared-resource diff wired to admin fixture preview API and UI. Live inventory, workloads, cost and remediation are separate.
+4. Next delivery: finish generator and durable SCM first, then CMS/Forma/LMS/TaskMaster/Vaulta and Flow/Altair/mobile/governance integration. Acceptance requires original tests, Mongo, browser, CI and security evidence. No mock or source preflight implies production readiness.
