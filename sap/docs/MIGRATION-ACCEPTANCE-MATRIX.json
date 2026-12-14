@@ -396,7 +396,7 @@
       "original closed ticket reopen with SLA renewal, CMS business references and employee directory UI"
     ],
     "remainingReview": [
-      "final grouped qualification",
+      "Final grouped qualification after isolated identity acceptance phases",
       "C08 cross-product verification and live providers",
       "C08 capability-by-capability source disposition; original source preserved"
     ],
@@ -409,12 +409,13 @@
       "browser": 18
     },
     "subsequentQualification": {
-      "commit": "faf6ee98c13d068a5a1f6c9e9c39b5098125e905",
-      "run": 49302751355,
+      "commit": "51d4b4410621ae31e7299075f5680437430486bb",
+      "run": 49303987792,
+      "job": 151703423029,
       "unit": 156,
-      "mongoPassed": 103,
-      "mongoTotal": 104,
-      "failure": "existing grant endpoint returns HTTP 200; corrected fixture expected 204"
+      "mongoPassed": 104,
+      "mongoTotal": 105,
+      "failure": "Integration test exhausted 120-request API rate-limit budget at final revoked-session assertion; split into fresh API process with shared persisted state and independently verify original limit."
     },
     "intentionalDifferences": [
       "unified local session/OIDC instead of original inter-service HTTP identity",

@@ -21,7 +21,7 @@ test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workfl
   const server = createApp(repos).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
-  const origin = 'http://127.0.0.1:' + server.address().port + '/api';
+  let origin = 'http://127.0.0.1:' + server.address().port + '/api';
   const call = (path, token, body, headers = {}) => fetch(origin + path, {
     headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
     ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
@@ -108,6 +108,13 @@ test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workfl
       assert.deepEqual(await learned.json(), { completed: [0] });
     }
   }
+  // Phase two models a fresh API process using the same persisted database.
+  // Keep the production rate limits enabled; the combined nine-workspace
+  // acceptance journey otherwise exceeds the per-IP 120-request window.
+  const lifecycleServer = createApp(repos).listen(0, '127.0.0.1');
+  await once(lifecycleServer, 'listening');
+  t.after(() => new Promise(resolve => { lifecycleServer.close(resolve); lifecycleServer.closeAllConnections(); }));
+  origin = 'http://127.0.0.1:' + lifecycleServer.address().port + '/api';
   assert.equal((await call('/identity/members/' + viewer.principal.userId + '/change', a.token, { role: 'editor', active: false })).status, 200);
   assert.equal((await call('/identity/me', viewer.token)).status, 401);
   assert.ok((await (await call('/identity/audit', a.token)).json()).items.length > 10);
@@ -129,4 +136,24 @@ test('real Mongo identity, tenant isolation, RBAC, sessions and nine Siza workfl
   assert.equal((await call('/identity/me', bSession.token)).status, 401);
   assert.equal((await call('/identity/logout', a.token, {})).status, 204);
   assert.equal((await call('/identity/me', a.token)).status, 401);
+});
+
+// Independently exercise the unmodified production API rate limit, so splitting
+// the workflow test does not reduce coverage of the protective boundary.
+test('API request budget rejects excess requests and is not bypassed by tenant headers',async t=>{
+  const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();
+  const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));
+  t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+  const repos=await createRepositories(db);
+  const server=createApp(repos).listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+  const base='http://127.0.0.1:'+server.address().port+'/api/modules';
+  // /api/modules traverses the general API limiter before authentication.
+  for(let i=0;i<120;i++){
+    const response=await fetch(base,{headers:{'x-tenant-id':'tenant-'+i}});
+    assert.equal(response.status,401,'request '+(i+1));await response.arrayBuffer();
+  }
+  const limited=await fetch(base,{headers:{'x-tenant-id':'another-tenant'}});
+  assert.equal(limited.status,429);assert.equal((await limited.json()).error,'rate_limited');
 });
