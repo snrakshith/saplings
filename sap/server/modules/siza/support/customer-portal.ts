@@ -1,4 +1,6 @@
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
+import {ensureSla} from '../support-sla.ts';
+import type {BusinessRecord} from '../../../../shared/business.ts';
 import type {Collection,Db} from 'mongodb';
 import type {Principal} from '../../../../shared/identity.ts';
 import type {Repositories} from '../../../db/contracts.ts';
@@ -6,12 +8,13 @@ import {transactionOptions} from '../../../db/transaction.ts';
 import {HttpError} from '../../../app/errors.ts';
 import {validName} from '../../../../shared/validation.ts';
 import {portalTicket,customerMessage} from './support-rules.mjs';
+type Intake={tenantId:string;userId:string;requestId:string;customerId:string;ticketId:string;digest:string};
 type Link={tenantId:string;userId:string;customerId:string;revision:number;revoked:boolean};
 const admin=(a:Principal)=>{if(!['owner','admin'].includes(a.role))throw new HttpError(403,'forbidden');};
 export class CustomerPortal{
- readonly links:Collection<Link>;
- constructor(db:Db){this.links=db.collection<Link>('sap_support_customer_links');}
- async initialize(){await this.links.createIndex({tenantId:1,userId:1},{unique:true});}
+ readonly links:Collection<Link>;readonly intakes:Collection<Intake>;
+ constructor(db:Db){this.links=db.collection<Link>('sap_support_customer_links');this.intakes=db.collection<Intake>('sap_support_portal_intakes');}
+ async initialize(){await Promise.all([this.links.createIndex({tenantId:1,userId:1},{unique:true}),this.intakes.createIndex({tenantId:1,userId:1,requestId:1},{unique:true})]);}
  async bind(actor:Principal,repos:Repositories,userId:string,customerId:string,expected:number){
  admin(actor);await repos.business.fence(actor.tenantId);
  if(!(await repos.identity.members(actor.tenantId)).some(m=>m.userId===userId&&m.active&&m.role==='viewer'))throw new HttpError(400,'portal_viewer_required');
@@ -28,6 +31,23 @@ export class CustomerPortal{
  async ticket(actor:Principal,repos:Repositories,id:string){
  if(!validName(id))throw new HttpError(400,'invalid_ticket');
  const customerId=await this.customer(actor,repos),row=await repos.business.rows.findOne({tenantId:actor.tenantId,resource:'tickets',id:{$eq:id},'data.customerId':customerId},transactionOptions());if(!row)throw new HttpError(404,'ticket_not_found');return row;
+ }
+ async intake(actor:Principal,repos:Repositories,input:{requestId:string;subject:string;body:string;priority:'low'|'normal'|'high'|'urgent'}){
+ await repos.business.fence(actor.tenantId);const customerId=await this.customer(actor,repos);
+ const filter={tenantId:actor.tenantId,userId:actor.userId,requestId:input.requestId};
+ const digest=createHash('sha256').update(JSON.stringify([customerId,input.subject,input.body,input.priority])).digest('hex');
+ const prior=await this.intakes.findOne(filter,transactionOptions());
+ if(prior){if(prior.digest!==digest||prior.customerId!==customerId)throw new HttpError(409,'intake_conflict');const row=await this.ticket(actor,repos,prior.ticketId);return {ticket:portalTicket({id:row.id,subject:row.name,status:row.state,priority:row.data.priority,created_at:null,resolved_at:null}),replayed:true};}
+ if(await this.intakes.countDocuments({tenantId:actor.tenantId,customerId},transactionOptions())>=1000)throw new HttpError(409,'portal_intake_limit');
+ const customer=await repos.business.rows.findOne({tenantId:actor.tenantId,resource:'customers',id:customerId},transactionOptions());if(!customer)throw new HttpError(403,'portal_link_required');
+ const route=await repos.business.supportRoutes.findOne({tenantId:actor.tenantId,priority:input.priority},transactionOptions());
+ const queue=route?await repos.business.supportQueues.findOne({tenantId:actor.tenantId,id:route.queueId},transactionOptions()):null;
+ const now=new Date(),row:BusinessRecord&{tenantId:string;supportQueueId?:string;supportQueueMembers?:string[]}={tenantId:actor.tenantId,resource:'tickets',id:randomUUID(),name:input.subject,ownerId:customer.ownerId,state:'open',data:{customerId,priority:input.priority,description:input.body},revision:1,updatedAt:now.toISOString(),...(queue?{supportQueueId:queue.id,supportQueueMembers:queue.memberIds}:{})};
+ await repos.business.rows.insertOne(row,transactionOptions());
+ await ensureSla(repos.business.supportMeta,actor.tenantId,row,await repos.business.slaSettings.findOne({tenantId:actor.tenantId},transactionOptions()));
+ await repos.support.messages.insertOne({tenantId:actor.tenantId,id:randomUUID(),ticketId:row.id,authorId:actor.userId,body:input.body,internal:false,createdAt:now},transactionOptions());
+ await this.intakes.insertOne({...filter,customerId,ticketId:row.id,digest},transactionOptions());
+ return {ticket:portalTicket({id:row.id,subject:row.name,status:row.state,priority:row.data.priority,created_at:now,resolved_at:null}),replayed:false};
  }
  async list(actor:Principal,repos:Repositories){
  const customerId=await this.customer(actor,repos);

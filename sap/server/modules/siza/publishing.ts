@@ -24,8 +24,8 @@ export class PublishingRepository{
  async fence(tenantId:string){if(!transactionOptions().session)throw Error('Publishing requires transaction');await this.fences.updateOne({tenantId:{$eq:tenantId}},{$inc:{revision:1},$setOnInsert:{tenantId}},{...transactionOptions(),upsert:true});}
  async registerAsset(actor:Principal,repos:Repositories,fileId:string,isPublic:boolean){
   await this.fence(actor.tenantId);
-  const row=await repos.vaulta.items.findOne({...repos.vaulta.owned(actor),id:{$eq:fileId},kind:'file',trashed:false},transactionOptions());
-  if(!row||row.base64===undefined||row.size>131072)throw new HttpError(400,'invalid_asset_file');
+  const row=await repos.vaulta.download(actor,fileId,true).catch(error=>{if(error instanceof HttpError&&error.code==='file_not_found')throw new HttpError(400,'invalid_asset_file');throw error;});
+  if(row.size>131072)throw new HttpError(400,'invalid_asset_file');
   const bytes=Buffer.from(row.base64,'base64'),mime=mimeOf(bytes);
   if(!mime)throw new HttpError(400,'unsupported_image');
   const existing=await this.assets.countDocuments({tenantId:actor.tenantId},transactionOptions());

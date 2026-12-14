@@ -85,3 +85,16 @@ test('recursive folder copy preserves bytes, excludes trash and shares, and roll
  await assert.rejects(tx(()=>r.vaulta.mutate(a,root.id,latest.revision,'copy','copy')),{code:'name_conflict'});
  assert.equal((await r.vaulta.usage('a')).items,before.items+3);
 });
+
+ test('Vaulta local object provider is immutable, tenant scoped and transactionally removed',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),a={tenantId:'a',userId:'owner',role:'owner',email:'',sessionId:'s'},tx=f=>r.transaction(f);
+ const file=await tx(()=>r.vaulta.create(a,'immutable.bin',null,Buffer.from('original').toString('base64')));
+ const meta=await db.collection('sap_vaulta_items').findOne({tenantId:'a',id:file.id});assert.equal(meta.base64,undefined);assert.equal(meta.objectSha256.length,64);
+ assert.equal((await r.vaulta.download(a,file.id)).base64,Buffer.from('original').toString('base64'));
+ await assert.rejects(r.vaulta.objects.read('b',file.id),{code:'file_content_missing'});
+ await db.collection('sap_vaulta_objects').updateOne({tenantId:'a',id:file.id},{$set:{base64:Buffer.from('modified').toString('base64')}});
+ await assert.rejects(r.vaulta.download(a,file.id),{code:'file_integrity_conflict'});
+ const trash=await tx(()=>r.vaulta.mutate(a,file.id,file.revision,'trash'));
+ await tx(()=>r.vaulta.purge(a,file.id,trash.revision));assert.equal(await db.collection('sap_vaulta_objects').countDocuments({tenantId:'a',id:file.id}),0);
+ });
