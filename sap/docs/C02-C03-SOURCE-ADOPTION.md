@@ -41,3 +41,7 @@ Two Siza support rule records and two Podium drift/scorecard records promoted ex
 2. C02-01/C02-07: audited config restore with optimistic fence and original support merge/priority rules wired to native repository. Remaining dimensions, customer portal and domain parity remain open.
 3. C03-06: original declared-resource diff wired to admin fixture preview API and UI. Live inventory, workloads, cost and remediation are separate.
 4. Next delivery: finish generator and durable SCM first, then CMS/Forma/LMS/TaskMaster/Vaulta and Flow/Altair/mobile/governance integration. Acceptance requires original tests, Mongo, browser, CI and security evidence. No mock or source preflight implies production readiness.
+
+## Iterations 4–5
+
+Adopt original MCP generator and required assets, with a pinned minimal standalone catalog. Generated archive and explicit mock project registration use SAP session/Mongo/audit. The mock is not a real SCM provider or original worker implementation. Original CMS validation and Forma settings integrated at native record boundaries; full schema relations, immutable published snapshots and original editor/provider parity remain. Verify archive generation for all three categories and Mongo registration replay before claiming closure.

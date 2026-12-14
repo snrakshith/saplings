@@ -1,4 +1,5 @@
 import {Router} from 'express';
+import {generateTemplate} from './templates/generate.ts';
 import {templatePreflight} from './templates/source-preflight.ts';
 import {driftPreview} from './infrastructure/drift-preview.ts';
 import {listTemplates,templateRequest} from './templates.ts';
@@ -15,6 +16,9 @@ export function podiumRouter(repos:Repositories){
  router.post('/templates/:id/validate',requirePermission('read'),asyncRoute(async(req,res)=>{res.json(templateRequest(req.params.id,req.body));}));
  router.get('/templates/:id/preflight',requirePermission('read'),asyncRoute(async(req,res)=>{res.json(templatePreflight(req.params.id));}));
  router.post('/infrastructure/drift-preview',requirePermission('members'),asyncRoute(async(req,res)=>{res.json(driftPreview(req.body));}));
+ router.post('/templates/:id/generate',requirePermission('members'),asyncRoute(async(req,res)=>{const {archive,...receipt}=generateTemplate(req.params.id,req.body);res.set('Cache-Control','no-store').json({...receipt,archiveBase64:archive.toString('base64')});}));
+ router.get('/provisioning/mock',requirePermission('members'),asyncRoute(async(_req,res)=>{res.json({items:await repos.podiumProvisioning.list(principal(res).tenantId)});}));
+ router.post('/provisioning/mock',requirePermission('members'),asyncRoute(async(req,res)=>{const result=await repos.podiumProvisioning.execute(principal(res),req.body,repos);res.status(result.replayed?200:201).json(result);}));
  router.get('/projects',requirePermission('members'),asyncRoute(async(req,res)=>res.json(await repos.podiumCatalog.list(principal(res).tenantId,cursor(req.query.after)))));
  router.post('/projects',requirePermission('members'),asyncRoute(async(req,res)=>{const input=projectInput(req.body),expected=req.body?.expectedRevision;if(!input||!revision(expected))throw new HttpError(400,'invalid_project');const actor=principal(res);res.status(expected===0?201:200).json(await repos.transaction(async()=>{const item=await repos.podiumCatalog.saveProject(actor.tenantId,input,expected);await repos.identity.record(actor,'podium.project.save',item.id);return item;}));}));
  router.get('/projects/:id/components',requirePermission('members'),asyncRoute(async(req,res)=>{if(!slug(req.params.id))throw new HttpError(400,'invalid_project');res.json(await repos.podiumCatalog.listComponents(principal(res).tenantId,req.params.id,cursor(req.query.after)));}));

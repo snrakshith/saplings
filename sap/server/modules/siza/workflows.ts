@@ -6,6 +6,7 @@ import { findFeature, transitionAllowed, evaluateFlag } from '../../../shared/si
 import type { JsonObject } from '../../../shared/contracts.ts';
 import { transactionOptions } from '../../db/transaction.ts';
 import { validAnswers } from '../../../shared/content.ts';
+import { validateCoreContent } from './core-content.ts';
 import { HttpError } from '../../app/errors.ts';
 
 interface Stored extends SizaRecord { tenantId: string; interactions?: number }
@@ -72,6 +73,7 @@ export class MongoSizaRepository implements SizaRepository {
     return (await this.records.find({ tenantId, feature }, transactionOptions()).sort({ updatedAt: -1, id: 1 }).limit(100).toArray()).map(present);
   }
   async create(actor: Principal, feature: FeatureId, input: { name: string; data: JsonObject }) {
+    validateCoreContent(feature,input.data);
     const definition = findFeature(feature);
     if (!definition) throw new HttpError(404, 'unknown_feature');
     const doc: Stored = { ...input, tenantId: actor.tenantId, id: randomUUID(), feature, state: definition.initial,
@@ -86,6 +88,7 @@ export class MongoSizaRepository implements SizaRepository {
     if (!current) throw new HttpError(404, 'not_found');
     if (current.revision !== revision) throw new HttpError(409, 'revision_conflict');
     if (!transitionAllowed(feature, current.state, to)) throw new HttpError(409, 'invalid_transition');
+    if(to==='published')validateCoreContent(feature,current.data);
     const next = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { state: to, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!next) throw new HttpError(409, 'revision_conflict');
     await this.snapshot(next);
@@ -96,6 +99,7 @@ export class MongoSizaRepository implements SizaRepository {
     const current = await this.records.findOne(filter, transactionOptions());
     if (!current) throw new HttpError(404, 'not_found');
     if (current.revision !== revision) throw new HttpError(409, 'revision_conflict');
+    validateCoreContent(feature,input.data);
     // Published/closed records are immutable until returned to draft; preserve answer and lesson indexes.
     if (['published', 'archived', 'closed', 'trashed', 'won', 'lost'].includes(current.state)) throw new HttpError(409, 'record_not_editable');
     const item = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { ...input, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });

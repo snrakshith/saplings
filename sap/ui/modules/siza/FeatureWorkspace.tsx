@@ -53,8 +53,10 @@ function Feature({ feature }: { feature: FeatureId }) {
       <Field label={definition.label + ' name'}><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label={definition.label + ' data'}><textarea value={data} onChange={(e) => setData(e.target.value)} /></Field>
       {blockFeature && <BlockEditor value={draft.blocks ?? (typeof draft.body==='string'?[draft.body]:undefined)} onChange={blocks=>changeDraft({blocks})} />}
+      {['cms','content-studio'].includes(feature)&&<><Field label="Content locale"><input value={typeof draft.locale==='string'?draft.locale:''} placeholder="en-US" onChange={e=>{const next={...draft};if(e.target.value)next.locale=e.target.value;else delete next.locale;setData(JSON.stringify(next,null,2));}}/></Field><Field label="SEO title"><input maxLength={70} value={typeof (draft.seo as {title?:unknown}|undefined)?.title==='string'?(draft.seo as {title:string}).title:''} onChange={e=>changeDraft({seo:{...(typeof draft.seo==='object'&&draft.seo?draft.seo:{}),title:e.target.value}})}/></Field><p>Optional typed fields and values can be specified in the record JSON. External relations are not yet enabled.</p></>}
+      {feature==='forma'&&<><Field label="Require authenticated single response"><input type="checkbox" checked={draft.singleResponse===true} onChange={e=>changeDraft(e.target.checked?{singleResponse:true,public:false,accessMode:'private'}:{singleResponse:false})}/></Field><Field label="Require email question"><input type="checkbox" checked={draft.collectEmail===true} onChange={e=>changeDraft({collectEmail:e.target.checked})}/></Field><p>Optional consentQuestion uses a zero-based required yes/no question index in the record JSON.</p></>}
       {feature==='forma' && <QuestionEditor value={draft.questions} onChange={questions=>changeDraft({questions})} />}
-      {(blockFeature || feature==='forma') && <Field label="Enable public publication"><input type="checkbox" checked={draft.public===true} onChange={e=>changeDraft({public:e.target.checked})}/></Field>}
+      {(blockFeature || feature==='forma') && <Field label="Enable public publication"><input type="checkbox" checked={draft.public===true} onChange={e=>changeDraft(feature==='forma'?{public:e.target.checked,accessMode:e.target.checked?'public':'private',...(e.target.checked?{singleResponse:false}:{})}:{public:e.target.checked})}/></Field>}
       <div className="actions"><Button disabled={!writable || busy}>{editing ? 'Save changes' : 'Create ' + definition.label.toLowerCase()}</Button>
       {editing && <Button type="button" onClick={() => { setEditing(null); setName(''); setData(JSON.stringify(definition.example, null, 2)); }}>Cancel edit</Button>}
       <Button type="button" disabled={!token || busy} onClick={refresh}>Refresh records</Button></div>
@@ -77,7 +79,7 @@ function Feature({ feature }: { feature: FeatureId }) {
           if (await run(base + '/' + item.id + '/transition', { revision: item.revision, state })) await refresh();
         }}>{state}</Button>)}
       {feature === 'forma' && item.state === 'published' && <Button disabled={!token || busy} onClick={async () => {
-        try { setResult(await run(base + '/' + item.id + '/submit', { answers: JSON.parse(answers) })); } catch { setMessage('Invalid answers JSON.'); }
+        try { setResult(await run(base + '/' + item.id + '/submit', { answers: JSON.parse(answers),revision:item.revision })); } catch { setMessage('Invalid answers JSON.'); }
       }}>Submit answers</Button>}
       {feature === 'forma' && writable && <Button disabled={busy} onClick={async () => setResult(await run(base + '/' + item.id + '/submissions'))}>View responses</Button>}
       {feature === 'lms' && item.state === 'draft' && writable && <Button disabled={busy} onClick={async () => { try { setResult(await run('/siza/learning/' + item.id + '/assessment', JSON.parse(assessment))); } catch { setMessage('Invalid assessment JSON.'); } }}>Save assessment</Button>}

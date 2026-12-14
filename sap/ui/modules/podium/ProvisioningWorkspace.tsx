@@ -1,0 +1,14 @@
+import {useState,useEffect} from 'react';
+import {existingCategories} from '../../../shared/podium.ts';
+import {permits} from '../../../shared/identity.ts';
+import {useSession} from '../../app/session.tsx';
+import {useApi} from '../../app/api.ts';
+import {Button,Field,Panel,Notice,Result} from '../../components/primitives.tsx';
+type Generated={name:string;category:string;sha256:string;archiveBase64:string;files:{path:string;bytes:number}[];notes:string[]};
+export function ProvisioningWorkspace(){
+ const {principal,token}=useSession(),{run,busy,error}=useApi(),allowed=!!principal&&permits(principal.role,'members');
+ const [name,setName]=useState(''),[category,setCategory]=useState<string>(existingCategories[0]),[generated,setGenerated]=useState<Generated|null>(null),[operation,setOperation]=useState(''),[result,setResult]=useState<unknown>();
+ useEffect(()=>{setGenerated(null);setResult(undefined);setOperation('');},[token]);
+ const reset=()=>{setGenerated(null);setOperation('');setResult(undefined);};
+ return <Panel title="Generate and provision existing templates"><p>Generate the original application source, review its digest, download the TAR and explicitly register a simulated project. No remote SCM writes.</p><form onSubmit={async e=>{e.preventDefault();reset();const g=await run<Generated>('/podium/templates/'+category+'/generate',{name,foundation:category==='mobile-saas'?'local':'starter'});if(g){setGenerated(g);setOperation(crypto.randomUUID());}}}><Field label="Scaffold category"><select value={category} onChange={e=>{setCategory(e.target.value);reset();}}>{existingCategories.map(id=><option key={id}>{id}</option>)}</select></Field><Field label="Scaffold application name"><input required value={name} onChange={e=>{setName(e.target.value);reset();}}/></Field><Button disabled={!allowed||busy}>Generate source archive</Button></form>{generated&&<><p>{generated.files.length} source files · SHA-256 {generated.sha256}</p><Button onClick={()=>{const bytes=Uint8Array.from(atob(generated.archiveBase64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/x-tar'}));const a=document.createElement('a');a.href=url;a.download=generated.name+'.tar';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}>Download source TAR</Button><Button disabled={!allowed||busy} onClick={async()=>setResult(await run('/podium/provisioning/mock',{id:operation,name:generated.name,category:generated.category,archiveSha256:generated.sha256}))}>Register simulated project</Button><details><summary>Source manifest and notes</summary><Result value={{files:generated.files,notes:generated.notes}}/></details></>}<Button disabled={!allowed||busy} onClick={async()=>setResult(await run('/podium/provisioning/mock'))}>List simulated operations</Button>{error&&<Notice error>{error}</Notice>}<Result value={result}/></Panel>;
+}

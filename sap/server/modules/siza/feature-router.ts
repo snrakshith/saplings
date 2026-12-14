@@ -103,10 +103,12 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
   }));
   router.post('/forma/:id/submit', asyncRoute(async (req, res) => {
     const answers: unknown = req.body?.answers;
+    const revision=req.body?.revision;
+    if(revision!==undefined&&(!Number.isSafeInteger(revision)||revision<1))throw new HttpError(400,'invalid_revision');
     if (!validName(req.params.id) || !Array.isArray(answers) || answers.length > 50 || !answers.every((x) => typeof x === 'string' && x.length <= 2000)) throw new HttpError(400, 'invalid_answers');
     const actor = principal(res);
     res.status(201).json(await transaction(async () => {
-      const result = await repo.submit(actor, req.params.id, answers);
+      const result = await repo.submit(actor, req.params.id, answers,false,revision);
       await identity.record(actor, 'siza.forma.submit', result.id);
       return result;
     }));
