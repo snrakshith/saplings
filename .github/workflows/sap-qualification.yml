@@ -11,7 +11,7 @@ concurrency:
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: sap
@@ -44,6 +44,8 @@ jobs:
         run: git ls-files --error-unmatch package-lock.json
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --workspaces=false
+      - name: Verify source disposition integrity
+        run: npm run verify:disposition
       - name: Typecheck
         run: npm run typecheck
       - name: Unit and HTTP contracts
@@ -67,11 +69,18 @@ jobs:
         env:
           SAP_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=saprs
         run: npm run test:mongo
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Real built UI and Mongo browser qualification
+        env:
+          SAP_TEST_MONGO_URI: mongodb://127.0.0.1:27017/?replicaSet=saprs
+        run: |
+          export SAP_BROWSER_TEST_PASSWORD="$(node -e 'process.stdout.write("Aa1!" + require("node:crypto").randomBytes(24).toString("hex"))')"
+          echo "::add-mask::$SAP_BROWSER_TEST_PASSWORD"
+          npm run test:browser:real
       - name: Stop disposable Mongo
         if: always()
         run: docker rm -f sap-qualification-mongo || true
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
       - name: Browser qualification
         run: npm run test:browser
       - name: Dependency audit

@@ -101,7 +101,8 @@
         "tests/browser/shell.spec.ts",
         "tests/browser/siza-podium-closure.spec.ts",
         "tests/browser/all-track-closure.spec.ts",
-        "tests/browser/functional-acceptance.spec.ts"
+        "tests/browser/functional-acceptance.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
       ]
     },
     {
@@ -116,7 +117,8 @@
       "browser": [
         "tests/browser/siza-podium-closure.spec.ts",
         "tests/browser/all-track-closure.spec.ts",
-        "tests/browser/functional-acceptance.spec.ts"
+        "tests/browser/functional-acceptance.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
       ]
     },
     {
@@ -126,7 +128,8 @@
       ],
       "browser": [
         "tests/browser/harbor.spec.ts",
-        "tests/browser/all-track-closure.spec.ts"
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
       ]
     },
     {
@@ -139,7 +142,8 @@
       "browser": [
         "tests/browser/planned-platforms.spec.ts",
         "tests/browser/all-track-closure.spec.ts",
-        "tests/browser/functional-acceptance.spec.ts"
+        "tests/browser/functional-acceptance.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
       ]
     },
     {
@@ -152,7 +156,8 @@
       "browser": [
         "tests/browser/planned-platforms.spec.ts",
         "tests/browser/all-track-closure.spec.ts",
-        "tests/browser/functional-acceptance.spec.ts"
+        "tests/browser/functional-acceptance.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
       ]
     },
     {
@@ -163,7 +168,8 @@
       ],
       "browser": [
         "tests/browser/planned-platforms.spec.ts",
-        "tests/browser/all-track-closure.spec.ts"
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
       ]
     },
     {
@@ -174,7 +180,8 @@
       "browser": [
         "tests/browser/planned-platforms.spec.ts",
         "tests/browser/all-track-closure.spec.ts",
-        "tests/browser/functional-acceptance.spec.ts"
+        "tests/browser/functional-acceptance.spec.ts",
+        "tests/browser-real/seven-product.spec.ts"
       ]
     }
   ],
@@ -424,5 +431,11 @@
       "redacted employee directory; full employee records require private HR access",
       "old proxy and per-process environment contracts retained as reference, not recreated"
     ]
+  },
+  "realBrowserQualification": {
+    "mode": "built React + real Express + disposable Mongo replica set; no intercepted HTTP",
+    "test": "tests/browser-real/seven-product.spec.ts",
+    "status": "awaiting CI",
+    "scope": "Seven native product workflows and session revocation; not exhaustive legacy or live provider parity."
   }
 }

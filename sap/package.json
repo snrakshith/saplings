@@ -17,7 +17,9 @@
     "test:browser": "playwright test",
     "verify:baseline": "node scripts/verify-baseline.mjs",
     "check": "npm run typecheck && npm test && npm run build",
-    "tenant:admin": "node --experimental-strip-types --env-file-if-exists=.env server/identity/tenant-admin.ts"
+    "tenant:admin": "node --experimental-strip-types --env-file-if-exists=.env server/identity/tenant-admin.ts",
+    "test:browser:real": "playwright test --config=playwright.real.config.ts",
+    "verify:disposition": "node scripts/verify-disposition.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",
