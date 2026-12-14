@@ -9,6 +9,7 @@ import {runtimePlan,ecsPreview,databasePreview,scheduledJobPreview,scopedNamespa
 import {enforceRuntimeQuota,runtimeReservations,runtimeQuotaLimits} from './runtime-quota.ts';
 import {websitePlan,artifactManifest,validDomain,domainChallenge,sha256} from './website-plan.ts';
 import {mobileProfileInput,requireMobileProfile,sameMobileProfile} from './mobile-project-profile.ts';
+import {LocalRuntime} from './local-runtime.ts';
 import {WebsiteArtifacts} from './website-artifacts.ts';
 import {FixtureArtifacts} from './fixture-artifacts.ts';
 import {rollbackOta} from './ota-rollback.ts';
@@ -24,9 +25,9 @@ const view=({tenantId:_tenant,...row}:Row)=>row;
 const slug=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(v);
 function fail<T>(fn:()=>T):T{try{return fn();}catch(e){if(e instanceof HttpError)throw e;throw new HttpError(400,'invalid_delivery_input');}}
 export class PodiumDelivery{
- readonly websites:WebsiteArtifacts;readonly artifacts:FixtureArtifacts;readonly rows:Collection<Row>;readonly profiles:Collection<Profile>;readonly fences:Collection<Fence>;readonly selections:Collection<Selection>;readonly domains:Collection<Domain>;
- constructor(db:Db){this.websites=new WebsiteArtifacts(db);this.artifacts=new FixtureArtifacts(db);this.rows=db.collection<Row>('sap_podium_delivery');this.profiles=db.collection<Profile>('sap_podium_mobile_profiles');this.fences=db.collection<Fence>('sap_podium_delivery_fences');this.selections=db.collection<Selection>('sap_podium_delivery_selections');this.domains=db.collection<Domain>('sap_podium_delivery_domains');}
- async initialize(){await Promise.all([this.websites.initialize(),this.artifacts.initialize(),this.rows.createIndex({tenantId:1,projectId:1,environment:1,id:1},{unique:true}),this.profiles.createIndex({tenantId:1,projectId:1,environment:1,id:1},{unique:true}),this.fences.createIndex({tenantId:1,projectId:1,environment:1},{unique:true}),this.selections.createIndex({tenantId:1,projectId:1,environment:1,key:1},{unique:true}),this.domains.createIndex({tenantId:1,projectId:1,environment:1,domain:1},{unique:true})]);}
+ readonly local:LocalRuntime;readonly websites:WebsiteArtifacts;readonly artifacts:FixtureArtifacts;readonly rows:Collection<Row>;readonly profiles:Collection<Profile>;readonly fences:Collection<Fence>;readonly selections:Collection<Selection>;readonly domains:Collection<Domain>;
+ constructor(db:Db){this.local=new LocalRuntime(db);this.websites=new WebsiteArtifacts(db);this.artifacts=new FixtureArtifacts(db);this.rows=db.collection<Row>('sap_podium_delivery');this.profiles=db.collection<Profile>('sap_podium_mobile_profiles');this.fences=db.collection<Fence>('sap_podium_delivery_fences');this.selections=db.collection<Selection>('sap_podium_delivery_selections');this.domains=db.collection<Domain>('sap_podium_delivery_domains');}
+ async initialize(){await Promise.all([this.local.initialize(),this.websites.initialize(),this.artifacts.initialize(),this.rows.createIndex({tenantId:1,projectId:1,environment:1,id:1},{unique:true}),this.profiles.createIndex({tenantId:1,projectId:1,environment:1,id:1},{unique:true}),this.fences.createIndex({tenantId:1,projectId:1,environment:1},{unique:true}),this.selections.createIndex({tenantId:1,projectId:1,environment:1,key:1},{unique:true}),this.domains.createIndex({tenantId:1,projectId:1,environment:1,domain:1},{unique:true})]);}
  async fence(scope:RuntimeScope){if(!transactionOptions().session)throw Error('Delivery mutations require transaction');await this.fences.updateOne(scope,{$inc:{version:1},$setOnInsert:scope},{...transactionOptions(),upsert:true});}
  async list(scope:RuntimeScope){const rows=await this.rows.find(scope,transactionOptions()).sort({createdAt:-1,id:1}).limit(200).toArray();return {mode:'fixture',items:rows.map(view),reservations:runtimeReservations(rows.filter(x=>x.kindLabel!=='website')),limits:runtimeQuotaLimits,selections:await this.selections.find(scope,{projection:{_id:0,tenantId:0},...transactionOptions()}).limit(200).toArray(),profiles:await this.profiles.find(scope,{projection:{_id:0,tenantId:0},...transactionOptions()}).limit(100).toArray(),domains:await this.domains.find(scope,{projection:{_id:0,tenantId:0},...transactionOptions()}).limit(100).toArray()};}
  async profile(scope:RuntimeScope,actor:Principal,raw:unknown){const input=fail(()=>mobileProfileInput(raw));await this.fence(scope);const old=await this.profiles.findOne({...scope,id:input.id},transactionOptions());if(old){const {tenantId:_t,projectId:_p,environment:_e,_id,...profile}=old;if(!sameMobileProfile(profile,input))throw new HttpError(409,'mobile_profile_immutable');return profile;}if(await this.profiles.countDocuments(scope,transactionOptions())>=100)throw new HttpError(409,'profile_limit');const row={...input,...scope,createdAt:Date.now(),createdBy:actor.userId};await this.profiles.insertOne(row,transactionOptions());return input;}
@@ -37,7 +38,7 @@ export class PodiumDelivery{
  if(!slug(raw.name))throw new HttpError(400,'invalid_delivery_input');website=fail(()=>websitePlan(raw.spec));artifact=fail(()=>artifactManifest(raw.files));plan={kind:'container',name:raw.name,spec:{}};kindLabel='website';
  }else{
  plan=fail(()=>runtimePlan(raw,scope));kindLabel=plan.kind;
- if(!['container','mobile','database','scheduled-job'].includes(plan.kind))throw new HttpError(400,'unsupported_fixture_operation');
+ if(plan.kind!=='mobile')await this.local.check(scope,plan);
  if(plan.kind==='mobile'){if(plan.spec.releaseKind==='ota'&&plan.spec.framework!=='expo')throw new HttpError(400,'ota_requires_expo');const profile=typeof plan.spec.profileId==='string'?await this.profiles.findOne({...scope,id:plan.spec.profileId},transactionOptions()):null;if(!profile)throw new HttpError(409,'mobile_profile_required');fail(()=>requireMobileProfile(plan,profile));}
  try{enforceRuntimeQuota(rows.filter(x=>x.kindLabel!=='website'),plan);}catch{throw new HttpError(409,'runtime_quota_exceeded');}
  }
@@ -54,8 +55,9 @@ export class PodiumDelivery{
  else if(action==='execute'&&row.status==='approved'&&actor.userId===row.approvedBy&&raw.confirm===id){
  const running=await this.rows.findOneAndUpdate({...filter,revision:row.revision,status:'approved'},{$set:{status:'running',updatedAt:now},$inc:{revision:1},$push:{events:{revision:row.revision+1,status:'running',actor:actor.userId,at:now}}},{...transactionOptions(),returnDocument:'after'});
  if(!running)throw new HttpError(409,'delivery_revision_conflict');
- if(row.kindLabel==='website'&&row.artifact&&await this.websites.rows.countDocuments({...scope,operationId:id},transactionOptions())&&!await this.websites.verify(scope,id,row.artifact))throw new HttpError(409,'website_artifact_conflict');
+ if(row.kindLabel==='website'&&(!row.artifact||!await this.websites.verify(scope,id,row.artifact)))throw new HttpError(409,'website_artifact_conflict');
  if(row.kindLabel==='mobile'&&row.plan.spec.releaseKind==='ota')await this.artifacts.stage(scope,running,async()=>!!await this.rows.findOne({...filter,status:'running',revision:running.revision},transactionOptions()));
+ if(row.kindLabel!=='website'&&row.kindLabel!=='mobile')await this.local.apply(scope,running);
  const done=await this.rows.findOneAndUpdate({...filter,revision:running.revision,status:'running'},{$set:{status:'succeeded',outcome:'fixture-only: verified local execution receipt; no external provider',updatedAt:Date.now()},$inc:{revision:1},$push:{events:{revision:running.revision+1,status:'succeeded',actor:actor.userId,at:Date.now()}}},{...transactionOptions(),returnDocument:'after'});
  if(!done)throw new HttpError(409,'delivery_revision_conflict');return view(done);
  }
@@ -64,6 +66,7 @@ export class PodiumDelivery{
  const revision=row.revision+1;const next=await this.rows.findOneAndUpdate({...filter,revision:row.revision},{$set:{status,approvedBy,outcome,updatedAt:now,revision},$push:{events:{revision,status,actor:actor.userId,at:now}}},{...transactionOptions(),returnDocument:'after'});if(!next)throw new HttpError(409,'delivery_revision_conflict');return view(next);
  }
  async select(scope:RuntimeScope,actor:Principal,id:string,expected:number){await this.fence(scope);const row=await this.rows.findOne({...scope,id:{$eq:id},status:'succeeded'},transactionOptions());if(!row||row.requestedBy===actor.userId||!['website','mobile'].includes(row.kindLabel))throw new HttpError(409,'selection_denied');
+ if(row.kindLabel==='website'&&(!row.artifact||!await this.websites.verify(scope,row.id,row.artifact)))throw new HttpError(409,'website_artifact_conflict');
  if(row.kindLabel==='mobile'&&row.plan.spec.releaseKind==='ota'&&!await this.artifacts.verify(scope,row))throw new HttpError(409,'ota_evidence_unavailable');
  const s=row.plan.spec,key=row.kindLabel==='website'?JSON.stringify(['website',row.plan.name,row.website?.preview??null]):JSON.stringify(['mobile',s.profileId,s.repository,s.platform,s.channel,s.runtimeVersion??'native']);
  const current=await this.selections.findOne({...scope,key},transactionOptions());if((current?.revision??0)!==expected)throw new HttpError(409,'selection_revision_conflict');
@@ -76,6 +79,8 @@ export class PodiumDelivery{
  const s=target.plan.spec,key=JSON.stringify(['mobile',s.profileId,s.repository,s.platform,s.channel,s.runtimeVersion??'native']);
  try{return {...await rollbackOta({get:async()=>this.selections.findOne({...scope,key},transactionOptions()),authorize:async()=>actor.tenantId===scope.tenantId&&['owner','admin'].includes(actor.role),verify:async()=>this.artifacts.verify(scope,target),select:async(_s,_key,revision,id)=>!!(await this.selections.updateOne({...scope,key,revision,operationId:currentId},{$set:{operationId:id},$inc:{revision:1}},transactionOptions())).modifiedCount},scope,current,target,expected,actor.userId,new AbortController().signal),mode:'fixture'};}catch{throw new HttpError(409,'ota_rollback_denied');}
  }
+ async websiteDownload(scope:RuntimeScope,id:string,path:unknown){const row=await this.rows.findOne({...scope,id:{$eq:id},kindLabel:'website',status:'succeeded'},transactionOptions());if(!row?.artifact||!await this.websites.verify(scope,id,row.artifact))throw new HttpError(404,'website_artifact_unavailable');return this.websites.download(scope,id,path);}
+ async otaDownload(scope:RuntimeScope,id:string,key:unknown){const row=await this.rows.findOne({...scope,id:{$eq:id},kindLabel:'mobile',status:'succeeded'},transactionOptions());if(!row||!await this.artifacts.verify(scope,row))throw new HttpError(404,'ota_evidence_not_found');return this.artifacts.download(scope,id,key);}
  async inventory(raw:unknown){
  if(!jsonObject(raw)||typeof raw.account!=='string'||!/^\d{12}$/.test(raw.account)||typeof raw.region!=='string'||! /^[a-z]{2}(?:-[a-z]+)+-\d+$/.test(raw.region)||!Array.isArray(raw.items)||raw.items.length>500)throw new HttpError(400,'invalid_inventory_fixture');
  const scope={account:raw.account,region:raw.region},services=['vpc','subnet','ec2','eks','rds'],items:Resource[]=[];

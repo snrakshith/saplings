@@ -11,6 +11,10 @@ export function deliveryRouter(repos:Repositories){
  router.post('/:projectId/:environment/:action',asyncRoute(async(req,res)=>{
  const actor=principal(res),scope=await scoped(actor.tenantId,req.params.projectId,req.params.environment),action=req.params.action;
  const access=await repos.podiumGovernance.teams.access(scope,actor);if(!access.read)throw new HttpError(403,'project_grant_required');
+ if(action==='local-runtime'){res.json(await repos.podiumDelivery.local.list(scope));return;}
+ if(action==='local-drift'){res.json(await repos.podiumDelivery.local.drift(scope,req.body?.id));return;}
+ if(action==='website-download'&&typeof req.body?.id==='string'){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.websiteDownload(scope,req.body.id,req.body.path));return;}
+ if(action==='ota-download'&&typeof req.body?.id==='string'){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.otaDownload(scope,req.body.id,req.body.key));return;}
  if(action==='preview'){res.json(repos.podiumDelivery.preview(scope,req.body));return;}
  if(action==='inventory'){res.json(await repos.podiumDelivery.inventory(req.body));return;}
  if(action==='ota-evidence'&&typeof req.body?.id==='string'){res.json(await repos.podiumDelivery.artifacts.evidence(scope,req.body.id));return;}
@@ -19,9 +23,10 @@ export function deliveryRouter(repos:Repositories){
  if(!access.write)throw new HttpError(403,'project_write_required');
  const result=await repos.transaction(async()=>{
  const current=await repos.podiumGovernance.teams.access(scope,actor);if(!current.write)throw new HttpError(403,'project_write_required');
- if((action==='rollback'||action==='select'||action==='domain'||action==='transition'&&['approve','execute'].includes(req.body?.action))&&!current.admin)throw new HttpError(403,'forbidden');
+ if((action==='local-observe'||action==='local-reconcile'||action==='rollback'||action==='select'||action==='domain'||action==='transition'&&['approve','execute'].includes(req.body?.action))&&!current.admin)throw new HttpError(403,'forbidden');
  let row:unknown;
- if(action==='propose')row=await repos.podiumDelivery.propose(scope,actor,req.body);
+ if(action==='local-observe'||action==='local-reconcile'){await repos.podiumDelivery.fence(scope);row=action==='local-observe'?await repos.podiumDelivery.local.observe(scope,req.body):await repos.podiumDelivery.local.reconcile(scope,req.body);}
+ else if(action==='propose')row=await repos.podiumDelivery.propose(scope,actor,req.body);
  else if(action==='profile')row=await repos.podiumDelivery.profile(scope,actor,req.body);
  else if(action==='website-artifacts'&&typeof req.body?.id==='string')row=await repos.podiumDelivery.stageWebsite(scope,actor,req.body.id,req.body);
  else if(action==='domain')row=await repos.podiumDelivery.domain(scope,req.body?.domain);

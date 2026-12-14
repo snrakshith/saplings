@@ -1,3 +1,4 @@
+import {portalRouter} from './portal-router.ts';
 import {Router} from 'express';
 import {governanceRouter} from './governance/router.ts';
 import {deliveryRouter} from './delivery/router.ts';
@@ -14,6 +15,7 @@ const cursor=(v:unknown)=>{if(v===undefined)return '';if(!slug(v))throw new Http
 const revision=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 export function podiumRouter(repos:Repositories){
  const router=Router();
+ router.use('/portal',portalRouter(repos));
  router.use('/governance',governanceRouter(repos));
  router.use('/delivery',deliveryRouter(repos));
  router.get('/templates',requirePermission('read'),asyncRoute(async(req,res)=>{res.json({items:listTemplates(req.query.q)});}));
@@ -28,6 +30,7 @@ export function podiumRouter(repos:Repositories){
  router.get('/provisioning/jobs',requirePermission('members'),asyncRoute(async(_req,res)=>res.json({items:await repos.podiumProvisioning.jobs.list(principal(res))}))); 
  router.post('/provisioning/jobs',requirePermission('members'),asyncRoute(async(req,res)=>res.status(202).json(await repos.podiumProvisioning.jobs.enqueue(principal(res),req.body,repos))));
  router.post('/provisioning/jobs/:id/run',requirePermission('members'),asyncRoute(async(req,res)=>res.json(await repos.podiumProvisioning.jobs.run(principal(res),req.params.id,repos))));
+ router.get('/provisioning/mock/:id/source',requirePermission('members'),asyncRoute(async(req,res)=>{res.set('Cache-Control','no-store').json(typeof req.query.path==='string'?await repos.podiumProvisioning.scm.source(principal(res).tenantId,req.params.id,req.query.path):await repos.podiumProvisioning.scm.inspect(principal(res).tenantId,req.params.id));}));
  router.get('/provisioning/mock',requirePermission('members'),asyncRoute(async(_req,res)=>{res.json({items:await repos.podiumProvisioning.list(principal(res).tenantId)});}));
  router.post('/provisioning/mock',requirePermission('members'),asyncRoute(async(req,res)=>{const result=await repos.podiumProvisioning.execute(principal(res),req.body,repos);res.status(result.replayed?200:201).json(result);}));
  router.get('/projects',requirePermission('members'),asyncRoute(async(req,res)=>res.json(await repos.podiumCatalog.list(principal(res).tenantId,cursor(req.query.after)))));

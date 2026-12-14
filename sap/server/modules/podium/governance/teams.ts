@@ -39,12 +39,12 @@ export class GovernanceTeams{
  }
  async assign(scope:RuntimeScope,actor:Principal,raw:unknown){
  admin(actor);if(!jsonObject(raw)||!slug(raw.teamId)||!slug(raw.roleId)||!validName(raw.userId))throw new HttpError(400,'invalid_team_assignment');
- const project={tenantId:scope.tenantId,projectId:scope.projectId},team=await this.teams.findOne({...project,id:raw.teamId,members:raw.userId},transactionOptions());if(!team||!await this.roles.findOne({...project,teamId:raw.teamId,id:raw.roleId},transactionOptions()))throw new HttpError(404,'team_assignment_unavailable');
+ const project={tenantId:scope.tenantId,projectId:scope.projectId},team=await this.teams.findOne({...project,id:{$eq:raw.teamId},members:{$eq:raw.userId}},transactionOptions());if(!team||!await this.roles.findOne({...project,teamId:raw.teamId,id:raw.roleId},transactionOptions()))throw new HttpError(404,'team_assignment_unavailable');
  const row:Assignment={...project,teamId:raw.teamId,userId:raw.userId,roleId:raw.roleId};await this.assignments.replaceOne({...project,teamId:raw.teamId,userId:raw.userId},row,{...transactionOptions(),upsert:true});return present(row);
  }
  async transfer(scope:RuntimeScope,actor:Principal,raw:unknown,repos:Repositories){
  admin(actor);if(!jsonObject(raw)||!slug(raw.teamId)||!validName(raw.target))throw new HttpError(400,'invalid_team_transfer');
- const project={tenantId:scope.tenantId,projectId:scope.projectId},team=await this.teams.findOne({...project,id:raw.teamId,members:raw.target},transactionOptions());if(!team||team.owner!==actor.userId||team.owner===raw.target)throw new HttpError(409,'team_transfer_denied');await this.active(repos,scope.tenantId,raw.target);
+ const project={tenantId:scope.tenantId,projectId:scope.projectId},team=await this.teams.findOne({...project,id:{$eq:raw.teamId},members:{$eq:raw.target}},transactionOptions());if(!team||team.owner!==actor.userId||team.owner===raw.target)throw new HttpError(409,'team_transfer_denied');await this.active(repos,scope.tenantId,raw.target);
  if(await this.transfers.countDocuments(project,transactionOptions())>=100)throw new HttpError(409,'team_transfer_limit');
  const row:Transfer={...project,teamId:team.id,id:randomUUID(),requester:actor.userId,target:raw.target,expectedRevision:team.revision,state:'pending',expiresAt:Date.now()+86400000};await this.transfers.insertOne(row,transactionOptions());return present(row);
  }

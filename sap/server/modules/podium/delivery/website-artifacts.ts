@@ -24,5 +24,6 @@ export class WebsiteArtifacts{
  const rows=await this.rows.find({...scope,operationId},transactionOptions()).limit(51).toArray();if(rows.length!==manifest.files.length)return false;
  try{const files=rows.map(x=>{const bytes=Buffer.from(x.data,'base64');if(bytes.length!==x.bytes||sha(bytes)!==x.sha256)throw Error();return {path:x.path,bytes:x.bytes,sha256:x.sha256};});return artifactManifest(files).digest===manifest.digest;}catch{return false;}
  }
+ async download(scope:RuntimeScope,operationId:string,raw:unknown){let path;try{path=relativePath(raw);}catch{throw new HttpError(400,'invalid_website_artifact');}const row=await this.rows.findOne({...scope,operationId,path:{$eq:path}},transactionOptions());if(!row||sha(Buffer.from(row.data,'base64'))!==row.sha256)throw new HttpError(404,'website_artifact_unavailable');return {path:row.path,base64:row.data,sha256:row.sha256,bytes:row.bytes,mode:'local-artifact'};}
  async evidence(scope:RuntimeScope,operationId:string,manifest:ArtifactManifest){const verified=await this.verify(scope,operationId,manifest);return {operationId,digest:manifest.digest,fileCount:manifest.files.length,verified,mode:'local-artifact',externalDeployment:false};}
 }
