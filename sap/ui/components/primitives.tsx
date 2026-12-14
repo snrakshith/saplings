@@ -1,7 +1,9 @@
+import {useId} from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="panel"><h2>{title}</h2>{children}</section>;
+  const heading=useId();
+  return <section className="panel" aria-labelledby={heading}><h2 id={heading}>{title}</h2>{children}</section>;
 }
 export function Button({ children, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button className={'button ' + className} {...props}>{children}</button>;

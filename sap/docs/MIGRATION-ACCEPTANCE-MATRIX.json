@@ -59,7 +59,8 @@
       "browser": [
         "tests/browser/shell.spec.ts",
         "tests/browser/siza-podium-closure.spec.ts",
-        "tests/browser/all-track-closure.spec.ts"
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser/functional-acceptance.spec.ts"
       ]
     },
     {
@@ -73,7 +74,8 @@
       ],
       "browser": [
         "tests/browser/siza-podium-closure.spec.ts",
-        "tests/browser/all-track-closure.spec.ts"
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser/functional-acceptance.spec.ts"
       ]
     },
     {
@@ -95,7 +97,8 @@
       ],
       "browser": [
         "tests/browser/planned-platforms.spec.ts",
-        "tests/browser/all-track-closure.spec.ts"
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser/functional-acceptance.spec.ts"
       ]
     },
     {
@@ -107,7 +110,8 @@
       ],
       "browser": [
         "tests/browser/planned-platforms.spec.ts",
-        "tests/browser/all-track-closure.spec.ts"
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser/functional-acceptance.spec.ts"
       ]
     },
     {
@@ -128,7 +132,8 @@
       ],
       "browser": [
         "tests/browser/planned-platforms.spec.ts",
-        "tests/browser/all-track-closure.spec.ts"
+        "tests/browser/all-track-closure.spec.ts",
+        "tests/browser/functional-acceptance.spec.ts"
       ]
     }
   ],
@@ -295,5 +300,18 @@
     "test": "passed",
     "build": "passed",
     "publicRegistry": "failed: @saplings/uikit HTTP 404"
+  },
+  "browserFunctionalEvidence": {
+    "mode": "UI request fixtures; distinct from real Mongo backend acceptance",
+    "scenarios": [
+      "Siza configuration/forms/validated attachment",
+      "Podium release gate and reviewed role",
+      "Harbor scoped route",
+      "Kingsman directory and route guard",
+      "Pigeon mock receipt",
+      "Pulse report/export",
+      "Kubera settlement/reconciliation"
+    ],
+    "latestCommitQualification": "pending"
   }
 }

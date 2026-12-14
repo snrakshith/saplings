@@ -12,9 +12,9 @@ export function SupportActions({ticket,writable,admin,refresh}:{ticket:BusinessR
  async function uploadFile(){
   if(!upload)return;setUploadError('');
   if(upload.size<1||upload.size>256*1024||!['text/plain','image/png','image/jpeg'].includes(upload.type)){setUploadError('Choose a TXT, PNG or JPEG file up to 256 KB.');return;}
-  const bytes=new Uint8Array(await upload.arrayBuffer());let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
-  await change('/attachments/upload',{filename:upload.name,mime:upload.type,contentBase64:btoa(binary),internal});
-  setUpload(null);
+  try{const bytes=new Uint8Array(await upload.arrayBuffer());let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
+  if(await run(base+'/attachments/upload',{filename:upload.name,mime:upload.type,contentBase64:btoa(binary),internal})){setUpload(null);await load();await refresh();}}
+  catch{setUploadError('Unable to read the selected file. Choose it again.');}
  }
  async function download(id:string){
   const file=await run<{name:string;base64:string}>(base+'/attachments/'+encodeURIComponent(id));if(!file)return;

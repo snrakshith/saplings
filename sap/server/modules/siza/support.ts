@@ -110,7 +110,7 @@ export class SupportRepository{
   const meta=await ensureSla(this.metadata,actor.tenantId,ticket);
   if((meta.attachments?.length??0)>=20)throw new HttpError(409,'attachment_limit');
   // Store a distinct immutable object; the original safe display name is retained in metadata.
-  const file=await repos.vaulta.create(actor,randomUUID()+'-'+input.filename,null,input.contentBase64);
+  const file=await repos.vaulta.create(actor,randomUUID()+'.'+input.filename.split('.').pop(),null,input.contentBase64);
   const attachment={fileId:file.id,name:input.filename,size:proof.bytes,internal:input.internal,mime:input.mime,digest:proof.digest};
   await this.metadata.updateOne({tenantId:actor.tenantId,ticketId:id},{$push:{attachments:attachment}},transactionOptions());
   return attachment;
