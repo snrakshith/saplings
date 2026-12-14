@@ -18,6 +18,8 @@ test('SDK keys enforce environment, revocation and grouped segment evaluation',a
  const sdk=createSizaClient({baseUrl:'http://127.0.0.1:'+server.address().port,token:key.token});
  assert.equal((await sdk.config('alpha')).data.enabled,true);
  assert.equal(await sdk.flag(flag.id,'account',{plan:'pro',region:'EU'}),true);
+ assert.equal(await sdk.flagByName('flag','account',{plan:'pro',region:'EU'}),true);
+ assert.equal(await sdk.flagByName('unknown','account'),false);
  assert.equal(await sdk.flag(flag.id,'account',{plan:'pro'}),false);
  await r.transaction(()=>r.sdkKeys.revoke(a,key.id));
  await assert.rejects(sdk.config('alpha'),/401/);

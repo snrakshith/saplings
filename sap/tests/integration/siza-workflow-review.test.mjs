@@ -69,8 +69,9 @@ test('DCS name lookup enforces project environment tenant and expiry',async t=>{
  const expired=await tx(()=>r.siza.update(actor,'flags',flag.id,flag.revision,{name:'Feature',data:{...data,expiresAt:Date.now()-1000}}));
  assert.equal((await request(path,payload)).body.enabled,false);
  assert.equal((await request('/siza/features/flags/'+expired.id+'/evaluate',{account:'customer'})).body.enabled,false);
- await tx(()=>r.siza.create(actor,'flags',{name:'Feature',data}));
- assert.equal((await request(path,payload)).status,409);
+ await assert.rejects(tx(()=>r.siza.create(actor,'flags',{name:'Feature',data})),{code:'flag_name_conflict'});
+ assert.equal((await request(path,payload)).body.enabled,false);
+ const other=await tx(()=>r.siza.create(actor,'flags',{name:'Feature',data:{...data,projectId:'other'}}));assert.ok(other.id);
 });
 
 test('editorial template revision is immutable and instantiated privately',async t=>{
@@ -89,6 +90,7 @@ test('Forma archive preserves historical responses while preventing further subm
  form=await tx(()=>r.siza.transition(a.principal,'forma',form.id,form.revision,'archived'));
  assert.equal((await request('/siza/features/forma/'+form.id+'/submit',{answers:['New'],revision:form.revision})).status,404);
  assert.equal((await request('/siza/features/forma/'+form.id+'/response-review')).body.items[0].questions[0].value,'Answer');
+ const exported=await request('/siza/features/forma/'+form.id+'/export-keyed');assert.equal(exported.status,200);assert.match(exported.body.csv,/question_id/);assert.match(exported.body.csv,/Answer/);
 });
 test('Original DCS membership-only evaluation does not expose flag to unmapped accounts',async t=>{
  const {r,a,request,tx}=await fixture(t);const flag=await tx(()=>r.siza.create(a.principal,'flags',{name:'Association',data:{description:'Flag',associationOnly:true,enabledAccounts:['customer']}}));

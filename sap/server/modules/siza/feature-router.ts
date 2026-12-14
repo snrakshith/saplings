@@ -138,7 +138,7 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     if(!feature||!['cms','content-studio','forma'].includes(feature.id)||!validName(req.params.id)||!Number.isSafeInteger(revision)||revision<1||!Number.isSafeInteger(expectedRevision)||revision>=expectedRevision)throw new HttpError(400,'invalid_restore_revision');
     const actor=principal(res);
     res.json(await transaction(async()=>{
-      const previous=(await repo.history(actor.tenantId,feature.id,req.params.id)).find(row=>row.revision===revision);
+      const previous=await repo.historicalRevision(actor.tenantId,feature.id,req.params.id,revision);
       if(!previous)throw new HttpError(404,'revision_not_found');
       const input=featureInput(feature.id,{name:previous.name,data:previous.data});if(!input)throw new HttpError(409,'historical_record_invalid');
       const item=await repo.update(actor,feature.id,req.params.id,expectedRevision,input);
@@ -184,6 +184,13 @@ export function featureRouter(repo: SizaRepository, identity: IdentityRepository
     const {after='',revision,responseId}=req.query;
     if(!validName(req.params.id)||(after!==''&&!validName(after))||(responseId!==undefined&&!validName(responseId))||(revision!==undefined&&(typeof revision!=='string'||!/^\d+$/.test(revision)||!Number.isSafeInteger(Number(revision))||Number(revision)<1)))throw new HttpError(400,'invalid_response_filter');
     res.set('Cache-Control','no-store').json(await repo.reviewResponses(principal(res).tenantId,req.params.id,String(after),25,revision===undefined?undefined:Number(revision),responseId===undefined?undefined:String(responseId)));
+  }));
+  router.get('/forma/:id/export-keyed',requirePermission('write'),asyncRoute(async(req,res)=>{
+    if(!validName(req.params.id))throw new HttpError(400,'invalid_id');
+    const after=req.query.after??'';if(after!==''&&!validName(after))throw new HttpError(400,'invalid_cursor');
+    const page=await repo.reviewResponses(principal(res).tenantId,req.params.id,String(after),25);
+    if(page.items.some(x=>!x.snapshotAvailable))throw new HttpError(409,'publication_history_unavailable');
+    res.set('Cache-Control','no-store').json({count:page.items.length,nextCursor:page.nextCursor,csv:csvRows([['response_id','form_revision','submitted_at','question_id','question_label','value'],...page.items.flatMap(row=>row.questions.map(q=>[row.id,String(row.formRevision),row.at,q.id,q.label,q.value]))])});
   }));
   router.get('/forma/:id/export', requirePermission('write'), asyncRoute(async (req,res)=>{
     if(!validName(req.params.id))throw new HttpError(400,'invalid_id');

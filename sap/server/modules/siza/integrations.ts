@@ -44,9 +44,11 @@ export class SizaIntegrations{
    if(!form||!response)throw new HttpError(404,'submission_not_found');
    const value=(index:unknown)=>response.answers[Number(index)]?.trim()??'';
    if(kind==='form-lead'){
-    const snapshot=(await repos.siza.history(actor.tenantId,'forma',form.id)).find(x=>x.revision===response.formRevision);
+    const snapshot=await repos.siza.historicalRevision(actor.tenantId,'forma',form.id,response.formRevision);
     const questions=normalizeQuestions(snapshot?.data.questions);
-    if(!questions||questions[Number(input.consentIndex)]?.purpose!=='marketing-consent'||value(input.consentIndex).toLowerCase()!=='yes')throw new HttpError(409,'marketing_consent_required');
+    const consent=questions?.[Number(input.consentIndex)],emailQuestion=questions?.[Number(input.emailIndex)];
+    const explicitLegacyConsent=snapshot?.data.collectEmail===true&&snapshot.data.consentQuestion===Number(input.consentIndex)&&consent?.required===true&&!consent.showWhen&&['radio','select'].includes(consent.kind)&&consent.options?.length===2&&consent.options.some(x=>x.toLowerCase()==='yes')&&consent.options.some(x=>x.toLowerCase()==='no')&&emailQuestion?.kind==='email'&&emailQuestion.required&&!emailQuestion.showWhen;
+    if(!questions||(!explicitLegacyConsent&&consent?.purpose!=='marketing-consent')||value(input.consentIndex).toLowerCase()!=='yes')throw new HttpError(409,'marketing_consent_required');
     const name=value(input.nameIndex),email=value(input.emailIndex).toLowerCase();
     const existing=await repos.business.rows.findOne({tenantId:actor.tenantId,resource:'contacts','data.email':{$eq:email},state:{$nin:['cancelled','disqualified']}},transactionOptions());
     const contact=existing??await create('contacts',name,{email,source:'forma',consented:true});

@@ -43,6 +43,7 @@ export interface SizaRepository {
   favoriteTask(actor: Principal, id: string, favorite: boolean): Promise<void>;
   duplicateTask(actor: Principal, id: string, name: string): Promise<SizaRecord>;
   history(tenantId: string, feature: FeatureId, id: string): Promise<SizaRecord[]>;
+  historicalRevision(tenantId:string,feature:FeatureId,id:string,revision:number):Promise<SizaRecord|null>;
   publicRecord(tenantId: string, feature: 'forma' | 'cms' | 'content-studio' | 'web-builder', id: string): Promise<SizaRecord>;
   stats(tenantId: string, id: string): Promise<{ total: number; byRevision: Array<{ revision: number; count: number }> }>;
   addComment(actor: Principal, id: string, body: string): Promise<{ id: string }>;
@@ -114,6 +115,11 @@ export class MongoSizaRepository implements SizaRepository {
     if(rows.length>1)throw new HttpError(409,'ambiguous_flag_name');
     return rows[0]?present(rows[0]):null;
   }
+  async assertFlagName(actor:Principal,name:string,data:JsonObject,id?:string){
+    await this.workspace.fence(actor.tenantId);
+    const existing=await this.flagByName(actor.tenantId,name,String(data.projectId??'default'),String(data.environment??'development'));
+    if(existing&&existing.id!==id)throw new HttpError(409,'flag_name_conflict');
+  }
   async list(tenantId: string, feature: FeatureId) {
     return (await this.records.find({ tenantId, feature }, transactionOptions()).sort({ updatedAt: -1, id: 1 }).limit(100).toArray()).map(present);
   }
@@ -178,6 +184,7 @@ export class MongoSizaRepository implements SizaRepository {
   }
   async create(actor: Principal, feature: FeatureId, input: { name: string; data: JsonObject }) {
     if(feature==='lms'){const data=normalizeCourseData(input.data);if(!data)throw new HttpError(400,'invalid_course_hierarchy');input={...input,data};}
+    if(feature==='flags')await this.assertFlagName(actor,input.name,input.data);
     if(feature==='task-master')await this.workspace.validateTask(actor,input.data);
     if(['cms','content-studio','web-builder'].includes(feature))await this.graphFence(actor.tenantId);
     validateCoreContent(feature,input.data);
@@ -210,6 +217,7 @@ export class MongoSizaRepository implements SizaRepository {
     if (!current) throw new HttpError(404, 'not_found');
     if (current.revision !== revision) throw new HttpError(409, 'revision_conflict');
     if(feature==='lms'){const data=normalizeCourseData(input.data);if(!data)throw new HttpError(400,'invalid_course_hierarchy');input={...input,data};}
+    if(feature==='flags')await this.assertFlagName(actor,input.name,input.data,id);
     if(feature==='task-master')await this.workspace.validateTask(actor,input.data);
     if(['cms','content-studio','web-builder'].includes(feature))await this.graphFence(actor.tenantId);
     validateCoreContent(feature,input.data);
@@ -247,6 +255,7 @@ export class MongoSizaRepository implements SizaRepository {
   async snapshot(item: Stored) {
     await this.historyRows.insertOne({ ...present(item), tenantId: item.tenantId, snapshotAt: new Date().toISOString() }, transactionOptions());
   }
+  async historicalRevision(tenantId:string,feature:FeatureId,id:string,revision:number){const row=await this.historyRows.findOne({tenantId,feature,id:{$eq:id},revision:{$eq:revision}},transactionOptions());return row?present(row):null;}
   async history(tenantId: string, feature: FeatureId, id: string) {
     return (await this.historyRows.find({ tenantId, feature, id }, transactionOptions()).sort({ revision: -1 }).limit(50).toArray()).map(present);
   }
