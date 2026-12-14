@@ -1,0 +1,12 @@
+{
+  "extends": "@react-native/typescript-config",
+  "compilerOptions": {
+    "strict": true,
+    "types": ["react", "react-native", "node"],
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    "resolveJsonModule": true
+  },
+  "include": ["Workspace.tsx", "src/**/*.ts", "src/**/*.tsx", "*.d.mts", "App.tsx"]
+}

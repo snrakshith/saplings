@@ -1,0 +1,13 @@
+import {isAbsolute} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createWebsiteOrigin} from './website-origin.js';
+const path=process.env.SAPLINGS_WEBSITE_ORIGIN_MODULE??'';
+if(!isAbsolute(path))throw Error('Absolute trusted origin module required.');
+const host=await import(pathToFileURL(path).href);
+if(typeof host.createOriginConfiguration!=='function')throw Error('Origin module must export createOriginConfiguration.');
+const config=await host.createOriginConfiguration();
+const port=Number(process.env.SAPLINGS_WEBSITE_ORIGIN_PORT??'4180');
+if(!Number.isSafeInteger(port)||port<1024||port>65535)throw Error('Invalid origin port.');
+const server=createWebsiteOrigin(config.source,config.storage,config.bindings);
+server.listen(port,'127.0.0.1');
+for(const signal of ['SIGTERM','SIGINT'] as const)process.once(signal,()=>server.close(()=>{void Promise.resolve(config.close?.()).catch(()=>{process.exitCode=1;});}));

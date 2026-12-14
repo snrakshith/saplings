@@ -1,0 +1,9 @@
+# Analytics privacy SOP
+
+- Collect only after explicit consent. Consent withdrawal must stop new collection; it does not by itself erase earlier events. Verify the host's consent cookie and signed-in identity handling before enabling telemetry.
+- Use the versioned Miner taxonomy and enumerated source/medium. Coupon codes must be non-personal campaign labels; never encode email, account identifiers, tokens, or free text. The report is telemetry, not a billing ledger, and browser-originated conversion events are not verified payments.
+- Viewer: `miner:read`; operator: `miner:admin` for saved reports and experiments, plus read for dashboard management; privacy operator: `miner:privacy` for deletion/purge. Runtime authenticates tenant and project/environment before supplying the actor. Do not accept caller-supplied scope or account IDs.
+- On an authenticated deletion request, verify identity and scope, invoke Miner delete-subject, verify linked anonymous and signed-in event removal and document backup retention separately. Restrict access to deletion tombstones.
+- Configure 1–90 day retention, schedule authorized purge, and verify it with synthetic data. Do not export raw subjects. Limit access and retention of aggregate exports; small cohorts may still identify people, so suppress them in external reporting.
+- Reports use UTC half-open intervals; empty denominators are null. Last-touch attribution sees only events inside the report interval, with a 1–30 day lookback. Conversions are unique per subject per query; coupon redemptions are event counts, not financial settlement. Queries above the event or coupon cardinality budgets fail; shorten the window rather than interpreting partial results.
+- Record consent, deletion, purge and access review evidence without raw personal information; escalate anomalies to the privacy owner.

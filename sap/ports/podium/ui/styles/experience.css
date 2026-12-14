@@ -1,0 +1,308 @@
+/* Console-wide responsive UX; preserve theme tokens and native semantics. */
+.console-layout {
+  grid-template-columns: minmax(14rem, 16rem) minmax(0, 1fr);
+}
+.workspace {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.sidebar {
+  gap: 0.5rem;
+  padding: 1.25rem 1rem;
+}
+.sidebar .projects {
+  margin-top: 1.25rem;
+}
+.sidebar nav > h2,
+.sidebar-heading h2 {
+  font-size: 0.78rem;
+  letter-spacing: 0.035em;
+  color: var(--sapling-text-muted);
+}
+.sidebar .project-link,
+.sidebar .tenant-link {
+  min-height: 2.5rem;
+  align-content: center;
+}
+.sidebar [aria-current] {
+  border-inline-start: 3px solid var(--sapling-primary);
+  font-weight: 650;
+}
+.workspace-context {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.85rem 1rem;
+  box-shadow: 0 2px 8px #0000000d;
+}
+.context-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.context-heading .muted,
+.context-note {
+  font-size: 0.8rem;
+}
+.workspace-context .fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.workspace-context .field {
+  margin: 0.45rem 0;
+}
+.context-note {
+  margin: 0.2rem 0 0;
+}
+.page-heading {
+  gap: 0.5rem 1.5rem;
+  margin: 1.5rem 0 1rem;
+}
+.page-heading > p {
+  flex-basis: 100%;
+  color: var(--sapling-text-muted);
+}
+.page-heading h1 {
+  margin-bottom: 0.25rem;
+  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  letter-spacing: -0.025em;
+}
+.panel {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+.panel > :last-child {
+  margin-bottom: 0;
+}
+.panel .panel {
+  margin-top: 0.85rem;
+  background: var(--sapling-background);
+}
+.panel h2,
+.panel h3 {
+  line-height: 1.35;
+}
+.panel h3:not(:first-child) {
+  margin-top: 1.25rem;
+}
+.field {
+  gap: 0.4rem;
+  margin: 0.8rem 0 1rem;
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+.field input,
+.field select,
+.field textarea {
+  font-weight: 400;
+  min-height: 2.5rem;
+}
+.console-layout button {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.panel button:not(.project-link):not(.tenant-link) {
+  min-height: 2.25rem;
+  vertical-align: middle;
+}
+.panel button + button {
+  margin-inline-start: 0.5rem;
+}
+.panel button + h3,
+.panel button + h2,
+.panel button + label,
+.panel button + p {
+  margin-top: 1rem;
+}
+.panel form + form,
+.panel fieldset + fieldset {
+  margin-top: 1.25rem;
+}
+.section-head > :first-child,
+.sidebar-heading > :first-child {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+.section-head > button,
+.sidebar-heading > button {
+  flex: 0 1 auto;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.actions button + button {
+  margin-inline-start: 0;
+}
+.scope-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.75rem 1rem;
+  margin: 0.5rem 0 1rem;
+  border: 1px solid var(--sapling-border);
+  border-inline-start: 3px solid var(--sapling-primary);
+  border-radius: var(--corner);
+  font-size: 0.875rem;
+  background: var(--sapling-background);
+}
+.tabs {
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  padding: 0.4rem;
+  border: 1px solid var(--sapling-border);
+  background: var(--sapling-surface);
+  border-radius: var(--corner);
+}
+.tabs button {
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.4rem;
+  border-bottom: 1px solid transparent;
+  text-align: start;
+}
+.tabs button:hover {
+  background: var(--sapling-background);
+}
+.tabs button[aria-current] {
+  background: var(--sapling-background);
+  border-color: var(--sapling-primary);
+  color: var(--sapling-text);
+}
+.catalog-tabs button {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.catalog-count,
+.catalog-meta {
+  font-size: 0.8rem;
+  color: var(--sapling-text-muted);
+  font-weight: 400;
+}
+.catalog-entry {
+  border: 1px solid var(--sapling-border);
+  border-radius: var(--corner);
+  margin: 0.65rem 0;
+  overflow: hidden;
+}
+.catalog-entry > summary,
+.catalog-evidence > summary {
+  cursor: pointer;
+  padding: 0.85rem 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.catalog-entry > summary:hover {
+  background: var(--sapling-background);
+}
+.catalog-entry[open] > summary {
+  border-bottom: 1px solid var(--sapling-border);
+  background: var(--sapling-background);
+}
+.catalog-entry > :not(summary) {
+  margin: 1rem;
+}
+.catalog-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem 1rem;
+}
+.catalog-details > div {
+  min-width: 0;
+  padding: 0.65rem;
+  border-radius: 0.35rem;
+  background: var(--sapling-background);
+}
+.catalog-entry details {
+  padding: 0.75rem;
+  border: 1px solid var(--sapling-border);
+  border-radius: 0.4rem;
+}
+.catalog-entry details summary {
+  cursor: pointer;
+}
+.catalog-pagination {
+  justify-content: space-between;
+}
+.quick-start-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+}
+.quick-start-grid article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border: 1px solid var(--sapling-border);
+  border-radius: var(--corner);
+  padding: 1rem;
+  min-width: 0;
+  background: var(--sapling-background);
+}
+.quick-start-grid article button {
+  margin-top: auto;
+}
+.workspace table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: start;
+}
+.workspace th,
+.workspace td {
+  padding: 0.65rem;
+  border-bottom: 1px solid var(--sapling-border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.workspace pre {
+  max-width: 100%;
+  overflow: auto;
+}
+.workspace-footer {
+  padding: 0.75rem 0;
+}
+.notice:empty {
+  display: none;
+}
+@media (max-width: 960px) {
+  .workspace-context .fields {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .console-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace-context {
+    position: static;
+  }
+  .workspace-context .fields {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+  .sidebar {
+    padding: 1rem;
+  }
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .tabs button {
+    flex: 0 0 auto;
+    max-width: 15rem;
+  }
+  .catalog-pagination {
+    justify-content: flex-start;
+  }
+}

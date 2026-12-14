@@ -1,0 +1,16 @@
+{
+  "name": "@__SAPLINGS_APP_NAME__/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test server.test.mjs",
+    "build": "node --check server.mjs"
+  },
+  "dependencies": {
+    "@saplings/sdk": "__SAPLINGS_SDK_VERSION__",
+    "@__SAPLINGS_APP_NAME__/domain": "workspace:*"
+  }
+}

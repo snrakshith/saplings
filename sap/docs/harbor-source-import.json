@@ -1,0 +1,782 @@
+{
+  "sourceCommit": "8e8ed5b3e355fe036df0472901a62a0ab2643c65",
+  "product": "harbor",
+  "sourceRoot": "platforms/harbor",
+  "counts": {
+    "docs": 9,
+    "ui": 41,
+    "server": 60
+  },
+  "files": [
+    {
+      "source": "platforms/harbor/admin-ui/README.md",
+      "destination": "sap/ports/harbor/docs/admin-ui/README.md",
+      "sha": "8b701127959b9d9cc8e1003ada42c7b7b57b7b91",
+      "size": 2077,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/App.tsx",
+      "destination": "sap/ports/harbor/ui/App.tsx",
+      "sha": "c25b02a266f30d7da3fd6d07bc07b7602a6701de",
+      "size": 4387,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/api/client.ts",
+      "destination": "sap/ports/harbor/ui/api/client.ts",
+      "sha": "03be325ac1d9a3b2c8999afd11293bcf73a46896",
+      "size": 984,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/ApiKeyModal.tsx",
+      "destination": "sap/ports/harbor/ui/components/ApiKeyModal.tsx",
+      "sha": "1c1956a3066574015492faf828997dfca725ff05",
+      "size": 9232,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/BotRuleModal.tsx",
+      "destination": "sap/ports/harbor/ui/components/BotRuleModal.tsx",
+      "sha": "a8876e5fc93ade7a39c0e88416403057bd641207",
+      "size": 15528,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/ConsumerModal.tsx",
+      "destination": "sap/ports/harbor/ui/components/ConsumerModal.tsx",
+      "sha": "9a9e5d19eac19e9bb9ba01b7eea4098ec324522b",
+      "size": 7632,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/GeoRuleModal.tsx",
+      "destination": "sap/ports/harbor/ui/components/GeoRuleModal.tsx",
+      "sha": "4a24b53cbd5e909d5bbbf35a52594e49bcc767d8",
+      "size": 9861,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/IpRuleModal.tsx",
+      "destination": "sap/ports/harbor/ui/components/IpRuleModal.tsx",
+      "sha": "c2f3be4e0a593f9cf9f59e28565eeedc026fa16d",
+      "size": 10786,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/Layout.tsx",
+      "destination": "sap/ports/harbor/ui/components/Layout.tsx",
+      "sha": "7b509d61a7e0348968ab200c4d45eb58015d812c",
+      "size": 894,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/Navbar.tsx",
+      "destination": "sap/ports/harbor/ui/components/Navbar.tsx",
+      "sha": "349dd1b8554733fca97fabbb59174ce0f61c9a9e",
+      "size": 3379,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/ProjectModal.tsx",
+      "destination": "sap/ports/harbor/ui/components/ProjectModal.tsx",
+      "sha": "06df86914718014b19ddf0d88483f3db49ed3995",
+      "size": 17243,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/RouteModal.tsx",
+      "destination": "sap/ports/harbor/ui/components/RouteModal.tsx",
+      "sha": "5b2010a55c0e4011f484548b89d6c776540343bb",
+      "size": 15511,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/SearchBar.tsx",
+      "destination": "sap/ports/harbor/ui/components/SearchBar.tsx",
+      "sha": "fd4551bf7f240cbc54a930455329d057c7c964ce",
+      "size": 1596,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/Sidebar.tsx",
+      "destination": "sap/ports/harbor/ui/components/Sidebar.tsx",
+      "sha": "94566faffda61c1a573ea103427db92189dcb383",
+      "size": 4908,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/TerminationRuleModal.tsx",
+      "destination": "sap/ports/harbor/ui/components/TerminationRuleModal.tsx",
+      "sha": "e7a504d58f16131b6521d6db08d37870e8fb1a93",
+      "size": 18723,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/TransformationModal.tsx",
+      "destination": "sap/ports/harbor/ui/components/TransformationModal.tsx",
+      "sha": "9fb1ab3c387e27187a69fe99f67d1d75b719278a",
+      "size": 15828,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/common/Button.tsx",
+      "destination": "sap/ports/harbor/ui/components/common/Button.tsx",
+      "sha": "d78d99839e672bed2a0b025f7178f743b51173e5",
+      "size": 1255,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/common/Card.tsx",
+      "destination": "sap/ports/harbor/ui/components/common/Card.tsx",
+      "sha": "a4690538deb04c783bc3988fbd8e5e587dc56e84",
+      "size": 827,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/common/Input.tsx",
+      "destination": "sap/ports/harbor/ui/components/common/Input.tsx",
+      "sha": "317e73c8bab45623cd7f92165e1d08ac8d8d53fa",
+      "size": 967,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/common/Modal.tsx",
+      "destination": "sap/ports/harbor/ui/components/common/Modal.tsx",
+      "sha": "2d7f60f9f0cd909950a6eb75d71496950a76cdf6",
+      "size": 1938,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/components/icons/index.tsx",
+      "destination": "sap/ports/harbor/ui/components/icons/index.tsx",
+      "sha": "dc89fb2a2fa83c2753ba068b1380c40f7da713f2",
+      "size": 8275,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/context/AppContext.tsx",
+      "destination": "sap/ports/harbor/ui/context/AppContext.tsx",
+      "sha": "2d5d9bff85a4b1528ae7cf923db704d6cfc452a8",
+      "size": 1793,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/index.tsx",
+      "destination": "sap/ports/harbor/ui/index.tsx",
+      "sha": "a9b5e356a99ee60e208d394df93b7798ec292003",
+      "size": 252,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/main.tsx",
+      "destination": "sap/ports/harbor/ui/main.tsx",
+      "sha": "9169b5a120e9f78dbbb5fce2b8e178983f78466a",
+      "size": 520,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/ApiKeys.tsx",
+      "destination": "sap/ports/harbor/ui/pages/ApiKeys.tsx",
+      "sha": "8ca1261fb95a0e181ab72c730579de67aca51e16",
+      "size": 9484,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/BotRules.tsx",
+      "destination": "sap/ports/harbor/ui/pages/BotRules.tsx",
+      "sha": "fe11faa28f6559905787bd60c3f92bfc4be455e7",
+      "size": 9941,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/Consumers.tsx",
+      "destination": "sap/ports/harbor/ui/pages/Consumers.tsx",
+      "sha": "075e10a2d7070f464913c4e2f0c4968711190d25",
+      "size": 8832,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/Dashboard.tsx",
+      "destination": "sap/ports/harbor/ui/pages/Dashboard.tsx",
+      "sha": "227fec187cf375a9e28c6d76827c46593b336cfc",
+      "size": 6983,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/GeoRules.tsx",
+      "destination": "sap/ports/harbor/ui/pages/GeoRules.tsx",
+      "sha": "ffaeea42d9f23bde6fb396da0195f073768ec73d",
+      "size": 9593,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/IpRules.tsx",
+      "destination": "sap/ports/harbor/ui/pages/IpRules.tsx",
+      "sha": "7e82dee1206b31a1d2934368c87d3d4c1cf52d14",
+      "size": 8183,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/Login.tsx",
+      "destination": "sap/ports/harbor/ui/pages/Login.tsx",
+      "sha": "e83803fa0443a12e87675e99cbe24cebc3d8621a",
+      "size": 5170,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/Logs.tsx",
+      "destination": "sap/ports/harbor/ui/pages/Logs.tsx",
+      "sha": "262eeec1cb78285fd1c589a4c9ddef7b7770c6eb",
+      "size": 19230,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/Projects.tsx",
+      "destination": "sap/ports/harbor/ui/pages/Projects.tsx",
+      "sha": "b7386feaf0458e6d1c08e42ac562768160cbc25e",
+      "size": 14304,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/Routes.tsx",
+      "destination": "sap/ports/harbor/ui/pages/Routes.tsx",
+      "sha": "d7f71fe0fdf25d96a8f189917bb132f50b7f4364",
+      "size": 10234,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/Settings.tsx",
+      "destination": "sap/ports/harbor/ui/pages/Settings.tsx",
+      "sha": "c30b96fd9941d907ecf41158813f4fd3f9c2cca2",
+      "size": 1156,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/TerminationRules.tsx",
+      "destination": "sap/ports/harbor/ui/pages/TerminationRules.tsx",
+      "sha": "91967bb8e76fc1a1a2d6b1fd91ff3334b88c6a26",
+      "size": 9819,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/pages/Transformations.tsx",
+      "destination": "sap/ports/harbor/ui/pages/Transformations.tsx",
+      "sha": "98d1fb8890e59b2fe80cf75d0858d970c402aeb2",
+      "size": 11084,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/services/api.ts",
+      "destination": "sap/ports/harbor/ui/services/api.ts",
+      "sha": "a5dcadcc33156975986bb4b7c0c60f9ed5b3a8f9",
+      "size": 1038,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/styles/GlobalStyle.ts",
+      "destination": "sap/ports/harbor/ui/styles/GlobalStyle.ts",
+      "sha": "2b344d3c60d4ecd4634b1763f4ee58abec9031bc",
+      "size": 780,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/theme.ts",
+      "destination": "sap/ports/harbor/ui/theme.ts",
+      "sha": "4d09e7ec609c5a2503bd88cdf0392fc29ba0e36f",
+      "size": 1545,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/theme/index.ts",
+      "destination": "sap/ports/harbor/ui/theme/index.ts",
+      "sha": "9f589a5e6cd4261bf55368512851728acc0c18d1",
+      "size": 1442,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/admin-ui/src/types/index.ts",
+      "destination": "sap/ports/harbor/ui/types/index.ts",
+      "sha": "18d1b37ef8e60051385dffd3ddd87f4709548d5c",
+      "size": 1117,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/prd/MVP_Documentation.md",
+      "destination": "sap/ports/harbor/docs/prd/MVP_Documentation.md",
+      "sha": "a16a521af9c61f28be5a00ff5b7bef5fc86f2d1e",
+      "size": 32464,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/prd/api-access-config.json",
+      "destination": "sap/ports/harbor/docs/prd/api-access-config.json",
+      "sha": "3c1d9b8659841753678b45b96f2af39814e5006c",
+      "size": 7593,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/prd/draft.md",
+      "destination": "sap/ports/harbor/docs/prd/draft.md",
+      "sha": "3fcc7b4db0e0348ee9ffc2ac1737272acf8600b2",
+      "size": 7491,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/BACKEND_FEATURE_ANALYSIS.md",
+      "destination": "sap/ports/harbor/docs/server/BACKEND_FEATURE_ANALYSIS.md",
+      "sha": "684e746a67073702dfdc41d404908ec44b1ab4a8",
+      "size": 13131,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/IMPLEMENTATION_COMPLETE.md",
+      "destination": "sap/ports/harbor/docs/server/IMPLEMENTATION_COMPLETE.md",
+      "sha": "78b27f54dedfa9e06ecd042cb81a020aa8bfa216",
+      "size": 9239,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/IMPLEMENTATION_GUIDE.md",
+      "destination": "sap/ports/harbor/docs/server/IMPLEMENTATION_GUIDE.md",
+      "sha": "c816ae277a98c36df6de01105ac8dfb680036ee1",
+      "size": 6104,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/IMPLEMENTATION_ROADMAP.md",
+      "destination": "sap/ports/harbor/docs/server/IMPLEMENTATION_ROADMAP.md",
+      "sha": "0a2897cb8a822ed2c71d70fb70e6966a7682dc04",
+      "size": 10400,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/README.md",
+      "destination": "sap/ports/harbor/docs/server/README.md",
+      "sha": "8f123dac1bf9ed81139a86cf2359b4f6f2ec0bee",
+      "size": 2059,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/server.js",
+      "destination": "sap/ports/harbor/server/server.js",
+      "sha": "4fcd5fce726fe2a4acf521187c3394842ed26158",
+      "size": 4722,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/config/database.js",
+      "destination": "sap/ports/harbor/server/config/database.js",
+      "sha": "085bb2d3a7b8a41d963b383b08abbd2511149230",
+      "size": 602,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/config/redis.js",
+      "destination": "sap/ports/harbor/server/config/redis.js",
+      "sha": "05bafd2ba911e1fde5f6fc7a3e72441eaa224521",
+      "size": 868,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/apiKeyController.js",
+      "destination": "sap/ports/harbor/server/controllers/apiKeyController.js",
+      "sha": "0c7916facbce51ee7997248d8c4e34437030902b",
+      "size": 5778,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/authController.js",
+      "destination": "sap/ports/harbor/server/controllers/authController.js",
+      "sha": "90027784e2d2b030ee5d9bfd8e9e5feb8cfbd971",
+      "size": 3444,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/botRuleController.js",
+      "destination": "sap/ports/harbor/server/controllers/botRuleController.js",
+      "sha": "9dda41076cbc86c9bff9f35b7f152686acd8353d",
+      "size": 4476,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/consumerController.js",
+      "destination": "sap/ports/harbor/server/controllers/consumerController.js",
+      "sha": "df48f212c41a9d6e4caaff6ed5e7b5cf99e0e8f8",
+      "size": 5247,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/geoRuleController.js",
+      "destination": "sap/ports/harbor/server/controllers/geoRuleController.js",
+      "sha": "0731100a35686b755edec9a5967ce4642597f577",
+      "size": 3318,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/ipRuleController.js",
+      "destination": "sap/ports/harbor/server/controllers/ipRuleController.js",
+      "sha": "6189080e756f5a423d6b747f10d80db2ecb463ed",
+      "size": 4634,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/logController.js",
+      "destination": "sap/ports/harbor/server/controllers/logController.js",
+      "sha": "5d531608209eebfbf74447eb7a8bfef2811909e4",
+      "size": 2097,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/projectController.js",
+      "destination": "sap/ports/harbor/server/controllers/projectController.js",
+      "sha": "f456c10a25dc4b0f723580b4daede53341165739",
+      "size": 8373,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/routeController.js",
+      "destination": "sap/ports/harbor/server/controllers/routeController.js",
+      "sha": "07e68d5f24d6da090cd742b90603a0c6440218d6",
+      "size": 5790,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/terminationRuleController.js",
+      "destination": "sap/ports/harbor/server/controllers/terminationRuleController.js",
+      "sha": "59ca4598a0dbcb708afd03e939ce5066c603933e",
+      "size": 4316,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/controllers/transformationController.js",
+      "destination": "sap/ports/harbor/server/controllers/transformationController.js",
+      "sha": "159dc581cabd0f79f04aa25e31da58bb89589e47",
+      "size": 4511,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/auth.js",
+      "destination": "sap/ports/harbor/server/middleware/auth.js",
+      "sha": "8f9cf95ccb26ac1f62c459004016b5e929350ac7",
+      "size": 1714,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/basicAuth.js",
+      "destination": "sap/ports/harbor/server/middleware/basicAuth.js",
+      "sha": "92dedd84d21892f78e236f855e420fc020e10dfb",
+      "size": 3039,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/botDetection.js",
+      "destination": "sap/ports/harbor/server/middleware/botDetection.js",
+      "sha": "b4f2e2418903faffda2c0c66d69ea4cd75f37b66",
+      "size": 2071,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/correlationId.js",
+      "destination": "sap/ports/harbor/server/middleware/correlationId.js",
+      "sha": "b6c88f6fcae0ab3b7d23649ce9015e613fbdce1d",
+      "size": 371,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/geoBlocking.js",
+      "destination": "sap/ports/harbor/server/middleware/geoBlocking.js",
+      "sha": "649c82511af53fac5ed6e3aa8e5765944804ce4f",
+      "size": 2001,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/ipBlocking.js",
+      "destination": "sap/ports/harbor/server/middleware/ipBlocking.js",
+      "sha": "fdda29803e668853bb48861a4605c570d5fff72f",
+      "size": 1150,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/jwtAuth.js",
+      "destination": "sap/ports/harbor/server/middleware/jwtAuth.js",
+      "sha": "81c62d14f20f6f6d00ecb459bdef6d9384d815d2",
+      "size": 2047,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/loadBalancer.js",
+      "destination": "sap/ports/harbor/server/middleware/loadBalancer.js",
+      "sha": "43c0702def283b5fff9535953f548a424e71a915",
+      "size": 2130,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/rateLimiter.js",
+      "destination": "sap/ports/harbor/server/middleware/rateLimiter.js",
+      "sha": "1647428de71bc566b0c75672521bab78eb269d6f",
+      "size": 2291,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/requestLogger.js",
+      "destination": "sap/ports/harbor/server/middleware/requestLogger.js",
+      "sha": "a7775692d96ff96203023aaf798985142b2c3ec4",
+      "size": 2143,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/termination.js",
+      "destination": "sap/ports/harbor/server/middleware/termination.js",
+      "sha": "fa7ec5127ae3e1487cacddf940cef5dd28a71b0a",
+      "size": 1618,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/middleware/transformation.js",
+      "destination": "sap/ports/harbor/server/middleware/transformation.js",
+      "sha": "64f55b83fd9ef9d2da7cb62c077886abfc74de9a",
+      "size": 3180,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/models/ApiKey.js",
+      "destination": "sap/ports/harbor/server/models/ApiKey.js",
+      "sha": "afed1a8cffe8248ac1f588f956347f491e0845cc",
+      "size": 1228,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/models/BotDetectionRule.js",
+      "destination": "sap/ports/harbor/server/models/BotDetectionRule.js",
+      "sha": "592b0616852d8ddb157634cfebc131b7bbabb437",
+      "size": 1094,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/models/Consumer.js",
+      "destination": "sap/ports/harbor/server/models/Consumer.js",
+      "sha": "793e33ad99fedc192849c2f958500573cb822e95",
+      "size": 459,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/models/GeoBlockRule.js",
+      "destination": "sap/ports/harbor/server/models/GeoBlockRule.js",
+      "sha": "c28036ce601469a758f739962b995733d38487b6",
+      "size": 833,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/models/IpBlockRule.js",
+      "destination": "sap/ports/harbor/server/models/IpBlockRule.js",
+      "sha": "fffa328ab0a8b74e8c4b99cde9145ec04a96285d",
+      "size": 748,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/models/Log.js",
+      "destination": "sap/ports/harbor/server/models/Log.js",
+      "sha": "95421accdd94c400da4524b420e8d4385f0bbd3d",
+      "size": 1800,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/models/Project.js",
+      "destination": "sap/ports/harbor/server/models/Project.js",
+      "sha": "39c2902261079f0f0a0be36ecebc49814b268ae8",
+      "size": 1135,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/models/Route.js",
+      "destination": "sap/ports/harbor/server/models/Route.js",
+      "sha": "38846428432c467cc7beb548461f0a52b2bde6d1",
+      "size": 1467,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/models/TerminationRule.js",
+      "destination": "sap/ports/harbor/server/models/TerminationRule.js",
+      "sha": "4e8b6d2fe95ad6465be873eaf067d60417257bbb",
+      "size": 1297,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/models/TransformationRule.js",
+      "destination": "sap/ports/harbor/server/models/TransformationRule.js",
+      "sha": "54eef2f91a8bb65793aed594b325606e0616f447",
+      "size": 1280,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/apiKeys.js",
+      "destination": "sap/ports/harbor/server/routes/admin/apiKeys.js",
+      "sha": "3ba3d0311591178d4da5d2c8196679535f2520c9",
+      "size": 609,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/auth.js",
+      "destination": "sap/ports/harbor/server/routes/admin/auth.js",
+      "sha": "e880363ef8d9aaca30fc29cccaaccb5387ec240a",
+      "size": 656,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/botRules.js",
+      "destination": "sap/ports/harbor/server/routes/admin/botRules.js",
+      "sha": "66efb2337b698ff8d97d11a8da1b991f380c7370",
+      "size": 592,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/consumers.js",
+      "destination": "sap/ports/harbor/server/routes/admin/consumers.js",
+      "sha": "3b4b1b50952ac6b41bd174d4c8b1a047cf11b49b",
+      "size": 627,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/geoRules.js",
+      "destination": "sap/ports/harbor/server/routes/admin/geoRules.js",
+      "sha": "06bdf833a8242be5c1f95aff66dffb076c0c4b0d",
+      "size": 535,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/index.js",
+      "destination": "sap/ports/harbor/server/routes/admin/index.js",
+      "sha": "d3f920574f2edfc1483555d3c4a7d8f45edb2bc1",
+      "size": 1615,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/ipRules.js",
+      "destination": "sap/ports/harbor/server/routes/admin/ipRules.js",
+      "sha": "47632ee499cb2f2c2ae911a84275bb11d6893e3e",
+      "size": 633,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/logs.js",
+      "destination": "sap/ports/harbor/server/routes/admin/logs.js",
+      "sha": "1a0fc3d21ed68a6bec58e10d3f3c6023a6b25277",
+      "size": 330,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/projects.js",
+      "destination": "sap/ports/harbor/server/routes/admin/projects.js",
+      "sha": "33f8951fe167b0e08da9fbee16becdfa8f19439f",
+      "size": 653,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/routes.js",
+      "destination": "sap/ports/harbor/server/routes/admin/routes.js",
+      "sha": "88cb5f1fff5834b68cf4b0bae25557eb32114682",
+      "size": 653,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/terminationRules.js",
+      "destination": "sap/ports/harbor/server/routes/admin/terminationRules.js",
+      "sha": "28432ba9e907a61115b1faf4c02592a53d392fe2",
+      "size": 688,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/admin/transformations.js",
+      "destination": "sap/ports/harbor/server/routes/admin/transformations.js",
+      "sha": "95d2213e24ee72225a8181257570984a41bf33a8",
+      "size": 696,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/routes/gateway.js",
+      "destination": "sap/ports/harbor/server/routes/gateway.js",
+      "sha": "8851b788ec6f8db62bd59970cc6b46a8a845a4b3",
+      "size": 5500,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/services/botDetectionService.js",
+      "destination": "sap/ports/harbor/server/services/botDetectionService.js",
+      "sha": "7a82713e1b172d55319230e2117b0bac634fb578",
+      "size": 4547,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/services/geoLocationService.js",
+      "destination": "sap/ports/harbor/server/services/geoLocationService.js",
+      "sha": "359998a13e0e1a109112489331fad54dc45d4ce3",
+      "size": 2031,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/services/ipBlockingService.js",
+      "destination": "sap/ports/harbor/server/services/ipBlockingService.js",
+      "sha": "912ea95ad1bba70256a67b1c0068ed17f7ee7703",
+      "size": 5403,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/services/loadBalancerService.js",
+      "destination": "sap/ports/harbor/server/services/loadBalancerService.js",
+      "sha": "08b0774b35fe5e360d98398b2816a80eb31c2d74",
+      "size": 5013,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/services/logService.js",
+      "destination": "sap/ports/harbor/server/services/logService.js",
+      "sha": "b1098bcb1e96e2bfe65d477728f135b1f7c02edb",
+      "size": 6277,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/services/metricsService.js",
+      "destination": "sap/ports/harbor/server/services/metricsService.js",
+      "sha": "c0477f986c8dabffd75dc8bc60d33125cc446247",
+      "size": 7839,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/services/rateLimitService.js",
+      "destination": "sap/ports/harbor/server/services/rateLimitService.js",
+      "sha": "9e49c45f392233d9fd44ca42f5aaf039e6e12018",
+      "size": 3460,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/services/terminationService.js",
+      "destination": "sap/ports/harbor/server/services/terminationService.js",
+      "sha": "208eb6ca06cc3db2aee4338a71082202961f468b",
+      "size": 4832,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/services/transformationService.js",
+      "destination": "sap/ports/harbor/server/services/transformationService.js",
+      "sha": "c33e9fe0b34c5622c52a8a967d2398f5b0ac1717",
+      "size": 4809,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/utils/logger.js",
+      "destination": "sap/ports/harbor/server/utils/logger.js",
+      "sha": "8f6d2bcfca66317565430db164faa915695d3d40",
+      "size": 1274,
+      "mode": "100644"
+    },
+    {
+      "source": "platforms/harbor/server/src/utils/ruleUpdate.js",
+      "destination": "sap/ports/harbor/server/utils/ruleUpdate.js",
+      "sha": "029850aac59a98ebcbc09049a7102712dfc90fda",
+      "size": 407,
+      "mode": "100644"
+    }
+  ]
+}

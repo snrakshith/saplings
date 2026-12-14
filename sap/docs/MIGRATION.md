@@ -165,3 +165,18 @@ Tenant admins create queues and manage active eligible members; priority rules r
 ### Batch 05 — Direct source transfer (user-directed)
 
 Copied 310 source files (152 UI source/assets, 150 server source/tests within domains, 8 shared server tests) from original Siza into `sap/ports/siza/` using original Git blob IDs, with exact per-file provenance in [siza-source-import.json](siza-source-import.json). All original apps and currently active SAP code are retained. This transfer replaces reconstructing missing code from scratch with a source-first migration. Unadapted code is staged outside the active TypeScript/Vite/runtime roots; old SQL persistence, auth, dependencies and entry points are not wired into SAP. No standalone manifests/locks, environment/deployment config or stored user uploads copied. Copy completion is distinct from native integration completion. The single runtime and existing security gates remain unchanged. The original source-derived calendar tests are also wired into SAP's active unit tests. Batch 05 remains partial until staged functionality is adapted and qualified.
+
+### Batches 06–11 — Direct source transfer of all remaining platforms
+
+Source-first transfer from original Git blobs at 8e8ed5b3e355fe036df0472901a62a0ab2643c65. Original code and current native SAP runtime retained. Podium templates are inert source payloads (including scaffold manifests); no separate runtime workspaces enabled. Exclude stored runtime data, credentials/environment files, standalone deployment settings and root package/lock files. Preserve source documentation including Kubera PDFs by blob copy.
+
+| Product | Files | Categories |
+| --- | ---: | --- |
+| podium | 1056 | docs: 38, runtime: 3, shared: 23, server: 269, ui: 198, templates: 316, tests: 185, tools: 24 |
+| harbor | 110 | docs: 9, ui: 41, server: 60 |
+| kingsman | 28 | docs: 5, server: 9, ui: 14 |
+| pigeon | 13 | docs: 7, server: 3, ui: 2, shared: 1 |
+| pulse | 11 | docs: 3, server: 3, ui: 2, shared: 3 |
+| kubera | 22 | docs: 14, ui: 2, server: 2, shared: 4 |
+
+Total 1240 files across six products. Per-product manifests in `sap/docs/*-source-import.json`. Transfer is not feature parity; active runtime integration requires shared identity, tenant-scoped Mongo persistence, native Express routes and unified React navigation. Atlas remains excluded. No batch promoted to implemented from source transfer alone.

@@ -1,0 +1,13 @@
+global:
+  scrape_native_histograms: true
+rule_files:
+  - /etc/saplings/alerts.yaml
+otlp:
+  keep_identifying_resource_attributes: true
+  promote_resource_attributes:
+    - service.name
+    - service.namespace
+    - deployment.environment.name
+storage:
+  tsdb:
+    out_of_order_time_window: 10m
