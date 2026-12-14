@@ -19,20 +19,20 @@ Baseline: main at 14e000086a9c6b673de6c125e7163a181f28e998. One PR, two new publ
 | U01 | slugify | utils/slugify | Imported | Upstream option/locales suite |
 | U02 | currency.js | utils/currency | Imported | Rounding, invalid inputs, bounds and distribution suite |
 | U03 | decimal.js | utils/decimal | Imported | Precision, rounding, exponent and configuration suite |
-| U04 | marked | utils/marked | Planned | Compile upstream TS source, extensions, async parsing, GFM; separate HTML sanitization |
+| U04 | marked | utils/marked | Imported | Compile and verify upstream TS source, extensions, async parsing, GFM; separate HTML sanitization |
 | U05 | camelcase | utils/camelcase | Imported | Unicode, locale and array parity |
-| U06 | rrule | utils/rrule | Planned | RFC 5545 recurrence, EXDATE/RDATE, TZID/DST and bounded expansion |
-| U07 | qrcode | utils/qrcode | Planned | Matrix and encoding modes, error correction, PNG/SVG/browser adapters, dependency/license closure |
+| U06 | rrule | utils/rrule | Imported | RFC 5545 recurrence, EXDATE/RDATE, TZID/DST and bounded expansion |
+| U07 | qrcode | utils/qrcode | Imported | Matrix and encoding modes, error correction, PNG/SVG/browser adapters, dependency/license closure |
 | U08 | lodash | utils/lodash | Imported | Full runtime and upstream types; standalone per-method paths and full suite not qualified |
-| U09 | dayjs | utils/dayjs | Planned | Core plus plugins, locales, timezone/UTC/DST and strict parsing |
+| U09 | dayjs | utils/dayjs | Imported | Core plus plugins, locales, timezone/UTC/DST and strict parsing |
 | U10 | nanoid | utils/nanoid | Imported | Secure browser/Node, custom random/alphabet, non-secure fixtures; upstream CLI not included |
 | S01 | bcryptjs | security-primitives/bcrypt | Imported | Cross-runtime vectors, malformed hashes, cost limits and 72-byte boundary |
-| S02 | jsonwebtoken | security-primitives/jwt | Planned | Import runtime and dependencies; algorithm allowlists, key types, issuer/audience/expiry; never implement new crypto |
-| S03 | helmet | security-primitives/helmet | Planned | Import full middleware set; CSP/HSTS/COOP/COEP/CORP configuration parity |
+| S02 | jsonwebtoken | security-primitives/jwt | Imported | Verify runtime and dependencies; algorithm allowlists, key types, issuer/audience/expiry; never implement new crypto |
+| S03 | helmet | security-primitives/helmet | Imported | Verify full middleware set; CSP/HSTS/COOP/COEP/CORP configuration parity |
 | S04 | cors | security-primitives/cors | Imported | Origin callbacks, wildcard/credential interactions, Vary and real Express integration |
 | S05 | dompurify | security-primitives/dompurify | Imported | Real browser and maintained server DOM XSS corpus, Trusted Types and SVG/MathML |
 
-Baseline delivery: 9/15 upstream library runtimes imported, 6/15 planned, 0/15 independently verified in this iteration. No production readiness claim. Existing overlapping Saplings APIs must not be deleted or silently switched; migrate only with compatibility tests and a downstream consumer audit.
+Current delivery: 15/15 upstream library runtimes imported, 0/15 planned, 0/15 fully qualified. All six previously planned source imports have been added. No production readiness claim. Existing overlapping Saplings APIs must not be deleted or silently switched; migrate only with compatibility tests and a downstream consumer audit.
 
 ## Acceptance gates
 
@@ -42,3 +42,10 @@ Baseline delivery: 9/15 upstream library runtimes imported, 6/15 planned, 0/15 i
 4. Test upstream contract edge cases, browser/Node support, package packing, declaration resolution, and existing Saplings consumers.
 5. Run frozen pnpm install, format/lint, build, focused tests, existing tests, and DevSecOps checks. Do not mark complete before evidence is attached.
 6. Preserve independently maintained vendored source formatting; the monorepo coverage ratchet measures Saplings-owned code and excludes these vendor implementations only. Upstream suites and package-specific tests remain required. Track upstream releases and security advisories before any publication.
+
+## Iteration 2 — qualification status
+
+- Added all six upstream source libraries; Day.js includes 37 plugins and 143 locale files. Added tests for Markdown, recurrence, QR PNG/SVG, Day.js plugin/timezone/locale, JWT verification and Helmet headers.
+- Corrected missing security-primitives lock importer and pinned new runtime dependencies; frozen installation must pass in CI.
+- Initial CI failure: ERR_PNPM_OUTDATED_LOCKFILE for security-primitives. SAP Qualification source-preservation guard rejected changes outside sap/ and CodeQL reported pre-existing URL substring sanitization findings in two existing container-provider tests. These checks remain enabled and their resolution is not claimed here.
+- Source import is not equivalent to full parity or production qualification. All 15 remain subject to upstream contract tests, browser/Node runtime qualification, package packing and vulnerability/license review.

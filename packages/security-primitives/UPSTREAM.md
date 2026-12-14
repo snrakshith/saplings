@@ -15,3 +15,8 @@ Exact source blobs and license notices are listed below. DOMPurify declaration i
 - DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:LICENSE (c3ee6e73d5736bd3b45fa59722d0c61d12617a91) → cors/LICENSE.types
 - DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/trusted-types/lib/index.d.ts (2c7ccd4b8063129830ff54851b0084de8826fab9) → dompurify/trusted-types.d.ts
 - DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:LICENSE (c3ee6e73d5736bd3b45fa59722d0c61d12617a91) → dompurify/LICENSE.types
+
+## Additional imports
+
+- JSON Web Token 9.0.3: src/vendor/jwt/UPSTREAM.md, original runtime and DefinitelyTyped declarations, with local ms declaration reference. Dependencies pinned in the workspace lockfile. Integrity records for additional transitive dependencies were obtained from public lockfile blob 02d52276209e83aa358ad7d228a4dcf66f5011ec and independently cross-checked against QwenLM/qwen-code lockfile blob b6304ea1673516121b25f6573d1f239be2aa904e.
+- Helmet 9.0.0 source revision 53ad221cd2c9e888b44ce5bc550c3b208fa02bed: src/vendor/helmet/UPSTREAM.md, all middleware and original license; compiled TypeScript.

@@ -21,3 +21,10 @@ Runtime files and licenses are copied from the following upstream tags. Blob IDs
 - ai/nanoid@6.0.2:non-secure/index.js (06f5478629c169f69d853796837c65d12ade44aa) → nanoid/non-secure/index.js
 - ai/nanoid@6.0.2:non-secure/index.d.ts (5cd785df959b6257180befb7a84976454280a497) → nanoid/non-secure/index.d.ts
 - ai/nanoid@6.0.2:LICENSE (b2e78ae87460b8ffaa39286084e2dddc9261ca21) → nanoid/LICENSE
+
+## Additional imports
+
+- Marked v18.4.1: src/vendor/marked/UPSTREAM.md, complete TypeScript source; compiled using TypeScript, CLI excluded.
+- RRule v2.7.1: src/vendor/rrule/UPSTREAM.md, all TypeScript source and BSD license; compiled CommonJS.
+- QRCode 1.5.4: src/vendor/qrcode/UPSTREAM.md, server/browser library runtime and Shift-JIS helper; runtime dependencies pinned to upstream package-lock versions dijkstrajs 1.0.2 and pngjs 5.0.0. CLI excluded.
+- Day.js v1.11.23: src/vendor/dayjs/UPSTREAM.md, all 37 plugins, 143 locale sources, core and declarations; build adapts only module resolution and locale declaration paths.

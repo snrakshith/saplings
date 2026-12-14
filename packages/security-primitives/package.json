@@ -27,6 +27,18 @@
     "./dompurify": {
       "types": "./dist/dompurify/index.d.mts",
       "import": "./dist/dompurify/index.mjs"
+    },
+    "./jwt": {
+      "node": {
+        "types": "./dist/jwt/index.d.ts",
+        "default": "./dist/jwt/index.js"
+      }
+    },
+    "./helmet": {
+      "node": {
+        "types": "./dist/helmet/index.d.ts",
+        "import": "./dist/helmet/index.js"
+      }
     }
   },
   "files": [
@@ -49,7 +61,17 @@
     "registry": "https://registry.npmjs.org/"
   },
   "dependencies": {
+    "jws": "4.0.1",
+    "lodash.includes": "4.3.0",
+    "lodash.isboolean": "3.0.3",
+    "lodash.isinteger": "4.0.4",
+    "lodash.isnumber": "3.0.3",
+    "lodash.isplainobject": "4.0.6",
+    "lodash.isstring": "4.0.1",
+    "lodash.once": "4.1.1",
+    "ms": "2.1.3",
     "object-assign": "4.1.1",
+    "semver": "7.8.6",
     "vary": "1.1.2"
   },
   "scripts": {

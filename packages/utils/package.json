@@ -39,6 +39,48 @@
     "./lodash": {
       "types": "./dist/lodash/index.d.ts",
       "default": "./dist/lodash/index.js"
+    },
+    "./marked": {
+      "types": "./dist/marked/marked.d.ts",
+      "import": "./dist/marked/marked.js"
+    },
+    "./rrule": {
+      "types": "./dist/rrule/index.d.ts",
+      "default": "./dist/rrule/index.js"
+    },
+    "./qrcode": {
+      "browser": {
+        "types": "./dist/qrcode/browser.d.ts",
+        "default": "./dist/qrcode/lib/browser.js"
+      },
+      "node": {
+        "types": "./dist/qrcode/index.d.ts",
+        "default": "./dist/qrcode/lib/index.js"
+      },
+      "default": {
+        "types": "./dist/qrcode/browser.d.ts",
+        "default": "./dist/qrcode/lib/browser.js"
+      }
+    },
+    "./qrcode/browser": {
+      "types": "./dist/qrcode/browser.d.ts",
+      "default": "./dist/qrcode/lib/browser.js"
+    },
+    "./qrcode/to-sjis": {
+      "types": "./dist/qrcode/helper/to-sjis.d.ts",
+      "default": "./dist/qrcode/helper/to-sjis.js"
+    },
+    "./dayjs": {
+      "types": "./dist/dayjs/index.d.ts",
+      "default": "./dist/dayjs/index.js"
+    },
+    "./dayjs/plugin/*": {
+      "types": "./dist/dayjs/plugin/*.d.ts",
+      "default": "./dist/dayjs/plugin/*/index.js"
+    },
+    "./dayjs/locale/*": {
+      "types": "./dist/dayjs/locale/*.d.ts",
+      "default": "./dist/dayjs/locale/*.js"
     }
   },
   "files": [
@@ -50,7 +92,7 @@
   "engines": {
     "node": ">=22"
   },
-  "license": "MIT",
+  "license": "MIT AND BSD-3-Clause",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/snrakshith/saplings.git",
@@ -62,5 +104,9 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "dijkstrajs": "1.0.2",
+    "pngjs": "5.0.0"
   }
 }

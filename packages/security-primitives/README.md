@@ -22,4 +22,17 @@ const safe = DOMPurify.sanitize(untrustedHtml);
 
 Never render unsanitized Markdown or HTML. In Node, supply a supported, maintained DOM window to the DOMPurify factory and fail closed if unsupported. CORS is not authentication or CSRF protection. Do not enable credentialed wildcard origins. Bcrypt truncates inputs at 72 UTF-8 bytes; reject longer new passwords or use a separately reviewed password hashing scheme. Do not change existing stored hashes. Keep security vendor releases under vulnerability monitoring.
 
-JWT and Helmet source integration remain pending. Security approval and browser/Node qualification are required before release.
+JWT and Helmet use pinned upstream source. Security approval and browser/Node qualification remain required before release.
+
+## JWT and HTTP security headers
+
+```ts
+import jwt from '@saplings/security-primitives/jwt';
+import helmet from '@saplings/security-primitives/helmet';
+
+app.use(helmet());
+const token = jwt.sign({ sub: userId }, signingKey, { algorithm: 'RS256', issuer: issuerId, audience: audienceId, expiresIn: '15m' });
+const claims = jwt.verify(token, verificationKey, { algorithms: ['RS256'], issuer: issuerId, audience: audienceId });
+```
+
+Use an explicit algorithm allowlist, issuer, audience and appropriate keys. Decoding alone does not verify a token. Helmet is an HTTP header middleware, not a complete authorization policy. Existing Kingsman and Defender policies remain authoritative where already integrated.

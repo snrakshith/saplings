@@ -1,0 +1,20 @@
+# JSON Web Token
+
+Complete upstream runtime from 9.0.3. Only declaration import path adapted; runtime algorithms untouched. Dependencies locked separately.
+
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:LICENSE (bcd1854c4841162bbfc81048e40697bcb81eb5c1)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:index.js (161eb2dd16688f0a1e0238c74382e3ce1779ee6b)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:decode.js (8fe1adcd315ee6acdf76238f1abca1b3d49b9d5a)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:sign.js (82bf526e2d8f10b41b8089732505140e92e970b4)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:verify.js (cdbfdc45fabc8f04abb3185ac439ff0b8b18a4f9)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:lib/JsonWebTokenError.js (e068222a0d932b331d5a07f500c427046a8e7d29)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:lib/NotBeforeError.js (7b30084fb993130180d853e358cd693ac308d5fd)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:lib/TokenExpiredError.js (abb704f239c590d5d0c498fbc61c394f0de10dc5)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:lib/asymmetricKeyDetailsSupported.js (a6ede56e3bda49631df6f0eda597a504fb43ee59)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:lib/psSupported.js (8c04144a14cc4f68210545769f5a23c03f808063)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:lib/rsaPssKeyDetailsSupported.js (7fcf36846a102877562a19a450e71ed6e2378297)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:lib/timespan.js (e509869082755acb5f339b95594f5a27bf7a2251)
+- auth0/node-jsonwebtoken@b924272f29192e12926b5414546f7c5bfcc9579d:lib/validateAsymmetricKey.js (c10340b0380f4a63972c4887b738ec40426c3d17)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/jsonwebtoken/index.d.ts (accb78cdf40758bfcd2ee63b7b05d8f863625c4a)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/ms/index.d.ts (b1b1f5159ae710182edb36ebcf4e032f23ffe681)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:LICENSE (c3ee6e73d5736bd3b45fa59722d0c61d12617a91)
