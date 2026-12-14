@@ -17,3 +17,6 @@ packages/uikit/vitest.config.ts
 packages/uikit/docs/
 # Independent npm project; formatting is owned by its own package scripts.
 packages/xlox-ui/
+# Preserve licensed upstream runtime and declaration source verbatim.
+packages/chance/src/vendor/
+packages/http-errors/src/vendor/

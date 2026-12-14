@@ -1,6 +1,11 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["**/dist/**", "packages/uikit/src/validation/compat/**"],
+  "ignorePatterns": [
+    "**/dist/**",
+    "packages/uikit/src/validation/compat/**",
+    "packages/chance/src/vendor/**",
+    "packages/http-errors/src/vendor/**"
+  ],
   "rules": {
     "no-dupe-keys": "error",
     "no-duplicate-case": "error",
