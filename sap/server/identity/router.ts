@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import type { RequestHandler, Response } from 'express';
 import { roles, permits, validEmail, validPassword } from '../../shared/identity.ts';
 import type { Principal, Permission } from '../../shared/identity.ts';
-import { businessCapabilities } from '../../shared/business.ts';
+import { businessGrantKeys } from '../../shared/business.ts';
 import { jsonObject, validName } from '../../shared/validation.ts';
 import { asyncRoute, HttpError } from '../app/errors.ts';
 import type { IdentityRepository } from './repository.ts';
@@ -68,7 +68,7 @@ export function identityRouter(repo: IdentityRepository, transaction: Transactio
   router.use(sessionAuth(repo));
   router.post('/members/:id/business-grants', requirePermission('members'), asyncRoute(async (req, res) => {
     const grants = req.body?.grants;
-    if (!validName(req.params.id) || !jsonObject(grants) || Object.keys(grants).some(k => !businessCapabilities.includes(k)) || Object.values(grants).some(v => v !== 'read' && v !== 'write')) throw new HttpError(400, 'invalid_grants');
+    if (!validName(req.params.id) || !jsonObject(grants) || Object.keys(grants).some(k => !businessGrantKeys.includes(k)) || Object.values(grants).some(v => v !== 'read' && v !== 'write')) throw new HttpError(400, 'invalid_grants');
     await transaction(() => repo.setBusinessGrants(principal(res), req.params.id, grants as Record<string, 'read' | 'write'>));
     res.json({ changed: true });
   }));

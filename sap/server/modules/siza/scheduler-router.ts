@@ -17,6 +17,10 @@ export function schedulerRouter(repos:Repositories){
     if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);
     res.json(await repos.transaction(async()=>{const item=await repos.scheduler.cancel(actor,req.params.id);await repos.identity.record(actor,'siza.job.cancel',item.id);return item;}));
   }));
+  router.get('/business-inbox',asyncRoute(async(_req,res)=>res.set('Cache-Control','no-store').json({items:await repos.business.events.inbox(principal(res),repos)})));
+  router.post('/business-inbox/:id/read',asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');res.json(await repos.transaction(()=>repos.business.events.markRead(principal(res),repos,req.params.id)));}));
+  router.get('/business-events/dead',requirePermission('members'),asyncRoute(async(_req,res)=>res.set('Cache-Control','no-store').json({items:await repos.business.events.dead(principal(res))})));
+  router.post('/business-events/:id/replay',requirePermission('members'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);res.json(await repos.transaction(async()=>{const value=await repos.business.events.replay(actor,req.params.id);await repos.identity.record(actor,'siza.business.event.replay',req.params.id);return value;}));}));
   router.get('/inbox',asyncRoute(async(_req,res)=>res.json({items:await repos.scheduler.inbox(principal(res))})));
   router.post('/inbox/:id/read',asyncRoute(async(req,res)=>{
     if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);

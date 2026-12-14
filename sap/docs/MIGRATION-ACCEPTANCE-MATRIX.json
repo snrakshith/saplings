@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "baselineQualifiedCommit": "a1c953df0ff8db7e9cd8b40f227f3336b78bf23c",
-  "baselineQualification": 49265097826,
+  "baselineQualifiedCommit": "bb5390078cda000ed3230f6bb0096071686757cf",
+  "baselineQualification": 49286602415,
   "policy": "Paths establish executable coverage inventory, not proof of latest run success or exhaustive original parity. Live providers are separate C08-08. Root legacy tests retain their reference architecture assertions; native HTTP/Mongo/browser tests are distinct.",
   "sizaOriginal": [
     {
@@ -138,25 +138,27 @@
     }
   ],
   "baselineCoreResults": {
-    "unitHttp": 152,
+    "unitHttp": 153,
     "mongo": 96,
-    "browser": 13,
+    "browser": 18,
     "dependencyAudit": "passed",
-    "generatedTemplates": "all three local packages install/test/build passed; public registry failed"
+    "generatedTemplates": "source-built local passed; public registry unavailable"
   },
   "sizaEmbedded": [
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/closure-lifecycle.integration.test.ts",
       "regressions": [
         "tests/integration/business.test.mjs",
-        "tests/integration/c02-c03-followthrough.test.mjs"
+        "tests/integration/c02-c03-followthrough.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/domain-contracts.test.ts",
       "regressions": [
-        "tests/integration/business.test.mjs"
+        "tests/integration/business.test.mjs",
+        "tests/siza-original-domain-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
@@ -170,7 +172,8 @@
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-events.integration.test.ts",
       "regressions": [
-        "tests/integration/planned-platform-closure.test.mjs"
+        "tests/integration/planned-platform-closure.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
@@ -193,14 +196,17 @@
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-policy.test.ts",
       "regressions": [
         "tests/identity-siza.test.mjs",
-        "tests/integration/business.test.mjs"
+        "tests/integration/business.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs",
+        "tests/siza-original-domain-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
     {
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/foundation-subscription.test.ts",
       "regressions": [
-        "tests/integration/planned-platform-closure.test.mjs"
+        "tests/integration/planned-platform-closure.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
@@ -208,7 +214,8 @@
       "original": "server/modules/siza/_source/modules/business-suite/apps/api/src/integration-routes.integration.test.ts",
       "regressions": [
         "tests/integration/integrations.test.mjs",
-        "tests/integration/hr-bridge.test.mjs"
+        "tests/integration/hr-bridge.test.mjs",
+        "tests/integration/siza-original-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
@@ -238,7 +245,8 @@
       "original": "server/modules/siza/_source/modules/forma/src/form-rules.test.ts",
       "regressions": [
         "tests/forma-capacity.test.mjs",
-        "tests/integration/integrations.test.mjs"
+        "tests/integration/integrations.test.mjs",
+        "tests/siza-original-domain-parity.test.mjs"
       ],
       "mode": "related-native-coverage-review-required"
     },
@@ -313,5 +321,21 @@
       "Kubera settlement/reconciliation"
     ],
     "latestCommitQualification": "pending"
+  },
+  "sizaClosure": {
+    "mode": "native acceptance with intentional greenfield security constraints",
+    "pendingQualification": true,
+    "delivered": [
+      "durable business event consumer with receipts, replay and recipient ACL",
+      "automatic SLA escalation with transactional audit and event",
+      "commercial handoff fence",
+      "explicit scoped all-record grants and redacted staff directory",
+      "original embedded test scenarios for billing, discovery and events"
+    ],
+    "remainingReview": [
+      "legacy external reference HTTP protocol replaced by local references; verify original cases",
+      "legacy identity introspection replaced by shared OIDC/session; verify original cases",
+      "full embedded matrix evidence after new CI"
+    ]
   }
 }

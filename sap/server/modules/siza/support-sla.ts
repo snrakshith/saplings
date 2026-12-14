@@ -21,6 +21,7 @@ export interface SupportMeta {
  tenantId:string;ticketId:string;tags:string[];firstResponseAt?:Date;
  escalations?:Array<{priority:string;reason:string;at:Date}>;
  calendar?:BusinessCalendar|null;policies?:SlaSettings['policies'];pauseSnapshot?:ReturnType<typeof rules.pauseSla>|null;responseDueAt?:Date;resolutionDueAt?:Date;resolvedAt?:Date|null;pausedAt?:Date|null;
+ autoEscalatedAt?:Date;autoCheckAt?:Date;
  mergedInto?:string;rating?:{score:number;comment:string;recordedBy:string;at:Date};
  attachments?:Array<{fileId:string;name:string;size:number;internal:boolean;mime?:string;digest?:string}>;
 }

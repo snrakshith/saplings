@@ -1,5 +1,5 @@
 import { jsonObject, validName } from './validation.ts';
-import { validEmail, permits } from './identity.ts';
+import { validEmail, permits, roles } from './identity.ts';
 import type { Principal } from './identity.ts';
 import type { JsonObject } from './contracts.ts';
 
@@ -532,16 +532,18 @@ export const businessCatalog = {
 } as const;
 export type BusinessResource = keyof typeof businessCatalog;
 export const businessCapabilities = [...new Set(Object.values(businessCatalog).map(x => x.capability)), 'HR-private','ConsentOS','ComplianceOS'] as readonly string[];
+export const businessGrantKeys = [...businessCapabilities,'CRM-all','PreSales-all','CareOS-all'] as readonly string[];
 export const isBusinessResource = (v: unknown): v is BusinessResource => typeof v === 'string' && Object.hasOwn(businessCatalog, v);
 const restricted = new Set(['performance_reviews','offers','candidates','interviews','leave_requests','training_enrollments','compensation_records','hr_cases','employee_goals','employee_skills','onboarding_checklists','employees']);
 const owned = new Set(['contacts','leads','opportunities','quotes','contracts','tickets','onboardings','renewals','activities','companies','sales_activities','price_books','discovery_records','demo_requests','solution_designs','rfp_responses','poc_evaluations','proposals']);
 export const isBusinessAdmin = (actor: Principal) => actor.role === 'owner' || actor.role === 'admin';
-export const ownsBusinessRecord = (actor: Principal, resource: BusinessResource, ownerId: string) => isBusinessAdmin(actor) || !owned.has(resource) || ownerId === actor.userId;
+const grantAllows=(actor:Principal,key:string,action:'read'|'write')=>actor.businessGrants?.[key]==='write'||action==='read'&&actor.businessGrants?.[key]==='read';
+export const ownsBusinessRecord = (actor: Principal, resource: BusinessResource, ownerId: string,action:'read'|'write'='read') => isBusinessResource(resource)&&canBusiness(actor,resource,action)&&(isBusinessAdmin(actor)||!owned.has(resource)||ownerId===actor.userId||grantAllows(actor,businessCatalog[resource].capability+'-all',action));
 export function canBusiness(actor: Principal, resource: BusinessResource, action: 'read' | 'write'): boolean {
-  if (!permits(actor.role, action)) return false;
+  if (!isBusinessResource(resource)||!roles.includes(actor.role)||!['read','write'].includes(action)||!permits(actor.role, action)||actor.businessGrants!==undefined&&!jsonObject(actor.businessGrants)) return false;
   if (isBusinessAdmin(actor)) return true;
   const allowed = (key: string) => actor.businessGrants?.[key] === 'write' || (action === 'read' && actor.businessGrants?.[key] === 'read');
-  return allowed(businessCatalog[resource].capability) && (!restricted.has(resource) || allowed('HR-private'));
+  return (allowed(businessCatalog[resource].capability)||(['quotes','contracts'].includes(resource)&&allowed('PreSales'))) && (!restricted.has(resource) || allowed('HR-private'));
 }
 export const referenceFields: Readonly<Record<string, BusinessResource>> = {
   "contactId": "contacts",
@@ -579,7 +581,7 @@ export const referenceFields: Readonly<Record<string, BusinessResource>> = {
 };
 export interface BusinessRecord { id: string; resource: BusinessResource; name: string; ownerId: string; state: string; data: JsonObject; revision: number; updatedAt: string }
 export function businessInput(resource: BusinessResource, body: unknown): { name: string; data: JsonObject } | null {
-  if (!jsonObject(body) || typeof body.name !== 'string' || !body.name.trim() || body.name.length > 256 || !jsonObject(body.data)) return null;
+  if (!isBusinessResource(resource)||!jsonObject(body)||Object.keys(body).some(k=>!['name','data'].includes(k)) || typeof body.name !== 'string' || !body.name.trim() || body.name.length > 256 || !jsonObject(body.data)) return null;
   const data = body.data;
   const definitions = businessCatalog[resource].fields.split(',').map(x => x.split(':'));
   if (Object.keys(data).some(k => !definitions.some(([key]) => k === key))) return null;
@@ -609,7 +611,10 @@ export function businessInput(resource: BusinessResource, body: unknown): { name
   if (resource === 'journal_entries' && (data.debitAccountId === data.creditAccountId || !data.amountMinor)) return null;
   if (resource === 'shift_swap_requests' && data.employeeId === data.targetEmployeeId) return null;
   if (resource === 'tickets' && !['low','normal','high','urgent'].includes(String(data.priority))) return null;
-  if (resource === 'proposals' && Number(data.version) < 1) return null;
+  if (resource === 'proposals' && (Number(data.version) < 1||Number(data.version)>10000)) return null;
+  if(resource==='workforce_shifts'||resource==='time_entries'){const duration=Date.parse(String(data.endAt))-Date.parse(String(data.startAt));if(duration>86400000||resource==='time_entries'&&Number(data.breakMinutes)*60000>=duration)return null;}
+  if(resource==='timesheets'&&(Number(data.minutes)>44640||Number(data.minutes)*60000>Date.parse(String(data.endAt))-Date.parse(String(data.startAt))))return null;
+  if(resource==='leave_policies'&&Number(data.annualDays)>366||resource==='employee_skills'&&Number(data.level)>5||resource==='shift_templates'&&Number(data.durationMinutes)>1440||resource==='coverage_requirements'&&Number(data.requiredCount)>10000)return null;
   return { name: body.name.trim(), data };
 }
 const approvals = new Set(['campaigns','quotes','proposals','leave_requests','workforce_shifts','time_entries','timesheets','shift_swap_requests','compensation_records','expenses','expense_approvals','purchase_orders','journal_entries','approval_requests']);
@@ -619,6 +624,7 @@ export function businessTransitions(resource: BusinessResource, state: string, a
   if (resource === 'tickets') return ({open:['pending','resolved'],pending:['open','resolved'],resolved:['open','closed'],closed:[]} as Record<string,string[]>)[state]??[];
   if (resource === 'leads') return ({new:['qualified','disqualified'],qualified:['disqualified'],disqualified:[],converted:[]} as Record<string,string[]>)[state] ?? [];
   if (resource === 'opportunities') return ({qualification:['discovery','lost'],discovery:['proposal','lost'],proposal:['negotiation','lost'],negotiation:['won','lost'],won:[],lost:[]} as Record<string,string[]>)[state] ?? [];
+  if(resource==='proposals')return ({draft:['pending'],pending:admin?['approved','rejected']:[],rejected:['draft'],approved:[],completed:[]} as Record<string,string[]>)[state]??[];
   if (resource === 'campaigns') return ({draft:['pending'],pending:admin?['approved','rejected']:[],rejected:['draft'],approved:admin?['running']:[],running:admin?['paused','completed']:[],paused:admin?['running','completed']:[]} as Record<string,string[]>)[state] ?? [];
   if (approvals.has(resource)) return ({draft:['pending'],pending:admin?['approved','rejected']:[],rejected:['draft'],approved:admin?['completed']:[]} as Record<string,string[]>)[state] ?? [];
   return ({draft:['active','cancelled'],active:['completed','cancelled'],completed:[],cancelled:[]} as Record<string,string[]>)[state] ?? [];

@@ -1,3 +1,4 @@
+import {BusinessEvents} from './business-events.ts';
 import {BusinessEntitlements} from './entitlements.ts';
 import {SpecialtyRepository} from './specialty.ts';
 import { randomUUID } from 'node:crypto';
@@ -20,6 +21,7 @@ const present = ({ id, resource, name, ownerId, state, data, revision, updatedAt
   ({ id, resource, name, ownerId, state, data, revision, updatedAt });
 export class BusinessRepository {
   readonly entitlements:BusinessEntitlements;
+  readonly events:BusinessEvents;
   readonly specialty:SpecialtyRepository;
   readonly supportMeta:Collection<SupportMeta>;
   readonly slaSettings:Collection<SlaSettings>;
@@ -28,10 +30,11 @@ export class BusinessRepository {
   readonly fences: Collection<{tenantId:string;version:number}>;
   readonly rows: Collection<Stored>;
   readonly measurements: Collection<Measurement>;
-  constructor(db: Db) { this.entitlements=new BusinessEntitlements(db);this.specialty=new SpecialtyRepository(db,this.entitlements);this.supportMeta=supportMetadata(db);this.slaSettings=slaSettings(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
+  constructor(db: Db) { this.events=new BusinessEvents(db);this.entitlements=new BusinessEntitlements(db);this.specialty=new SpecialtyRepository(db,this.entitlements);this.supportMeta=supportMetadata(db);this.slaSettings=slaSettings(db); this.supportQueues=db.collection<SupportQueue>('sap_support_queues');this.supportRoutes=db.collection<SupportRoute>('sap_support_routes'); this.fences=db.collection('sap_business_fences'); this.rows = db.collection<Stored>('sap_business_records'); this.measurements = db.collection<Measurement>('sap_business_measurements'); }
   async initialize() {
     await Promise.all([
       this.entitlements.initialize(),
+      this.events.initialize(),
       this.specialty.initialize(),
       this.fences.createIndex({tenantId:1},{unique:true}),
       this.slaSettings.createIndex({tenantId:1},{unique:true}),
@@ -52,7 +55,13 @@ export class BusinessRepository {
   }
   filter(actor: Principal, resource: BusinessResource, action: 'read' | 'write'): Filter<Stored> {
     this.authorize(actor, resource, action);
-    return { tenantId: actor.tenantId, resource, ...(ownsBusinessRecord(actor, resource, '') ? {} : resource==='tickets'?{$or:[{ownerId:actor.userId},{supportQueueMembers:actor.userId}]}:{ ownerId: actor.userId }) };
+    return { tenantId: actor.tenantId, resource, ...(ownsBusinessRecord(actor, resource, '', action) ? {} : resource==='tickets'?{$or:[{ownerId:actor.userId},{supportQueueMembers:actor.userId}]}:{ ownerId: actor.userId }) };
+  }
+  async employeeDirectory(actor:Principal){
+    await this.entitlements.require(actor.tenantId,'PeopleOS');
+    if(!isBusinessAdmin(actor)&&!['read','write'].includes(actor.businessGrants?.PeopleOS??''))throw new HttpError(403,'forbidden');
+    const rows=await this.rows.find({tenantId:actor.tenantId,resource:'employees',state:'active'},transactionOptions()).sort({name:1,id:1}).limit(100).toArray();
+    return rows.map(row=>({id:row.id,name:row.name,state:row.state,department:row.data.department,jobTitle:row.data.jobTitle,managerId:row.data.managerId,startDate:row.data.startDate}));
   }
   async catalog(actor: Principal) {
     const plan=await this.entitlements.current.findOne({tenantId:actor.tenantId},transactionOptions());
@@ -114,6 +123,7 @@ export class BusinessRepository {
     await guardBusiness(this.rows,actor.tenantId,resource,null,input.data,row.state);
     await this.rows.insertOne(row, transactionOptions());
     if(resource==='tickets')await ensureSla(this.supportMeta,actor.tenantId,row,await this.slaSettings.findOne({tenantId:actor.tenantId},transactionOptions()));
+    await this.events.append(actor,resource,row.id,row.revision,'business.create');
     return present(row);
   }
   async change(actor: Principal, resource: BusinessResource, id: string, revision: number, input?: { name: string; data: JsonObject }, state?: string) {
@@ -138,6 +148,7 @@ export class BusinessRepository {
     const changed = await this.rows.findOneAndUpdate({ ...this.filter(actor, resource, 'write'), id: { $eq: String(id) }, revision: { $eq: Number(revision) } }, { $set: { ...(input ? { name: input.name, data: input.data } : {}), ...(state ? { state: String(state) } : {}), updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!changed) throw new HttpError(409, 'revision_conflict');
     if(resource==='tickets')await updateTicketSla(this.supportMeta,actor.tenantId,row,changed);
+    await this.events.append(actor,resource,changed.id,changed.revision,'business.update');
     return present(changed);
   }
   async report(actor: Principal, resource: BusinessResource) {
@@ -145,6 +156,7 @@ export class BusinessRepository {
     return this.rows.aggregate<{ state: string; count: number }>([{ $match: this.filter(actor, resource, 'read') }, { $group: { _id: '$state', count: { $sum: 1 } } }, { $project: { _id: 0, state: '$_id', count: 1 } }, { $sort: { state: 1 } }], transactionOptions()).toArray();
   }
   async convertLead(actor: Principal, leadId: string, input: { requestId: string; name: string; amountMinor: number; currency: string }) {
+    await this.fence(actor.tenantId);
     await this.entitlements.require(actor.tenantId,businessCatalog.opportunities.capability);this.authorize(actor, 'opportunities', 'write');
     const lead = await this.get(actor, 'leads', leadId, 'write');
     if (lead.converted) {
@@ -156,6 +168,7 @@ export class BusinessRepository {
     const changed = await this.rows.updateOne({ ...this.filter(actor, 'leads', 'write'), id: leadId, revision: lead.revision, state: 'qualified' }, { $set: { state: 'converted', converted: { ...input, opportunityId: op.id }, updatedAt: op.updatedAt }, $inc: { revision: 1 } }, transactionOptions());
     if (!changed.modifiedCount) throw new HttpError(409, 'conversion_conflict');
     await this.rows.insertOne(op, transactionOptions());
+    await this.events.append(actor,'leads',lead.id,lead.revision+1,'business.update');await this.events.append(actor,'opportunities',op.id,1,'business.create');
     return { id: op.id, replayed: false };
   }
   async handoff(actor:Principal,id:string){
@@ -170,6 +183,7 @@ export class BusinessRepository {
     const now=new Date().toISOString();
     await this.rows.updateOne({tenantId:actor.tenantId,resource:'proposals',id:{$eq:id},revision:proposal.revision},{$set:{state:'completed',handoffAt:now,handoffBy:actor.userId,updatedAt:now},$inc:{revision:1}},transactionOptions());
     await this.rows.updateOne({tenantId:actor.tenantId,resource:'opportunities',id:opportunity.id,revision:opportunity.revision},{$set:{state:'won',updatedAt:now},$inc:{revision:1}},transactionOptions());
+    await this.events.append(actor,'proposals',id,proposal.revision+1,'business.update');await this.events.append(actor,'opportunities',opportunity.id,opportunity.revision+1,'business.update');
     return {id,opportunityId:opportunity.id,replayed:false};
   }
   async coverage(actor:Principal,start:number,end:number){

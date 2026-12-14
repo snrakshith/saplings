@@ -1,3 +1,4 @@
+import {activeBusinessActor} from './business-events.ts';
 import attachmentRules from './support/support-attachment.cjs';
 import {CustomerPortal} from './support/customer-portal.ts';
 import {randomUUID} from 'node:crypto';
@@ -6,7 +7,7 @@ import type {Principal} from '../../../shared/identity.ts';
 import type {Repositories} from '../../db/contracts.ts';
 import {transactionOptions} from '../../db/transaction.ts';
 import {HttpError} from '../../app/errors.ts';
-import {isBusinessAdmin,canBusiness} from '../../../shared/business.ts';
+import {isBusinessAdmin,canBusiness,businessCatalog} from '../../../shared/business.ts';
 import {ensureSla,slaView,supportMetadata,parseSlaSettings,defaultPolicies} from './support-sla.ts';
 import rules from './closure-rules.cjs';
 import {mergeEligible,validPriority} from './support/support-rules.mjs';
@@ -15,7 +16,30 @@ interface Message {tenantId:string;id:string;ticketId:string;authorId:string;bod
 export class SupportRepository{
  readonly portal:CustomerPortal;readonly messages:Collection<Message>;readonly metadata:Collection<SupportMeta>;
  constructor(db:Db){this.portal=new CustomerPortal(db);this.messages=db.collection<Message>('sap_support_messages');this.metadata=supportMetadata(db);}
- async initialize(){await Promise.all([this.portal.initialize(),this.messages.createIndex({tenantId:1,ticketId:1,createdAt:1,id:1}),this.metadata.createIndex({tenantId:1,ticketId:1},{unique:true}),this.metadata.createIndex({tenantId:1,mergedInto:1})]);}
+ async initialize(){await Promise.all([this.portal.initialize(),this.messages.createIndex({tenantId:1,ticketId:1,createdAt:1,id:1}),this.metadata.createIndex({tenantId:1,ticketId:1},{unique:true}),this.metadata.createIndex({tenantId:1,mergedInto:1}),this.metadata.createIndex({autoCheckAt:1,responseDueAt:1,ticketId:1}),this.metadata.createIndex({resolutionDueAt:1,autoEscalatedAt:1})]);}
+ /** Automatic escalation preserves the existing SLA snapshot and uses the same
+  * business fence as manual mutations; audit and recipient event are atomic. */
+ async escalateOverdue(repos:Repositories,now=new Date()){
+  const due={$or:[{firstResponseAt:{$exists:false},responseDueAt:{$lte:now}},{resolutionDueAt:{$lte:now}}]};
+  const eligible={...due,pausedAt:null,mergedInto:{$exists:false},autoEscalatedAt:{$exists:false},resolvedAt:null,$and:[{$or:[{autoCheckAt:{$exists:false}},{autoCheckAt:{$lte:now}}]}]};
+  const candidates=await this.metadata.find(eligible).sort({autoCheckAt:1,responseDueAt:1,ticketId:1}).limit(25).toArray();let count=0;
+  for(const candidate of candidates){
+   const changed=await repos.transaction(async()=>{
+    await repos.business.fence(candidate.tenantId);
+    const filter={tenantId:candidate.tenantId,ticketId:candidate.ticketId},meta=await this.metadata.findOne({...filter,...eligible},transactionOptions());if(!meta)return false;
+    const ticket=await repos.business.rows.findOne({tenantId:meta.tenantId,resource:'tickets',id:meta.ticketId,state:{$in:['open','pending']}},transactionOptions());
+    const recipient=ticket?await activeBusinessActor(repos,meta.tenantId,ticket.ownerId):null;
+    if(!ticket||!recipient||!canBusiness(recipient,'tickets','read')||!await repos.business.entitlements.enabled(meta.tenantId,businessCatalog.tickets.capability)){
+     await this.metadata.updateOne(filter,{$set:{autoCheckAt:new Date(now.getTime()+60000)}},transactionOptions());return false;
+    }
+    const result=await repos.business.rows.updateOne({tenantId:meta.tenantId,resource:'tickets',id:ticket.id,revision:ticket.revision},{$set:{'data.priority':'urgent',updatedAt:now.toISOString()},$inc:{revision:1}},transactionOptions());if(!result.modifiedCount)throw new HttpError(409,'revision_conflict');
+    await this.metadata.updateOne(filter,{$set:{autoEscalatedAt:now},$push:{escalations:{priority:'urgent',reason:'SLA deadline exceeded',at:now}}},transactionOptions());
+    const system:Principal={...recipient,userId:'system:siza-sla',sessionId:'sla-worker'};
+    await repos.identity.record(system,'siza.support.sla_auto_escalated',ticket.id);
+    await repos.business.events.append(system,'tickets',ticket.id,ticket.revision+1,'support.sla_auto_escalated',recipient.userId);return true;
+   });if(changed)count++;
+  }return count;
+ }
  async details(actor:Principal,repos:Repositories,id:string){
   const ticket=await repos.business.get(actor,'tickets',id);
   const filter={tenantId:actor.tenantId,ticketId:{$eq:id}};
