@@ -7,7 +7,7 @@ import { digestToken } from '../../identity/credentials.ts';
 import { HttpError } from '../../app/errors.ts';
 import {MongoVaultaObjects,type VaultaObjectStore} from './vaulta-objects.ts';
 
-interface Stored extends Omit<VaultaItem, 'starred'> { tenantId: string; base64?: string; objectSha256?:string; starredBy: string[]; sharedWith: string[]; memberGrants?:{userId:string;expiresAt:string|null}[]; trashRoot?: string }
+interface Stored extends Omit<VaultaItem, 'starred'> { tenantId: string; base64?: string; objectSha256?:string; starredBy: string[]; sharedWith: string[]; memberGrants?:{userId:string;expiresAt:string|null;permission?:'read'|'write'}[]; trashRoot?: string }
 interface Upload {tenantId:string;id:string;ownerId:string;name:string;parentId:string|null;size:number;received:number;parts:string[];expectedSha256?:string;expiresAt:Date}
 interface Share {tenantId:string;id:string;fileId:string;digest:string;expiresAt:Date;ownerId:string}
 interface Fence {tenantId:string;version:number}
@@ -141,8 +141,15 @@ export class VaultaRepository {
     return {deleted:ids.length};
   }
   memberAccess(userId:string):Filter<Stored> {return {$or:[{sharedWith:userId,'memberGrants.userId':{$ne:userId}},{memberGrants:{$elemMatch:{userId,$or:[{expiresAt:null},{expiresAt:{$gt:new Date().toISOString()}}]}}}]};}
-  visible(actor: Principal): Filter<Stored> {
-    return { tenantId: actor.tenantId, ...(admin(actor) ? {} : { $or: [{ ownerId: actor.userId }, this.memberAccess(actor.userId)] }) };
+  async inherited(actor:Principal){
+    const roots=await this.items.find({tenantId:actor.tenantId,kind:'folder',trashed:false,...this.memberAccess(actor.userId)},{...transactionOptions(),projection:{base64:0}}).limit(1001).toArray();
+    if(roots.length>1000)throw new HttpError(409,'share_scope_limit');
+    const ids=new Set<string>();let frontier=roots.map(x=>x.id);
+    while(frontier.length){const next=await this.items.find({tenantId:actor.tenantId,parentId:{$in:frontier},trashed:false},{...transactionOptions(),projection:{id:1,kind:1}}).limit(1001).toArray();frontier=[];for(const child of next){if(ids.has(child.id))continue;ids.add(child.id);if(ids.size>1000)throw new HttpError(409,'share_scope_limit');if(child.kind==='folder')frontier.push(child.id);}}
+    return [...ids];
+  }
+  async visible(actor: Principal): Promise<Filter<Stored>> {
+    return { tenantId: actor.tenantId, ...(admin(actor) ? {} : { $or: [{ ownerId: actor.userId }, this.memberAccess(actor.userId),{id:{$in:await this.inherited(actor)}}] }) };
   }
   owned(actor: Principal): Filter<Stored> {
     return { tenantId: actor.tenantId, ...(admin(actor) ? {} : { ownerId: actor.userId }) };
@@ -159,9 +166,10 @@ export class VaultaRepository {
     await this.items.updateOne({ tenantId: actor.tenantId, id: { $eq: String(parentId) }, revision: folder.revision, trashed: false }, { $inc: { revision: 1 } }, transactionOptions());
   }
   async list(actor: Principal, parentId: string | null, mode: 'folder' | 'trash' | 'starred' | 'shared' | 'search', query = '') {
-    const filter: Filter<Stored> = { ...this.visible(actor), trashed: mode === 'trash' };
+    const filter: Filter<Stored> = { ...await this.visible(actor), trashed: mode === 'trash' };
     if (mode === 'folder') filter.parentId = { $eq: parentId === null ? null : String(parentId) };
     if (mode === 'shared') filter.$and=[this.memberAccess(actor.userId)];
+    if(mode==='trash')Object.assign(filter,this.owned(actor),{$or:undefined});if(mode==='trash')delete filter.$or;
     if (mode === 'starred') filter.starredBy = actor.userId;
     if (mode === 'search') filter.name = { $regex: query.replace(/[.*+?^$${}()|[\]\\]/g, '\\$&'), $options: 'i' };
     return (await this.items.find(filter, { projection: { base64: 0 }, ...transactionOptions() }).sort({ kind: -1, name: 1, id: 1 }).limit(200).toArray()).map(x => this.view(actor, x));
@@ -206,13 +214,14 @@ export class VaultaRepository {
     return {base64:row.base64,size:row.size,sha256:createHash('sha256').update(bytes).digest('hex')};
   }
   async download(actor: Principal, id: string,ownerOnly=false) {
-    const row = await this.items.findOne({ ...(ownerOnly?this.owned(actor):this.visible(actor)), id:{$eq:id}, kind: 'file', trashed: false }, transactionOptions());
+    const row = await this.items.findOne({ ...(ownerOnly?this.owned(actor):await this.visible(actor)), id:{$eq:id}, kind: 'file', trashed: false }, transactionOptions());
     if (!row) throw new HttpError(404, 'file_not_found');
     return {name:row.name,...await this.content(row)};
   }
   async mutate(actor: Principal, id: string, revision: number, action: 'rename' | 'move' | 'trash' | 'restore' | 'copy', value?: string | null) {
     await this.fence(actor.tenantId);
-    const row = await this.items.findOne({ ...this.owned(actor), id }, transactionOptions());
+    const access:Filter<Stored>=action==='rename'&&!admin(actor)?{tenantId:actor.tenantId,$or:[{ownerId:actor.userId},{memberGrants:{$elemMatch:{userId:actor.userId,permission:'write',$or:[{expiresAt:null},{expiresAt:{$gt:new Date().toISOString()}}]}}}]}:this.owned(actor);
+    const row = await this.items.findOne({ ...access, id }, transactionOptions());
     if (!row) throw new HttpError(404, 'item_not_found');
     if (row.revision !== revision) throw new HttpError(409, 'revision_conflict');
     if (row.trashed && action !== 'restore') throw new HttpError(409, 'item_trashed');
@@ -259,27 +268,28 @@ export class VaultaRepository {
       const ids=[row.id,...children.filter(x=>!x.trashed).map(x=>x.id)];
       await this.items.updateMany({tenantId:actor.tenantId,id:{$in:ids.filter(x=>x!==row.id)},trashed:false},{$set:{trashed:true,trashRoot:row.id,updatedAt:new Date().toISOString()},$inc:{revision:1}},transactionOptions());
       await this.shares.deleteMany({tenantId:actor.tenantId,fileId:{$in:ids}},transactionOptions());
+      await this.items.updateMany({tenantId:actor.tenantId,id:{$in:ids}},{$set:{sharedWith:[],memberGrants:[]}},transactionOptions());
     }
     if(action==='restore')await this.items.updateMany({tenantId:actor.tenantId,id:{$in:children.filter(x=>x.trashRoot===row.id).map(x=>x.id)},trashed:true},{$set:{trashed:false,trashRoot:'',updatedAt:new Date().toISOString()},$inc:{revision:1}},transactionOptions());
     try {
-      const next = await this.items.findOneAndUpdate({ ...this.owned(actor), id: { $eq: String(id) }, revision: { $eq: Number(revision) } }, { $set: { ...patch, updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
+      const next = await this.items.findOneAndUpdate({ ...access, id: { $eq: String(id) }, revision: { $eq: Number(revision) } }, { $set: { ...patch, updatedAt: new Date().toISOString() }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
       if (!next) throw new HttpError(409, 'revision_conflict');
       return this.view(actor, next);
     } catch (e) { this.conflict(e); }
   }
   async star(actor: Principal, id: string, enabled: boolean) {
-    const result = await this.items.updateOne({ ...this.visible(actor), id, trashed: false }, enabled ? { $addToSet: { starredBy: actor.userId } } : { $pull: { starredBy: actor.userId } }, transactionOptions());
+    const result = await this.items.updateOne({ ...await this.visible(actor), id, trashed: false }, enabled ? { $addToSet: { starredBy: actor.userId } } : { $pull: { starredBy: actor.userId } }, transactionOptions());
     if (!result.matchedCount) throw new HttpError(404, 'item_not_found');
     return { starred: enabled };
   }
-  async share(actor: Principal, id: string, userId: string, enabled: boolean,expiresAt:string|null=null) {
+  async share(actor: Principal, id: string, userId: string, enabled: boolean,expiresAt:string|null=null,permission:'read'|'write'='read') {
     await this.fence(actor.tenantId);
     if(expiresAt!==null&&(!Number.isFinite(Date.parse(expiresAt))||Date.parse(expiresAt)<=Date.now()))throw new HttpError(400,'invalid_expiry');
-    const row = await this.items.findOne({ ...this.owned(actor), id, kind: 'file', trashed: false }, transactionOptions());
+    const row = await this.items.findOne({ ...this.owned(actor), id, trashed: false }, transactionOptions());
     if (!row) throw new HttpError(404, 'file_not_found');
     if (row.ownerId === userId) throw new HttpError(400, 'already_owner');
     const grants=(row.memberGrants??[]).filter(x=>x.userId!==userId);
-    if(enabled)grants.push({userId,expiresAt:expiresAt===null?null:new Date(expiresAt).toISOString()});
+    if(enabled)grants.push({userId,permission,expiresAt:expiresAt===null?null:new Date(expiresAt).toISOString()});
     await this.items.updateOne({ ...this.owned(actor), id },{$set:{memberGrants:grants,sharedWith:enabled?[...new Set([...row.sharedWith,userId])]:row.sharedWith.filter(x=>x!==userId)}},transactionOptions());
     return { shared: enabled };
   }

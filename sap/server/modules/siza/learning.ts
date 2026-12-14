@@ -12,7 +12,7 @@ import { HttpError } from '../../app/errors.ts';
 type Course = SizaRecord & { tenantId: string; interactions?: number };
 interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean;bookmarks?:string[];resume?:string|null }
 interface Assessment extends AssessmentInput { tenantId: string; courseId: string }
-interface Attempt { id: string; tenantId: string; courseId: string; userId: string; score: number; passed: boolean; at: string }
+interface Attempt { id: string; tenantId: string; courseId: string; userId: string; score: number; passed: boolean; at: string;epoch?:number }
 interface Certificate { id: string; tenantId: string; courseId: string; userId: string; courseName: string; courseRevision?:number; at: string; revoked?: boolean;expiresAt?:string }
 export class LearningRepository {
   readonly media:LearningMedia;
@@ -108,12 +108,14 @@ export class LearningRepository {
     if (!enrollment || (course.data.enrollmentApproval === true && enrollment.approved !== true) || !learningComplete({chapters:[{sections:courseSections(course.data).map((_,i)=>({_id:String(i),status:'published'}))}]},{completed:enrollment.completed.map(String),attempts:[]})) throw new HttpError(409, 'lessons_incomplete');
     const assessment = await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions());
     if (!assessment || assessment.questions.length !== answers.length || answers.some((x,i) => x >= assessment.questions[i].choices.length)) throw new HttpError(400, 'invalid_assessment');
-    if (await this.attempts.countDocuments(filter, transactionOptions()) >= (assessment.maxAttempts??10)) throw new HttpError(409, 'attempt_limit');
+    const epoch=typeof course.data.assessmentEpoch==='number'?course.data.assessmentEpoch:0;
+    const current={...filter,...(epoch?{epoch}:{$or:[{epoch:0},{epoch:{$exists:false}}]})};
+    if (await this.attempts.countDocuments(current, transactionOptions()) >= (assessment.maxAttempts??10)) throw new HttpError(409, 'attempt_limit');
     let result: ReturnType<typeof grade>;
     try { result = grade({ passPercent: assessment.passPercent, questions: assessment.questions.map(q => ({ options: q.choices, correct: q.correct })) }, answers); }
     catch { throw new HttpError(400, 'invalid_assessment'); }
     const { score, passed } = result;
-    const item = { ...filter, id: randomUUID(), score, passed, at: new Date().toISOString() };
+    const item = { ...filter, epoch,id: randomUUID(), score, passed, at: new Date().toISOString() };
     await this.attempts.insertOne(item, transactionOptions());
     return { id: item.id, score, passed };
   }
@@ -122,7 +124,7 @@ export class LearningRepository {
     const filter = { tenantId: actor.tenantId, courseId, userId: actor.userId };
     const enrollment = await this.enrollments.findOne(filter, transactionOptions());
     if (!enrollment || (course.data.enrollmentApproval === true && enrollment.approved !== true) || !learningComplete({chapters:[{sections:courseSections(course.data).map((_,i)=>({_id:String(i),status:'published'}))}]},{completed:enrollment.completed.map(String),attempts:[]})) throw new HttpError(409, 'lessons_incomplete');
-    if (await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions()) && !(await this.attempts.findOne({ ...filter, passed: true }, transactionOptions()))) throw new HttpError(409, 'assessment_required');
+    if (await this.assessments.findOne({ tenantId: actor.tenantId, courseId }, transactionOptions()) && !(await this.attempts.findOne({ ...filter, passed: true,...(typeof course.data.assessmentEpoch==='number'?{epoch:course.data.assessmentEpoch}:{$or:[{epoch:0},{epoch:{$exists:false}}]}) }, transactionOptions()))) throw new HttpError(409, 'assessment_required');
     const row = await this.certificates.findOneAndUpdate(filter, { $setOnInsert: { ...filter, id: randomUUID(), courseName: course.name, courseRevision:course.revision, at: new Date().toISOString(),expiresAt:new Date(Date.now()+Number(course.data.certificateValidityDays??365)*86400000).toISOString() } }, { ...transactionOptions(), upsert: true, returnDocument: 'after' });
     if (!row || row.revoked) throw new HttpError(409, 'certificate_revoked');
     const expiresAt=row.expiresAt??new Date(Date.parse(row.at)+365*86400000).toISOString();

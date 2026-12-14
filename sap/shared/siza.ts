@@ -78,7 +78,7 @@ export function transitionAllowed(feature: FeatureId, from: string, to: string):
     flags: { disabled: ['enabled'], enabled: ['disabled'] },
     cms: { draft: ['published', 'archived'], published: ['draft', 'archived'] },
     forma: { draft: ['published','archived'], published: ['closed','archived'], closed: ['draft','archived'] },
-    lms: { draft: ['published'], published: ['archived'] },
+    lms: { draft: ['published','archived'], published: ['draft','archived'] },
     'task-master': { todo: ['doing'], doing: ['todo', 'done'], done: ['todo'] },
     vaulta: { active: ['trashed'], trashed: ['active'] },
     'content-studio': { draft: ['review'], review: ['draft', 'published'], published: ['archived'] },

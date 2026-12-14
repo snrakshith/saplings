@@ -24,7 +24,7 @@ interface History extends Stored { snapshotAt: string }
 interface TaskPreference { tenantId: string; taskId: string; userId: string; favorite: boolean }
 interface Comment { id: string; tenantId: string; taskId: string; author: string; body: string; at: string }
 interface Submission { id: string; tenantId: string; formId: string; userId: string; answers: string[]; at: string; formRevision: number }
-interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
+interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean;bookmarks?:string[];resume?:string|null }
 export interface SizaRepository {
   editorialOrganization(actor:Principal,feature:'cms'|'content-studio',raw:unknown):Promise<unknown>;
   editorialReport(tenantId:string,feature:'cms'|'content-studio'):Promise<unknown>;
@@ -215,7 +215,7 @@ export class MongoSizaRepository implements SizaRepository {
     if(!(await this.templates.deleteOne({tenantId:actor.tenantId,feature,id:{$eq:id}},transactionOptions())).deletedCount)throw new HttpError(404,'template_not_found');return {removed:true};
   }
   async create(actor: Principal, feature: FeatureId, input: { name: string; data: JsonObject }) {
-    if(feature==='lms'){const data=normalizeCourseData(input.data);if(!data)throw new HttpError(400,'invalid_course_hierarchy');input={...input,data};}
+    if(feature==='lms'){const data=normalizeCourseData(input.data);if(!data)throw new HttpError(400,'invalid_course_hierarchy');const {assessmentEpoch:_epoch,...clean}=data;input={...input,data:clean};}
     if(feature==='flags')await this.assertFlagName(actor,input.name,input.data);
     if(feature==='task-master')await this.workspace.validateTask(actor,input.data);
     if(['cms','content-studio','web-builder'].includes(feature))await this.graphFence(actor.tenantId);
@@ -240,16 +240,32 @@ export class MongoSizaRepository implements SizaRepository {
     if(['cms','content-studio'].includes(feature)&&(current.data.model!==undefined||contentReferences(current.data).length)){await this.graphFence(actor.tenantId);if(to==='published'){await this.bindModel(actor.tenantId,current.data,id);await this.validateReferences(actor.tenantId,current.data,true,id);}if((to==='archived'||current.state==='published'&&to==='draft')&&await this.incoming(actor.tenantId,id,to!=='archived'))throw new HttpError(409,'content_relation_in_use');}
     const next = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { state: to, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!next) throw new HttpError(409, 'revision_conflict');
+    if(feature==='lms'&&to==='published')await this.migrateCourseProgress(current,next);
     await this.snapshot(next);
     await this.delivery.enqueue(actor,present(next),current.state);
     return present(next);
+  }
+  async migrateCourseProgress(previous:Stored,next:Stored){
+    const filter={tenantId:next.tenantId,feature:'lms' as const,id:next.id,state:'published'};
+    const published=await this.historyRows.findOne(filter,{...transactionOptions(),sort:{revision:-1}});
+    if(!published)return;
+    const before=courseSections(published.data),after=courseSections(next.data),same=(a:typeof before[number],b:typeof after[number])=>a.id===b.id&&a.title===b.title&&(a.chapterId!=='legacy'||b.chapterId==='legacy');
+    const map=new Map<number,number>();for(const [index,section] of before.entries()){const dest=after.findIndex(x=>same(section,x));if(dest>=0)map.set(index,dest);}
+    const allowed=new Set(after.map(x=>x.id)),rows=await this.enrollments.find({tenantId:next.tenantId,courseId:next.id},transactionOptions()).limit(1001).toArray();
+    if(rows.length>1000)throw new HttpError(409,'course_progress_migration_limit');
+    for(const row of rows){const completed=[...new Set(row.completed.flatMap(i=>map.has(i)?[map.get(i)!]:[]))].sort((a,b)=>a-b);
+      await this.enrollments.updateOne({tenantId:next.tenantId,courseId:next.id,userId:row.userId},{$set:{completed,bookmarks:(row.bookmarks??[]).filter(x=>allowed.has(x)),resume:row.resume&&allowed.has(row.resume)?row.resume:null,...(next.data.enrollmentApproval===true&&published.data.enrollmentApproval!==true?{approved:false}:{})}},transactionOptions());
+    }
+    // Only the latest publication can authorize new attempts; previous receipts remain historical.
+    await this.records.updateOne({tenantId:next.tenantId,feature:'lms',id:next.id,revision:next.revision},{$set:{'data.assessmentEpoch':next.revision}},transactionOptions());
+    next.data={...next.data,assessmentEpoch:next.revision};
   }
   async update(actor: Principal, feature: FeatureId, id: string, revision: number, input: { name: string; data: JsonObject }) {
     const filter = { tenantId: actor.tenantId, feature, id };
     const current = await this.records.findOne(filter, transactionOptions());
     if (!current) throw new HttpError(404, 'not_found');
     if (current.revision !== revision) throw new HttpError(409, 'revision_conflict');
-    if(feature==='lms'){const data=normalizeCourseData(input.data);if(!data)throw new HttpError(400,'invalid_course_hierarchy');input={...input,data};}
+    if(feature==='lms'){const data=normalizeCourseData(input.data);if(!data)throw new HttpError(400,'invalid_course_hierarchy');const {assessmentEpoch:_epoch,...clean}=data;input={...input,data:clean};}
     if(feature==='flags')await this.assertFlagName(actor,input.name,input.data,id);
     if(feature==='task-master')await this.workspace.validateTask(actor,input.data);
     if(['cms','content-studio','web-builder'].includes(feature))await this.graphFence(actor.tenantId);

@@ -15,7 +15,7 @@ export function kuberaRouter(repos:Repositories){
  r.get('/invoices',asyncRoute(async(_req,res)=>res.json({items:await repos.kuberaOrders.listInvoices(principal(res).tenantId)})));
  r.post('/orders',asyncRoute(async(req,res)=>{const input=orderInput(req.body);if(!input)throw new HttpError(400,'invalid_order');const result=await repos.kuberaOrders.create(principal(res),input,repos.transaction,repos.identity);res.status(result.replayed?200:201).json(result);}));
  r.get('/commerce',asyncRoute(async(_req,res)=>res.set('Cache-Control','no-store').json(await repos.commerce.inventory(principal(res).tenantId))));
- r.post('/commerce/:action',asyncRoute(async(req,res)=>{const actor=principal(res),raw=req.body,action=req.params.action,o=repos.commerce;if(action==='reconcile'){res.json(await o.reconcile(actor.tenantId));return;}if(action==='verify-license'){res.json(await o.verify(actor.tenantId,raw?.token));return;}
+ r.post('/commerce/:action',asyncRoute(async(req,res)=>{const actor=principal(res),raw=req.body,action=req.params.action,o=repos.commerce;if(action==='reconcile'){res.json(await o.reconcile(actor.tenantId,repos));return;}if(action==='verify-license'){res.json(await o.verify(actor.tenantId,raw?.token));return;}
  const result=await repos.transaction(async()=>{let row:unknown;
  if(action==='project-binding')row=await o.bindings.save(actor,raw,repos);
  else if(action==='settle'&&validName(raw?.orderId))row=await o.settle(actor,raw.orderId,repos);
