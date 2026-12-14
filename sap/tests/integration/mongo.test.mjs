@@ -60,3 +60,22 @@ test('Harbor, Pigeon and Kubera native foundation records isolate tenants',async
  const product=await r.kuberaProducts.create('a',{name:'Subscription',description:'',priceMinor:1200,currency:'INR',metadata:{}});assert.equal(product.priceMinor,1200);assert.equal((await r.kuberaProducts.list('b')).length,0);
  const reopened=await createRepositories(db);assert.equal((await reopened.harborProjects.list('a')).length,1);assert.equal((await reopened.pigeonTemplates.list('a'))[0].revision,2);assert.equal((await reopened.kuberaProducts.list('a'))[0].id,product.id);
 });
+
+test('Pulse analytics windows and Kubera orders enforce tenant boundaries, replay and atomic persistence',async t=>{
+ const client=new MongoClient(process.env.SAP_TEST_MONGO_URI);await client.connect();const db=client.db('sap_test_'+randomUUID().replaceAll('-',''));t.after(async()=>{try{await db.dropDatabase();}finally{await client.close();}});
+ const r=await createRepositories(db),scope={projectId:'demo',environment:'development'},stamp=new Date().toISOString();
+ await r.events.record('a',{...scope,eventId:'one',event:'view',distinctId:'u',properties:{},receivedAt:stamp});
+ assert.equal((await r.pulseAnalytics.window('a',scope,1,new Date())).length,1);
+ assert.equal((await r.pulseAnalytics.window('b',scope,1,new Date())).length,0);
+ assert.equal((await r.pulseAnalytics.window('a',{...scope,environment:'production'},1,new Date())).length,0);
+ const product=await r.kuberaProducts.create('a',{name:'Plan',description:'',priceMinor:1200,currency:'INR',metadata:{}});
+ const actor={tenantId:'a',userId:'owner',role:'owner',email:'owner@example.invalid',sessionId:'s'};
+ const input={productId:product.id,quantity:2,customerEmail:'customer@example.invalid',idempotencyKey:'order-test-01'};
+ const first=await r.kuberaOrders.create(actor,input,r.transaction,r.identity);assert.equal(first.order.amountMinor,2400);assert.equal(first.replayed,false);
+ assert.equal((await r.kuberaOrders.create(actor,input,r.transaction,r.identity)).replayed,true);
+ await assert.rejects(r.kuberaOrders.create(actor,{...input,quantity:3},r.transaction,r.identity),{code:'idempotency_conflict'});
+ await assert.rejects(r.kuberaOrders.create({...actor,tenantId:'b'},input,r.transaction,r.identity),{code:'product_not_found'});
+ await assert.rejects(r.kuberaOrders.create(actor,{...input,idempotencyKey:'rollback-test'},r.transaction,{async record(){throw Error('audit unavailable');}}),/audit unavailable/);
+ assert.equal((await r.kuberaOrders.list('a')).length,1);assert.equal((await r.kuberaOrders.listInvoices('a')).length,1);assert.equal(await r.kuberaOrders.outbox.countDocuments({tenantId:'a'}),1);
+ assert.equal((await r.kuberaOrders.listInvoices('b')).length,0);
+});

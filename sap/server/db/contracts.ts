@@ -31,7 +31,11 @@ import type {PulseFlags} from '../modules/pulse/flags.ts';
 import type {HarborProjects} from '../modules/harbor/projects.ts';
 import type {PigeonTemplates} from '../modules/pigeon/templates.ts';
 import type {KuberaProducts} from '../modules/kubera/products.ts';
+import type {PulseAnalytics} from '../modules/pulse/analytics.ts';
+import type {KuberaOrders} from '../modules/kubera/orders.ts';
 export interface Repositories {
+ pulseAnalytics:PulseAnalytics;
+ kuberaOrders:KuberaOrders;
  harborProjects:HarborProjects;
  pigeonTemplates:PigeonTemplates;
  kuberaProducts:KuberaProducts;

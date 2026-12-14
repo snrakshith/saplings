@@ -24,10 +24,10 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C03 | Podium | 8 | 0 | 1 | 7 | 0 | 0 |
 | C04 | Harbor | 7 | 0 | 1 | 6 | 0 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 0 | 4 | 3 | 0 | 0 |
-| C06 | Pulse | 7 | 0 | 3 | 4 | 0 | 0 |
-| C07 | Kubera | 7 | 0 | 1 | 6 | 0 | 0 |
+| C06 | Pulse | 7 | 1 | 3 | 3 | 0 | 0 |
+| C07 | Kubera | 7 | 1 | 1 | 5 | 0 | 0 |
 | C08 | End-to-end closure | 8 | 0 | 3 | 3 | 0 | 2 |
-| Total | | 60 | 7 | 21 | 29 | 1 | 2 |
+| Total | | 60 | 9 | 21 | 27 | 1 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -40,7 +40,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C01-05 | Keep unadapted code outside active compilation and imports; guard dev serving | Implemented | tsconfig, Vite and boundary tests |
 | C01-06 | Relocate scaffold templates, source tests, tools and docs | Implemented | Manifest mapping; templates are inert |
 | C01-07 | Proposal and progress tracker; update README and historical tracker | Implemented | This document and proposal |
-| C01-08 | Qualify relocated checkout and verify unchanged originals | Verification pending | New SAP qualification run required; previous run passed |
+| C01-08 | Qualify relocated checkout and verify unchanged originals | Verification pending | Run 49201492757 failed Kingsman type-only import after relocation; path corrected, rerun pending |
 
 ## C02 — Siza
 
@@ -98,7 +98,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | --- | --- | --- | --- |
 | C06-01 | Event ingestion, scope and identity/profile/alias management | Partial | Native scoped events; profiles/aliases pending |
 | C06-02 | Feature flags, rollout and deterministic variants | Partial | Original evaluation engine adopted; wider lifecycle pending |
-| C06-03 | Trends, funnels and retention | Planned | Original source available |
+| C06-03 | Trends, funnels and retention | Implemented | Original analytics rules adapted to tenant/project/environment-scoped Mongo receipt-time reports, React workspace, unit and integration tests. 90-day/20,000-event limit; window-relative retention and immature cohort markers. Qualification pending |
 | C06-04 | Experiment lifecycle and goal attribution | Planned | Original source available |
 | C06-05 | Error ingestion, releases and monitoring | Planned | Original source available |
 | C06-06 | Project credentials and web/React SDK | Planned | Original SDK source available |
@@ -109,7 +109,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
 | C07-01 | Product catalog and integer minor-unit money | Partial | Native create/list |
-| C07-02 | Orders, checkout, invoice creation and idempotency | Planned | Original source available |
+| C07-02 | Orders, checkout, invoice creation and idempotency | Implemented | Source-derived admin checkout/order with server pricing, pending order, invoice and outbox in one transaction; idempotent replay/conflict; React workspace and tests. No live payment or customer-facing hosted checkout; qualification pending |
 | C07-03 | Payment settlement, webhook authenticity and reconciliation | Planned | No live payments |
 | C07-04 | Balanced ledger and transactional audit/outbox | Planned | Original source available |
 | C07-05 | Entitlements, licenses and affiliates | Planned | Original source available |
@@ -136,3 +136,9 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 - For every acceptance item record original source paths, native destination, test command/run and qualification evidence before closing. Reconcile counts whenever states change. Maintain one PR; no old-platform modifications.
 
 Next priority: C01 qualification, then C02–C07 functional adoption. C08 is the final gate, not a source-copy metric.
+
+### Current development increment
+- Fixed the remaining Kingsman type import reported by SAP qualification 49201492757. Source preservation passed on that run; typecheck stopped later checks.
+- Pulse source reference: `server/modules/pulse/_source/server.ts` analytics routes; native `analytics.ts`, `analytics-router.ts`, UI `AnalyticsWorkspace.tsx`.
+- Kubera source reference: `server/modules/kubera/_source/index.ts` orders and invoices plus `shared/kubera/_source/contracts/index.ts`; native `orders.ts`, routes and `OrdersWorkspace.tsx`. Outbox delivery and settlement remain separate items. Original code retained.
+- Added unit, HTTP validation and disposable MongoDB tests. Latest qualification must pass before Complete status.

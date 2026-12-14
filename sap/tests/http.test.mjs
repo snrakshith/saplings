@@ -56,6 +56,8 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
   assert.equal((await request('/api/podium/templates',undefined,false)).status,401);
   assert.equal((await request('/api/pulse/flags',{projectId:'demo',environment:'development',flag:{},expectedVersion:0})).status,400);
   assert.equal((await request('/api/atlas')).status, 404);
+  assert.equal((await request('/api/pulse/analytics/funnel',{projectId:'demo',environment:'development',steps:['one']})).status,400);
+  assert.equal((await request('/api/kubera/orders',{quantity:0})).status,400);
   assert.equal((await request('/api/kingsman/workspace',undefined,false)).status,401);
   const workspace=await (await request('/api/kingsman/workspace')).json();assert.equal(workspace.tenant.id,actor.tenantId);assert.equal(workspace.principal.userId,actor.userId);
   assert.equal((await request('/api/siza/config', { name: {}, data: {} })).status, 400);
