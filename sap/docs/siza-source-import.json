@@ -270,21 +270,21 @@
     },
     {
       "source": "apps/siza/server/domains/business-suite/apps/api/src/support-rules.d.mts",
-      "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/support-rules.d.mts",
+      "destination": "sap/server/modules/siza/support/support-rules.d.mts",
       "sha": "5e4f0e7a635c8b02b7d0b24d04d801a1bdfed989",
       "size": 377,
       "previousDestination": "sap/ports/siza/server/modules/business-suite/apps/api/src/support-rules.d.mts",
       "mode": "100644",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "apps/siza/server/domains/business-suite/apps/api/src/support-rules.mjs",
-      "destination": "sap/server/modules/siza/_source/modules/business-suite/apps/api/src/support-rules.mjs",
+      "destination": "sap/server/modules/siza/support/support-rules.mjs",
       "sha": "37d2ae83dd7b37232d8560ad57c23c38711e5dbb",
       "size": 1031,
       "previousDestination": "sap/ports/siza/server/modules/business-suite/apps/api/src/support-rules.mjs",
       "mode": "100644",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "apps/siza/server/domains/business-suite/apps/api/src/support-rules.test.mjs",

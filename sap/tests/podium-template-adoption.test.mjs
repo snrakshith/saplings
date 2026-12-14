@@ -9,7 +9,7 @@ test('original catalog search and request validation, no generation side effects
  assert.equal(listTemplates('missing').length,0);
  assert.equal(listTemplates()[0].schema.name.required,true);
  assert.deepEqual(templateRequest('mobile-saas',{name:'demo-app',foundation:'local'}),{mode:'validation-only',request:{tool:'create_category_application',arguments:{name:'demo-app',category:'mobile-saas',foundation:'local'}},generationEnabled:false});
- for(const input of [{name:'../bad'},{name:'ok',foundation:'unknown'},{name:'ok',extra:true}])assert.throws(()=>templateRequest('mobile-saas',input));
+ for(const input of [{name:'../bad'},{name:'ok',foundation:'starter'},{name:'ok',extra:true}])assert.throws(()=>templateRequest('mobile-saas',input));
  assert.throws(()=>templateRequest('unknown',{name:'ok'}));
 });
 test('original review provenance and canonical digest fence',()=>{

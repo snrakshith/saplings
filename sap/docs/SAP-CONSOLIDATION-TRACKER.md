@@ -5,14 +5,14 @@ PR #149 · structural relocation commit: d4d0769fbbc0c0e72faf9631ca826a67c4f0904
 ## Source relocation inventory
 | Product | Source records | Relocated exact blobs | Already adopted exact native records |
 | --- | ---: | ---: | ---: |
-| Siza | 310 | 305 | 5 |
-| Podium | 1056 | 1045 | 11 |
+| Siza | 310 | 303 | 7 |
+| Podium | 1056 | 1043 | 13 |
 | Harbor | 110 | 110 | 0 |
 | Kingsman | 28 | 28 | 0 |
 | Pigeon | 13 | 13 | 0 |
 | Pulse | 11 | 10 | 1 |
 | Kubera | 22 | 22 | 0 |
-| Total | 1550 | 1533 | 17 |
+| Total | 1550 | 1529 | 21 |
 
 Canonical destinations are recorded in the seven source-import manifests. The relocated source under _source is not built, served or imported by active SAP. Templates are inert scaffold payloads; docs/tests/tools are source inputs. All seven products have native UI and API foundations; not all original features are integrated.
 
@@ -34,7 +34,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
 | C01-01 | Relocate all seven imported source sets into canonical roots; remove ports | Implemented | 1550 original blob records; relocation commit d4d0769 |
-| C01-02 | Resolve already adopted identical source without duplicate copies | Implemented | Six exact native source records; hashes retained |
+| C01-02 | Resolve already adopted identical source without duplicate copies | Implemented | Initial six exact native source records; now 21 across source-first increments; hashes retained |
 | C01-03 | Maintain one React shell and exhaustive seven-page registry | Implemented | Typed Record; Kingsman page moved |
 | C01-04 | Maintain one Express registry and identity boundary | Implemented | Typed seven-router registry; shared identity workspace endpoint |
 | C01-05 | Keep unadapted code outside active compilation and imports; guard dev serving | Implemented | tsconfig, Vite and boundary tests |
@@ -52,7 +52,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Course hierarchy and provider parity pending |
 | C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Partial | Native assignments and inbox |
 | C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native bounded storage; external store pending |
-| C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native business resources; customer portal and advanced workflows open |
+| C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native business resources; original support rules promoted with unit tests; customer portal and advanced workflows open |
 | C02-08 | Port original domain tests and end-to-end parity evidence | Partial | Existing SAP tests; full source coverage pending |
 
 ## C03 — Podium
@@ -64,8 +64,8 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C03-03 | Provisioning, SCM and onboarding workflows | Planned | Original source available |
 | C03-04 | Flow/Altair static and container deployment, domains and TLS | Planned | Original source available |
 | C03-05 | Mobile OTA, releases, approvals and rollback | Planned | Original source available |
-| C03-06 | Infrastructure, inventory, drift, workloads and costs | Planned | Original source available |
-| C03-07 | Governance, scorecards, audit, storage and observability | Planned | Original source available |
+| C03-06 | Infrastructure, inventory, drift, workloads and costs | Planned | Original declared-field drift rule and tests promoted; native runtime inventory/provider/UI not started |
+| C03-07 | Governance, scorecards, audit, storage and observability | Planned | Original scorecard assessment promoted with unit tests; native governance/storage/observability integration not started |
 | C03-08 | Portal screens and original acceptance fixtures | Planned | Source tests relocated |
 
 ## C04 — Harbor
@@ -150,3 +150,5 @@ Next priority: C01 qualification, then C02–C07 functional adoption. C08 is the
 ## C02/C03 source-first closure workstream
 
 See [source adoption plan](C02-C03-SOURCE-ADOPTION.md). Previous head e1eaad0 passed SAP Qualification [49212755183](https://github.com/snrakshith/saplings/actions/runs/49212755183); repository CI and DevSecOps failed. New source promotion requires a fresh run. No original trees changed. Original grading uses nearest-integer rounding rather than the native floor; confirm original parity via tests. Exact source movement is not full acceptance closure.
+
+- Additional source adoption: original support rules and declarations, Podium deployment diff and scorecard assessment promoted with unit tests. Catalog validation uses source provisioning defaults (mobile local, other categories starter) and preserves authenticated read access. Native inventory/governance acceptance remains Planned until runtime wiring. Qualification pending.

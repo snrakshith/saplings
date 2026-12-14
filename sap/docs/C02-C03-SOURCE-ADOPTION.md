@@ -30,3 +30,7 @@ Scope PR #149, original trees immutable. One React UI, Express server and Mongo 
 ## First migration increment
 
 Eight Podium template library source records and three Siza CMS/LMS rule records promoted byte-for-byte. Podium catalog search and parameter validation use original rules. No generator invoked. Siza original grade function uses options mapped from native choices and retains original rounding; CMS rules have original unit coverage but are not yet wired into native content schema. Original tests remain as historical inputs. All other acceptance items retain their existing status until evidence supports a change.
+
+## Second source promotion
+
+Two Siza support rule records and two Podium drift/scorecard records promoted exactly. Original support and drift tests are adapted; scorecard tests exercise conservative evidence handling. Catalog default foundations and authenticated read access preserved. No native provider, drift inventory or scorecard repository claimed complete.

@@ -1869,12 +1869,12 @@
     },
     {
       "source": "platforms/podium/src/server/infrastructure/deployment-diff.ts",
-      "destination": "sap/server/modules/podium/_source/infrastructure/deployment-diff.ts",
+      "destination": "sap/server/modules/podium/infrastructure/deployment-diff.ts",
       "sha": "76b2f0e26b19ac1a7b6ae0c68f966bb50aa8ba97",
       "size": 3030,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/server/infrastructure/deployment-diff.ts",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/src/server/infrastructure/host-providers.ts",
@@ -2760,12 +2760,12 @@
     },
     {
       "source": "platforms/podium/src/server/scorecard-assessment.ts",
-      "destination": "sap/server/modules/podium/_source/scorecard-assessment.ts",
+      "destination": "sap/server/modules/podium/scorecard-assessment.ts",
       "sha": "c2b239346c37b37304a0136c36ada3f76a2f82cb",
       "size": 3052,
       "mode": "100644",
       "previousDestination": "sap/ports/podium/server/scorecard-assessment.ts",
-      "state": "awaiting-adaptation"
+      "state": "native-exact"
     },
     {
       "source": "platforms/podium/src/server/scorecard-measurements.ts",
