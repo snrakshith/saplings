@@ -1,4 +1,4 @@
-import {MAX_JOB_ATTEMPTS,leaseExhausted} from '../../../app/job-lease.ts';
+import {MAX_JOB_ATTEMPTS,leaseExhausted,provisioningEligibility,claimExpiry} from '../../../app/job-lease.ts';
 import {createHash,randomUUID} from 'node:crypto';
 import type {Collection,Db} from 'mongodb';
 import type {Principal} from '../../../../shared/identity.ts';
@@ -19,7 +19,7 @@ export class ProvisioningJobs{
  constructor(db:Db){this.rows=db.collection<Job>('sap_podium_provisioning_jobs');}
  async initialize(){await Promise.all([this.rows.createIndex({tenantId:1,id:1},{unique:true}),this.rows.createIndex({tenantId:1,state:1,leaseUntil:1})]);}
  async tick(repos:Repositories,now=new Date()){
- const eligible={$or:[{state:'queued' as const},{state:'running' as const,leaseUntil:{$lte:now}}]};
+ const eligible=provisioningEligibility(now);
  await this.rows.updateMany({...eligible,attempts:{$gte:MAX_JOB_ATTEMPTS}},{$set:{state:'failed',error:'attempt_limit',updatedAt:now},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});
  const candidates=await this.rows.find({...eligible,attempts:{$lt:MAX_JOB_ATTEMPTS}}).sort({updatedAt:1,id:1}).limit(10).toArray();let processed=0;
  for(const job of candidates){
@@ -54,7 +54,7 @@ export class ProvisioningJobs{
  async run(actor:Principal,id:string,repos:Repositories){
  if(!/^[a-z0-9][a-z0-9-]{7,63}$/.test(id))throw new HttpError(400,'invalid_provisioning_job');
  const filter={tenantId:actor.tenantId,id:{$eq:id},actorId:actor.userId},now=new Date(),claim=randomUUID();
- const job=await this.rows.findOneAndUpdate({...filter,attempts:{$lt:MAX_JOB_ATTEMPTS},$or:[{state:'queued'},{state:'running',leaseUntil:{$lte:now}}]},{$set:{state:'running',claim,leaseUntil:new Date(now.getTime()+120000),updatedAt:now},$inc:{attempts:1,revision:1}},{returnDocument:'after'});
+ const job=await this.rows.findOneAndUpdate({...filter,attempts:{$lt:MAX_JOB_ATTEMPTS},$or:[{state:'queued'},{state:'running',leaseUntil:{$lte:now}}]},{$set:{state:'running',claim,leaseUntil:new Date(claimExpiry(now.getTime(),120000)),updatedAt:now},$inc:{attempts:1,revision:1}},{returnDocument:'after'});
  if(!job){const existing=await this.rows.findOne(filter);if(!existing)throw new HttpError(404,'provisioning_job_not_found');if(existing.state==='succeeded'||existing.state==='failed'||existing.state==='cancelled')return view(existing);throw new HttpError(409,'provisioning_job_busy');}
  try{
  const receipt=await repos.podiumProvisioning.execute(actor,job.input,repos);

@@ -92,3 +92,30 @@ test('team read deny overrides an existing environment grant without broadening 
  await tx(()=>g.role(s,actor,{teamId:'engineering',id:'reader',name:'Reader',rules:{allow:[],deny:['read']},expectedRevision:1}));assert.deepEqual(await g.access(s,member),{read:false,write:false,admin:false});
  assert.equal((await g.access({...s,environment:'production'},member)).read,false);
 });
+
+test('delegated team invitation is scoped and single-use',async t=>{
+ const {r,actor,tx,db}=await fixture(t),s={tenantId:'a',projectId:'demo',environment:'development'},g=r.podiumGovernance.teams;
+ const editor={...actor,userId:'editor-invite',email:'editor@example.invalid',role:'editor'},viewer={...actor,userId:'viewer-invite',email:'viewer@example.invalid',role:'viewer'};
+ await db.collection('sap_members').insertMany([editor,viewer].map(a=>({tenantId:a.tenantId,userId:a.userId,email:a.email,role:a.role,active:true,password:'fixture-not-a-password-hash'})));
+ await tx(()=>g.save(s,actor,{id:'engineering',name:'Engineering',owner:actor.userId,members:[editor.userId],expectedRevision:0},r));
+ await tx(()=>g.role(s,actor,{teamId:'engineering',id:'inviter',name:'Inviter',rules:{allow:['read','invite'],deny:[]},expectedRevision:0}));
+ await tx(()=>g.assign(s,actor,{teamId:'engineering',roleId:'inviter',userId:editor.userId}));
+ await tx(()=>g.grant(s,actor,{userId:editor.userId,permission:'write',ttlHours:1},r));
+ await assert.rejects(tx(()=>g.invite(s,editor,{teamId:'engineering',recipient:viewer.userId,ttlHours:1},r)),{code:'team_invite_recipient_unscoped'});
+ await tx(()=>g.grant(s,actor,{userId:viewer.userId,permission:'read',ttlHours:1},r));
+ const invite=await tx(()=>g.invite(s,editor,{teamId:'engineering',recipient:viewer.userId,ttlHours:1},r));
+ assert.ok(!Object.hasOwn((await g.listInvites(s,viewer))[0],'digest'));
+ await assert.rejects(tx(()=>g.decideInvite(s,editor,{id:invite.id,token:invite.token,decision:'accept'})),{code:'team_invite_unavailable'});
+ const results=await Promise.allSettled([tx(()=>g.decideInvite(s,viewer,{id:invite.id,token:invite.token,decision:'accept'})),tx(()=>g.decideInvite(s,viewer,{id:invite.id,token:invite.token,decision:'accept'}))]);
+ assert.equal(results.filter(x=>x.status==='fulfilled').length,1);assert.ok((await g.list(s,actor)).teams[0].members.includes(viewer.userId));assert.equal((await g.access(s,viewer)).write,false);assert.equal((await g.access({...s,environment:'production'},viewer)).read,false);
+});
+test('concurrent notification recovery produces exactly one verified receipt',async t=>{
+ const {r,actor,tx,db}=await fixture(t),p=r.notificationDelivery;
+ const svc=await tx(()=>p.service(actor,{name:'Recovery',active:true,expectedRevision:0}));
+ await tx(()=>p.provider(actor,{serviceId:svc.id,id:'email',channel:'email',kind:'mock',credentialRef:'secret:fixture',active:true,expectedRevision:0}));
+ await tx(()=>r.pigeonTemplates.save('a',{key:'welcome',channel:'email',subject:'Welcome',body:'Hello'},0));
+ const row=await tx(()=>p.enqueue('a',svc.id,{providerId:'email',templateKey:'welcome',idempotencyKey:'recovery-one',channel:'email',recipient:'example@example.invalid',variables:{}},r));
+ const now=Date.now();await p.jobs.updateOne({tenantId:'a',id:row.id},{$set:{status:'running',leaseUntil:now-1,claim:'expired',attempts:1}});
+ const other=(await createRepositories(db)).notificationDelivery;const results=await Promise.all([p.tick(r,now),other.tick(r,now)]);
+ assert.equal(results.reduce((a,b)=>a+b,0),1);assert.equal(await p.receipts.countDocuments({tenantId:'a',jobId:row.id}),1);assert.equal((await p.verifyReceipt(actor,row.id)).verified,true);assert.equal(await p.tick(r,now+60000),0);
+});

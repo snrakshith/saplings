@@ -1,4 +1,4 @@
-import {MAX_JOB_ATTEMPTS,leaseExhausted} from '../../../app/job-lease.ts';
+import {MAX_JOB_ATTEMPTS,leaseExhausted,deliveryEligibility,claimExpiry} from '../../../app/job-lease.ts';
 import {randomUUID} from 'node:crypto';
 import {retryDelay} from '../../../app/job-retry.ts';
 import {isEnvironment} from '../../../../shared/podium/environments.ts';
@@ -34,11 +34,11 @@ export class DeliveryJobs{
   const row=await this.rows.findOneAndUpdate({...scope,id:old.id,revision:old.revision},{$set:{state:action==='cancel'?'cancelled':'queued',availableAt:Date.now(),updatedAt:Date.now(),...(action==='retry'?{attempts:0}:{})},$unset:{claim:'',leaseUntil:'',error:''},$inc:{revision:1}},{...transactionOptions(),returnDocument:'after'});if(!row)throw new HttpError(409,'delivery_job_conflict');return view(row);
  }
  async tick(repos:Repositories,now=Date.now()){
-  const eligible={$or:[{state:'queued' as const,availableAt:{$lte:now}},{state:'running' as const,leaseUntil:{$lte:now}}]};
+  const eligible=deliveryEligibility(now);
   await this.rows.updateMany({...eligible,attempts:{$gte:MAX_JOB_ATTEMPTS}},{$set:{state:'failed',error:'attempt_limit',updatedAt:now},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});
   let completed=0;
   for(const item of await this.rows.find({...eligible,attempts:{$lt:MAX_JOB_ATTEMPTS}}).sort({availableAt:1,id:1}).limit(10).toArray()){
-   const scope={tenantId:item.tenantId,projectId:item.projectId,environment:item.environment},claim=randomUUID(),job=await this.rows.findOneAndUpdate({...scope,id:item.id,...eligible,attempts:{$lt:MAX_JOB_ATTEMPTS}},{$set:{state:'running',claim,leaseUntil:now+120000,updatedAt:now},$inc:{attempts:1,revision:1}},{returnDocument:'after'});if(!job)continue;
+   const scope={tenantId:item.tenantId,projectId:item.projectId,environment:item.environment},claim=randomUUID(),job=await this.rows.findOneAndUpdate({...scope,id:item.id,...eligible,attempts:{$lt:MAX_JOB_ATTEMPTS}},{$set:{state:'running',claim,leaseUntil:claimExpiry(now,120000),updatedAt:now},$inc:{attempts:1,revision:1}},{returnDocument:'after'});if(!job)continue;
    try{await repos.transaction(async()=>{
     const fence={...scope,id:job.id,claim,state:'running' as const};if(!await this.rows.findOne(fence,transactionOptions()))throw new HttpError(409,'delivery_claim_lost');
     const tenant=await repos.identity.tenantStatus(scope.tenantId),member=(await repos.identity.members(scope.tenantId)).find(x=>x.userId===job.actorId&&x.active);

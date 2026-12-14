@@ -4324,9 +4324,9 @@
     {
       "product": "podium",
       "source": "platforms/podium/src/server/scorecard-release-gates.ts",
-      "destination": "sap/server/modules/podium/_source/scorecard-release-gates.ts",
+      "destination": "sap/server/modules/podium/governance/scorecard-release-gates.ts",
       "sha": "5040d892642ba295900c6254275149bb33bb64a3",
-      "disposition": "retain-pending-capability-review"
+      "disposition": "retain-native-exact"
     },
     {
       "product": "podium",

@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "baselineQualifiedCommit": "e60e121afb2f73013ef40ccd18b9727d7727fd79",
+  "baselineQualification": 49258428831,
+  "policy": "Paths establish executable coverage inventory, not proof of latest run success or exhaustive original parity. Live providers are separate C08-08. Root legacy tests retain their reference architecture assertions; native HTTP/Mongo/browser tests are distinct.",
+  "sizaOriginal": [
+    {
+      "original": "tests/source/siza/closure-rules.test.mjs",
+      "regression": "tests/source-closure-rules.test.mjs",
+      "mode": "native-exact-contract"
+    },
+    {
+      "original": "tests/source/siza/approval-check.test.mjs",
+      "regression": "tests/siza-original-approval-check.test.mjs",
+      "mode": "relocated-reference-contract"
+    },
+    {
+      "original": "tests/source/siza/integration-policy.test.mjs",
+      "regression": "tests/siza-original-integration-policy.test.mjs",
+      "mode": "relocated-reference-contract"
+    },
+    {
+      "original": "tests/source/siza/release-policy.test.mjs",
+      "regression": "tests/siza-original-release-policy.test.mjs",
+      "mode": "relocated-reference-contract"
+    },
+    {
+      "original": "tests/source/siza/routes.test.mjs",
+      "regression": "tests/siza-original-routes.test.mjs",
+      "mode": "relocated-reference-contract"
+    },
+    {
+      "original": "tests/source/siza/support-attachment.test.mjs",
+      "regression": "tests/siza-original-support-attachment.test.mjs",
+      "mode": "relocated-reference-contract"
+    },
+    {
+      "original": "tests/source/siza/workspace-identity.test.mjs",
+      "regression": "tests/siza-original-workspace-identity.test.mjs",
+      "mode": "relocated-reference-contract"
+    },
+    {
+      "original": "tests/source/siza/workspace-membership-closure.test.mjs",
+      "regression": "tests/siza-original-workspace-membership-closure.test.mjs",
+      "mode": "relocated-reference-contract"
+    }
+  ],
+  "products": [
+    {
+      "id": "siza",
+      "mongo": [
+        "tests/integration/identity-siza.test.mjs",
+        "tests/integration/learning.test.mjs",
+        "tests/integration/vaulta.test.mjs",
+        "tests/integration/business.test.mjs",
+        "tests/integration/integrations.test.mjs",
+        "tests/integration/all-track-closure.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/shell.spec.ts",
+        "tests/browser/siza-podium-closure.spec.ts",
+        "tests/browser/all-track-closure.spec.ts"
+      ]
+    },
+    {
+      "id": "podium",
+      "mongo": [
+        "tests/integration/governance-acceptance.test.mjs",
+        "tests/integration/podium-provisioning.test.mjs",
+        "tests/integration/podium-local-runtime.test.mjs",
+        "tests/integration/delivery-migration.test.mjs",
+        "tests/integration/all-track-closure.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/siza-podium-closure.spec.ts",
+        "tests/browser/all-track-closure.spec.ts"
+      ]
+    },
+    {
+      "id": "harbor",
+      "mongo": [
+        "tests/integration/harbor-gateway.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/harbor.spec.ts",
+        "tests/browser/all-track-closure.spec.ts"
+      ]
+    },
+    {
+      "id": "kingsman",
+      "mongo": [
+        "tests/integration/oidc.test.mjs",
+        "tests/integration/planned-platform-closure.test.mjs",
+        "tests/integration/all-track-closure.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/planned-platforms.spec.ts",
+        "tests/browser/all-track-closure.spec.ts"
+      ]
+    },
+    {
+      "id": "pigeon",
+      "mongo": [
+        "tests/integration/planned-platform-closure.test.mjs",
+        "tests/integration/all-track-closure.test.mjs",
+        "tests/integration/scheduler.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/planned-platforms.spec.ts",
+        "tests/browser/all-track-closure.spec.ts"
+      ]
+    },
+    {
+      "id": "pulse",
+      "mongo": [
+        "tests/integration/pulse-profiles.test.mjs",
+        "tests/integration/sdk.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/planned-platforms.spec.ts",
+        "tests/browser/all-track-closure.spec.ts"
+      ]
+    },
+    {
+      "id": "kubera",
+      "mongo": [
+        "tests/integration/planned-platform-closure.test.mjs"
+      ],
+      "browser": [
+        "tests/browser/planned-platforms.spec.ts",
+        "tests/browser/all-track-closure.spec.ts"
+      ]
+    }
+  ]
+}

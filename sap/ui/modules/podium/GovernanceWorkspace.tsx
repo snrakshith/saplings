@@ -4,6 +4,7 @@ import {useSession} from '../../app/session.tsx';
 import {Button,Field,Notice,Panel,Result} from '../../components/primitives.tsx';
 const examples:Record<string,unknown>={
  'team-save':{id:'engineering',name:'Engineering',owner:'',members:[],expectedRevision:0},'team-role':{teamId:'engineering',id:'reviewer',name:'Reviewer',rules:{allow:['read'],deny:[]},expectedRevision:0},'team-assign':{teamId:'engineering',userId:'',roleId:'reviewer'},'team-transfer':{teamId:'engineering',target:''},'team-transfer-approve':{id:''},'grant-issue':{userId:'',permission:'read',ttlHours:24},'grant-revoke':{id:'',revision:1},
+ 'team-invite':{teamId:'engineering',recipient:'',ttlHours:24},'team-invitations':{},'team-invite-decision':{id:'',token:'',decision:'accept'},'team-invite-revoke':{id:'',revision:1},
  'scorecard-key':{id:'ci',source:'ci',publicKey:'',validUntil:0},'scorecard-key-revoke':{id:'ci'},'scorecard-draft':{expectedRevision:0,rules:[{metric:'tests.passRate',source:'ci',context:'unit',threshold:95,maxAgeMs:86400000,maxRegression:2,control:'tests'}]},'scorecard-approve':{revision:1,digest:''},'scorecard-ingest':{statement:{},artifact:'',signature:''},'scorecard-report':{commit:''},
  'storage-reserve':{key:'documents/example.txt',bytes:1,contentType:'text/plain',sha256:''},'storage-upload':{id:'',data:''},'storage-download':{key:'documents/example.txt'},'storage-delete-request':{key:'documents/example.txt',version:''},'storage-delete-decide':{id:'',approve:true}
 };

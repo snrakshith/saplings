@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import type {Collection,Db} from 'mongodb';
 import type {Principal} from '../../../../shared/identity.ts';
 import type {RuntimeScope} from '../../../../shared/podium/delivery/index.ts';
@@ -11,14 +11,16 @@ type Team={tenantId:string;projectId:string;id:string;name:string;owner:string;m
 type TeamRole={tenantId:string;projectId:string;teamId:string;id:string;name:string;rules:Rules;revision:number};
 type Assignment={tenantId:string;projectId:string;teamId:string;userId:string;roleId:string};
 type Grant=RuntimeScope&{id:string;userId:string;permission:'read'|'write';expiresAt:number;revokedAt?:number;revision:number;issuedBy:string};
+type Invitation=RuntimeScope&{teamId:string;id:string;recipient:string;issuer:string;digest:string;state:'pending'|'accepted'|'rejected'|'revoked';expiresAt:number;revision:number};
+const inviteDigest=(token:string)=>createHash('sha256').update(token).digest('hex');
 type Transfer={tenantId:string;projectId:string;teamId:string;id:string;requester:string;target:string;expectedRevision:number;state:'pending'|'approved';expiresAt:number};
 const admin=(actor:Principal)=>{if(!['owner','admin'].includes(actor.role))throw new HttpError(403,'forbidden');};
 const slug=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(v);
 const present=<T extends {tenantId:string}>(row:T)=>{const {tenantId:_tenant,...rest}=row;return rest;};
 export class GovernanceTeams{
- readonly teams:Collection<Team>;readonly roles:Collection<TeamRole>;readonly assignments:Collection<Assignment>;readonly grants:Collection<Grant>;readonly transfers:Collection<Transfer>;
- constructor(db:Db){this.teams=db.collection<Team>('sap_podium_teams');this.roles=db.collection<TeamRole>('sap_podium_team_roles');this.assignments=db.collection<Assignment>('sap_podium_team_assignments');this.grants=db.collection<Grant>('sap_podium_project_grants');this.transfers=db.collection<Transfer>('sap_podium_team_transfers');}
- async initialize(){await Promise.all([this.teams.createIndex({tenantId:1,projectId:1,id:1},{unique:true}),this.roles.createIndex({tenantId:1,projectId:1,teamId:1,id:1},{unique:true}),this.assignments.createIndex({tenantId:1,projectId:1,teamId:1,userId:1},{unique:true}),this.grants.createIndex({tenantId:1,projectId:1,environment:1,id:1},{unique:true}),this.transfers.createIndex({tenantId:1,projectId:1,teamId:1,id:1},{unique:true})]);}
+ readonly invitations:Collection<Invitation>;readonly teams:Collection<Team>;readonly roles:Collection<TeamRole>;readonly assignments:Collection<Assignment>;readonly grants:Collection<Grant>;readonly transfers:Collection<Transfer>;
+ constructor(db:Db){this.invitations=db.collection('sap_podium_team_invites');this.teams=db.collection<Team>('sap_podium_teams');this.roles=db.collection<TeamRole>('sap_podium_team_roles');this.assignments=db.collection<Assignment>('sap_podium_team_assignments');this.grants=db.collection<Grant>('sap_podium_project_grants');this.transfers=db.collection<Transfer>('sap_podium_team_transfers');}
+ async initialize(){await Promise.all([this.invitations.createIndex({tenantId:1,projectId:1,environment:1,id:1},{unique:true}),this.invitations.createIndex({tenantId:1,projectId:1,environment:1,teamId:1,recipient:1,state:1}),this.teams.createIndex({tenantId:1,projectId:1,id:1},{unique:true}),this.roles.createIndex({tenantId:1,projectId:1,teamId:1,id:1},{unique:true}),this.assignments.createIndex({tenantId:1,projectId:1,teamId:1,userId:1},{unique:true}),this.grants.createIndex({tenantId:1,projectId:1,environment:1,id:1},{unique:true}),this.transfers.createIndex({tenantId:1,projectId:1,teamId:1,id:1},{unique:true})]);}
  async active(repos:Repositories,tenantId:string,id:string){if(!(await repos.identity.members(tenantId)).some(m=>m.userId===id&&m.active))throw new HttpError(400,'invalid_team_member');}
  async list(scope:RuntimeScope,actor:Principal){admin(actor);const project={tenantId:scope.tenantId,projectId:scope.projectId};return {teams:(await this.teams.find(project,transactionOptions()).limit(100).toArray()).map(present),roles:(await this.roles.find(project,transactionOptions()).limit(200).toArray()).map(present),assignments:(await this.assignments.find(project,transactionOptions()).limit(500).toArray()).map(present),grants:(await this.grants.find(scope,transactionOptions()).limit(200).toArray()).map(present),transfers:(await this.transfers.find(project,transactionOptions()).limit(100).toArray()).map(present)};}
  async save(scope:RuntimeScope,actor:Principal,raw:unknown,repos:Repositories){
@@ -41,6 +43,53 @@ export class GovernanceTeams{
  admin(actor);if(!jsonObject(raw)||!slug(raw.teamId)||!slug(raw.roleId)||!validName(raw.userId))throw new HttpError(400,'invalid_team_assignment');
  const project={tenantId:scope.tenantId,projectId:scope.projectId},team=await this.teams.findOne({...project,id:{$eq:raw.teamId},members:{$eq:raw.userId}},transactionOptions());if(!team||!await this.roles.findOne({...project,teamId:raw.teamId,id:raw.roleId},transactionOptions()))throw new HttpError(404,'team_assignment_unavailable');
  const row:Assignment={...project,teamId:raw.teamId,userId:raw.userId,roleId:raw.roleId};await this.assignments.replaceOne({...project,teamId:raw.teamId,userId:raw.userId},row,{...transactionOptions(),upsert:true});return present(row);
+ }
+ private async invitationAuthority(scope:RuntimeScope,actor:Principal,teamId:string){
+ if(!(await this.access(scope,actor)).read)throw new HttpError(403,'team_invite_denied');
+ const project={tenantId:scope.tenantId,projectId:scope.projectId},team=await this.teams.findOne({...project,id:{$eq:teamId}},transactionOptions());
+ if(!team)throw new HttpError(404,'team_not_found');
+ if(['owner','admin'].includes(actor.role))return team;
+ if(actor.role!=='editor'||!team.members.includes(actor.userId))throw new HttpError(403,'team_invite_denied');
+ const a=await this.assignments.findOne({...project,teamId,userId:actor.userId},transactionOptions()),role=a?await this.roles.findOne({...project,teamId,id:a.roleId},transactionOptions()):null;
+ if(role?.rules.deny.includes('invite')||team.owner!==actor.userId&&!role?.rules.allow.includes('invite'))throw new HttpError(403,'team_invite_denied');
+ return team;
+ }
+ async invite(scope:RuntimeScope,actor:Principal,raw:unknown,repos:Repositories){
+ if(!transactionOptions().session||!jsonObject(raw)||!slug(raw.teamId)||!validName(raw.recipient)||typeof raw.ttlHours!=='number'||!Number.isSafeInteger(raw.ttlHours)||raw.ttlHours<1||raw.ttlHours>168)throw new HttpError(400,'invalid_team_invite');
+ const team=await this.invitationAuthority(scope,actor,raw.teamId),recipient=(await repos.identity.members(scope.tenantId)).find(m=>m.userId===raw.recipient&&m.active);
+ if(!recipient||team.members.includes(recipient.userId))throw new HttpError(409,'team_invite_recipient_unavailable');
+ if(!(await this.access(scope,{tenantId:scope.tenantId,userId:recipient.userId,email:recipient.email,role:recipient.role,sessionId:'team-invite'})).read)throw new HttpError(403,'team_invite_recipient_unscoped');
+ if(!(await this.teams.updateOne({tenantId:scope.tenantId,projectId:scope.projectId,id:team.id,revision:team.revision},{$inc:{revision:1}},transactionOptions())).modifiedCount)throw new HttpError(409,'team_revision_conflict');
+ if(await this.invitations.findOne({...scope,teamId:team.id,recipient:recipient.userId,state:'pending',expiresAt:{$gt:Date.now()}},transactionOptions()))throw new HttpError(409,'team_invite_exists');
+ if(await this.invitations.countDocuments({...scope,teamId:team.id},transactionOptions())>=200)throw new HttpError(409,'team_invite_limit');
+ const token=randomBytes(32).toString('base64url'),row:Invitation={...scope,teamId:team.id,id:randomUUID(),recipient:recipient.userId,issuer:actor.userId,digest:inviteDigest(token),state:'pending',expiresAt:Date.now()+raw.ttlHours*3600000,revision:1};
+ await this.invitations.insertOne(row,transactionOptions());return {id:row.id,teamId:row.teamId,recipient:row.recipient,expiresAt:row.expiresAt,revision:1,token};
+ }
+ async decideInvite(scope:RuntimeScope,actor:Principal,raw:unknown){
+ if(!transactionOptions().session||!jsonObject(raw)||!validName(raw.id)||typeof raw.token!=='string'||! /^[A-Za-z0-9_-]{43}$/.test(raw.token)||!['accept','reject'].includes(String(raw.decision)))throw new HttpError(400,'invalid_team_invite');
+ if(!(await this.access(scope,actor)).read)throw new HttpError(403,'team_invite_denied');
+ const filter={...scope,id:{$eq:raw.id},recipient:actor.userId,digest:inviteDigest(raw.token),state:'pending' as const,expiresAt:{$gt:Date.now()}},invite=await this.invitations.findOne(filter,transactionOptions());
+ if(!invite)throw new HttpError(409,'team_invite_unavailable');
+ if(raw.decision==='accept'){
+ const project={tenantId:scope.tenantId,projectId:scope.projectId},team=await this.teams.findOne({...project,id:invite.teamId},transactionOptions());
+ if(!team||team.members.length>=50||team.members.includes(actor.userId))throw new HttpError(409,'team_membership_conflict');
+ if(!(await this.teams.updateOne({...project,id:team.id,revision:team.revision},{$addToSet:{members:actor.userId},$inc:{revision:1}},transactionOptions())).modifiedCount)throw new HttpError(409,'team_revision_conflict');
+ }
+ const state=raw.decision==='accept'?'accepted' as const:'rejected' as const;
+ if(!(await this.invitations.updateOne({...filter,revision:invite.revision},{$set:{state},$inc:{revision:1}},transactionOptions())).modifiedCount)throw new HttpError(409,'team_invite_unavailable');
+ return {id:invite.id,state,teamId:invite.teamId};
+ }
+ async revokeInvite(scope:RuntimeScope,actor:Principal,raw:unknown){
+ if(!transactionOptions().session||!jsonObject(raw)||!validName(raw.id)||typeof raw.revision!=='number'||!Number.isSafeInteger(raw.revision))throw new HttpError(400,'invalid_team_invite');
+ const filter={...scope,id:{$eq:raw.id},state:'pending' as const,revision:raw.revision},row=await this.invitations.findOne(filter,transactionOptions());
+ if(!row)throw new HttpError(409,'team_invite_unavailable');await this.invitationAuthority(scope,actor,row.teamId);
+ if(!['owner','admin'].includes(actor.role)&&row.issuer!==actor.userId)throw new HttpError(403,'team_invite_denied');
+ if(!(await this.invitations.updateOne(filter,{$set:{state:'revoked'},$inc:{revision:1}},transactionOptions())).modifiedCount)throw new HttpError(409,'team_invite_unavailable');
+ return {id:row.id,state:'revoked'};
+ }
+ async listInvites(scope:RuntimeScope,actor:Principal){
+ if(!(await this.access(scope,actor)).read)throw new HttpError(403,'team_invite_denied');
+ return this.invitations.find({...scope,...(['owner','admin'].includes(actor.role)?{}:{$or:[{recipient:actor.userId},{issuer:actor.userId}]})},{...transactionOptions(),projection:{_id:0,tenantId:0,digest:0}}).sort({expiresAt:-1,id:1}).limit(200).toArray();
  }
  async transfer(scope:RuntimeScope,actor:Principal,raw:unknown,repos:Repositories){
  admin(actor);if(!jsonObject(raw)||!slug(raw.teamId)||!validName(raw.target))throw new HttpError(400,'invalid_team_transfer');

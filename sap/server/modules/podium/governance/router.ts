@@ -14,6 +14,10 @@ export function governanceRouter(repos:Repositories){
  if(a==='release-checklist'){res.json(await g.scorecards.checklist(s,raw));return;}
  if(a==='scorecard-report'&&typeof raw?.commit==='string'){res.json(await g.scorecards.report(s,raw.commit));return;}
  if(a==='storage-download'&&typeof raw?.key==='string'){res.set('Cache-Control','no-store').json(await g.storage.download(s,raw.key));return;}
+ if(a==='team-invitations'){res.set('Cache-Control','no-store').json({items:await g.teams.listInvites(s,actor)});return;}
+ if(['team-invite','team-invite-decision','team-invite-revoke'].includes(a)){res.set('Cache-Control','no-store').json(await repos.transaction(async()=>{
+ const row=a==='team-invite'?await g.teams.invite(s,actor,raw,repos):a==='team-invite-decision'?await g.teams.decideInvite(s,actor,raw):await g.teams.revokeInvite(s,actor,raw);
+ await repos.identity.record(actor,'podium.governance.'+a,s.projectId+':'+s.environment);return row;}));return;}
  if(!access.write)throw new HttpError(403,'project_write_required');
  const result=await repos.transaction(async()=>{
  const current=await g.teams.access(s,actor);if(!current.write)throw new HttpError(403,'project_write_required');

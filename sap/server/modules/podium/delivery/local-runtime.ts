@@ -43,6 +43,12 @@ export class LocalRuntime{
  await this.events.insertOne({...scope,id:operation.id,resourceId:resource.id,kind,at:now,revision:resource.revision,digest:hash(resource.plan)},transactionOptions());return {resourceId:resource.id,revision:resource.revision,mode:'local-simulator',providerVerified:false};
  }
  async drift(scope:RuntimeScope,id:unknown){const row=await this.target(scope,id),d=row.desired,meta=d.metadata;let diff:unknown=null;if(typeof d.kind==='string'&&jsonObject(meta)&&typeof meta.name==='string'&&typeof meta.namespace==='string'){try{diff=declaredResourceDiff({kind:d.kind,metadata:{name:meta.name,namespace:meta.namespace,labels:meta.labels,annotations:meta.annotations},spec:d.spec},row.observed);}catch{diff={action:'identity-mismatch',fields:[]};}}return {id:row.id,revision:row.revision,desiredDigest:hash(row.desired),observedDigest:hash(row.observed),drifted:hash(row.desired)!==hash(row.observed),diff,mode:'local-simulator',providerVerified:false};}
+ async healthReport(scope:RuntimeScope){
+ const rows=await this.resources.find({...scope,state:'ready'},transactionOptions()).sort({name:1,id:1}).limit(201).toArray();
+ if(rows.length>200)throw new HttpError(409,'local_report_limit');
+ const items=rows.map(row=>({id:row.id,name:row.name,kind:row.kind,revision:row.revision,observedAt:row.updatedAt,state:hash(row.desired)===hash(row.observed)?'ready':'degraded',cpuPercent:null,memoryMiB:null,storageGiB:null}));
+ return {mode:'local-simulator',providerVerified:false,items,alerts:items.filter(x=>x.state==='degraded').map(x=>({id:x.id,code:'drift'}))};
+ }
  async driftReport(scope:RuntimeScope){
  const rows=await this.resources.find({...scope,state:'ready'},{...transactionOptions(),projection:{id:1,name:1,kind:1,revision:1,desired:1,observed:1}}).sort({name:1,id:1}).limit(201).toArray();
  if(rows.length>200)throw new HttpError(409,'local_report_limit');

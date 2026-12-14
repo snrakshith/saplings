@@ -19,6 +19,7 @@ export function deliveryRouter(repos:Repositories){
  if(action==='observations'){res.json({items:await repos.podiumDelivery.observations.list(scope)});return;}
  if(action==='observation'&&validName(req.body?.id)){res.json(await repos.podiumDelivery.observations.read(scope,req.body.id));return;}
  if(action==='local-runtime'){res.json(await repos.podiumDelivery.local.list(scope));return;}
+ if(action==='local-health-report'){res.json(await repos.podiumDelivery.local.healthReport(scope));return;}
  if(action==='local-drift-report'){res.json(await repos.podiumDelivery.local.driftReport(scope));return;}
  if(action==='local-drift'){res.json(await repos.podiumDelivery.local.drift(scope,req.body?.id));return;}
  if(action==='website-download'&&typeof req.body?.id==='string'){res.set('Cache-Control','no-store').json(await repos.podiumDelivery.websiteDownload(scope,req.body.id,req.body.path));return;}
