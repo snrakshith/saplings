@@ -20,14 +20,14 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | Batch | Scope | Total | Implemented | Partial | Planned | Verification pending | Blocked |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | C01 | Structural consolidation | 8 | 8 | 0 | 0 | 0 | 0 |
-| C02 | Siza | 8 | 2 | 6 | 0 | 0 | 0 |
+| C02 | Siza | 8 | 2 | 4 | 0 | 2 | 0 |
 | C03 | Podium | 8 | 1 | 6 | 0 | 1 | 0 |
 | C04 | Harbor | 7 | 7 | 0 | 0 | 0 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 2 | 3 | 0 | 2 | 0 |
 | C06 | Pulse | 7 | 5 | 1 | 0 | 1 | 0 |
 | C07 | Kubera | 7 | 5 | 1 | 0 | 1 | 0 |
 | C08 | End-to-end closure | 8 | 1 | 4 | 1 | 0 | 2 |
-| Total | | 60 | 31 | 21 | 1 | 5 | 2 |
+| Total | | 60 | 31 | 19 | 1 | 7 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -46,14 +46,14 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
-| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Implemented | Native scoped config dimensions, versioning, exact historical restore, SDK project binding and named flag targeting; account mappings, scoped name uniqueness, expiry, POC, server-owned attributes and original association-only evaluation; original DCS document import with explicit state review and original timestamp-based expiry. Fresh qualification required. Intentional differences: unified tenant/session, explicit semver bumps, no client-controlled actor attribution. |
-| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Versioned CMS model registry, typed content/SEO, locale, immutable public snapshots, historical restore and scoped relation/media checks; independent revision-bound approval and asset reference deletion protection added; broader original template/editor parity pending |
-| C02-03 | Forma: branching, validation, submissions and integrations | Partial | Native forms, access/consent/email settings, stable question IDs, original draft import, section/description/rating/step editor, keyed public and private answer validation, revision-fenced submission, historical restore and local integrations; full editor parity pending |
-| C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Original completion checks and attempt caps; chapter/section editor, curriculum and progress, configurable attempts and optional revision/section completion fence; external LMS providers pending |
+| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Implemented | Native scoped config dimensions, versioning, exact historical restore, SDK project binding and named flag targeting; account mappings, scoped name uniqueness, expiry, POC, server-owned attributes and original association-only evaluation; original DCS document import with explicit state review and original timestamp-based expiry. Qualified on a5cd8c9 (49237107241). Intentional differences: unified tenant/session, explicit semver bumps, no client-controlled actor attribution. |
+| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Verification pending | Native structured and typed editing, revision-bound approval, templates, component revision pins, locale registry/fallback, immutable model delivery, asset references, signed mock event delivery/retry/replay/prune, bulk organization and operations report. Local development delivered; final grouped regression and original edge-case review pending. Live webhook delivery is not qualified. |
+| C02-03 | Forma: branching, validation, submissions and integrations | Verification pending | Native original draft import including empty drafts/full titles, publication guard, original question/option/text capacity, branch-safe editor, private/public access and answer validation, keyed historical export, revision restore, consent/email and local lead/ticket integration. Final grouped qualification pending. Intentional constraints: explicit close/draft before edits, bounded aggregate request size and required email question. |
+| C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading, lessons/chapters, learner journey, attempts, certificates, metadata, paid enrollment approval, pending requests, independent review and authorized Vaulta media/preview delivery integrated. Remaining original course republication/progress migration, broader cohort/provider lifecycle parity and live provider qualification. |
 | C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Implemented | Original task-master source preserved; native workflows.ts, workspace-operations.ts and TaskProjectWorkspace.tsx; structured project management, task board, assignments, revision and active-member removal guard, existing reminders, filters, comments and favorites. SAP Qualification [49233392384](https://github.com/snrakshith/saplings/actions/runs/49233392384) passed on cb7494d including MongoDB and Chromium. |
-| C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native bounded storage, reservation-aware resumable upload with expected digest, share/revoke and download digest; external object store pending |
-| C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native business resources; original support rules promoted with unit tests; explicit customer viewer binding and safe portal projections integrated; advanced workflows and full parity open |
-| C02-08 | Port original domain tests and end-to-end parity evidence | Partial | Existing SAP tests; full source coverage pending |
+| C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native immutable objects, digest/resume, recursive file/folder operations, revocable public links, member-share expiry, bounded trash cleanup and durable mock-S3 replication/retry/reconciliation. Original delegated permissions and folder sharing still open; mock replica is not a live S3 adapter. |
+| C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native customer portal, knowledge publishing, invoice payment reconciliation, marketing consent guard and original 18 consent/compliance module catalogs with revision/tenant CRUD, decisions, controls and UI. Remaining original billing/entitlement enforcement and cross-service integration parity. |
+| C02-08 | Port original domain tests and end-to-end parity evidence | Partial | Added grouped source-contract and real Mongo HTTP scenarios across all remaining tracks. Full SAP Qualification passed on fac5ae6 (49239136009), including TypeScript, unit/HTTP, production build, Mongo, browser and dependency audit. Final grouped head qualification and remaining original test inventory parity not yet established. |
 
 ## C03 — Podium
 
@@ -229,3 +229,7 @@ C02 combined continuation: LMS private/preview media snapshots from authorized V
 Cross-track source adoption: all 18 original consent/compliance module catalogs now have native session-bound record CRUD with optimistic archive, append-only decisions and latest-category evaluation, and revision-bound compliance control check records. CMS schema binding and nested typed field editing, SEO description, and Forma 200-question integration mappings added. Source-derived unit tests and real Mongo lifecycle scenario added. External connector-driven monitoring and live billing entitlement integration remain separate from local qualification.
 
 C02 source parity expansion: versioned reusable CMS components and registered locales, model-component snapshot binding, tenant/public-only model delivery with translation-group fallback, typed editor and original course metadata, paid-enrollment approval and pending enrollment requests. TypeScript correction for typed editor. New Mongo tests for component references, localization and enrollment requests.
+
+
+### C02 consolidated closure delivery
+All remaining C02 tracks addressed together in PR #149 rather than sequential one-item PRs. Full qualification succeeded on 6a8a064 (49238327285) and fac5ae6 (49239136009). The intermediate typed-editor TypeScript failure on 748dd82 was corrected. Additional grouped commits 4861984 and 7f70381 add form draft and knowledge publishing lifecycles, storage member expiry and bounded retention cleanup, editorial grouping/reporting and specialty grant availability. C02-02 and C02-03 are verification pending, not counted as closed. The four remaining partial rows explicitly identify unimplemented scope; no source copy or mock alone is treated as live provider parity. The target remains all eight accepted with zero partial or verification-pending items.
