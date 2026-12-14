@@ -28,6 +28,7 @@ export class SizaScheduler {
     if(!target||target.revision!==input.revision)throw new HttpError(409,'revision_conflict');
     if(input.kind==='publish' && !((input.feature==='content-studio' && target.state==='review')||(['cms','web-builder'].includes(input.feature)&&target.state==='draft')))throw new HttpError(409,'invalid_publication');
     if(input.kind==='remind'&&(input.feature!=='task-master'||target.state==='done'||typeof target.data.assigneeId!=='string'))throw new HttpError(409,'invalid_reminder');
+    if(input.kind==='publish')await repos.siza.workspace.requireApproval(actor.tenantId,target);
     const row:Job={...input,tenantId:actor.tenantId,actorId:actor.userId,id:randomUUID(),state:'pending',createdAt:new Date()};
     try{await this.jobs.insertOne(row,transactionOptions());}catch(e){if(typeof e==='object'&&e&&'code'in e&&e.code===11000)throw new HttpError(409,'already_scheduled');throw e;}
     return present(row);

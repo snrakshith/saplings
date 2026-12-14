@@ -1,3 +1,4 @@
+import {OperationsWorkspace} from './OperationsWorkspace.tsx';
 import { downloadText } from '../../app/download.ts';
 import { BlockEditor, QuestionEditor } from './ContentEditor.tsx';
 import { BusinessWorkspace } from './BusinessWorkspace.tsx';
@@ -45,7 +46,7 @@ function Feature({ feature }: { feature: FeatureId }) {
   const blockFeature=['cms','content-studio','web-builder'].includes(feature);
   const writable = principal && permits(principal.role, 'write');
   async function refresh() { const value = await run<{ items: SizaRecord[] }>(base); if (value) setItems(value.items); }
-  return <Panel title={definition.name}>
+  return <><Panel title={definition.name}>
     <p>Native workflow · {definition.label}</p>{['forma', 'cms', 'content-studio', 'web-builder'].includes(feature) && <p>Set public to true in record data before publishing to enable a public link. Published content uses escaped structured blocks.</p>}
     {['cms','content-studio'].includes(feature)&&writable&&<><Field label="Content model definition"><textarea value={modelSpec} onChange={e=>setModelSpec(e.target.value)}/></Field><Button disabled={busy} onClick={async()=>setResult(await run('/siza/features/cms/models'))}>List content models</Button><Button disabled={busy||!principal||!permits(principal.role,'members')} onClick={async()=>{try{setResult(await run('/siza/features/cms/models',JSON.parse(modelSpec)));}catch{setMessage('Invalid model JSON.');}}}>Register model revision</Button><p>Bind a record using model, modelRevision, fields and values in its data.</p></>}
     <form onSubmit={async (e) => {
@@ -94,5 +95,5 @@ function Feature({ feature }: { feature: FeatureId }) {
       {feature === 'lms' && item.state === 'published' && <><Button disabled={!token || busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/enroll', {}))}>Enroll</Button><Button disabled={!token || busy} onClick={async () => setResult(await run(base + '/' + item.id + '/learn', { lesson }))}>Complete lesson</Button><Button disabled={!token || busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/assessment'))}>View assessment</Button><Button disabled={!token || busy} onClick={async () => { try { setResult(await run('/siza/learning/' + item.id + '/attempt', { answers: JSON.parse(quizAnswers) })); } catch { setMessage('Invalid answer JSON.'); } }}>Submit assessment</Button><Button disabled={!token || busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/certificate', {}))}>Issue certificate</Button>{writable && <><Button disabled={busy || !learner} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/approve', { userId: learner }))}>Approve learner</Button><Button disabled={busy} onClick={async () => setResult(await run('/siza/learning/' + item.id + '/report'))}>Learning report</Button></>}</>}</div>
     </article>)}
     {(message || error) && <Notice error>{message || error}</Notice>}<Result value={result} />
-  </Panel>;
+  </Panel><OperationsWorkspace feature={feature} items={items}/></>;
 }

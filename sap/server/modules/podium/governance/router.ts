@@ -11,6 +11,7 @@ export function governanceRouter(repos:Repositories){
  router.post('/:projectId/:environment/:action',asyncRoute(async(req,res)=>{
  const actor=principal(res),s=await scope(actor.tenantId,req.params.projectId,req.params.environment),access=await g.teams.access(s,actor),a=req.params.action,raw=req.body;
  if(!access.read)throw new HttpError(403,'project_grant_required');
+ if(a==='release-checklist'){res.json(await g.scorecards.checklist(s,raw));return;}
  if(a==='scorecard-report'&&typeof raw?.commit==='string'){res.json(await g.scorecards.report(s,raw.commit));return;}
  if(a==='storage-download'&&typeof raw?.key==='string'){res.set('Cache-Control','no-store').json(await g.storage.download(s,raw.key));return;}
  if(!access.write)throw new HttpError(403,'project_write_required');

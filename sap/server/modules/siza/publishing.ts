@@ -46,8 +46,9 @@ export class PublishingRepository{
   for(const id of ids){const row=await this.asset(tenantId,id,isPublic);result[id]='data:'+row.mime+';base64,'+row.base64;}
   return result;
  }
- async removeAsset(actor:Principal,id:string){
+ async removeAsset(actor:Principal,id:string,repos?:Repositories){
   await this.fence(actor.tenantId);
+  if(repos)await repos.siza.assertAssetUnused(actor.tenantId,id);
   const result=await this.assets.deleteOne({tenantId:actor.tenantId,id:{$eq:id},...(['owner','admin'].includes(actor.role)?{}:{ownerId:actor.userId})},transactionOptions());
   if(!result.deletedCount)throw new HttpError(404,'asset_not_found');return {deleted:true};
  }

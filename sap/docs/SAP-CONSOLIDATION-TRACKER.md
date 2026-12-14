@@ -21,13 +21,13 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | C01 | Structural consolidation | 8 | 7 | 0 | 0 | 1 | 0 |
 | C02 | Siza | 8 | 0 | 8 | 0 | 0 | 0 |
-| C03 | Podium | 8 | 1 | 6 | 1 | 0 | 0 |
-| C04 | Harbor | 7 | 6 | 0 | 0 | 1 | 0 |
+| C03 | Podium | 8 | 1 | 6 | 0 | 1 | 0 |
+| C04 | Harbor | 7 | 7 | 0 | 0 | 0 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 0 | 4 | 3 | 0 | 0 |
 | C06 | Pulse | 7 | 2 | 2 | 3 | 0 | 0 |
 | C07 | Kubera | 7 | 1 | 1 | 5 | 0 | 0 |
 | C08 | End-to-end closure | 8 | 0 | 3 | 3 | 0 | 2 |
-| Total | | 60 | 17 | 24 | 15 | 2 | 2 |
+| Total | | 60 | 18 | 24 | 14 | 2 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -46,11 +46,11 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
-| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Partial | Native project/environment configuration dimensions, history, restore, SDK project binding and targeting; original broader DCS parity pending |
-| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Versioned CMS model registry, typed content/SEO, locale, immutable public snapshots, historical restore and scoped relation/media checks; broader original template/editor and scheduled approval parity pending |
+| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Partial | Native project/environment configuration dimensions, history, restore, SDK project binding and targeting; registered account associations, expiry, POC and server-owned attributes added; broader original DCS parity pending |
+| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Versioned CMS model registry, typed content/SEO, locale, immutable public snapshots, historical restore and scoped relation/media checks; independent revision-bound approval and asset reference deletion protection added; broader original template/editor parity pending |
 | C02-03 | Forma: branching, validation, submissions and integrations | Partial | Native forms, access/consent/email settings, stable question IDs, keyed answer validation, revision-fenced submission, historical restore and local integrations; full editor parity pending |
 | C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Original grading rule wired to native assessment attempts; original learning tests ported. Original completion checks and attempt caps; chapter/section hierarchy, curriculum and progress, configurable attempts; external LMS providers pending |
-| C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Partial | Native assignments, inbox, project/category/reminder/date/status/favorite filters and pagination; original project management UI parity pending |
+| C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Partial | Native assignments, inbox, project/category/reminder/date/status/favorite filters and pagination; project lifecycle, membership and assignment guard with administration UI added; original project UI parity pending |
 | C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native bounded storage, reservation-aware resumable upload with expected digest, share/revoke and download digest; external object store pending |
 | C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native business resources; original support rules promoted with unit tests; explicit customer viewer binding and safe portal projections integrated; advanced workflows and full parity open |
 | C02-08 | Port original domain tests and end-to-end parity evidence | Partial | Existing SAP tests; full source coverage pending |
@@ -61,12 +61,12 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | --- | --- | --- | --- |
 | C03-01 | Project catalog, search, components and environments | Implemented | Original environment/search contracts adopted; tenant-admin project/component create/update/list, revision checks, paginated API search and four environments, UI and tests. Team/application directory and project grants remain open; qualification pending |
 | C03-02 | Template generation, archives, provenance and validation | Partial | Original MCP generator and source assets integrated; three category TARs, source preflight, persisted original review lifecycle and reviewed digest gate. Original compatibility/graph algorithms used with pinned direct package inventory; external generated-app install/build and full transitive dependency snapshot pending |
-| C03-03 | Provisioning, SCM and onboarding workflows | Partial | Original mock SCM lifecycle adapted to Mongo: create, publish manifest, verify, govern, evidence and register in one transaction; durable local queue, explicit worker claim/lease/recovery; live SCM and unattended worker hosting pending |
-| C03-04 | Flow/Altair static and container deployment, domains and TLS | Partial | Original plan validators, fixture journal, independent approval, manifest and DNS challenge, selection; durable fixture execution history; live build/TLS/cluster provider pending |
+| C03-03 | Provisioning, SCM and onboarding workflows | Partial | Original mock SCM lifecycle adapted to Mongo: create, publish manifest, verify, govern, evidence and register in one transaction; durable local queue, explicit and unattended worker tick with current actor validation, lease recovery and attempt ceiling; live SCM pending |
+| C03-04 | Flow/Altair static and container deployment, domains and TLS | Partial | Original plan validators, fixture journal, independent approval, manifest and DNS challenge, selection; durable fixture execution history and optional verified local artifact bytes; live build/TLS/cluster provider pending |
 | C03-05 | Mobile OTA, releases, approvals and rollback | Partial | Original profile and plan validation; scoped fixture approval, original signed OTA staging with persisted byte read-back and original rollback rules; real build, trusted production signing and distribution pending |
 | C03-06 | Infrastructure, inventory, drift, workloads and costs | Partial | Original declared-field drift wired to admin-only fixture preview API/UI, original bounded AWS graph traversal using fixture input, scoped workload and cost previews; live inventory/remediation pending |
-| C03-07 | Governance, scorecards, audit, storage and observability | Partial | Original scorecard measurement and policy validation, tenant-bound signed evidence, scoped governance team/grant directory and bounded Mongo storage integrated; live observability and full original permission parity pending |
-| C03-08 | Portal screens and original acceptance fixtures | Planned | Source tests relocated |
+| C03-07 | Governance, scorecards, audit, storage and observability | Partial | Original scorecard measurement and policy validation, tenant-bound signed evidence, scoped governance team/grant directory and bounded Mongo storage integrated; delivery scope grants and canonical release checklist added; live observability and full original permission parity pending |
+| C03-08 | Portal screens and original acceptance fixtures | Verification pending | Native release-checklist workspace with canonical 45 original gates, ported release checklist fixture and integrated Siza/Podium Mongo/browser tests; new qualification required, broader original parity not established |
 
 ## C04 — Harbor
 
@@ -78,7 +78,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C04-04 | IP, geo and bot rules; rate limiting | Implemented | IPv4/IPv6 CIDR, trusted static country map, fail-closed geo, bot confidence and Mongo atomic counters |
 | C04-05 | Transformations, termination and load balancing | Implemented | Original bounded transformation operations, condition evaluation, safe relative redirects, deterministic four-algorithm balancing and unhealthy exclusion |
 | C04-06 | Secure proxy runtime, health checks, metrics and logs | Implemented | Real bounded HTTP forwarding, server-owned HTTPS origin bindings, DNS pinning, redirect/credential stripping, health probes and redacted seven-day Mongo logs/metrics; external deployment qualification separate |
-| C04-07 | Admin screens and gateway qualification | Verification pending | Native integrated administration and browser + real Mongo/HTTP tests added; latest qualification required |
+| C04-07 | Admin screens and gateway qualification | Implemented | Native administration and real Mongo/HTTP + browser qualification passed on ed5dd5e, SAP Qualification 49223457177 |
 
 ## C05 — Kingsman and Pigeon
 
@@ -184,3 +184,7 @@ Previous head 20968d1 passed SAP Qualification 49221209091. Native governance te
 ## C04 native gateway migration
 
 Six development items delivered, qualification item awaiting CI. Prior head 86efe3d passed SAP Qualification 49222226256 and Documentation Pages 49222226210. New implementation replaces insecure original default credentials, unchecked regex and middleware fall-through with native bounded contracts; original source retained. External HTTPS and deployment infrastructure qualification remain distinct from development. See [Harbor migration and qualification](HARBOR-MIGRATION.md).
+
+## C02/C03 closure increment
+
+Native TaskMaster project membership, DCS account lifecycle, revision-bound independent publication approvals, reference-aware asset removal, unattended mock provisioning worker, scoped delivery authorization, website artifact staging/read-back, and original 45-gate release checklist with UI and tests. No new planned items in C02/C03. C03-08 awaiting qualification; broad original acceptance parity and real providers remain unverified. Harbor C04-07 qualified on previous head.

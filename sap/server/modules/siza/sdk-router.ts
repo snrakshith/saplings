@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import {validName} from '../../../shared/validation.ts';
 import {environments} from '../../../shared/contracts.ts';
 import type {Environment} from '../../../shared/contracts.ts';
-import {flagAttributes,evaluateFlag} from '../../../shared/siza.ts';
+import {flagAttributes} from '../../../shared/siza.ts';
 import {principal} from '../../identity/router.ts';
 import {asyncRoute,HttpError} from '../../app/errors.ts';
 import type {Repositories} from '../../db/contracts.ts';
@@ -39,7 +39,7 @@ export function sdkPublicRouter(repos:Repositories){
   const key=res.locals.sdk as {tenantId:string;environment:Environment;projectId?:string};
   const flag=await repos.siza.get(key.tenantId,'flags',req.params.id);
   if(!flag||(flag.data.environment??'development')!==key.environment||(flag.data.projectId??'default')!==(key.projectId??'default'))throw new HttpError(404,'not_found');
-  res.json({enabled:evaluateFlag(flag,account,context),revision:flag.revision});
+  res.json({enabled:await repos.siza.evaluateScoped(key.tenantId,flag,account,context),revision:flag.revision});
  }));
  return router;
 }

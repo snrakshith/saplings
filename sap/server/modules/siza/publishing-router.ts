@@ -12,7 +12,7 @@ export function publishingRouter(repos:Repositories){
   const {fileId,public:isPublic}=req.body??{};if(!validName(fileId)||typeof isPublic!=='boolean')throw new HttpError(400,'invalid_asset');const actor=principal(res);
   res.status(201).json(await repos.transaction(async()=>{const item=await repos.publishing.registerAsset(actor,repos,fileId,isPublic);await repos.identity.record(actor,'siza.asset.register',item.id);return item;}));
  }));
- router.post('/assets/:id/remove',requirePermission('write'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.publishing.removeAsset(actor,req.params.id);await repos.identity.record(actor,'siza.asset.remove',req.params.id);return result;}));}));
+ router.post('/assets/:id/remove',requirePermission('write'),asyncRoute(async(req,res)=>{if(!validName(req.params.id))throw new HttpError(400,'invalid_id');const actor=principal(res);res.json(await repos.transaction(async()=>{const result=await repos.publishing.removeAsset(actor,req.params.id,repos);await repos.identity.record(actor,'siza.asset.remove',req.params.id);return result;}));}));
  router.get('/sites',asyncRoute(async(_req,res)=>res.json({items:await repos.publishing.listSites(principal(res).tenantId)})));
  router.get('/sites/:slug/history',asyncRoute(async(req,res)=>{if(!validSlug(req.params.slug))throw new HttpError(400,'invalid_slug');res.json({items:await repos.publishing.history(principal(res).tenantId,req.params.slug)});}));
  router.post('/sites/:slug/deploy',requirePermission('write'),asyncRoute(async(req,res)=>{

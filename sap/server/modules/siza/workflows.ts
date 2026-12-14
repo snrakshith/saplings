@@ -1,3 +1,4 @@
+import {WorkspaceOperations} from './workspace-operations.ts';
 import { randomUUID } from 'node:crypto';
 import type { Collection, Db } from 'mongodb';
 import type { Principal } from '../../../shared/identity.ts';
@@ -22,6 +23,11 @@ interface Comment { id: string; tenantId: string; taskId: string; author: string
 interface Submission { id: string; tenantId: string; formId: string; userId: string; answers: string[]; at: string; formRevision: number }
 interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
 export interface SizaRepository {
+  workspace:WorkspaceOperations;
+  saveTaskProject(actor:Principal,raw:unknown,activeMember:(id:string)=>Promise<boolean>):Promise<unknown>;
+  reviewContent(actor:Principal,feature:FeatureId,id:string,revision:number,action:unknown,comment:unknown):Promise<unknown>;
+  assertAssetUnused(tenantId:string,id:string):Promise<void>;
+  evaluateScoped(tenantId:string,record:SizaRecord,account:string,attributes:Record<string,string>):Promise<boolean>;
   listModels(tenantId:string):Promise<unknown[]>;
   registerModel(actor:Principal,raw:unknown):Promise<unknown>;
   get(tenantId: string, feature: FeatureId, id: string): Promise<SizaRecord | null>;
@@ -48,6 +54,7 @@ export interface SizaRepository {
 const present = ({ id, feature, name, data, state, revision, updatedAt, updatedBy }: Stored): SizaRecord =>
   ({ id, feature, name, data, state, revision, updatedAt, updatedBy });
 export class MongoSizaRepository implements SizaRepository {
+  readonly workspace:WorkspaceOperations;
   readonly models:ContentModels;
   readonly records: Collection<Stored>;
   readonly contentFences:Collection<ContentFence>;readonly assets:Collection<AssetRef>;
@@ -57,6 +64,7 @@ export class MongoSizaRepository implements SizaRepository {
   readonly commentRows: Collection<Comment>;
   readonly enrollments: Collection<Enrollment>;
   constructor(db: Db) {
+    this.workspace=new WorkspaceOperations(db);
     this.models=new ContentModels(db);
     this.records = db.collection<Stored>('sap_siza_records');
     this.contentFences=db.collection<ContentFence>('sap_siza_content_graph_fences');this.assets=db.collection<AssetRef>('sap_siza_assets');
@@ -68,6 +76,7 @@ export class MongoSizaRepository implements SizaRepository {
   }
   async initialize() {
     await Promise.all([
+      this.workspace.initialize(),
       this.models.initialize(),
       this.contentFences.createIndex({tenantId:1},{unique:true}),
       this.taskPreferences.createIndex({ tenantId: 1, userId: 1, taskId: 1 }, { unique: true }),
@@ -87,6 +96,14 @@ export class MongoSizaRepository implements SizaRepository {
   async list(tenantId: string, feature: FeatureId) {
     return (await this.records.find({ tenantId, feature }, transactionOptions()).sort({ updatedAt: -1, id: 1 }).limit(100).toArray()).map(present);
   }
+  async saveTaskProject(actor:Principal,raw:unknown,activeMember:(id:string)=>Promise<boolean>){return this.workspace.saveProject(actor,raw,activeMember,async id=>!!await this.records.findOne({tenantId:actor.tenantId,feature:'task-master','data.projectId':id,state:{$ne:'done'}},transactionOptions()));}
+  async reviewContent(actor:Principal,feature:FeatureId,id:string,revision:number,action:unknown,comment:unknown){const record=await this.get(actor.tenantId,feature,id);if(!record||record.revision!==revision)throw new HttpError(409,'revision_conflict');return this.workspace.review(actor,record,action,comment);}
+  async assertAssetUnused(tenantId:string,id:string){
+    await this.graphFence(tenantId);const rows=await this.records.find({tenantId,feature:{$in:['cms','content-studio','web-builder']},state:{$ne:'archived'}},transactionOptions()).limit(1001).toArray();
+    if(rows.length>1000)throw new HttpError(409,'content_graph_limit');
+    if(rows.some(row=>contentReferences(row.data).some(ref=>ref.kind==='media'&&ref.id===id)||Array.isArray(row.data.blocks)&&row.data.blocks.some(b=>typeof b==='object'&&b!==null&&!Array.isArray(b)&&b.assetId===id)))throw new HttpError(409,'asset_in_use');
+  }
+  async evaluateScoped(tenantId:string,record:SizaRecord,account:string,attributes:Record<string,string>){const context=await this.workspace.accountContext(tenantId,record,account,attributes);return context!==null&&evaluateFlag(record,account,context);}
   async listModels(tenantId:string){return this.models.list(tenantId);}
   async registerModel(actor:Principal,raw:unknown){await this.graphFence(actor.tenantId);return this.models.register(actor,raw);}
   async bindModel(tenantId:string,data:JsonObject,id?:string){
@@ -110,6 +127,8 @@ export class MongoSizaRepository implements SizaRepository {
   }
   async create(actor: Principal, feature: FeatureId, input: { name: string; data: JsonObject }) {
     if(feature==='lms'){const data=normalizeCourseData(input.data);if(!data)throw new HttpError(400,'invalid_course_hierarchy');input={...input,data};}
+    if(feature==='task-master')await this.workspace.validateTask(actor,input.data);
+    if(['cms','content-studio','web-builder'].includes(feature))await this.graphFence(actor.tenantId);
     validateCoreContent(feature,input.data);
     if(['cms','content-studio'].includes(feature)&&(input.data.modelRevision!==undefined||contentReferences(input.data).length)){await this.graphFence(actor.tenantId);await this.bindModel(actor.tenantId,input.data);await this.validateReferences(actor.tenantId,input.data,false);}
     const definition = findFeature(feature);
@@ -125,8 +144,9 @@ export class MongoSizaRepository implements SizaRepository {
     const current = await this.records.findOne(filter, transactionOptions());
     if (!current) throw new HttpError(404, 'not_found');
     if (current.revision !== revision) throw new HttpError(409, 'revision_conflict');
+    if(feature==='task-master'&&to!=='done')await this.workspace.validateTask(actor,current.data);
     if (!transitionAllowed(feature, current.state, to)) throw new HttpError(409, 'invalid_transition');
-    if(to==='published'){validateCoreContent(feature,current.data);if(feature==='lms'&&!courseSections(current.data).length)throw new HttpError(409,'course_has_no_published_lessons');}
+    if(to==='published'){await this.workspace.requireApproval(actor.tenantId,current);validateCoreContent(feature,current.data);if(feature==='lms'&&!courseSections(current.data).length)throw new HttpError(409,'course_has_no_published_lessons');}
     if(['cms','content-studio'].includes(feature)&&(current.data.model!==undefined||contentReferences(current.data).length)){await this.graphFence(actor.tenantId);if(to==='published'){await this.bindModel(actor.tenantId,current.data,id);await this.validateReferences(actor.tenantId,current.data,true,id);}if((to==='archived'||current.state==='published'&&to==='draft')&&await this.incoming(actor.tenantId,id,to!=='archived'))throw new HttpError(409,'content_relation_in_use');}
     const next = await this.records.findOneAndUpdate({ ...filter, revision }, { $set: { state: to, updatedAt: new Date().toISOString(), updatedBy: actor.userId }, $inc: { revision: 1 } }, { ...transactionOptions(), returnDocument: 'after' });
     if (!next) throw new HttpError(409, 'revision_conflict');
@@ -139,6 +159,8 @@ export class MongoSizaRepository implements SizaRepository {
     if (!current) throw new HttpError(404, 'not_found');
     if (current.revision !== revision) throw new HttpError(409, 'revision_conflict');
     if(feature==='lms'){const data=normalizeCourseData(input.data);if(!data)throw new HttpError(400,'invalid_course_hierarchy');input={...input,data};}
+    if(feature==='task-master')await this.workspace.validateTask(actor,input.data);
+    if(['cms','content-studio','web-builder'].includes(feature))await this.graphFence(actor.tenantId);
     validateCoreContent(feature,input.data);
     if(['cms','content-studio'].includes(feature)&&(current.data.model!==undefined||input.data.model!==undefined||contentReferences(current.data).length||contentReferences(input.data).length)){await this.graphFence(actor.tenantId);if(current.data.model!==input.data.model&&await this.incoming(actor.tenantId,id,false))throw new HttpError(409,'content_relation_in_use');await this.bindModel(actor.tenantId,input.data,id);await this.validateReferences(actor.tenantId,input.data,false,id);}
     // Published/closed records are immutable until returned to draft; preserve answer and lesson indexes.
@@ -199,7 +221,7 @@ export class MongoSizaRepository implements SizaRepository {
   async evaluate(tenantId: string, id: string, account: string, attributes?: Record<string,string>) {
     const record = await this.records.findOne({ tenantId, feature: 'flags', id }, transactionOptions());
     if (!record) throw new HttpError(404, 'not_found');
-    return { enabled: evaluateFlag(present(record), account, attributes) };
+    return { enabled: await this.evaluateScoped(tenantId,present(record), account, attributes) };
   }
   async submit(actor: Principal, id: string, answers: string[] | {questionId:string;value:unknown}[], publicOnly = false, revision?: number) {
     const form = await this.records.findOneAndUpdate({ tenantId: actor.tenantId, feature: 'forma', id, state: 'published', ...(publicOnly ? { 'data.public': true } : {}), ...(revision === undefined ? {} : { revision }) }, { $inc: { interactions: 1 } }, { ...transactionOptions(), returnDocument: 'after' });

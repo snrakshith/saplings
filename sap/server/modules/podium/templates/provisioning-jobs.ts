@@ -17,6 +17,17 @@ export class ProvisioningJobs{
  readonly rows:Collection<Job>;
  constructor(db:Db){this.rows=db.collection<Job>('sap_podium_provisioning_jobs');}
  async initialize(){await Promise.all([this.rows.createIndex({tenantId:1,id:1},{unique:true}),this.rows.createIndex({tenantId:1,state:1,leaseUntil:1})]);}
+ async tick(repos:Repositories,now=new Date()){
+ const eligible={$or:[{state:'queued' as const},{state:'running' as const,leaseUntil:{$lte:now}}]};
+ await this.rows.updateMany({...eligible,attempts:{$gte:5}},{$set:{state:'failed',error:'attempt_limit',updatedAt:now},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});
+ const candidates=await this.rows.find({...eligible,attempts:{$lt:5}}).sort({updatedAt:1,id:1}).limit(10).toArray();let processed=0;
+ for(const job of candidates){
+ let member;try{const tenant=await repos.identity.tenantStatus(job.tenantId);if(tenant.active)member=(await repos.identity.members(job.tenantId)).find(m=>m.userId===job.actorId&&m.active&&['owner','admin'].includes(m.role));}catch(e){if(!(e instanceof HttpError&&e.status===404))continue;}
+ if(!member){await this.rows.updateOne({tenantId:job.tenantId,id:job.id,revision:job.revision,...eligible},{$set:{state:'failed',error:'provisioning_actor_unavailable',updatedAt:now},$unset:{claim:'',leaseUntil:''},$inc:{revision:1}});continue;}
+ const actor:Principal={tenantId:job.tenantId,userId:member.userId,email:member.email,role:member.role,sessionId:'provisioning-worker'};
+ try{await this.run(actor,job.id,repos);processed++;}catch{/* Job state already records retry or failure; another worker may own the lease. */}
+ }return processed;
+ }
  async list(actor:Principal){return (await this.rows.find({tenantId:actor.tenantId},transactionOptions()).sort({createdAt:-1,id:1}).limit(100).toArray()).map(view);}
  async enqueue(actor:Principal,raw:unknown,repos:Repositories){
  const input=inputOf(raw),digest=createHash('sha256').update(JSON.stringify(input)).digest('hex');

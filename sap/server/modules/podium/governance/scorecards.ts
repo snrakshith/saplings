@@ -1,3 +1,5 @@
+import {projectReleaseChecklist} from './scorecard-release-gates.ts';
+import {requiredReleaseGates} from '../../../../shared/podium/release-gates.ts';
 import {createHash,createPublicKey,verify} from 'node:crypto';
 import type {Collection,Db} from 'mongodb';
 import type {Principal} from '../../../../shared/identity.ts';
@@ -52,6 +54,14 @@ export class Scorecards{
  const rows:Observation[]=projected.map(p=>({...scope,...s,...p,id,fingerprint:key.fingerprint}));await this.observations.insertMany(rows,transactionOptions());return {id,replayed:false,metrics:rows.length};
  }
  async list(scope:RuntimeScope){const policies=await this.policies.find(scope,{projection:{_id:0,tenantId:0},...transactionOptions()}).sort({revision:-1}).limit(20).toArray();const keys=await this.keys.find(scope,{projection:{_id:0,tenantId:0,publicKey:0},...transactionOptions()}).limit(50).toArray();return {policies,keys};}
+ async checklist(scope:RuntimeScope,raw:unknown){
+ if(!jsonObject(raw)||typeof raw.commit!=='string'||! /^[a-f0-9]{40}$/.test(raw.commit)||typeof raw.release!=='string'||!validName(raw.release)||typeof raw.revision!=='number'||!Number.isSafeInteger(raw.revision)||raw.revision<1||typeof raw.digest!=='string'||! /^[a-f0-9]{64}$/.test(raw.digest)||typeof raw.repositoryId!=='string'||!validName(raw.repositoryId)||typeof raw.ref!=='string'||! /^refs\/heads\/[a-zA-Z0-9._/-]{1,100}$/.test(raw.ref))throw new HttpError(400,'invalid_release_head');
+ const head={commit:raw.commit,release:raw.release,revision:raw.revision,digest:raw.digest,repositoryId:raw.repositoryId,ref:raw.ref},now=Date.now();
+ const policy=await this.policies.findOne({...scope,state:'active'},transactionOptions()),rules=policy?.rules.filter(r=>r.metric==='release.gates')??[];
+ const rows: {rule:{metric:string;maxAgeMs:number};evidence:Observation|null}[]=[];
+ for(const rule of rules){const observations=await this.observations.find({...scope,commit:head.commit,metric:'release.gates',source:rule.source,context:rule.context},transactionOptions()).sort({observedAt:-1,id:1}).limit(200).toArray();for(const evidence of observations){const key=await this.keys.findOne({...scope,id:evidence.keyId,source:evidence.source,fingerprint:evidence.fingerprint,revokedAt:{$exists:false},validUntil:{$gt:now},validFrom:{$lte:evidence.observedAt}},transactionOptions());if(key)rows.push({rule,evidence});}}
+ return {...projectReleaseChecklist(requiredReleaseGates,rows,head,now,()=>true),head,advisory:true,releaseAuthorized:false};
+ }
  async report(scope:RuntimeScope,commit:string,now=Date.now()){
  if(!/^[a-f0-9]{40}$/.test(commit))throw new HttpError(400,'invalid_commit');
  const policy=await this.policies.findOne({...scope,state:'active'},transactionOptions());if(!policy)return {status:'unknown',rows:[],controls:[],policyRevision:null,advisory:true};
