@@ -23,11 +23,11 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C02 | Siza | 8 | 0 | 8 | 0 | 0 | 0 |
 | C03 | Podium | 8 | 1 | 6 | 0 | 1 | 0 |
 | C04 | Harbor | 7 | 7 | 0 | 0 | 0 | 0 |
-| C05 | Kingsman and Pigeon | 7 | 0 | 4 | 3 | 0 | 0 |
-| C06 | Pulse | 7 | 2 | 2 | 3 | 0 | 0 |
-| C07 | Kubera | 7 | 1 | 1 | 5 | 0 | 0 |
-| C08 | End-to-end closure | 8 | 0 | 3 | 3 | 0 | 2 |
-| Total | | 60 | 18 | 24 | 14 | 2 | 2 |
+| C05 | Kingsman and Pigeon | 7 | 0 | 5 | 0 | 2 | 0 |
+| C06 | Pulse | 7 | 2 | 2 | 0 | 3 | 0 |
+| C07 | Kubera | 7 | 1 | 3 | 0 | 3 | 0 |
+| C08 | End-to-end closure | 8 | 0 | 5 | 1 | 0 | 2 |
+| Total | | 60 | 18 | 29 | 1 | 10 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -85,11 +85,11 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
 | C05-01 | Shared tenant identity, sessions, RBAC, invitations and recovery | Partial | Native identity qualified; advanced original parity pending |
-| C05-02 | Realms, users, groups and hierarchy | Planned | Reuse original validation; Mongo adaptation pending |
+| C05-02 | Realms, users, groups and hierarchy | Verification pending | Realm directory and nested groups, linked shared tenant identities, revision fences, cycle prevention, UI and Mongo tests; realm settings metadata only |
 | C05-03 | Policy and OIDC integration qualification | Partial | Local/injected adapter; live provider pending |
 | C05-04 | Notification templates and preview | Partial | Native template CRUD/preview subset |
-| C05-05 | Services, credentials and provider selection | Planned | Original SMTP/SES/SNS/MSG91 code available |
-| C05-06 | Durable queue, idempotency, retry and delivery tracking | Planned | No provider sends |
+| C05-05 | Services, credentials and provider selection | Partial | Scoped service credentials (hash only, rotate), provider metadata and secret references, mock provider selection; live SMTP/SES/SNS/MSG91 not connected |
+| C05-06 | Durable queue, idempotency, retry and delivery tracking | Verification pending | Durable Mongo notification queue, idempotency, lease recovery, retry ceiling and persisted mock delivery receipts; no external sends |
 | C05-07 | Identity and notification end-to-end tests | Partial | Existing identity tests; delivery parity pending |
 
 ## C06 — Pulse
@@ -99,9 +99,9 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C06-01 | Event ingestion, scope and identity/profile/alias management | Implemented | Native events, scoped profiles and alias binding, alias-aware reports, admin UI and Mongo tests; qualification pending |
 | C06-02 | Feature flags, rollout and deterministic variants | Partial | Original evaluation engine adopted; wider lifecycle pending |
 | C06-03 | Trends, funnels and retention | Implemented | Original analytics rules adapted to tenant/project/environment-scoped Mongo receipt-time reports, React workspace, unit and integration tests. 90-day/20,000-event limit; window-relative retention and immature cohort markers. Qualification pending |
-| C06-04 | Experiment lifecycle and goal attribution | Planned | Original source available |
-| C06-05 | Error ingestion, releases and monitoring | Planned | Original source available |
-| C06-06 | Project credentials and web/React SDK | Planned | Original SDK source available |
+| C06-04 | Experiment lifecycle and goal attribution | Verification pending | Native experiment lifecycle, frozen original flag assignment, unique exposures, post-exposure goal attribution and admin UI |
+| C06-05 | Error ingestion, releases and monitoring | Verification pending | Scoped error fingerprinting and redaction, issue lifecycle, release registry, idempotent numeric metrics and admin UI |
+| C06-06 | Project credentials and web/React SDK | Verification pending | Project/environment write-only keys, revocation, SDK batch/event/exposure/error/metric/evaluate endpoints and browser-compatible TS client |
 | C06-07 | Analytics screens and original tests | Partial | Native event/flag workspace; wider analytics pending |
 
 ## C07 — Kubera
@@ -110,24 +110,24 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | --- | --- | --- | --- |
 | C07-01 | Product catalog and integer minor-unit money | Partial | Native create/list |
 | C07-02 | Orders, checkout, invoice creation and idempotency | Implemented | Source-derived admin checkout/order with server pricing, pending order, invoice and outbox in one transaction; idempotent replay/conflict; React workspace and tests. No live payment or customer-facing hosted checkout; qualification pending |
-| C07-03 | Payment settlement, webhook authenticity and reconciliation | Planned | No live payments |
-| C07-04 | Balanced ledger and transactional audit/outbox | Planned | Original source available |
-| C07-05 | Entitlements, licenses and affiliates | Planned | Original source available |
-| C07-06 | Subscriptions, usage, billing jobs and SDK | Planned | Original source available |
-| C07-07 | Commerce admin and payment/integrity qualification | Planned | Source UI/docs available |
+| C07-03 | Payment settlement, webhook authenticity and reconciliation | Partial | Signed simulation event verification and replay guard, atomic local settlement and reconciliation; real payment provider and webhook remain unavailable |
+| C07-04 | Balanced ledger and transactional audit/outbox | Verification pending | Balanced debit/credit entries, atomic order/invoice/entitlement/outbox settlement, idempotent local outbox receipt worker |
+| C07-05 | Entitlements, licenses and affiliates | Verification pending | Paid entitlement, one-time hashed license, expiry/revoke/verify and affiliate directory; no affiliate payout integration |
+| C07-06 | Subscriptions, usage, billing jobs and SDK | Partial | Subscriptions, cancellation, idempotent usage, due billing invoice and receipt; unattended subscription billing and metered pricing/SDK pending |
+| C07-07 | Commerce admin and payment/integrity qualification | Verification pending | Commerce administration for settlement, ledger, licensing, affiliates and subscriptions; Mongo and signature tests added, live payment qualification separate |
 
 ## C08 — End-to-end closure
 
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
-| C08-01 | Cross-product project/identity/gateway/notification/analytics/billing workflow | Planned | Depends on C02–C07 |
+| C08-01 | Cross-product project/identity/gateway/notification/analytics/billing workflow | Partial | Cross-product shared tenant/config/catalog/gateway/notification/analytics/billing integration scenario added; workflow uses explicit handoffs and mock payment/delivery; no automatic orchestration |
 | C08-02 | Consolidate shared validation, audit, jobs and provider interfaces | Partial | Shared identity/audit/API exist |
-| C08-03 | Remove remaining unadapted copies after verified adoption | Planned | No loss; per-source disposition required |
+| C08-03 | Remove remaining unadapted copies after verified adoption | Partial | 1550-record source disposition register from canonical manifests; candidate native paths noted, no copies deleted before verified parity |
 | C08-04 | Mongo tenant, concurrency, transaction and recovery qualification | Partial | Existing native integration tests; new coverage pending |
 | C08-05 | Full browser/accessibility and original capability coverage | Partial | Existing browser tests; full parity pending |
 | C08-06 | Repository CI secret scanning | Blocked | Prior run 49200188944 flags historical source snapshot; review credentials/history separately |
 | C08-07 | Repository DevSecOps SAST | Blocked | Prior run 49200188949 reports existing repository findings; review without weakening gates |
-| C08-08 | Production provider, deployment, observability and operational qualification | Planned | No live deployment authorized |
+| C08-08 | Production provider, deployment, observability and operational qualification | Planned | Live deployment and provider authorization unavailable; existing local operational qualification only, no external actions taken |
 
 ## Qualification and closure
 - Prior SAP qualification [49200188993](https://github.com/snrakshith/saplings/actions/runs/49200188993): passed before relocation; not evidence for the new commit until rerun.
@@ -196,3 +196,7 @@ Additional closure work: Forma original draft adapter and editor, LMS visual cha
 The native local runtime now persists container, database and scheduled-job desired/observed state, database lifecycle receipts, backup configuration snapshots, resource drift and reconciliation. Website execution requires verified artifact bytes, with scoped download. OTA fixture assets are retrievable under the same authorization boundary. Mock SCM retains and verifies generated source bytes. A grant-scoped project operations portal aggregates inventory, delivery, storage usage, quality and events. Original source remains unchanged. Local simulation is not real infrastructure, data backup, credential rotation, mobile deployment, DNS/TLS or cloud qualification. Previous SAP qualification failed a Siza project payload regression; corrected in this increment. CI/Gitleaks and DevSecOps/CodeQL reported historical source findings; no security gate disabled or suppressed.
 
 Podium release control UI supports independent approval, execution, artifact staging and selection; native DNS TXT ownership verification and unique domain claims are distinct from TLS provisioning. Uploaded OTA bytes are digest checked and signed using fixture keys. Original provider execution remains unqualified.
+
+## Planned workstream native adoption
+
+C05–C07 native code and cross-product acceptance scenario added. 13 of 14 planned items now have implementation work; eight await qualification, five are partial. Production provider/deployment remains planned. Source disposition register is conservative; no deletion. Prior Podium head fb3806f passed SAP Qualification 49227657241; repository CI and DevSecOps remained failing. New qualification required.

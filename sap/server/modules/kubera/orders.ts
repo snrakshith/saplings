@@ -8,11 +8,11 @@ import type {Transaction} from '../../db/transaction.ts';
 import {transactionOptions} from '../../db/transaction.ts';
 import {HttpError} from '../../app/errors.ts';
 type OrderInput={productId:string;quantity:number;customerEmail:string;idempotencyKey:string};
-type Order=OrderInput&{id:string;amountMinor:number;currency:string;status:'pending';createdAt:string};
+type Order=OrderInput&{id:string;amountMinor:number;currency:string;status:'pending'|'paid';createdAt:string};
 type Stored=Order&{tenantId:string};
-type Invoice={tenantId:string;id:string;orderId:string;amountMinor:number;currency:string;status:'open';createdAt:string};
+type Invoice={tenantId:string;id:string;orderId:string;amountMinor:number;currency:string;status:'open'|'paid';createdAt:string};
 type Product={tenantId:string;id:string;active:boolean;priceMinor:number;currency:string};
-type Outbox={tenantId:string;id:string;topic:'order.created';payload:{orderId:string};createdAt:string};
+type Outbox={tenantId:string;id:string;topic:'order.created'|'payment.succeeded';payload:{orderId:string;paymentId?:string};createdAt:string;publishedAt?:string};
 export function orderInput(raw:unknown):OrderInput|null{
  if(!jsonObject(raw)||typeof raw.productId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw.productId)||typeof raw.quantity!=='number'||!Number.isInteger(raw.quantity)||raw.quantity<1||raw.quantity>100||!validEmail(raw.customerEmail)||typeof raw.idempotencyKey!=='string'||!/^[A-Za-z0-9_.:-]{8,160}$/.test(raw.idempotencyKey))return null;
  return {productId:raw.productId,quantity:raw.quantity,customerEmail:raw.customerEmail.trim().toLowerCase(),idempotencyKey:raw.idempotencyKey};

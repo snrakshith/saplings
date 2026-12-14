@@ -1,3 +1,4 @@
+import {OperationsWorkspace} from './OperationsWorkspace.tsx';
 import {AnalyticsWorkspace} from './AnalyticsWorkspace.tsx';
 import {ProfilesWorkspace} from './ProfilesWorkspace.tsx';
 import {FlagsWorkspace} from './FlagsWorkspace.tsx';
@@ -48,5 +49,5 @@ export default function PulsePage() {
       <Button type="button" disabled={busy || !token} onClick={list}>List events</Button></div>
     </form>
     {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}<Result value={result} />
-  </Panel><FlagsWorkspace key={projectId+':'+environment} scope={{projectId,environment}}/><AnalyticsWorkspace key={'analytics:'+projectId+':'+environment} scope={{projectId,environment}}/><ProfilesWorkspace key={'profiles:'+projectId+':'+environment} scope={{projectId,environment}}/></>;
+  </Panel><FlagsWorkspace key={projectId+':'+environment} scope={{projectId,environment}}/><AnalyticsWorkspace key={'analytics:'+projectId+':'+environment} scope={{projectId,environment}}/><ProfilesWorkspace key={'profiles:'+projectId+':'+environment} scope={{projectId,environment}}/><OperationsWorkspace key={'ops:'+projectId+':'+environment} scope={{projectId,environment}}/></>;
 }

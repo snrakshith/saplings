@@ -33,7 +33,12 @@ import {PodiumDelivery} from '../modules/podium/delivery/repository.ts';
 import {PodiumTemplateRegistry} from '../modules/podium/templates/registry.ts';
 import {PodiumProvisioning} from '../modules/podium/provisioning.ts';
 import {PodiumCatalog} from '../modules/podium/catalog.ts';
+import {RealmDirectory} from '../modules/kingsman/realms.ts';
+import {NotificationDelivery} from '../modules/pigeon/delivery.ts';
+import {PulseOperations} from '../modules/pulse/operations.ts';
+import {Commerce} from '../modules/kubera/commerce.ts';
 export async function createRepositories(db: Db): Promise<Repositories & { identity: MongoIdentityRepository }> {
+  const realmDirectory=new RealmDirectory(db),notificationDelivery=new NotificationDelivery(db),pulseOperations=new PulseOperations(db),commerce=new Commerce(db);
   const support=new SupportRepository(db);
  const podiumGovernance=new PodiumGovernance(db),podiumDelivery=new PodiumDelivery(db),podiumCatalog=new PodiumCatalog(db),podiumProvisioning=new PodiumProvisioning(db),podiumTemplateRegistry=new PodiumTemplateRegistry(db);
   const pulseAnalytics=new PulseAnalytics(db),kuberaOrders=new KuberaOrders(db);
@@ -51,8 +56,8 @@ export async function createRepositories(db: Db): Promise<Repositories & { ident
   const learning = new LearningRepository(db);
   const vaulta = new VaultaRepository(db);
   const business = new BusinessRepository(db);
-  await Promise.all([configs.initialize(), events.initialize(), identity.initialize(), siza.initialize(), learning.initialize(), vaulta.initialize(), business.initialize(), scheduler.initialize(),sdkKeys.initialize(),publishing.initialize(),learningAdmin.initialize(),integrations.initialize(),support.initialize(),pulseFlags.initialize(),harbor.initialize(),harborProjects.initialize(),pigeonTemplates.initialize(),kuberaProducts.initialize(),kuberaOrders.initialize(),pulseAnalytics.initialize(),podiumGovernance.initialize(),podiumDelivery.initialize(),podiumCatalog.initialize(),podiumProvisioning.initialize(),podiumTemplateRegistry.initialize()]);
-  return { harbor,podiumGovernance,podiumDelivery,podiumTemplateRegistry,podiumProvisioning,podiumCatalog,pulseAnalytics,kuberaOrders,harborProjects,pigeonTemplates,kuberaProducts,pulseFlags,support,integrations,learningAdmin,publishing,sdkKeys,scheduler, transaction: transactionRunner(db), business, vaulta, learning, identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
+  await Promise.all([realmDirectory.initialize(),notificationDelivery.initialize(),pulseOperations.initialize(),commerce.initialize(),configs.initialize(), events.initialize(), identity.initialize(), siza.initialize(), learning.initialize(), vaulta.initialize(), business.initialize(), scheduler.initialize(),sdkKeys.initialize(),publishing.initialize(),learningAdmin.initialize(),integrations.initialize(),support.initialize(),pulseFlags.initialize(),harbor.initialize(),harborProjects.initialize(),pigeonTemplates.initialize(),kuberaProducts.initialize(),kuberaOrders.initialize(),pulseAnalytics.initialize(),podiumGovernance.initialize(),podiumDelivery.initialize(),podiumCatalog.initialize(),podiumProvisioning.initialize(),podiumTemplateRegistry.initialize()]);
+  return { realmDirectory,notificationDelivery,pulseOperations,commerce,harbor,podiumGovernance,podiumDelivery,podiumTemplateRegistry,podiumProvisioning,podiumCatalog,pulseAnalytics,kuberaOrders,harborProjects,pigeonTemplates,kuberaProducts,pulseFlags,support,integrations,learningAdmin,publishing,sdkKeys,scheduler, transaction: transactionRunner(db), business, vaulta, learning, identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
 }
 export async function connectMongo(uri: string, database: string) {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000, maxPoolSize: 20 });

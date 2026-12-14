@@ -1,3 +1,4 @@
+import {RealmsWorkspace} from './RealmsWorkspace.tsx';
 import { useState } from 'react';
 import { useApi } from '../../app/api.ts';
 import { useSession } from '../../app/session.tsx';
@@ -52,5 +53,5 @@ export default function Settings() {
       <Button disabled={busy} onClick={async () => setResult(await run('/identity/audit'))}>View audit</Button>
       {principal.role === 'owner' && <form onSubmit={async e => { e.preventDefault(); const value = await run('/identity/tenant/suspend', { confirmation }); if (value !== undefined) await logout(); }}><Field label="Confirm tenant ID to suspend"><input value={confirmation} onChange={e => setConfirmation(e.target.value)} /></Field><Button disabled={busy || confirmation !== principal.tenantId}>Suspend tenant</Button></form>}
       {error && <Notice error>{error}</Notice>}<Result value={result} />
-    </Panel>}</>;
+    </Panel>}{permits(principal.role,'members')&&<RealmsWorkspace/>}</>;
 }

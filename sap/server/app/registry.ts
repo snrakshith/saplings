@@ -2,6 +2,7 @@ import type { Router } from 'express';
 import type { ModuleId } from '../../shared/modules.ts';
 import type { Repositories } from '../db/contracts.ts';
 import { sizaRouter } from '../modules/siza/router.ts';
+import {pulseOperationsRouter} from '../modules/pulse/operations-router.ts';
 import { pulseRouter } from '../modules/pulse/router.ts';
 
 import { featureRouter } from '../modules/siza/feature-router.ts';
@@ -39,6 +40,7 @@ export function moduleRouters(repos: Repositories,harborUpstreams=HarborUpstream
   siza.use('/learning', learningRouter(repos));
   siza.use('/features', featureRouter(repos.siza, repos.identity, repos.transaction));
   const pulse=pulseRouter(repos.events,repos.identity,repos.transaction);
+  pulse.use('/operations',pulseOperationsRouter(repos));
   pulse.use('/flags',pulseFlagsRouter(repos));
   pulse.use('/analytics',analyticsRouter(repos));
   return {siza,pulse,podium:podiumRouter(repos),harbor:harborRouter(repos,harborUpstreams),pigeon:pigeonRouter(repos),kubera:kuberaRouter(repos),kingsman:kingsmanRouter(repos)};

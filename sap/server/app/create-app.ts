@@ -7,6 +7,8 @@ import { modules } from '../../shared/modules.ts';
 import type { Repositories } from '../db/contracts.ts';
 import { asyncRoute, errorHandler } from './errors.ts';
 import { requestContext } from './middleware.ts';
+import {pulseSdkRouter} from '../modules/pulse/operations-router.ts';
+import {pigeonSdkRouter} from '../modules/pigeon/delivery-router.ts';
 import {sdkPublicRouter} from '../modules/siza/sdk-router.ts';
 import { publicSizaRouter } from '../modules/siza/public-router.ts';
 import {HarborUpstreams} from '../modules/harbor/upstream.ts';
@@ -35,6 +37,8 @@ export function createApp(repos: Repositories, dist?: string, oidc?: OidcService
   app.use('/api/gateway/harbor',gatewayRouter(repos,harborUpstreams));
   app.use('/api/gateway/harbor',(_req,res)=>res.status(404).json({error:'gateway_route_not_found',requestId:res.locals.requestId}));
   app.use('/api', express.json({ limit: '256kb' }));
+  app.use('/api/sdk/pulse',pulseSdkRouter(repos));
+  app.use('/api/sdk/pigeon',pigeonSdkRouter(repos));
   app.use('/api/sdk/siza',sdkPublicRouter(repos));
   app.use('/api/public/siza', publicSizaRouter(repos));
   app.use('/api/identity', identityRouter(repos.identity, repos.transaction, oidc));

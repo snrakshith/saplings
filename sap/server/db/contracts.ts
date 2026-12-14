@@ -39,7 +39,15 @@ import type {PodiumTemplateRegistry} from '../modules/podium/templates/registry.
 import type {PodiumDelivery} from '../modules/podium/delivery/repository.ts';
 import type {PodiumGovernance} from '../modules/podium/governance/index.ts';
 import type {HarborRepository} from '../modules/harbor/repository.ts';
+import type {RealmDirectory} from '../modules/kingsman/realms.ts';
+import type {NotificationDelivery} from '../modules/pigeon/delivery.ts';
+import type {PulseOperations} from '../modules/pulse/operations.ts';
+import type {Commerce} from '../modules/kubera/commerce.ts';
 export interface Repositories {
+ realmDirectory:RealmDirectory;
+ notificationDelivery:NotificationDelivery;
+ pulseOperations:PulseOperations;
+ commerce:Commerce;
  harbor:HarborRepository;
  podiumGovernance:PodiumGovernance;
  podiumDelivery:PodiumDelivery;
