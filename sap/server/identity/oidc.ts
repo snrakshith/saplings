@@ -11,7 +11,7 @@ export interface OidcProvider {
   authorize(state: string, nonce: string, verifier: string): Promise<string>;
   exchange(code: string, state: string, nonce: string, verifier: string): Promise<string>;
 }
-export async function configureOidc(env: NodeJS.ProcessEnv): Promise<OidcProvider | undefined> {
+export async function configureOidc(env: NodeJS.ProcessEnv, transport?: typeof fetch): Promise<OidcProvider | undefined> {
   const issuer = env.SAP_OIDC_ISSUER;
   if (!issuer) return undefined;
   const id = env.SAP_OIDC_CLIENT_ID;
@@ -23,7 +23,7 @@ export async function configureOidc(env: NodeJS.ProcessEnv): Promise<OidcProvide
   if (issuerUrl.protocol !== 'https:' || issuerUrl.username || issuerUrl.password || issuerUrl.search || issuerUrl.hash ||
       !['https:', 'http:'].includes(redirectUrl.protocol) || (redirectUrl.protocol === 'http:' && !['127.0.0.1', 'localhost'].includes(redirectUrl.hostname)) ||
       redirectUrl.username || redirectUrl.password || redirectUrl.search || redirectUrl.hash || redirectUrl.pathname !== '/oidc/callback') throw new Error('Invalid SAP OIDC endpoints');
-  const config = await client.discovery(issuerUrl, id, secret, undefined, { execute: [client.enableNonRepudiationChecks], timeout: 10 });
+  const config = await client.discovery(issuerUrl, id, secret, undefined, { execute: [client.enableNonRepudiationChecks], timeout: 10, ...(transport ? { [client.customFetch]: transport } : {}) });
   if (!config.serverMetadata().supportsPKCE()) throw new Error('OIDC issuer must support S256 PKCE');
   return {
     issuer: config.serverMetadata().issuer,

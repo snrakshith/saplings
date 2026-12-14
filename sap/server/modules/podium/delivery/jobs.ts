@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {isEnvironment} from '../../../../shared/podium/environments.ts';
 import type {Collection,Db} from 'mongodb';
 import type {RuntimeScope} from '../../../../shared/podium/delivery/index.ts';
 import type {Principal} from '../../../../shared/identity.ts';
@@ -42,7 +43,7 @@ export class DeliveryJobs{
     if(!tenant.active||!member)throw new HttpError(403,'delivery_actor_unavailable');
     const actor:Principal={tenantId:scope.tenantId,userId:member.userId,email:member.email,role:member.role,sessionId:'delivery-worker'};
     await this.auth(scope,actor,repos);
-    const project=await repos.podiumCatalog.requireProject(scope.tenantId,scope.projectId);if(!project.environments.includes(scope.environment))throw new HttpError(404,'environment_not_found');
+    const project=await repos.podiumCatalog.requireProject(scope.tenantId,scope.projectId);if(!isEnvironment(scope.environment)||!project.environments.includes(scope.environment))throw new HttpError(404,'environment_not_found');
     const current=await repos.podiumDelivery.rows.findOne({...scope,id:job.operationId},transactionOptions());if(!current)throw new HttpError(404,'delivery_not_found');
     if(current.status!=='succeeded')await repos.podiumDelivery.transition(scope,actor,job.operationId,{revision:job.operationRevision,action:'execute',confirm:job.operationId});
     else if(current.approvedBy!==actor.userId||current.revision!==job.operationRevision+2)throw new HttpError(409,'delivery_revision_conflict');
