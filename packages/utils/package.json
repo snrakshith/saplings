@@ -1,0 +1,66 @@
+{
+  "name": "@saplings/utils",
+  "version": "0.1.0",
+  "description": "Standalone shared utility primitives with licensed upstream implementations.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./slugify": {
+      "types": "./dist/slugify/index.d.cts",
+      "default": "./dist/slugify/index.cjs"
+    },
+    "./currency": {
+      "types": "./dist/currency/index.d.ts",
+      "import": "./dist/currency/index.js"
+    },
+    "./decimal": {
+      "types": "./dist/decimal/index.d.mts",
+      "import": "./dist/decimal/index.mjs"
+    },
+    "./camelcase": {
+      "types": "./dist/camelcase/index.d.ts",
+      "import": "./dist/camelcase/index.js"
+    },
+    "./nanoid": {
+      "types": "./dist/nanoid/index.d.ts",
+      "browser": "./dist/nanoid/index.browser.js",
+      "react-native": "./dist/nanoid/index.browser.js",
+      "default": "./dist/nanoid/index.js"
+    },
+    "./nanoid/non-secure": {
+      "types": "./dist/nanoid/non-secure/index.d.ts",
+      "import": "./dist/nanoid/non-secure/index.js"
+    },
+    "./lodash": {
+      "types": "./dist/lodash/index.d.ts",
+      "default": "./dist/lodash/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "UPSTREAM.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/snrakshith/saplings.git",
+    "directory": "packages/utils"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  }
+}

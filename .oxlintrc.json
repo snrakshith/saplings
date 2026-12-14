@@ -4,7 +4,9 @@
     "**/dist/**",
     "packages/uikit/src/validation/compat/**",
     "packages/chance/src/vendor/**",
-    "packages/http-errors/src/vendor/**"
+    "packages/http-errors/src/vendor/**",
+    "packages/utils/src/vendor/**",
+    "packages/security-primitives/src/vendor/**"
   ],
   "rules": {
     "no-dupe-keys": "error",

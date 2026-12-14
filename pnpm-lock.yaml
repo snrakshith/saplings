@@ -19,6 +19,9 @@ importers:
       '@saplings/uikit':
         specifier: workspace:*
         version: link:packages/uikit
+      '@saplings/utils':
+        specifier: workspace:*
+        version: link:packages/utils
       '@aws-sdk/client-s3':
         specifier: ^3.0.0
         version: 3.1186.0
@@ -91,6 +94,9 @@ importers:
       '@saplings/security':
         specifier: workspace:*
         version: link:packages/security
+      '@saplings/security-primitives':
+        specifier: workspace:*
+        version: link:packages/security-primitives
       '@saplings/types':
         specifier: workspace:*
         version: link:packages/types
@@ -704,6 +710,8 @@ importers:
       '@saplings/types':
         specifier: workspace:*
         version: link:../types
+
+  packages/utils: {}
 
   platforms/podium:
     dependencies:

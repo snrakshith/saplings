@@ -29,7 +29,14 @@ export default defineConfig({
       // Tests import tsc-emitted NodeNext modules; measure what actually executes.
       // TypeScript source maps are emitted by the workspace build.
       include: ['packages/**/dist/**/*.{js,mjs}'],
-      exclude: ['**/*.d.ts', '**/*.test.*', '**/node_modules/**'],
+      // Unmodified third-party implementations have their own upstream suites.
+      exclude: [
+        '**/*.d.ts',
+        '**/*.test.*',
+        '**/node_modules/**',
+        'packages/utils/dist/{slugify,currency,decimal,camelcase,nanoid,lodash}/**',
+        'packages/security-primitives/dist/{bcrypt,cors,dompurify}/**',
+      ],
       // Rounded down from CI run 46399016991: 58.56 / 51.43 / 44.06 / 61.62.
       // Ratchet upward only with measured evidence; never use as a readiness score.
       thresholds: { statements: 58, branches: 51, functions: 44, lines: 61 },
