@@ -1,0 +1,138 @@
+# SAP unified application — engineering progress tracker
+
+PR #149 · structural relocation commit: d4d0769fbbc0c0e72faf9631ca826a67c4f0904c. This tracker supersedes the earlier batch numbering for new consolidation work; [MIGRATION.md](MIGRATION.md) remains historical evidence. Counts below measure acceptance items, not file-level functional coverage. A moved file is not an implemented feature. **Implemented** means code or structural change delivered but awaiting or separately recording qualification; **Partial** means some original behavior remains; **Planned** means not started in native runtime; **Verification pending** means specific qualification not yet observed; **Blocked** means an identified gate prevents closure. Mark Complete only with verified evidence.
+
+## Source relocation inventory
+| Product | Source records | Relocated exact blobs | Already adopted exact native records |
+| --- | ---: | ---: | ---: |
+| Siza | 310 | 308 | 2 |
+| Podium | 1056 | 1055 | 1 |
+| Harbor | 110 | 110 | 0 |
+| Kingsman | 28 | 28 | 0 |
+| Pigeon | 13 | 13 | 0 |
+| Pulse | 11 | 10 | 1 |
+| Kubera | 22 | 22 | 0 |
+| Total | 1550 | 1546 | 4 |
+
+Canonical destinations are recorded in the seven source-import manifests. The relocated source under _source is not built, served or imported by active SAP. Templates are inert scaffold payloads; docs/tests/tools are source inputs. All seven products have native UI and API foundations; not all original features are integrated.
+
+## Batch summary
+| Batch | Scope | Total | Implemented | Partial | Planned | Verification pending | Blocked |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C01 | Structural consolidation | 8 | 7 | 0 | 0 | 1 | 0 |
+| C02 | Siza | 8 | 0 | 8 | 0 | 0 | 0 |
+| C03 | Podium | 8 | 0 | 1 | 7 | 0 | 0 |
+| C04 | Harbor | 7 | 0 | 1 | 6 | 0 | 0 |
+| C05 | Kingsman and Pigeon | 7 | 0 | 4 | 3 | 0 | 0 |
+| C06 | Pulse | 7 | 0 | 3 | 4 | 0 | 0 |
+| C07 | Kubera | 7 | 0 | 1 | 6 | 0 | 0 |
+| C08 | End-to-end closure | 8 | 0 | 3 | 3 | 0 | 2 |
+| Total | | 60 | 7 | 21 | 29 | 1 | 2 |
+
+## C01 — Structural consolidation
+
+| ID | Acceptance item | State | Evidence / remaining |
+| --- | --- | --- | --- |
+| C01-01 | Relocate all seven imported source sets into canonical roots; remove ports | Implemented | 1550 original blob records; relocation commit d4d0769 |
+| C01-02 | Resolve already adopted identical source without duplicate copies | Implemented | Four exact native source records; hashes retained |
+| C01-03 | Maintain one React shell and exhaustive seven-page registry | Implemented | Typed Record; Kingsman page moved |
+| C01-04 | Maintain one Express registry and identity boundary | Implemented | Typed seven-router registry; shared identity workspace endpoint |
+| C01-05 | Keep unadapted code outside active compilation and imports; guard dev serving | Implemented | tsconfig, Vite and boundary tests |
+| C01-06 | Relocate scaffold templates, source tests, tools and docs | Implemented | Manifest mapping; templates are inert |
+| C01-07 | Proposal and progress tracker; update README and historical tracker | Implemented | This document and proposal |
+| C01-08 | Qualify relocated checkout and verify unchanged originals | Verification pending | New SAP qualification run required; previous run passed |
+
+## C02 — Siza
+
+| ID | Acceptance item | State | Evidence / remaining |
+| --- | --- | --- | --- |
+| C02-01 | Configuration and DCS: dimensions, versioning, SDK, flags | Partial | Native config/DCS; original parity unverified |
+| C02-02 | CMS and Content Studio: rich editing, revisions, assets and publishing | Partial | Native blocks and publication |
+| C02-03 | Forma: branching, validation, submissions and integrations | Partial | Native form and submission workflows |
+| C02-04 | LMS: course authoring, assessments, cohorts, certificates, providers | Partial | Native learning workflows |
+| C02-05 | TaskMaster: projects, tasks, scheduling and reminders | Partial | Native assignments and inbox |
+| C02-06 | Vaulta: file/folder operations, sharing and object storage | Partial | Native bounded storage; external store pending |
+| C02-07 | Business Suite: CRM/support, HR, finance, marketing and specialized domains | Partial | Native business resources; customer portal and advanced workflows open |
+| C02-08 | Port original domain tests and end-to-end parity evidence | Partial | Existing SAP tests; full source coverage pending |
+
+## C03 — Podium
+
+| ID | Acceptance item | State | Evidence / remaining |
+| --- | --- | --- | --- |
+| C03-01 | Project catalog, search, components and environments | Partial | Template categories native; project operations pending |
+| C03-02 | Template generation, archives, provenance and validation | Planned | Source assets relocated; not executable |
+| C03-03 | Provisioning, SCM and onboarding workflows | Planned | Original source available |
+| C03-04 | Flow/Altair static and container deployment, domains and TLS | Planned | Original source available |
+| C03-05 | Mobile OTA, releases, approvals and rollback | Planned | Original source available |
+| C03-06 | Infrastructure, inventory, drift, workloads and costs | Planned | Original source available |
+| C03-07 | Governance, scorecards, audit, storage and observability | Planned | Original source available |
+| C03-08 | Portal screens and original acceptance fixtures | Planned | Source tests relocated |
+
+## C04 — Harbor
+
+| ID | Acceptance item | State | Evidence / remaining |
+| --- | --- | --- | --- |
+| C04-01 | Gateway projects and administration | Partial | Native list/create/update |
+| C04-02 | Routes, consumers and API keys | Planned | Original source available |
+| C04-03 | Authentication and authorization policies | Planned | Shared session exists; gateway enforcement pending |
+| C04-04 | IP, geo and bot rules; rate limiting | Planned | Original source available |
+| C04-05 | Transformations, termination and load balancing | Planned | Original source available |
+| C04-06 | Secure proxy runtime, health checks, metrics and logs | Planned | No live proxy enabled |
+| C04-07 | Admin screens and gateway qualification | Planned | Source UI available |
+
+## C05 — Kingsman and Pigeon
+
+| ID | Acceptance item | State | Evidence / remaining |
+| --- | --- | --- | --- |
+| C05-01 | Shared tenant identity, sessions, RBAC, invitations and recovery | Partial | Native identity qualified; advanced original parity pending |
+| C05-02 | Realms, users, groups and hierarchy | Planned | Reuse original validation; Mongo adaptation pending |
+| C05-03 | Policy and OIDC integration qualification | Partial | Local/injected adapter; live provider pending |
+| C05-04 | Notification templates and preview | Partial | Native template CRUD/preview subset |
+| C05-05 | Services, credentials and provider selection | Planned | Original SMTP/SES/SNS/MSG91 code available |
+| C05-06 | Durable queue, idempotency, retry and delivery tracking | Planned | No provider sends |
+| C05-07 | Identity and notification end-to-end tests | Partial | Existing identity tests; delivery parity pending |
+
+## C06 — Pulse
+
+| ID | Acceptance item | State | Evidence / remaining |
+| --- | --- | --- | --- |
+| C06-01 | Event ingestion, scope and identity/profile/alias management | Partial | Native scoped events; profiles/aliases pending |
+| C06-02 | Feature flags, rollout and deterministic variants | Partial | Original evaluation engine adopted; wider lifecycle pending |
+| C06-03 | Trends, funnels and retention | Planned | Original source available |
+| C06-04 | Experiment lifecycle and goal attribution | Planned | Original source available |
+| C06-05 | Error ingestion, releases and monitoring | Planned | Original source available |
+| C06-06 | Project credentials and web/React SDK | Planned | Original SDK source available |
+| C06-07 | Analytics screens and original tests | Partial | Native event/flag workspace; wider analytics pending |
+
+## C07 — Kubera
+
+| ID | Acceptance item | State | Evidence / remaining |
+| --- | --- | --- | --- |
+| C07-01 | Product catalog and integer minor-unit money | Partial | Native create/list |
+| C07-02 | Orders, checkout, invoice creation and idempotency | Planned | Original source available |
+| C07-03 | Payment settlement, webhook authenticity and reconciliation | Planned | No live payments |
+| C07-04 | Balanced ledger and transactional audit/outbox | Planned | Original source available |
+| C07-05 | Entitlements, licenses and affiliates | Planned | Original source available |
+| C07-06 | Subscriptions, usage, billing jobs and SDK | Planned | Original source available |
+| C07-07 | Commerce admin and payment/integrity qualification | Planned | Source UI/docs available |
+
+## C08 — End-to-end closure
+
+| ID | Acceptance item | State | Evidence / remaining |
+| --- | --- | --- | --- |
+| C08-01 | Cross-product project/identity/gateway/notification/analytics/billing workflow | Planned | Depends on C02–C07 |
+| C08-02 | Consolidate shared validation, audit, jobs and provider interfaces | Partial | Shared identity/audit/API exist |
+| C08-03 | Remove remaining unadapted copies after verified adoption | Planned | No loss; per-source disposition required |
+| C08-04 | Mongo tenant, concurrency, transaction and recovery qualification | Partial | Existing native integration tests; new coverage pending |
+| C08-05 | Full browser/accessibility and original capability coverage | Partial | Existing browser tests; full parity pending |
+| C08-06 | Repository CI secret scanning | Blocked | Prior run 49200188944 flags historical source snapshot; review credentials/history separately |
+| C08-07 | Repository DevSecOps SAST | Blocked | Prior run 49200188949 reports existing repository findings; review without weakening gates |
+| C08-08 | Production provider, deployment, observability and operational qualification | Planned | No live deployment authorized |
+
+## Qualification and closure
+- Prior SAP qualification [49200188993](https://github.com/snrakshith/saplings/actions/runs/49200188993): passed before relocation; not evidence for the new commit until rerun.
+- Prior CI [49200188944](https://github.com/snrakshith/saplings/actions/runs/49200188944): failed gitleaks (nine findings in earlier historical snapshot, including examples); assess individually, rotate any real credential, coordinate any necessary history cleanup. Do not blanket-ignore source or modify history without approval.
+- Prior DevSecOps [49200188949](https://github.com/snrakshith/saplings/actions/runs/49200188949): failed SAST policy, with findings outside SAP including CORS and password hashing. Keep original-platform changes outside this refactor unless separately authorized; no workflow bypass.
+- For every acceptance item record original source paths, native destination, test command/run and qualification evidence before closing. Reconcile counts whenever states change. Maintain one PR; no old-platform modifications.
+
+Next priority: C01 qualification, then C02–C07 functional adoption. C08 is the final gate, not a source-copy metric.

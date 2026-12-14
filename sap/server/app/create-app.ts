@@ -38,7 +38,7 @@ export function createApp(repos: Repositories, dist?: string, oidc?: OidcService
   const routers = moduleRouters(repos);
   for (const module of modules) {
     const router = routers[module.id];
-    if (router) app.use('/api/' + module.id, router);
+    app.use('/api/' + module.id, router);
   }
   app.use('/api', (_req, res) => res.status(404).json({ error: 'not_implemented_or_not_found', requestId: res.locals.requestId }));
   if (dist && existsSync(resolve(dist, 'index.html'))) {

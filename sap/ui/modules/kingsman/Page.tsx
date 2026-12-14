@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useApi } from './api.ts';
-import { useSession } from './session.tsx';
-import { permits } from '../../shared/identity.ts';
+import { useApi } from '../../app/api.ts';
+import { useSession } from '../../app/session.tsx';
+import { permits } from '../../../shared/identity.ts';
 import type { Role } from '../../shared/identity.ts';
-import { Button, Field, Notice, Panel, Result } from '../components/primitives.tsx';
+import { Button, Field, Notice, Panel, Result } from '../../components/primitives.tsx';
 
 export default function Settings() {
   const { principal, logout } = useSession();

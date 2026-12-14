@@ -13,7 +13,7 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
   let ready = true;
   const repos = {
     transaction: work => work(),
-    identity: { async record() {}, async resolve(value) { return value === token ? actor : null; } },
+    identity: { async record() {}, async tenantStatus(id) { return {id,active:true}; }, async resolve(value) { return value === token ? actor : null; } },
     siza: {},
     configs: {
       async list() { return configs.filter((x, i) => !configs.slice(i + 1).some((y) => y.name === x.name)); },
@@ -56,6 +56,8 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
   assert.equal((await request('/api/podium/templates',undefined,false)).status,401);
   assert.equal((await request('/api/pulse/flags',{projectId:'demo',environment:'development',flag:{},expectedVersion:0})).status,400);
   assert.equal((await request('/api/atlas')).status, 404);
+  assert.equal((await request('/api/kingsman/workspace',undefined,false)).status,401);
+  const workspace=await (await request('/api/kingsman/workspace')).json();assert.equal(workspace.tenant.id,actor.tenantId);assert.equal(workspace.principal.userId,actor.userId);
   assert.equal((await request('/api/siza/config', { name: {}, data: {} })).status, 400);
   assert.equal((await request('/api/siza/config', { name: 'alpha', data: { enabled: true } })).status, 201);
   assert.equal((await (await request('/api/siza/config', { name: 'alpha', data: {}, bumpType: 'minor' })).json()).version, '1.1.0');

@@ -1,15 +1,15 @@
 import { Component, Suspense, lazy } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, ComponentType } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { modules, modulePath } from '../../shared/modules.ts';
-import type { ModuleDefinition } from '../../shared/modules.ts';
+import type { ModuleDefinition, ModuleId } from '../../shared/modules.ts';
 import { useSession } from './session.tsx';
-import Settings from './Settings.tsx';
+import Settings from '../modules/kingsman/Page.tsx';
 import SharedFile from '../modules/siza/SharedFile.tsx';
 import PublicPage from '../modules/siza/PublicPage.tsx';
 import OidcCallback from './OidcCallback.tsx';
 import { Shell } from './Shell.tsx';
-import { Notice, Panel } from '../components/primitives.tsx';
+import { Notice } from '../components/primitives.tsx';
 
 const Harbor=lazy(()=>import('../modules/harbor/Page.tsx'));
 const Pigeon=lazy(()=>import('../modules/pigeon/Page.tsx'));
@@ -17,6 +17,7 @@ const Kubera=lazy(()=>import('../modules/kubera/Page.tsx'));
 const Podium=lazy(()=>import('../modules/podium/Page.tsx'));
 const Siza = lazy(() => import('../modules/siza/Page.tsx'));
 const Pulse = lazy(() => import('../modules/pulse/Page.tsx'));
+const productPages: Record<ModuleId, ComponentType> = {siza:Siza,podium:Podium,harbor:Harbor,kingsman:Settings,pigeon:Pigeon,pulse:Pulse,kubera:Kubera};
 class RouteBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -32,10 +33,10 @@ function Overview() {
 }
 function ProductPage({ module }: { module: ModuleDefinition }) {
   const { principal } = useSession();
+  const Page=productPages[module.id];
   return <><h1>{module.name}</h1><p>{module.scope}</p>
     <RouteBoundary key={module.id + ':' + (principal?.sessionId ?? 'anonymous')}><Suspense fallback={<Notice>Loading module…</Notice>}>
-      {module.id === 'siza' ? <Siza /> : module.id === 'pulse' ? <Pulse /> : module.id==='podium'?<Podium/>:module.id==='kingsman'?<Settings key={principal?.sessionId??'anonymous'}/>:module.id==='harbor'?<Harbor/>:module.id==='pigeon'?<Pigeon/>:module.id==='kubera'?<Kubera/>:
-        <Panel title="Implementation planned"><p>This module is not yet available. Its native capabilities are tracked separately.</p></Panel>}
+      <Page />
     </Suspense></RouteBoundary>
   </>;
 }

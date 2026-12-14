@@ -24,12 +24,12 @@ Source baseline: [source-baseline.json](source-baseline.json). The initial copy 
 | 03 | Express and MongoDB | Complete | Reviewed lockfile committed; unit/HTTP/Mongo tests and dependency audit passed |
 | 04 | Identity, RBAC, tenancy | Implementation complete; external qualification pending | Live OIDC provider registration and credentialed browser verification; repository-wide SAST recheck |
 | 05 | Siza | Native closure priorities addressed; original parity partial | Ten remaining priority areas now have implementations. Original advanced-domain parity, infrastructure qualification and repository-wide gates remain open; see Batch 05 closure matrix |
-| 06 | Podium | Planned | Project APIs, delivery workers, storage, templates, provisioning |
-| 07 | Harbor | Planned | Gateway routing, admin, metrics, policy and authorization |
-| 08 | Kingsman | Planned | Mongo-backed identity and policy, enforcement across modules |
-| 09 | Pigeon | Planned | Templates, channels, delivery, outbox, provider semantics |
+| 06 | Podium | Partial | Project APIs, delivery workers, storage, templates, provisioning |
+| 07 | Harbor | Partial | Gateway routing, admin, metrics, policy and authorization |
+| 08 | Kingsman | Partial | Mongo-backed identity and policy, enforcement across modules |
+| 09 | Pigeon | Partial | Templates, channels, delivery, outbox, provider semantics |
 | 10 | Pulse | Partial | Analytics, flags, experiments, errors, project credentials, SDK |
-| 11 | Kubera | Planned | Billing, payments, integer money, ledger, webhook idempotency, jobs |
+| 11 | Kubera | Partial | Billing, payments, integer money, ledger, webhook idempotency, jobs |
 | 12 | Shared services and reuse | Planned | Identify common contracts and eliminate duplicate functionality |
 | 13 | MongoDB integrity | Planned | Native schema/index design, transaction boundaries, test fixtures; no live data cutover |
 | 14 | End-to-end functional parity | Planned | Inventory and map capabilities; contract, browser and concurrency tests |
@@ -195,3 +195,7 @@ Total 1240 files across six products. Per-product manifests in `sap/docs/*-sourc
 - Pigeon: source notification template key/channel/subject/body adapted to Mongo with unique key/channel and optimistic revision. Admin-only list/save/preview supports a deliberately restricted simple plain-text interpolation subset of original Handlebars; no provider execution, credential storage or message sending. Services and delivery outbox still open.
 - Kubera: original product schema/validation adapted to Mongo with bounded integer minor units, uppercase currency, admin-only list/create and audit. Checkout, settlement, invoices, ledger, entitlements and subscriptions still open.
 - All seven product navigation entries now have native screens. This is foundation functionality, not full platform parity or permission to run original entry points. All source port manifests remain unchanged.
+
+## Unified folder consolidation (new eight-batch execution plan)
+
+All 1550 imported source records are mapped to canonical destinations under UI, server, shared, templates, tests, scripts and docs. Four exact source records refer to already-adopted native code instead of duplicate copies. The top-level ports directory is removed; original source inputs remain under explicit _source boundaries until adapted. Prior batch numbers in this historical tracker remain unchanged. Use [SAP-CONSOLIDATION-PROPOSAL.md](SAP-CONSOLIDATION-PROPOSAL.md) and [SAP-CONSOLIDATION-TRACKER.md](SAP-CONSOLIDATION-TRACKER.md) as the new execution plan and current progress tracker. Source integrity is not functional parity. Latest SAP qualification before relocation: [49200188993](https://github.com/snrakshith/saplings/actions/runs/49200188993), passed. Repository-wide CI and DevSecOps remain blocked by secret scanning and SAST findings; gates not weakened.
