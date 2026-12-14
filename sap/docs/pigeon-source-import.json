@@ -11,94 +11,122 @@
   "files": [
     {
       "source": "platforms/kingsmen/pigeon/README.md",
-      "destination": "sap/ports/pigeon/docs/README.md",
+      "destination": "sap/docs/source/pigeon/README.md",
       "sha": "7cf53726bf53e70ead4aa9d216565978200047c1",
       "size": 1153,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/docs/README.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/pigeon/apps/api/src/index.ts",
-      "destination": "sap/ports/pigeon/server/index.ts",
+      "destination": "sap/server/modules/pigeon/_source/index.ts",
       "sha": "a067fbaba3d19c0ceceee5808b1f3275fc976f46",
       "size": 7119,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/server/index.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/pigeon/apps/api/src/providers.ts",
-      "destination": "sap/ports/pigeon/server/providers.ts",
+      "destination": "sap/server/modules/pigeon/_source/providers.ts",
       "sha": "aed7a7524deb6eeddf4dc01845549f458962dfa5",
       "size": 1568,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/server/providers.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/pigeon/apps/api/src/schema.ts",
-      "destination": "sap/ports/pigeon/server/schema.ts",
+      "destination": "sap/server/modules/pigeon/_source/schema.ts",
       "sha": "5c9903d1a4cd70fd5a72327812890848f4d39675",
       "size": 1798,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/server/schema.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/pigeon/apps/web/src/main.tsx",
-      "destination": "sap/ports/pigeon/ui/main.tsx",
+      "destination": "sap/ui/modules/pigeon/_source/main.tsx",
       "sha": "9d14d0eb39665404f5b38ab85efd04877a2597db",
       "size": 4430,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/ui/main.tsx",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/pigeon/apps/web/src/style.css",
-      "destination": "sap/ports/pigeon/ui/style.css",
+      "destination": "sap/ui/modules/pigeon/_source/style.css",
       "sha": "0befbfdcc1757d1f81314a975b62c8e1a14480bc",
       "size": 900,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/ui/style.css",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/pigeon/docs/API.md",
-      "destination": "sap/ports/pigeon/docs/API.md",
+      "destination": "sap/docs/source/pigeon/API.md",
       "sha": "50235311069015932a39d0977a7d8ab8ca504d85",
       "size": 1008,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/docs/API.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/pigeon/docs/GAPS.md",
-      "destination": "sap/ports/pigeon/docs/GAPS.md",
+      "destination": "sap/docs/source/pigeon/GAPS.md",
       "sha": "c5f9ecc82c6b2007ca0fadbbf9942727ad73e719",
       "size": 3020,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/docs/GAPS.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/pigeon/docs/HLD.md",
-      "destination": "sap/ports/pigeon/docs/HLD.md",
+      "destination": "sap/docs/source/pigeon/HLD.md",
       "sha": "83e91c038d402ffaa29adf70dd957d09628220dd",
       "size": 965,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/docs/HLD.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/pigeon/docs/LLD.md",
-      "destination": "sap/ports/pigeon/docs/LLD.md",
+      "destination": "sap/docs/source/pigeon/LLD.md",
       "sha": "e3894dc32ddc16ecbd9d03ff5105bd9a95dc1872",
       "size": 1460,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/docs/LLD.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/pigeon/docs/ONBOARDING.md",
-      "destination": "sap/ports/pigeon/docs/ONBOARDING.md",
+      "destination": "sap/docs/source/pigeon/ONBOARDING.md",
       "sha": "3dfce5e8ab18eef092f944745745e78f85002a70",
       "size": 1846,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/docs/ONBOARDING.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/pigeon/docs/PRD.md",
-      "destination": "sap/ports/pigeon/docs/PRD.md",
+      "destination": "sap/docs/source/pigeon/PRD.md",
       "sha": "325c54d0e8104ba61c06879bf6689dad80da2fd9",
       "size": 1311,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/docs/PRD.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/pigeon/packages/sdk/src/index.ts",
-      "destination": "sap/ports/pigeon/shared/sdk/index.ts",
+      "destination": "sap/shared/pigeon/_source/sdk/index.ts",
       "sha": "3ace21e4eb567c5ee0ad52b817d65232c896fa86",
       "size": 832,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pigeon/shared/sdk/index.ts",
+      "state": "awaiting-adaptation"
     }
-  ]
+  ],
+  "relocationBase": "00d2824cb3076b5e4f2cd8b1e23b8ec72a66395a",
+  "scope": "Canonical source provenance. Awaiting-adaptation is not runtime integration."
 }

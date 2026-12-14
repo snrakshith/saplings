@@ -26,5 +26,12 @@
     "ui/**/*.tsx",
     "server/**/*.ts",
     "shared/**/*.ts"
+  ],
+  "exclude": [
+    "**/_source/**",
+    "templates/**",
+    "tests/source/**",
+    "scripts/source/**",
+    "docs/source/**"
   ]
 }

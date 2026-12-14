@@ -7,14 +7,14 @@ import { modules } from '../shared/modules.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const runtimeRoots = ['ui', 'server', 'shared'];
-const forbiddenRoots = ['reference', 'legacy', 'atlas', 'apps', 'platforms'];
+const forbiddenRoots = ['reference', 'legacy', 'atlas', 'apps', 'platforms', 'ports'];
 const manifest = JSON.parse(readFileSync(join(root, 'docs/source-baseline.json'), 'utf8'));
 
 function filesUnder(path) {
   return readdirSync(path, { withFileTypes: true }).flatMap((entry) => {
     const child = join(path, entry.name);
     assert.ok(!lstatSync(child).isSymbolicLink(), 'Runtime symlink: ' + child);
-    return entry.isDirectory() ? filesUnder(child) : [child];
+    return entry.isDirectory() ? (entry.name === '_source' ? [] : filesUnder(child)) : [child];
   });
 }
 
@@ -40,6 +40,7 @@ test('runtime has no duplicate platform trees or compatibility source paths', ()
       const rel = relative(root, target);
       assert.ok(rel && !rel.startsWith('..') && !isAbsolute(rel), path + ' escapes SAP: ' + specifier);
       assert.ok(runtimeRoots.includes(rel.split(/[\\/]/)[0]), path + ' imports non-runtime source: ' + specifier);
+      assert.ok(!rel.split(/[\\/]/).includes('_source'), path + ' imports unadapted source: ' + specifier);
     }
     assert.doesNotMatch(source, /(?:sap\/reference\/|apps\/siza\/|platforms\/(?:atlas|podium|harbor|kingsmen|pulse|kubera)\/)/, 'Legacy path in ' + path);
     assert.doesNotMatch(source, /\b(?:node:child_process|http-proxy(?:-middleware)?)\b/, 'Legacy process/proxy dependency in ' + path);

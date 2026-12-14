@@ -10,199 +10,257 @@
   "files": [
     {
       "source": "platforms/kingsmen/README.md",
-      "destination": "sap/ports/kingsman/docs/README.md",
+      "destination": "sap/docs/source/kingsman/README.md",
       "sha": "7d51f38e95e04c2e6d653c4d0843d76ad8e6513c",
       "size": 2238,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/docs/README.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/backend/src/datastore.ts",
-      "destination": "sap/ports/kingsman/server/datastore.ts",
+      "destination": "sap/server/modules/kingsman/_source/datastore.ts",
       "sha": "1e62734473fc0b830013fd3477861f15bd3e408f",
       "size": 11316,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/server/datastore.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/backend/src/errors.ts",
-      "destination": "sap/ports/kingsman/server/errors.ts",
+      "destination": "sap/server/modules/kingsman/_source/errors.ts",
       "sha": "0a4783161e7345e2e20d5fe920804bc36e2fa45f",
       "size": 462,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/server/errors.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/backend/src/index.ts",
-      "destination": "sap/ports/kingsman/server/index.ts",
+      "destination": "sap/server/modules/kingsman/_source/index.ts",
       "sha": "4351832d56fa2d0056493fa8751b280c331fb6cc",
       "size": 480,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/server/index.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/backend/src/middleware/error-handler.ts",
-      "destination": "sap/ports/kingsman/server/middleware/error-handler.ts",
+      "destination": "sap/server/modules/kingsman/_source/middleware/error-handler.ts",
       "sha": "2ced93c1e80647ee5992bc6b89765cb9024a8f08",
       "size": 503,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/server/middleware/error-handler.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/backend/src/routes/index.ts",
-      "destination": "sap/ports/kingsman/server/routes/index.ts",
+      "destination": "sap/server/modules/kingsman/_source/routes/index.ts",
       "sha": "76ab5c89b03a1e849f80199c19915ae594988653",
       "size": 160,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/server/routes/index.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/backend/src/routes/realms.ts",
-      "destination": "sap/ports/kingsman/server/routes/realms.ts",
+      "destination": "sap/server/modules/kingsman/_source/routes/realms.ts",
       "sha": "58edd0a36d57cbf06e3976de20d9c28aedbc9e93",
       "size": 3222,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/server/routes/realms.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/backend/src/types.ts",
-      "destination": "sap/ports/kingsman/server/types.ts",
+      "destination": "sap/server/modules/kingsman/_source/types.ts",
       "sha": "bdb37a87d4b9420f1fc3ebf0a445f047c1c59550",
       "size": 1185,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/server/types.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/backend/src/utils/async-handler.ts",
-      "destination": "sap/ports/kingsman/server/utils/async-handler.ts",
+      "destination": "sap/server/modules/kingsman/_source/utils/async-handler.ts",
       "sha": "3813263153c31f924ddc5e08e33c3e52f2c38571",
       "size": 317,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/server/utils/async-handler.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/backend/src/utils/slugify.ts",
-      "destination": "sap/ports/kingsman/server/utils/slugify.ts",
+      "destination": "sap/server/modules/kingsman/_source/utils/slugify.ts",
       "sha": "d0670d9ce0315fe26e75525f3729441751de5653",
       "size": 262,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/server/utils/slugify.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/public/vite.svg",
-      "destination": "sap/ports/kingsman/ui/public/vite.svg",
+      "destination": "sap/ui/modules/kingsman/_source/public/vite.svg",
       "sha": "e7b8dfb1b2a60bd50538bec9f876511b9cac21e3",
       "size": 1497,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/public/vite.svg",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/App.css",
-      "destination": "sap/ports/kingsman/ui/App.css",
+      "destination": "sap/ui/modules/kingsman/_source/App.css",
       "sha": "b9d355df2a5956b526c004531b7b0ffe412461e0",
       "size": 606,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/App.css",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/App.tsx",
-      "destination": "sap/ports/kingsman/ui/App.tsx",
+      "destination": "sap/ui/modules/kingsman/_source/App.tsx",
       "sha": "0a47d896a1f57c0de06ec146f18bd7fb3d2cf5ab",
       "size": 656,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/App.tsx",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/assets/react.svg",
-      "destination": "sap/ports/kingsman/ui/assets/react.svg",
+      "destination": "sap/ui/modules/kingsman/_source/assets/react.svg",
       "sha": "6c87de9bb3358469122cc991d5cf578927246184",
       "size": 4126,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/assets/react.svg",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/components/layout/AppLayout.tsx",
-      "destination": "sap/ports/kingsman/ui/components/layout/AppLayout.tsx",
+      "destination": "sap/ui/modules/kingsman/_source/components/layout/AppLayout.tsx",
       "sha": "11b06bb52db17438e0e61a6885d036fb6edece7b",
       "size": 1417,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/components/layout/AppLayout.tsx",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/context/KingsmanContext.tsx",
-      "destination": "sap/ports/kingsman/ui/context/KingsmanContext.tsx",
+      "destination": "sap/ui/modules/kingsman/_source/context/KingsmanContext.tsx",
       "sha": "06f157a0da2327251cc777a9f364e219015a492c",
       "size": 11549,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/context/KingsmanContext.tsx",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/index.css",
-      "destination": "sap/ports/kingsman/ui/index.css",
+      "destination": "sap/ui/modules/kingsman/_source/index.css",
       "sha": "29e943e02e764b8a373c1cc2a0d088911419735b",
       "size": 461,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/index.css",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/main.tsx",
-      "destination": "sap/ports/kingsman/ui/main.tsx",
+      "destination": "sap/ui/modules/kingsman/_source/main.tsx",
       "sha": "f3054e8d591a5e8cfe57bd5533597e359b9dac51",
       "size": 565,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/main.tsx",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/pages/Dashboard.tsx",
-      "destination": "sap/ports/kingsman/ui/pages/Dashboard.tsx",
+      "destination": "sap/ui/modules/kingsman/_source/pages/Dashboard.tsx",
       "sha": "55fc8754214ce9f43c13248a71f43585038f0d42",
       "size": 1628,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/pages/Dashboard.tsx",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/pages/Realms.tsx",
-      "destination": "sap/ports/kingsman/ui/pages/Realms.tsx",
+      "destination": "sap/ui/modules/kingsman/_source/pages/Realms.tsx",
       "sha": "c2907afcb9e360ae2fe90cc7247ebd3c1947f646",
       "size": 7420,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/pages/Realms.tsx",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/pages/Users.tsx",
-      "destination": "sap/ports/kingsman/ui/pages/Users.tsx",
+      "destination": "sap/ui/modules/kingsman/_source/pages/Users.tsx",
       "sha": "72760321c29e59b224c3d17acade32e791684ad0",
       "size": 12087,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/pages/Users.tsx",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/services/kingsmanApi.ts",
-      "destination": "sap/ports/kingsman/ui/services/kingsmanApi.ts",
+      "destination": "sap/ui/modules/kingsman/_source/services/kingsmanApi.ts",
       "sha": "d5e1c86065821b96d437dcde31d0518d08dfc98c",
       "size": 3928,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/services/kingsmanApi.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/styled.d.ts",
-      "destination": "sap/ports/kingsman/ui/styled.d.ts",
+      "destination": "sap/ui/modules/kingsman/_source/styled.d.ts",
       "sha": "94dc00cead9afa2031bfcf599b1b9fff80cbbb50",
       "size": 199,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/styled.d.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/frontend/src/types.ts",
-      "destination": "sap/ports/kingsman/ui/types.ts",
+      "destination": "sap/ui/modules/kingsman/_source/types.ts",
       "sha": "4b8df8d22e564590037b1e60f053e60068a26a16",
       "size": 1225,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/ui/types.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/kingsmen/prd/kingsman-hld.md",
-      "destination": "sap/ports/kingsman/docs/prd/kingsman-hld.md",
+      "destination": "sap/docs/source/kingsman/prd/kingsman-hld.md",
       "sha": "11d5f19b638ee4ebf9c9116f88e3e58cd5b38c93",
       "size": 5717,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/docs/prd/kingsman-hld.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/prd/kingsman-lld.md",
-      "destination": "sap/ports/kingsman/docs/prd/kingsman-lld.md",
+      "destination": "sap/docs/source/kingsman/prd/kingsman-lld.md",
       "sha": "2f163099c29bc72be6837cb28083ae43a29e1cd9",
       "size": 4772,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/docs/prd/kingsman-lld.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/prd/kingsman.md",
-      "destination": "sap/ports/kingsman/docs/prd/kingsman.md",
+      "destination": "sap/docs/source/kingsman/prd/kingsman.md",
       "sha": "e9693189ed8c25610e82e066e70118e73b9a7edf",
       "size": 6002,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/docs/prd/kingsman.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/kingsmen/prd/prompts.txt",
-      "destination": "sap/ports/kingsman/docs/prd/prompts.txt",
+      "destination": "sap/docs/source/kingsman/prd/prompts.txt",
       "sha": "0c26ac5b349204bcbd838e7dd2453e882b8942da",
       "size": 1060,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/kingsman/docs/prd/prompts.txt",
+      "state": "source-document"
     }
-  ]
+  ],
+  "relocationBase": "00d2824cb3076b5e4f2cd8b1e23b8ec72a66395a",
+  "scope": "Canonical source provenance. Awaiting-adaptation is not runtime integration."
 }

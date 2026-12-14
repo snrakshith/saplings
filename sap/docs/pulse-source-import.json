@@ -11,80 +11,104 @@
   "files": [
     {
       "source": "platforms/pulse/README.md",
-      "destination": "sap/ports/pulse/docs/README.md",
+      "destination": "sap/docs/source/pulse/README.md",
       "sha": "9226dac6629428f8a03bef713bda57f779b965b3",
       "size": 3448,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/docs/README.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/pulse/apps/api/src/db.ts",
-      "destination": "sap/ports/pulse/server/db.ts",
+      "destination": "sap/server/modules/pulse/_source/db.ts",
       "sha": "8c9ba6df2725b5f9cc75ac6855194f9e6ea26434",
       "size": 3858,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/server/db.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/pulse/apps/api/src/platform.test.ts",
-      "destination": "sap/ports/pulse/server/platform.test.ts",
+      "destination": "sap/server/modules/pulse/_source/platform.test.ts",
       "sha": "0124d45815554fc02b2864d6eca76baa75f3171c",
       "size": 802,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/server/platform.test.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/pulse/apps/api/src/server.ts",
-      "destination": "sap/ports/pulse/server/server.ts",
+      "destination": "sap/server/modules/pulse/_source/server.ts",
       "sha": "02014d4a02a997369ad5498c26d42d77e7f514d6",
       "size": 17923,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/server/server.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/pulse/apps/console/src/main.tsx",
-      "destination": "sap/ports/pulse/ui/main.tsx",
+      "destination": "sap/ui/modules/pulse/_source/main.tsx",
       "sha": "662083cd82281cdbcbd61bfc5bdb6840a6b09e89",
       "size": 10943,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/ui/main.tsx",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/pulse/apps/console/src/styles.css",
-      "destination": "sap/ports/pulse/ui/styles.css",
+      "destination": "sap/ui/modules/pulse/_source/styles.css",
       "sha": "c956edb88ecc64a607a127d1176023acaaaddbde",
       "size": 3930,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/ui/styles.css",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/pulse/docs/API.md",
-      "destination": "sap/ports/pulse/docs/API.md",
+      "destination": "sap/docs/source/pulse/API.md",
       "sha": "4655af8be300b2ac3065023ef08cd8072b7ce79e",
       "size": 2665,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/docs/API.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/pulse/docs/IMPLEMENTATION_STATUS.md",
-      "destination": "sap/ports/pulse/docs/IMPLEMENTATION_STATUS.md",
+      "destination": "sap/docs/source/pulse/IMPLEMENTATION_STATUS.md",
       "sha": "1d0952c04cf32bf3e377d71ee329087d4df9c14a",
       "size": 4227,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/docs/IMPLEMENTATION_STATUS.md",
+      "state": "source-document"
     },
     {
       "source": "platforms/pulse/packages/sdk/src/index.ts",
-      "destination": "sap/ports/pulse/shared/sdk/index.ts",
+      "destination": "sap/shared/pulse/_source/sdk/index.ts",
       "sha": "2eb5dad2ba4327797eb2dcb29db7111b9d1baa9b",
       "size": 4836,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/shared/sdk/index.ts",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/pulse/packages/sdk/src/react.tsx",
-      "destination": "sap/ports/pulse/shared/sdk/react.tsx",
+      "destination": "sap/shared/pulse/_source/sdk/react.tsx",
       "sha": "971448aaf42dfcf84d3a6b4186ec052faaa6433c",
       "size": 903,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/shared/sdk/react.tsx",
+      "state": "awaiting-adaptation"
     },
     {
       "source": "platforms/pulse/packages/shared/src/index.ts",
-      "destination": "sap/ports/pulse/shared/shared/index.ts",
+      "destination": "sap/shared/pulse.ts",
       "sha": "a3c9c53ad375bc29116a6f7dd6da5dbd78b70d11",
       "size": 2306,
-      "mode": "100644"
+      "mode": "100644",
+      "previousDestination": "sap/ports/pulse/shared/shared/index.ts",
+      "state": "native-exact"
     }
-  ]
+  ],
+  "relocationBase": "00d2824cb3076b5e4f2cd8b1e23b8ec72a66395a",
+  "scope": "Canonical source provenance. Awaiting-adaptation is not runtime integration."
 }

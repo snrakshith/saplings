@@ -44,7 +44,7 @@ for (const path of manifest.excluded) {
   invariant(tree('HEAD', path) === tree(comparison, path), 'Excluded product changed: ' + path);
 }
 const sapPaths = git('ls-tree', '--name-only', 'HEAD:sap').split('\n');
-for (const forbidden of ['reference', 'legacy', 'atlas', 'apps', 'platforms']) {
+for (const forbidden of ['reference', 'legacy', 'atlas', 'apps', 'platforms', 'ports']) {
   invariant(!sapPaths.includes(forbidden), 'Duplicate or excluded runtime tree: sap/' + forbidden);
 }
 console.log('SAP source baseline verified: seven products, unchanged original tree, no duplicate source roots.');
