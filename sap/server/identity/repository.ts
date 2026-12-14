@@ -3,15 +3,20 @@ import type { Collection, Db } from 'mongodb';
 import { digestToken, hashPassword, issueToken, verifyPassword } from './credentials.ts';
 import type { Principal, Role, SessionView } from '../../shared/identity.ts';
 import { transactionOptions } from '../db/transaction.ts';
+import {jsonObject} from '../../shared/validation.ts';
 import { HttpError } from '../app/errors.ts';
 
 interface Member { tenantId: string; userId: string; email: string; password: string; role: Role; active: boolean; invited?: boolean; epoch?: number; oidcIssuer?: string; oidcSubject?: string; businessGrants?: Record<string, 'read' | 'write'> }
 interface Session { id: string; tenantId: string; userId: string; digest: string; expiresAt: Date; epoch?: number; tenantEpoch?: number }
-interface Tenant { id: string; active: boolean; createdAt: Date; epoch?: number }
+export interface TenantPolicy { revision:number; passwordMinLength:number; requireNumbers:boolean; requireSymbols:boolean; sessionMinutes:number }
+const defaultPolicy:TenantPolicy={revision:0,passwordMinLength:12,requireNumbers:false,requireSymbols:false,sessionMinutes:480};
+interface Tenant { id: string; active: boolean; createdAt: Date; epoch?: number; policy?:TenantPolicy }
 interface Challenge { digest: string; tenantId: string; userId: string; purpose: 'invite' | 'recovery'; expiresAt: Date }
 interface Audit { tenantId: string; actor: string; action: string; target: string; at: Date }
 interface Outbox extends Audit { id: string; deliveredAt?: Date }
 export interface IdentityRepository {
+  policy(tenantId:string):Promise<TenantPolicy>;
+  savePolicy(actor:Principal,raw:unknown):Promise<TenantPolicy>;
   invite(actor: Principal, email: string, role: Exclude<Role, 'owner'>): Promise<{ code: string; expiresAt: string }>;
   recover(actor: Principal, userId: string): Promise<{ code: string; expiresAt: string }>;
   redeem(tenantId: string, code: string, password: string): Promise<void>;
@@ -111,7 +116,7 @@ export class MongoIdentityRepository implements IdentityRepository {
   async createSession(member: Member, tenant: Tenant, action: string): Promise<SessionView> {
     const tenantId = member.tenantId;
     const token = issueToken();
-    const session = { id: randomUUID(), tenantId, userId: member.userId, digest: await digestToken(token), epoch: member.epoch ?? 0, tenantEpoch: tenant.epoch ?? 0, expiresAt: new Date(Date.now() + 8 * 3600_000) };
+    const session = { id: randomUUID(), tenantId, userId: member.userId, digest: await digestToken(token), epoch: member.epoch ?? 0, tenantEpoch: tenant.epoch ?? 0, expiresAt: new Date(Date.now() + (tenant.policy??defaultPolicy).sessionMinutes * 60_000) };
     const principal = this.principal(member, session.id);
     await this.sessions.insertOne(session, transactionOptions());
     try { await this.record(principal, action, session.id); }
@@ -143,6 +148,7 @@ export class MongoIdentityRepository implements IdentityRepository {
     await this.record(actor, 'session.revoke', id);
   }
   async changePassword(actor: Principal, current: string, replacement: string) {
+    await this.assertPassword(actor.tenantId,replacement);
     const filter = { tenantId: actor.tenantId, userId: actor.userId, active: true };
     const member = await this.users.findOne(filter, transactionOptions());
     if (!member || !(await verifyPassword(current, member.password))) throw new HttpError(403, 'invalid_credentials');
@@ -157,6 +163,7 @@ export class MongoIdentityRepository implements IdentityRepository {
   }
   async addMember(actor: Principal, email: string, password: string, role: Exclude<Role, 'owner'>) {
     if (actor.role !== 'owner' && (actor.role !== 'admin' || role === 'admin')) throw new HttpError(403, 'forbidden');
+    await this.assertPassword(actor.tenantId,password);
     const userId = randomUUID();
     try { await this.users.insertOne({ tenantId: actor.tenantId, userId, email: email.toLowerCase(), password: await hashPassword(password), role, active: true }, transactionOptions()); }
     catch (error) { if (typeof error === 'object' && error && 'code' in error && error.code === 11000) throw new HttpError(409, 'member_exists'); throw error; }
@@ -170,6 +177,9 @@ export class MongoIdentityRepository implements IdentityRepository {
     await this.challenges.deleteMany({ tenantId: actor.tenantId, userId }, transactionOptions());
     await this.record(actor, 'member.change', userId);
   }
+  async policy(tenantId:string){const tenant=await this.tenants.findOne({id:{$eq:tenantId}},transactionOptions());if(!tenant)throw new HttpError(404,'tenant_not_found');return tenant.policy??defaultPolicy;}
+  async assertPassword(tenantId:string,password:string){const p=await this.policy(tenantId);if(password.length<p.passwordMinLength||p.requireNumbers&&!/\d/.test(password)||p.requireSymbols&&!/[^A-Za-z0-9\s]/.test(password))throw new HttpError(400,'password_policy_violation');}
+  async savePolicy(actor:Principal,raw:unknown){if(actor.role!=='owner'||!transactionOptions().session)throw new HttpError(403,'forbidden');if(!jsonObject(raw)||typeof raw.expectedRevision!=='number'||!Number.isSafeInteger(raw.expectedRevision)||typeof raw.passwordMinLength!=='number'||!Number.isInteger(raw.passwordMinLength)||raw.passwordMinLength<12||raw.passwordMinLength>128||typeof raw.requireNumbers!=='boolean'||typeof raw.requireSymbols!=='boolean'||typeof raw.sessionMinutes!=='number'||!Number.isInteger(raw.sessionMinutes)||raw.sessionMinutes<5||raw.sessionMinutes>480)throw new HttpError(400,'invalid_identity_policy');const old=await this.policy(actor.tenantId);if(old.revision!==raw.expectedRevision)throw new HttpError(409,'identity_policy_conflict');const policy:TenantPolicy={revision:old.revision+1,passwordMinLength:raw.passwordMinLength,requireNumbers:raw.requireNumbers,requireSymbols:raw.requireSymbols,sessionMinutes:raw.sessionMinutes};const filter={id:{$eq:actor.tenantId},...(old.revision===0?{'policy.revision':{$exists:false}}:{'policy.revision':old.revision})};if(!(await this.tenants.updateOne(filter,{$set:{policy},$inc:{epoch:1}},transactionOptions())).modifiedCount)throw new HttpError(409,'identity_policy_conflict');await this.sessions.deleteMany({tenantId:actor.tenantId},transactionOptions());await this.record(actor,'tenant.policy.update',actor.tenantId);return policy;}
   async tenantStatus(tenantId: string) {
     const tenant = await this.tenants.findOne({ id: tenantId }, transactionOptions());
     if (!tenant) throw new HttpError(404, 'tenant_not_found');
@@ -208,6 +218,7 @@ export class MongoIdentityRepository implements IdentityRepository {
     return this.issueChallenge(actor, userId, member.active ? 'recovery' : 'invite');
   }
   async redeem(tenantId: string, code: string, password: string) {
+    await this.assertPassword(tenantId,password);
     if (!(await this.tenants.findOne({ id: tenantId, active: true }, transactionOptions()))) throw new HttpError(400, 'invalid_challenge');
     const challenge = await this.challenges.findOneAndDelete({ tenantId, digest: await digestToken(code), expiresAt: { $gt: new Date() } }, transactionOptions());
     if (!challenge) throw new HttpError(400, 'invalid_challenge');

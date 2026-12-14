@@ -24,6 +24,7 @@ interface Submission { id: string; tenantId: string; formId: string; userId: str
 interface Enrollment { tenantId: string; courseId: string; userId: string; completed: number[]; at: string; approved?: boolean }
 export interface SizaRepository {
   workspace:WorkspaceOperations;
+  taskProjectBoard(actor:Principal,id:string):Promise<unknown>;
   saveTaskProject(actor:Principal,raw:unknown,activeMember:(id:string)=>Promise<boolean>):Promise<unknown>;
   reviewContent(actor:Principal,feature:FeatureId,id:string,revision:number,action:unknown,comment:unknown):Promise<unknown>;
   assertAssetUnused(tenantId:string,id:string):Promise<void>;
@@ -96,7 +97,8 @@ export class MongoSizaRepository implements SizaRepository {
   async list(tenantId: string, feature: FeatureId) {
     return (await this.records.find({ tenantId, feature }, transactionOptions()).sort({ updatedAt: -1, id: 1 }).limit(100).toArray()).map(present);
   }
-  async saveTaskProject(actor:Principal,raw:unknown,activeMember:(id:string)=>Promise<boolean>){return this.workspace.saveProject(actor,raw,activeMember,async id=>!!await this.records.findOne({tenantId:actor.tenantId,feature:'task-master','data.projectId':id,state:{$ne:'done'}},transactionOptions()));}
+  async saveTaskProject(actor:Principal,raw:unknown,activeMember:(id:string)=>Promise<boolean>){return this.workspace.saveProject(actor,raw,activeMember,async id=>!!await this.records.findOne({tenantId:actor.tenantId,feature:'task-master','data.projectId':id,state:{$ne:'done'}},transactionOptions()),async(id,members)=>!!await this.records.findOne({tenantId:actor.tenantId,feature:'task-master','data.projectId':id,state:{$ne:'done'},'data.assigneeId':{$exists:true,$nin:members}},transactionOptions()));}
+  async taskProjectBoard(actor:Principal,id:string){const p=await this.workspace.projects.findOne({tenantId:actor.tenantId,id:{$eq:id}},transactionOptions());if(!p)throw new HttpError(404,'task_project_not_found');const rows=await this.records.find({tenantId:actor.tenantId,feature:'task-master','data.projectId':id},transactionOptions()).sort({id:1}).limit(1001).toArray();if(rows.length>1000)throw new HttpError(409,'task_project_board_limit');const tasks=rows.map(present),{tenantId:_t,...project}=p;return {project,todo:tasks.filter(x=>x.state==='todo'),doing:tasks.filter(x=>x.state==='doing'),done:tasks.filter(x=>x.state==='done'),overdue:tasks.filter(x=>x.state!=='done'&&typeof x.data.dueAt==='string'&&Date.parse(x.data.dueAt)<Date.now()).length};}
   async reviewContent(actor:Principal,feature:FeatureId,id:string,revision:number,action:unknown,comment:unknown){const record=await this.get(actor.tenantId,feature,id);if(!record||record.revision!==revision)throw new HttpError(409,'revision_conflict');return this.workspace.review(actor,record,action,comment);}
   async assertAssetUnused(tenantId:string,id:string){
     await this.graphFence(tenantId);const rows=await this.records.find({tenantId,feature:{$in:['cms','content-studio','web-builder']},state:{$ne:'archived'}},transactionOptions()).limit(1001).toArray();

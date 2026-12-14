@@ -1,3 +1,4 @@
+import {TaskProjectWorkspace} from './TaskProjectWorkspace.tsx';
 import {useEffect,useState} from 'react';
 import {useApi} from '../../app/api.ts';
 import {useSession} from '../../app/session.tsx';
@@ -8,8 +9,9 @@ export function OperationsWorkspace({feature,items}:{feature:FeatureId;items:Siz
  const {token,principal}=useSession(),{run,busy,error}=useApi(),[raw,setRaw]=useState(''),[result,setResult]=useState<unknown>(),[selected,setSelected]=useState(''),[comment,setComment]=useState(''),[project,setProject]=useState('default'),[environment,setEnvironment]=useState('development'),[message,setMessage]=useState('');
  const writable=!!principal&&permits(principal.role,'write'),admin=!!principal&&permits(principal.role,'members');
  useEffect(()=>{setRaw('');setResult(undefined);setSelected('');setComment('');setMessage('');},[token,feature]);
+ if(feature==='task-master')return <TaskProjectWorkspace/>;
  if(!['flags','task-master','cms','content-studio','web-builder'].includes(feature))return null;
- const account=feature==='flags',task=feature==='task-master',base=account?'/siza/features/flags/accounts':'/siza/features/task-master/projects';
+ const account=feature==='flags',task=false,base=account?'/siza/features/flags/accounts':'/siza/features/task-master/projects';
  const sample=account?{projectId:project,environment,account:'account-one',expectedRevision:0,active:true,expiresAt:null,attributes:{plan:'pro'},poc:{name:'',escalationMail:'',oncallId:''}}:{name:'Project',description:'',owner:principal?.userId??'',members:[],state:'active',expectedRevision:0};
  const current=items.find(x=>x.id===selected);
  return <Panel title={account?'DCS account associations':task?'TaskMaster project administration':'Revision-bound publication review'}>

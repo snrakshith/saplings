@@ -21,7 +21,7 @@ export class CommerceProjectBindings{
  const gateway=await repos.harborProjects.require(tenantId,row.gatewayProjectId);if(gateway.status!=='active')throw new HttpError(409,'gateway_project_inactive');
  const config=await repos.configs.latest(tenantId,row.configName,environment,projectId);if(config?.data.enabled!==true)throw new HttpError(409,'commerce_integration_disabled');
  const [service,provider]=await Promise.all([repos.notificationDelivery.services.findOne({tenantId,id:{$eq:row.serviceId},active:true},transactionOptions()),repos.notificationDelivery.providers.findOne({tenantId,serviceId:row.serviceId,id:{$eq:row.providerId},channel:'email',kind:'mock',active:true},transactionOptions())]);if(!service||!provider)throw new HttpError(409,'notification_provider_unavailable');
- await repos.pigeonTemplates.preview(tenantId,row.templateKey,'email',{orderId:'fixture',paymentId:'fixture',amountMinor:0,currency:'INR'});
+ await repos.pigeonTemplates.previewService(tenantId,row.serviceId,row.templateKey,'email',{orderId:'fixture',paymentId:'fixture',amountMinor:0,currency:'INR'},!service.scopedTemplatesOnly);
  }
  async save(actor:Principal,raw:unknown,repos:Repositories){
  if(!['owner','admin'].includes(actor.role)||!transactionOptions().session)throw new HttpError(403,'forbidden');

@@ -79,6 +79,8 @@ export function identityRouter(repo: IdentityRepository, transaction: Transactio
     await transaction(() => repo.linkOidc(principal(res), req.params.id, oidc.provider.issuer, subject));
     res.json({ changed: true });
   }));
+  router.get('/policy',requirePermission('members'),asyncRoute(async(_req,res)=>res.json(await repo.policy(principal(res).tenantId))));
+  router.post('/policy',requirePermission('members'),asyncRoute(async(req,res)=>res.json(await transaction(()=>repo.savePolicy(principal(res),req.body)))));
   router.get('/tenant', asyncRoute(async (_req, res) => res.json(await repo.tenantStatus(principal(res).tenantId))));
   router.post('/tenant/suspend', asyncRoute(async (req, res) => {
     const actor = principal(res);
