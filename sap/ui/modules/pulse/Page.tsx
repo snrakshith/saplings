@@ -1,4 +1,5 @@
 import {AnalyticsWorkspace} from './AnalyticsWorkspace.tsx';
+import {ProfilesWorkspace} from './ProfilesWorkspace.tsx';
 import {FlagsWorkspace} from './FlagsWorkspace.tsx';
 import { permits } from '../../../shared/identity.ts';
 import { useEffect, useState } from 'react';
@@ -47,5 +48,5 @@ export default function PulsePage() {
       <Button type="button" disabled={busy || !token} onClick={list}>List events</Button></div>
     </form>
     {busy && <Notice>Working…</Notice>}{(validation || error) && <Notice error>{validation || error}</Notice>}<Result value={result} />
-  </Panel><FlagsWorkspace key={projectId+':'+environment} scope={{projectId,environment}}/><AnalyticsWorkspace key={'analytics:'+projectId+':'+environment} scope={{projectId,environment}}/></>;
+  </Panel><FlagsWorkspace key={projectId+':'+environment} scope={{projectId,environment}}/><AnalyticsWorkspace key={'analytics:'+projectId+':'+environment} scope={{projectId,environment}}/><ProfilesWorkspace key={'profiles:'+projectId+':'+environment} scope={{projectId,environment}}/></>;
 }

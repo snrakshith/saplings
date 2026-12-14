@@ -1,5 +1,5 @@
 import type {Collection,Db} from 'mongodb';
-import type {EventScope} from '../../../shared/contracts.ts';
+import type {EventScope,JsonObject} from '../../../shared/contracts.ts';
 import {transactionOptions} from '../../db/transaction.ts';
 import {HttpError} from '../../app/errors.ts';
 
@@ -34,13 +34,36 @@ export function retention(rows:AnalyticsEvent[],event:string,asOf:Date){
  }
  return [...cohorts.values()].sort((a,b)=>b.cohort.localeCompare(a.cohort));
 }
+type Profile=EventScope&{tenantId:string;distinctId:string;properties:JsonObject;updatedAt:Date};
+type Alias=EventScope&{tenantId:string;anonymousId:string;distinctId:string};
 export class PulseAnalytics{
  readonly rows:Collection<Stored>;
- constructor(db:Db){this.rows=db.collection<Stored>('sap_tenant_pulse_events');}
+ readonly profiles:Collection<Profile>;readonly aliases:Collection<Alias>;
+ constructor(db:Db){this.rows=db.collection<Stored>('sap_tenant_pulse_events');this.profiles=db.collection<Profile>('sap_pulse_profiles');this.aliases=db.collection<Alias>('sap_pulse_aliases');}
+ async initialize(){await Promise.all([this.profiles.createIndex({tenantId:1,projectId:1,environment:1,distinctId:1},{unique:true}),this.aliases.createIndex({tenantId:1,projectId:1,environment:1,anonymousId:1},{unique:true}),this.aliases.createIndex({tenantId:1,projectId:1,environment:1,distinctId:1}),this.rows.createIndex({tenantId:1,projectId:1,environment:1,distinctId:1,receivedAt:-1})]);}
+ async identify(tenantId:string,scope:EventScope,distinctId:string,properties:JsonObject,anonymousId?:string){
+  const filter={tenantId,...scope,distinctId};
+  if(anonymousId&&anonymousId!==distinctId){
+   const alias={tenantId,...scope,anonymousId};
+   const existing=await this.aliases.findOne(alias,transactionOptions());
+   if(existing&&existing.distinctId!==distinctId)throw new HttpError(409,'alias_conflict');
+   // Reject alias chains, which otherwise make attribution ambiguous.
+   if(await this.aliases.findOne({tenantId,...scope,anonymousId:distinctId},transactionOptions())||await this.aliases.findOne({tenantId,...scope,distinctId:anonymousId},transactionOptions()))throw new HttpError(409,'alias_chain');
+   try{await this.aliases.updateOne({...alias,distinctId},{$setOnInsert:{...alias,distinctId}},{...transactionOptions(),upsert:true});}catch(e){if(typeof e==='object'&&e!==null&&'code' in e&&e.code===11000)throw new HttpError(409,'alias_conflict');throw e;}
+  }
+  await this.profiles.updateOne(filter,{$set:{properties,updatedAt:new Date()}},{...transactionOptions(),upsert:true});return {distinctId,properties};
+ }
+ async profile(tenantId:string,scope:EventScope,distinctId:string){
+  const filter={tenantId,...scope,distinctId};const row=await this.profiles.findOne(filter,transactionOptions());if(!row)throw new HttpError(404,'profile_not_found');
+  const aliases=await this.aliases.find(filter,transactionOptions()).limit(101).toArray();if(aliases.length>100)throw new HttpError(422,'profile_alias_limit');
+  const events=await this.rows.find({tenantId,...scope,distinctId:{$in:[distinctId,...aliases.map(a=>a.anonymousId)]}},transactionOptions()).sort({receivedAt:-1,eventId:1}).limit(30).toArray();
+  return {distinctId,properties:row.properties,updatedAt:row.updatedAt.toISOString(),aliases:aliases.map(a=>a.anonymousId),events:events.map(e=>({event:e.event,eventId:e.eventId,receivedAt:e.receivedAt.toISOString()}))};
+ }
  async window(tenantId:string,scope:EventScope,days:number,asOf:Date,event?:string){
   const start=new Date(asOf);start.setUTCHours(0,0,0,0);start.setUTCDate(start.getUTCDate()-days+1);
   const rows=await this.rows.find({tenantId,...scope,receivedAt:{$gte:start,$lte:asOf},...(event?{event}:{})},{...transactionOptions(),projection:{_id:0,event:1,distinctId:1,eventId:1,receivedAt:1},maxTimeMS:5000}).sort({receivedAt:1,eventId:1}).limit(20001).toArray();
   if(rows.length>20000)throw new HttpError(422,'analytics_window_too_large');
-  return rows;
+  const aliases=await this.aliases.find({tenantId,...scope},transactionOptions()).limit(20001).toArray();if(aliases.length>20000)throw new HttpError(422,'analytics_alias_limit');
+  const lookup=new Map(aliases.map(a=>[a.anonymousId,a.distinctId]));return rows.map(row=>({...row,distinctId:lookup.get(row.distinctId)??row.distinctId}));
  }
 }

@@ -44,7 +44,7 @@ export async function createRepositories(db: Db): Promise<Repositories & { ident
   const learning = new LearningRepository(db);
   const vaulta = new VaultaRepository(db);
   const business = new BusinessRepository(db);
-  await Promise.all([configs.initialize(), events.initialize(), identity.initialize(), siza.initialize(), learning.initialize(), vaulta.initialize(), business.initialize(), scheduler.initialize(),sdkKeys.initialize(),publishing.initialize(),learningAdmin.initialize(),integrations.initialize(),support.initialize(),pulseFlags.initialize(),harborProjects.initialize(),pigeonTemplates.initialize(),kuberaProducts.initialize(),kuberaOrders.initialize()]);
+  await Promise.all([configs.initialize(), events.initialize(), identity.initialize(), siza.initialize(), learning.initialize(), vaulta.initialize(), business.initialize(), scheduler.initialize(),sdkKeys.initialize(),publishing.initialize(),learningAdmin.initialize(),integrations.initialize(),support.initialize(),pulseFlags.initialize(),harborProjects.initialize(),pigeonTemplates.initialize(),kuberaProducts.initialize(),kuberaOrders.initialize(),pulseAnalytics.initialize()]);
   return { pulseAnalytics,kuberaOrders,harborProjects,pigeonTemplates,kuberaProducts,pulseFlags,support,integrations,learningAdmin,publishing,sdkKeys,scheduler, transaction: transactionRunner(db), business, vaulta, learning, identity, siza, configs, events, async ping() { await db.command({ ping: 1 }); } };
 }
 export async function connectMongo(uri: string, database: string) {

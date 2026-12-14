@@ -24,10 +24,10 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 | C03 | Podium | 8 | 0 | 1 | 7 | 0 | 0 |
 | C04 | Harbor | 7 | 0 | 1 | 6 | 0 | 0 |
 | C05 | Kingsman and Pigeon | 7 | 0 | 4 | 3 | 0 | 0 |
-| C06 | Pulse | 7 | 1 | 3 | 3 | 0 | 0 |
+| C06 | Pulse | 7 | 2 | 2 | 3 | 0 | 0 |
 | C07 | Kubera | 7 | 1 | 1 | 5 | 0 | 0 |
 | C08 | End-to-end closure | 8 | 0 | 3 | 3 | 0 | 2 |
-| Total | | 60 | 9 | 21 | 27 | 1 | 2 |
+| Total | | 60 | 10 | 20 | 27 | 1 | 2 |
 
 ## C01 — Structural consolidation
 
@@ -96,7 +96,7 @@ Canonical destinations are recorded in the seven source-import manifests. The re
 
 | ID | Acceptance item | State | Evidence / remaining |
 | --- | --- | --- | --- |
-| C06-01 | Event ingestion, scope and identity/profile/alias management | Partial | Native scoped events; profiles/aliases pending |
+| C06-01 | Event ingestion, scope and identity/profile/alias management | Implemented | Native events, scoped profiles and alias binding, alias-aware reports, admin UI and Mongo tests; qualification pending |
 | C06-02 | Feature flags, rollout and deterministic variants | Partial | Original evaluation engine adopted; wider lifecycle pending |
 | C06-03 | Trends, funnels and retention | Implemented | Original analytics rules adapted to tenant/project/environment-scoped Mongo receipt-time reports, React workspace, unit and integration tests. 90-day/20,000-event limit; window-relative retention and immature cohort markers. Qualification pending |
 | C06-04 | Experiment lifecycle and goal attribution | Planned | Original source available |
@@ -142,3 +142,5 @@ Next priority: C01 qualification, then C02–C07 functional adoption. C08 is the
 - Pulse source reference: `server/modules/pulse/_source/server.ts` analytics routes; native `analytics.ts`, `analytics-router.ts`, UI `AnalyticsWorkspace.tsx`.
 - Kubera source reference: `server/modules/kubera/_source/index.ts` orders and invoices plus `shared/kubera/_source/contracts/index.ts`; native `orders.ts`, routes and `OrdersWorkspace.tsx`. Outbox delivery and settlement remain separate items. Original code retained.
 - Added unit, HTTP validation and disposable MongoDB tests. Latest qualification must pass before Complete status.
+
+- Follow-up: fixed Kubera order key state typing reported by SAP qualification 49212423791; added source-derived Pulse profiles/aliases from original identify/users routes. Alias chain concurrency hardening and live SDK remain follow-ups. New qualification required.
