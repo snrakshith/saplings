@@ -2,6 +2,14 @@
 
 Low-level security library implementations. Existing Defender, Kingsman and Harbor policy services are not replaced.
 
+## Root imports (Node.js)
+
+```ts
+import { bcrypt, cors, jwt, helmet, DOMPurify } from '@saplings/security-primitives';
+```
+
+All five library families are exposed at the root. Use the DOMPurify subpath directly for browser-only sanitization; the aggregate security root is intentionally Node-only.
+
 ```ts
 import bcrypt from '@saplings/security-primitives/bcrypt';
 import cors from '@saplings/security-primitives/cors';
@@ -36,3 +44,7 @@ const claims = jwt.verify(token, verificationKey, { algorithms: ['RS256'], issue
 ```
 
 Use an explicit algorithm allowlist, issuer, audience and appropriate keys. Decoding alone does not verify a token. Helmet is an HTTP header middleware, not a complete authorization policy. Existing Kingsman and Defender policies remain authoritative where already integrated.
+
+## Source layout and licenses
+
+Each library lives directly under `src/`. The package-root LICENSE retains all original upstream copyright and license notices. Module-specific provenance remains in UPSTREAM.md files. Subpath exports are unchanged.

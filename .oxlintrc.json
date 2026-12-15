@@ -5,8 +5,21 @@
     "packages/uikit/src/validation/compat/**",
     "packages/chance/src/vendor/**",
     "packages/http-errors/src/vendor/**",
-    "packages/utils/src/vendor/**",
-    "packages/security-primitives/src/vendor/**"
+    "packages/utils/src/slugify/**",
+    "packages/utils/src/currency/**",
+    "packages/utils/src/decimal/**",
+    "packages/utils/src/camelcase/**",
+    "packages/utils/src/nanoid/**",
+    "packages/utils/src/lodash/**",
+    "packages/utils/src/marked/**",
+    "packages/utils/src/rrule/**",
+    "packages/utils/src/qrcode/**",
+    "packages/utils/src/dayjs/**",
+    "packages/security-primitives/src/bcrypt/**",
+    "packages/security-primitives/src/cors/**",
+    "packages/security-primitives/src/dompurify/**",
+    "packages/security-primitives/src/jwt/**",
+    "packages/security-primitives/src/helmet/**"
   ],
   "rules": {
     "no-dupe-keys": "error",

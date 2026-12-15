@@ -54,3 +54,7 @@ Current delivery: 15/15 upstream library runtimes imported, 0/15 planned, 0/15 f
 
 - The second run passed frozen dependency installation. Fixed its reported Helmet NodeNext import extension, applied the exact CI formatter diff, and synchronized Mintlify package navigation and both guides.
 - Public-registry generated-template qualification remains blocked by the unpublished/unavailable @saplings/uikit package (registry 404). The SAP source preservation and existing CodeQL findings are outside the shared package import scope. No qualification gate was disabled.
+
+## Root exports and direct source layout
+
+Both package roots export all library families (10 utilities, 5 security primitives), with matching declarations. Existing subpaths and platform-specific QRCode/Nano ID resolution are preserved; the security root remains Node-only. All 15 module directories now sit directly under src/; upstream license notices are consolidated into the two package-root LICENSE files, preserving original notices and per-module provenance. Nested CommonJS package boundaries remain required. Added root/subpath identity, structure and declaration regression checks.

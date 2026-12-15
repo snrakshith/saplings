@@ -4,25 +4,25 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const vendor = new URL('../src/vendor/', import.meta.url);
+const src = new URL('../src/', import.meta.url);
 const dist = new URL('../dist/', import.meta.url);
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
-for (const name of readdirSync(vendor)) {
+for (const { name } of readdirSync(src, { withFileTypes: true }).filter((entry) =>
+  entry.isDirectory(),
+)) {
   if (name !== 'helmet') {
-    cpSync(new URL(name + '/', vendor), new URL(name + '/', dist), { recursive: true });
+    cpSync(new URL(name + '/', src), new URL(name + '/', dist), { recursive: true });
   }
 }
-const helmet = new URL('helmet/', vendor);
+const helmet = new URL('helmet/', src);
 const helmetDist = new URL('helmet/', dist);
 mkdirSync(helmetDist, { recursive: true });
-for (const metadata of ['LICENSE', 'UPSTREAM.md']) {
-  copyFileSync(new URL(metadata, helmet), new URL(metadata, helmetDist));
-}
+copyFileSync(new URL('UPSTREAM.md', helmet), new URL('UPSTREAM.md', helmetDist));
 
 function compile(name, entry, options) {
-  const source = new URL(name + '/', vendor);
+  const source = new URL(name + '/', src);
   const output = new URL(name + '/', dist);
   execFileSync(
     process.execPath,

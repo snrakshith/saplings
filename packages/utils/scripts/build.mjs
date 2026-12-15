@@ -14,29 +14,31 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
-const vendor = new URL('../src/vendor/', import.meta.url);
+const src = new URL('../src/', import.meta.url);
 const dist = new URL('../dist/', import.meta.url);
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 const sourceOnly = new Set(['marked', 'rrule', 'dayjs']);
-for (const name of readdirSync(vendor)) {
+for (const { name } of readdirSync(src, { withFileTypes: true }).filter((entry) =>
+  entry.isDirectory(),
+)) {
   if (sourceOnly.has(name)) continue;
-  cpSync(new URL(name + '/', vendor), new URL(name + '/', dist), { recursive: true });
+  cpSync(new URL(name + '/', src), new URL(name + '/', dist), { recursive: true });
 }
 for (const name of ['marked', 'rrule']) {
-  const source = new URL(name + '/', vendor);
+  const source = new URL(name + '/', src);
   const target = new URL(name + '/', dist);
   mkdirSync(target, { recursive: true });
   for (const metadata of readdirSync(source).filter((file) =>
-    /^(LICEN[CS]E|UPSTREAM\.md|package\.json)$/.test(file),
+    /^(UPSTREAM\.md|package\.json)$/.test(file),
   )) {
     copyFileSync(new URL(metadata, source), new URL(metadata, target));
   }
 }
 
 function compile(name, entry, options) {
-  const source = new URL(name + '/', vendor);
+  const source = new URL(name + '/', src);
   const output = new URL(name + '/', dist);
   execFileSync(
     process.execPath,
@@ -77,7 +79,7 @@ compile('rrule', 'index.ts', [
 
 // Preserve upstream Day.js source in git; compile each module into one CommonJS
 // package, retaining a single core instance shared by every locale and plugin.
-const dayjs = new URL('dayjs/', vendor);
+const dayjs = new URL('dayjs/', src);
 const dayjsDist = new URL('dayjs/', dist);
 mkdirSync(dayjsDist, { recursive: true });
 const inputRoot = fileURLToPath(new URL('src/', dayjs));
@@ -130,9 +132,7 @@ for (const file of readdirSync(join(outputRoot, 'locale'))) {
   );
 }
 writeFileSync(new URL('package.json', dayjsDist), '{ "type": "commonjs" }\n');
-for (const metadata of ['LICENSE', 'UPSTREAM.md']) {
-  copyFileSync(new URL(metadata, dayjs), new URL(metadata, dayjsDist));
-}
+copyFileSync(new URL('UPSTREAM.md', dayjs), new URL('UPSTREAM.md', dayjsDist));
 
 for (const name of ['index.js', 'index.d.ts']) {
   copyFileSync(new URL('../src/' + name, import.meta.url), new URL(name, dist));
