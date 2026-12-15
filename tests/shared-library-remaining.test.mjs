@@ -33,6 +33,23 @@ describe('remaining shared utility imports', () => {
     );
   });
 
+  it('preserves Markdown link captures and rejects malformed link candidates', async () => {
+    expect(await marked('[`one` and `two`](https://example.com "title")')).toContain(
+      '<a href="https://example.com" title="title"><code>one</code> and <code>two</code></a>',
+    );
+    expect(await marked('![`a]b`](https://example.com "title")')).toContain(
+      '<img src="https://example.com" alt="a]b" title="title">',
+    );
+    expect(await marked('*[`a]b`][id]*\n\n[id]: https://example.com')).toContain(
+      '<em><a href="https://example.com"><code>a]b</code></a></em>',
+    );
+    expect(await marked('[``](https://example.com)')).toContain(
+      '<a href="https://example.com">``</a>',
+    );
+    const malformed = '[' + '`a` '.repeat(128) + '](https://example.com "unterminated)';
+    expect(await marked(malformed)).not.toContain('<a href=');
+  });
+
   it('expands recurring rules and exclusions deterministically', () => {
     const start = new Date('2026-01-06T09:00:00Z');
     const rule = new RRule({

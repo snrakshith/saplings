@@ -42,3 +42,7 @@ Final previous head 6b12b790: documentation, format/lint, root typecheck, supply
 ### Qualification stage boundary
 
 The greenfield workspace cannot install unpublished @saplings/uikit from the public registry before merging/releasing it. PR checks continue to build local package tarballs, validate their digests, install all three generated templates, execute their tests and build them. Public-registry template verification is retained as a manual SAP workflow matrix and added as a required post-publish matrix in the npm Release workflow. It does not run on pull requests; this is an explicit release-stage change, not evidence that a public package exists. No package has been published. A failed post-publish check fails that release workflow. Public-registry readiness remains unverified/blocked until the actual artifacts are available.
+
+## Head af31403: final SAST remediation
+
+CI, SAP Qualification, Documentation Pages and standalone lockfile qualification passed on af31403d32679595cccbbed75c651465ab45a9e1. DevSecOps run 49469141169 failed only at the SAST policy gate: two `js/redos` findings in Marked `rules.ts` (lines 521 and 576). IaC and supply-chain checks passed. The follow-up changes make link-label code-span consumption atomic, retain the trailing literal-backtick case, preserve the tokenizer capture layout and add parsing regression tests. The security policy, scanner scope and severity thresholds are unchanged. The new head still requires full CI and CodeQL qualification; public npm registry qualification remains a release-stage blocker.

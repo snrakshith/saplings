@@ -512,13 +512,15 @@ const tag = edit(
   .getRegex();
 
 // One matched pair of brackets, holding no bracket of its own.
-// A backtick run starts only at its boundary and consumes the entire run.
-// This prevents repartitioning one run across repeated label alternatives.
+// Match a complete pair of backtick runs atomically: the lookahead captures
+// the token once and the backreference consumes it without repartitioning it.
+// Unmatched runs of two or more backticks are allowed only at the label end.
+// Tokenizer removes the internal labelCode capture from link match arrays.
 const _inlineLabelBrackets = /\[(?:\\[\s\S]|[^\[\]\\])*\]/;
 // CommonMark lets the brackets in a link label nest to any depth, which a regex
 // cannot follow, so it stops at a fixed one. Two levels is what the spec suite
 // asks for: a third and a fourth flip no further example.
-const _inlineLabel = edit(/(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|(?<!`)`+(?!`)(?:[^`]*`+(?!`)|(?<=``)(?=\]))|[^\[\]\\`])*?/)
+const _inlineLabel = edit(/(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|(?<!`)(?=(?<labelCode>`+[^`]+`+))\k<labelCode>|[^\[\]\\`])*?(?:(?<!`)`{2,})?/)
   .replace('brackets', _inlineLabelBrackets)
   .getRegex();
 
@@ -573,7 +575,7 @@ const nolink = edit(/^!?\[(ref)\](?:\[\])?/)
 // label CommonMark allows: "A link label can have at most 999 characters
 // inside the square brackets."
 const _boundedBlockLabel = /(?!\s*\])(?:\\[\s\S]|[^\[\]\\]){1,999}/;
-const _boundedInlineLabel = edit(/(?:[^\[\]\\`]*(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|(?<!`)`+(?!`)(?:[^`]*`+(?!`)|(?<=``)(?=\])))){0,999}?[^\[\]\\`]*?/)
+const _boundedInlineLabel = edit(/(?:[^\[\]\\`]*(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|(?<!`)(?=(?<labelCode>`+[^`]+`+))\k<labelCode>)){0,999}?[^\[\]\\`]*?(?:(?<!`)`{2,})?/)
   .replace('brackets', _inlineLabelBrackets)
   .getRegex();
 

@@ -1037,6 +1037,10 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
     if (first !== 91 && first !== 33) return; // [ or !
     const cap = this.rules.inline.link.exec(src);
     if (cap) {
+      // Internal atomic code-span capture is not part of the link match API.
+      if (cap.groups && Object.hasOwn(cap.groups, 'labelCode')) {
+        cap.splice(2, 1);
+      }
       const labelStart = cap[0].charAt(0) === '!' ? 2 : 1;
       if (!this.options.pedantic && isLabelEndInsideToken(src, cap[1], labelStart, this.rules)) {
         return;
@@ -1116,6 +1120,10 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {
     let cap;
     if ((cap = this.rules.inline.reflink.exec(src))
       || (cap = this.rules.inline.nolink.exec(src))) {
+      // Internal atomic code-span capture is not part of the link match API.
+      if (cap.groups && Object.hasOwn(cap.groups, 'labelCode')) {
+        cap.splice(2, 1);
+      }
       const labelStart = cap[0].charAt(0) === '!' ? 2 : 1;
       if (!this.options.pedantic && isLabelEndInsideToken(src, cap[1], labelStart, this.rules)) {
         return;

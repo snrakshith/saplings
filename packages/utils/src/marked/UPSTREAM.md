@@ -18,3 +18,5 @@ Upstream markedjs/marked@v18.4.1; complete TypeScript library source, compiled l
 - LICENSE (4bd2d4a084987ab634893a29f72ff6d1a67bf658)
 
 Local security hardening: inline comments use a direct grammar expression; link-label code-span alternatives require complete backtick runs to avoid ambiguous repeated backtracking. Markdown output remains unsanitized; callers must sanitize HTML for untrusted input.
+
+PR #159 follow-up: link-label code-span tokens are captured atomically and consumed by backreference, with unmatched backtick runs restricted to the label end. Tokenizer preserves the original capture layout for URLs, titles, and references. Regression cases exercise inline links, images, reference links, literal backticks and malformed candidates.
