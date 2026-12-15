@@ -16,6 +16,9 @@ const tree = (revision, path) => git('rev-parse', revision + ':' + path);
 // original main commit and can be set to a new main merge-base after a rebase.
 const ongoing = process.argv.includes('--ongoing');
 const comparison = process.argv.slice(2).find(value => !value.startsWith('--')) ?? manifest.baseline;
+const adaptations = JSON.parse(readFileSync(new URL('../docs/source-verification-adaptations.json', import.meta.url), 'utf8')).adaptations;
+const reviewed = new Map(adaptations.map(row => [row.source, row]));
+invariant(reviewed.size === adaptations.length, 'Duplicate source verification adaptation');
 try {
   git('cat-file', '-e', manifest.baseline + '^{commit}');
   git('cat-file', '-e', manifest.snapshotCommit + '^{commit}');
@@ -44,7 +47,20 @@ for (const product of manifest.products) {
   invariant(tree(manifest.baseline, product.original) === product.tree, 'Historical source mismatch: ' + product.id);
   invariant(tree(manifest.snapshotCommit, product.snapshot) === product.tree, 'Historical copy mismatch: ' + product.id);
   const original = tree(comparison, product.original);
-  invariant(tree('HEAD', product.original) === original, 'Original product changed: ' + product.id);
+  if (tree('HEAD', product.original) !== original) {
+    invariant(ongoing, 'Original product changed: ' + product.id);
+    const before = [...originalRoot].filter(([path]) => path.startsWith(product.original + '/'));
+    const after = [...currentRoot].filter(([path]) => path.startsWith(product.original + '/'));
+    invariant(before.length === after.length, 'Original product file inventory changed: ' + product.id);
+    for (const [path, value] of before) {
+      if (currentRoot.get(path) === value) continue;
+      const row = reviewed.get(path);
+      invariant(row && row.product === product.id, 'Unreviewed original product change: ' + path);
+      invariant(row.snapshotCommit === manifest.snapshotCommit && tree(row.snapshotCommit, row.snapshotPath) === row.originalSha, 'Original reviewed fixture missing: ' + path);
+      invariant(tree(comparison, path) === row.originalSha && tree('HEAD', path) === row.adaptedSha, 'Reviewed fixture hash mismatch: ' + path);
+      invariant(currentRoot.get(path) === value.replace(row.originalSha, row.adaptedSha), 'Reviewed fixture mode or type changed: ' + path);
+    }
+  }
 }
 for (const path of manifest.excluded) {
   invariant(tree('HEAD', path) === tree(comparison, path), 'Excluded product changed: ' + path);
@@ -53,4 +69,4 @@ const sapPaths = git('ls-tree', '--name-only', 'HEAD:sap').split('\n');
 for (const forbidden of ['reference', 'legacy', 'atlas', 'apps', 'platforms', 'ports']) {
   invariant(!sapPaths.includes(forbidden), 'Duplicate or excluded runtime tree: sap/' + forbidden);
 }
-console.log('SAP source baseline verified: seven products, unchanged original tree, no duplicate source roots.');
+console.log('SAP source baseline verified: seven historical product trees, exact reviewed ongoing fixture adaptations, no duplicate source roots.');

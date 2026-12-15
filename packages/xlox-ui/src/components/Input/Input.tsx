@@ -34,7 +34,7 @@ const InputContainer = styled.div`
 const StyledInput = styled.input<{ hasError?: boolean }>`
   width: 100%;
   padding: ${(props) => `${(props.theme as XloxTheme).spacing(1)} ${(props.theme as XloxTheme).spacing(1.5)}`};
-  font-family: ${(props) => (props.theme as XloxTheme).typography.body1.fontFamily};
+  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
   font-size: ${(props) => (props.theme as XloxTheme).typography.body1.fontSize};
   color: ${(props) => (props.theme as XloxTheme).colors.text.primary};
   background-color: ${(props) => (props.theme as XloxTheme).colors.background.paper};

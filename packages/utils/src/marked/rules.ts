@@ -498,7 +498,8 @@ const autolink = edit(/^<(scheme:[^ \x00-\x1f<>]*|email)>/)
   .replace('email', /[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+(@)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![-_])/)
   .getRegex();
 
-const _inlineComment = edit(_comment).replace('(?:-->|$)', '-->').getRegex();
+// Match an inline comment as a grammar token, not as an HTML sanitizer.
+const _inlineComment = /<!--(?:-?>|[\s\S]*?-->)/;
 const tag = edit(
   '^comment'
     + '|^</[a-zA-Z][a-zA-Z0-9-]*\\s*>' // self-closing tag
@@ -511,11 +512,13 @@ const tag = edit(
   .getRegex();
 
 // One matched pair of brackets, holding no bracket of its own.
+// A backtick run starts only at its boundary and consumes the entire run.
+// This prevents repartitioning one run across repeated label alternatives.
 const _inlineLabelBrackets = /\[(?:\\[\s\S]|[^\[\]\\])*\]/;
 // CommonMark lets the brackets in a link label nest to any depth, which a regex
 // cannot follow, so it stops at a fixed one. Two levels is what the spec suite
 // asks for: a third and a fourth flip no further example.
-const _inlineLabel = edit(/(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|`+(?!`)[^`]*?`+(?!`)|``+(?=\])|[^\[\]\\`])*?/)
+const _inlineLabel = edit(/(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|(?<!`)`+(?!`)(?:[^`]*`+(?!`)|(?=\]))|[^\[\]\\`])*?/)
   .replace('brackets', _inlineLabelBrackets)
   .getRegex();
 
@@ -570,7 +573,7 @@ const nolink = edit(/^!?\[(ref)\](?:\[\])?/)
 // label CommonMark allows: "A link label can have at most 999 characters
 // inside the square brackets."
 const _boundedBlockLabel = /(?!\s*\])(?:\\[\s\S]|[^\[\]\\]){1,999}/;
-const _boundedInlineLabel = edit(/(?:[^\[\]\\`]*(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|`+(?!`)[^`]*?`+(?!`)|``+(?=\]))){0,999}?[^\[\]\\`]*?/)
+const _boundedInlineLabel = edit(/(?:[^\[\]\\`]*(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|(?<!`)`+(?!`)(?:[^`]*`+(?!`)|(?=\])))){0,999}?[^\[\]\\`]*?/)
   .replace('brackets', _inlineLabelBrackets)
   .getRegex();
 

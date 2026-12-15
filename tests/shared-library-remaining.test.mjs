@@ -1,15 +1,12 @@
 import { randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { marked, Marked } from '@saplings/utils/marked';
 import { RRule, RRuleSet, rrulestr } from '@saplings/utils/rrule';
 import QRCode from '@saplings/utils/qrcode';
 import BrowserQRCode from '@saplings/utils/qrcode/browser';
 import toSJIS from '@saplings/utils/qrcode/to-sjis';
-import dayjs from '@saplings/utils/dayjs';
-import utc from '@saplings/utils/dayjs/plugin/utc';
-import timezone from '@saplings/utils/dayjs/plugin/timezone';
-import customParseFormat from '@saplings/utils/dayjs/plugin/customParseFormat';
-import '@saplings/utils/dayjs/locale/fr';
 import jwt from '@saplings/security-primitives/jwt';
 import helmet from '@saplings/security-primitives/helmet';
 
@@ -54,24 +51,14 @@ describe('remaining shared utility imports', () => {
     expect(QRCode.create('漢字', { toSJISFunc: toSJIS }).segments[0].mode.id).toBe('Kanji');
   });
 
-  it('loads Day.js plugins and locales against the same core', () => {
-    dayjs.extend(utc);
-    dayjs.extend(timezone);
-    dayjs.extend(customParseFormat);
-    expect(dayjs('2026-01-31').add(1, 'month').format('YYYY-MM-DD')).toBe('2026-02-28');
-    expect(dayjs('31/02/2026', 'DD/MM/YYYY', true).isValid()).toBe(false);
-    expect(dayjs.utc('2026-01-01T00:00:00Z').tz('Asia/Kolkata').format('HH:mm Z')).toBe(
-      '05:30 +05:30',
-    );
-    const instant = dayjs.utc('2026-01-01T00:00:00Z');
-    const india = instant.tz('Asia/Kolkata');
-    expect(india.utcOffset()).toBe(330);
-    expect(india.valueOf()).toBe(instant.valueOf());
-    expect(instant.tz('America/New_York').format('YYYY-MM-DD HH:mm Z')).toBe(
-      '2025-12-31 19:00 -05:00',
-    );
-    expect(dayjs.utc('2026-07-01T00:00:00Z').tz('America/New_York').utcOffset()).toBe(-240);
-    expect(dayjs('2026-01-01').locale('fr').format('MMMM')).toBe('janvier');
+  it('loads Day.js plugins and locales against the same native package core', () => {
+    const fixture = fileURLToPath(new URL('./fixtures/dayjs-native-regression.mjs', import.meta.url));
+    for (const TZ of ['UTC', 'America/Los_Angeles', 'Asia/Kolkata']) {
+      execFileSync(process.execPath, [fixture], {
+        env: { ...process.env, TZ },
+        stdio: 'pipe',
+      });
+    }
   });
 });
 

@@ -16,3 +16,5 @@ Upstream markedjs/marked@v18.4.1; complete TypeScript library source, compiled l
 - src/marked.ts (685e4728244b9e41b22c5502354d3ac3a836474d)
 - src/rules.ts (4dc337901f3254c2556ce2c1346442c164fbaeca)
 - LICENSE (4bd2d4a084987ab634893a29f72ff6d1a67bf658)
+
+Local security hardening: inline comments use a direct grammar expression; link-label code-span alternatives require complete backtick runs to avoid ambiguous repeated backtracking. Markdown output remains unsanitized; callers must sanitize HTML for untrusted input.

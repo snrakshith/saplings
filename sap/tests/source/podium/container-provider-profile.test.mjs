@@ -58,7 +58,7 @@ function eksFixture({autoscaling=false}={}){
  const host={bindings:[{scope,context:'fixture',namespaceUid:uid}],...(autoscaling?{autoscaling:{cpuTargetPercent:65}}:{}),async authorize(){return true;},async qualify(){return true;},async dispatch(_i,write){await write();return 'submitted';},async probe(i){assert.equal(i.hostname,'app.'+t.namespace+'.svc.cluster.local');return probe;},
  async runner(args,stdin){
  if(args.includes('jsonpath={.metadata.uid}'))return {stdout:uid};
- if(args.includes('endpointslices.discovery.k8s.io'))return {stdout:JSON.stringify(endpoints())};
+ if(args.some(arg=>arg==='endpointslices.discovery.k8s.io'))return {stdout:JSON.stringify(endpoints())};
  if(args.includes('replicasets'))return {stdout:JSON.stringify({items:[{metadata:{namespace:t.namespace,name:'app-rs',uid:'rs-uid',ownerReferences:[{kind:'Deployment',name:'app',uid:rsOwner,controller:true}]}}]})};
  if(args.includes('pods'))return {stdout:JSON.stringify({items:[diagnosticPod()]})};
  if(args.includes('logs')){

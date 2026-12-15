@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "adaptations": [
+    {
+      "product": "podium",
+      "source": "platforms/podium/tests/container-provider-profile.test.mjs",
+      "destination": "sap/tests/source/podium/container-provider-profile.test.mjs",
+      "snapshotCommit": "034ee885096c0cca4bdf1be54424ade74e3a4c15",
+      "snapshotPath": "sap/reference/podium/tests/container-provider-profile.test.mjs",
+      "originalSha": "5fbfad1ac249a33c89a3040618175f547505120f",
+      "originalSize": 18970,
+      "adaptedSha": "a05cfa75c9cd0cd3a1a451d1ec1b0ef360c20040",
+      "adaptedSize": 18977,
+      "reason": "Exact CLI argument comparison in a test fixture; array membership is not URL validation. Preserve historical fixture blob and verify the single reviewed adaptation."
+    }
+  ]
+}

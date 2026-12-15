@@ -229,3 +229,5 @@ iamkun/dayjs@v1.11.23. Entire upstream runtime source, plugins, locales and decl
 - types/plugin/weekday.d.ts (87a8025a3f7f5542804c680658853e00f9bbf672)
 
 Local compatibility fix: timezone offset calculation uses numeric Intl calendar fields rather than re-parsing locale strings. Instance conversion applies the offset to the original instant; keepLocalTime preserves wall-clock time. Regression qualification covers fractional offsets and DST.
+
+Additional compatibility qualification: use a UTC-configured core instance directly and exercise the built package through Node's native loader under three host time zones, including root/subpath identity, DST, wall-clock preservation and locale loading.

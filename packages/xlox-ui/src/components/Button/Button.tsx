@@ -17,7 +17,7 @@ const StyledButton = styled.button<ButtonProps>`
   justify-content: center;
   border: none;
   cursor: pointer;
-  font-family: ${(props) => (props.theme as XloxTheme).typography.button.fontFamily};
+  font-family: ${(props) => (props.theme as XloxTheme).typography.fontFamily};
   font-size: ${(props) => {
     const theme = props.theme as XloxTheme;
     switch (props.size) {

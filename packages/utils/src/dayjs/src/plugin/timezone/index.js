@@ -98,7 +98,7 @@ export default (o, c, d) => {
     const oldOffset = this.utcOffset()
     const date = this.toDate()
     const offset = tzOffset(+date, timezone)
-    let ins = d.utc(date).locale(this.$L).utcOffset(offset)
+    let ins = d(date, { locale: this.$L, utc: true }).utcOffset(offset)
     if (keepLocalTime) {
       ins = ins.add(oldOffset - offset, MIN)
     }
