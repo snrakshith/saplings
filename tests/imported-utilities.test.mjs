@@ -14,7 +14,7 @@ function assertNativeIdentity(packageName) {
       [
         "import assert from 'node:assert/strict';",
         "import { createRequire } from 'node:module';",
-        "const require = createRequire(import.meta.url);",
+        'const require = createRequire(import.meta.url);',
         'const name = process.argv[1];',
         'assert.equal((await import(name)).default, require(name));',
       ].join('\n'),

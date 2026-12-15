@@ -1,0 +1,36 @@
+# Consolidated dependency and CI qualification
+
+## Scope
+
+PR #159 consolidates #152–#158; #149–#151 were already merged. All seven dependency versions were verified in the combined manifests and lockfiles. No original branch was deleted. The root lockfile keeps existing workspace links and uses the dependency graph of the two Dependabot updates. The independent xlox-ui package-lock was generated using npm on GitHub Actions, then committed. Jest environment, Jest types and ts-jest were aligned with the Jest major update.
+
+## Changes and qualification
+
+- Frozen root pnpm installation and independent npm ci have passed in CI on the combined changes. Full qualification of the final head remains mandatory.
+- CI formatting: applied reported formatter changes.
+- CommonJS/ESM identity: test actual native Node loader identity in a single process, instead of comparing transformed Vitest modules to native require cache objects.
+- Day.js: derive timezone offset from numeric Intl calendar components and convert the original instant; assert fractional offset, epoch preservation, DST and strict parsing. Requires new CI evidence.
+- Architecture: add accurate capability diagrams for Chance, HTTP errors, and security primitives; replace stale utility overview.
+- SAP: strict original migration-only comparison remains available; ongoing mode still validates historical product/snapshot trees, protected original products, absence of duplicate roots and separate source-disposition integrity. The combined PR passed source preservation, disposition, typecheck, unit/HTTP contracts and production build before the next CI iteration.
+- xlox-ui: standalone frozen installation passed and nine actual tests passed. The commented-only prd/test.tsx demo was discovered as an empty Jest suite; exclude this exact non-test file and keep real tests enabled.
+
+## Remaining blockers
+
+- Public-registry generated templates cannot fetch @saplings/uikit (HTTP 404); source-built local pack qualification is separate and must also pass. Do not publish packages, substitute a mock package or silently turn public-registry verification into a success.
+- CodeQL previously reported 102 high-severity/error-policy findings (including repeated locations) on PR #151. Treat as findings requiring individual triage, not proof that each is exploitable. Retained historical source must not be altered just to suppress scanner output. No exclusion, severity downgrade or gate bypass has been applied.
+
+| Rule | Reported occurrences |
+| --- | ---: |
+| js/bad-tag-filter | 1 |
+| js/incomplete-sanitization | 1 |
+| js/insufficient-password-hash | 8 |
+| js/incomplete-url-substring-sanitization | 2 |
+| js/code-injection | 4 |
+| js/cors-misconfiguration-for-credentials | 1 |
+| js/clear-text-storage-of-sensitive-data | 4 |
+| js/sql-injection | 72 |
+| js/type-confusion-through-parameter-tampering | 2 |
+| js/polynomial-redos | 5 |
+| js/redos | 2 |
+
+Evidence: CI run 49463055854; DevSecOps run 49463055901; SAP Qualification run 49463055869; standalone lockfile generation run 49465735024; combined qualification runs 49466100589 and 49466100564. Verify the final head and address the outstanding findings and public registry dependency before merging. No green result is inferred from a previous SHA.
