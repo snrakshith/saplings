@@ -67,7 +67,9 @@ describe('remaining shared utility imports', () => {
   });
 
   it('loads Day.js plugins and locales against the same native package core', () => {
-    const fixture = fileURLToPath(new URL('./fixtures/dayjs-native-regression.mjs', import.meta.url));
+    const fixture = fileURLToPath(
+      new URL('./fixtures/dayjs-native-regression.mjs', import.meta.url),
+    );
     for (const TZ of ['UTC', 'America/Los_Angeles', 'Asia/Kolkata']) {
       execFileSync(process.execPath, [fixture], {
         env: { ...process.env, TZ },

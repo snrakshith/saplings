@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {createHash} from 'node:crypto';
+import {verifySourceBytes} from '../scripts/source-integrity.mjs';
 const root=new URL('../../',import.meta.url);
 const products=['siza','podium','harbor','kingsman','pigeon','pulse','kubera'];
 const all=new Set();
@@ -18,8 +18,7 @@ for(const product of products)test('relocated '+product+' source provenance and 
   assert.ok(allowed(product,row),row.destination);assert.ok(!seen.has(row.source));seen.add(row.source);
   assert.ok(!all.has(row.destination)||row.state==='native-exact',row.destination);all.add(row.destination);
   assert.ok(!existsSync(new URL(row.previousDestination,root)),'Duplicate previous path: '+row.previousDestination);
-  const bytes=readFileSync(new URL(row.destination,root));assert.equal(bytes.length,row.size);
-  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),row.sha,row.destination);
+  verifySourceBytes(product,row,row.state==='verification-input'?'retain-verification-input':undefined);
  }
  assert.equal(seen.size,Object.values(manifest.counts).reduce((a,b)=>a+b,0));
 });
