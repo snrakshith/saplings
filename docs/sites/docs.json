@@ -104,6 +104,7 @@
           "uikit/remote-config",
           "packages/miner",
           "packages/security",
+          "packages/security-primitives",
           "packages/adapters"
         ]
       },
@@ -123,6 +124,7 @@
           "uikit/react",
           "packages/testing",
           "packages/chance",
+          "packages/utils",
           "packages/uikit",
           "uikit/forms",
           "uikit/state",

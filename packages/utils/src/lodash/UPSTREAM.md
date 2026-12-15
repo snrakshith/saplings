@@ -1,0 +1,20 @@
+# Upstream
+
+Unmodified runtime and declaration files. The nested package.json supplies CommonJS resolution.
+
+- lodash/lodash@4.18.1:lodash.js (8634cab16747f81f9336d1a231dc501af460179d)
+- lodash/lodash@4.18.1:LICENSE (77c42f1408a38a0609cac12c887616cb21bfb736)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:LICENSE (c3ee6e73d5736bd3b45fa59722d0c61d12617a91)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/index.d.ts (f205e86069712d06987f3eb80462b9e3a47ac239)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/array.d.ts (a33a90316b18b16e43aedab1272fde130d506849)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/collection.d.ts (5f97d7d1a88984657337e7bf0791b4780e320258)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/common.d.ts (c69eda624163986d7daadf6d766fb2507bbe78e2)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/date.d.ts (cc652ae6c6d79cb8c9ee16a44aab035ed3d58f39)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/function.d.ts (00aa25e5f7c6718f4e0e3f835477e475dacc55e7)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/lang.d.ts (1adf7d1499eca032c61fa3193170847e210f5766)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/math.d.ts (7f925bbdc51943a3f3c8e6c67ffac56c3e6933ff)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/number.d.ts (ad9ce72ac4176681d9c7508201d926d0d98f1d0d)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/object.d.ts (b4c48f258ede1761e9f9b346fa5d62e3fde09207)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/seq.d.ts (f2511d96d5fb04105ce07d50fb5eaebbbf8a878f)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/string.d.ts (85eb5208f81ad731df86aa1584890cd500071a02)
+- DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/lodash/common/util.d.ts (caf2467fb6d989c8f47260969d732906182c2f83)
