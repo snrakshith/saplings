@@ -227,3 +227,5 @@ iamkun/dayjs@v1.11.23. Entire upstream runtime source, plugins, locales and decl
 - types/plugin/weekOfYear.d.ts (d98801455d827059279e25a2dccfe25e40128a1f)
 - types/plugin/weekYear.d.ts (df2533123e9622c8ec89797298ec7faa008bb159)
 - types/plugin/weekday.d.ts (87a8025a3f7f5542804c680658853e00f9bbf672)
+
+Local compatibility fix: timezone offset calculation uses numeric Intl calendar fields rather than re-parsing locale strings. Instance conversion applies the offset to the original instant; keepLocalTime preserves wall-clock time. Regression qualification covers fractional offsets and DST.

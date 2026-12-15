@@ -2644,4 +2644,4 @@ function createDOMPurify() {
 var purify_default = createDOMPurify();
 export { purify_default as default };
 
-//# sourceMappingURL=purify.es.mjs.map
+// Source map is not distributed with this imported runtime.

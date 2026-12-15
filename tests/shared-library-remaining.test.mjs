@@ -63,6 +63,14 @@ describe('remaining shared utility imports', () => {
     expect(dayjs.utc('2026-01-01T00:00:00Z').tz('Asia/Kolkata').format('HH:mm Z')).toBe(
       '05:30 +05:30',
     );
+    const instant = dayjs.utc('2026-01-01T00:00:00Z');
+    const india = instant.tz('Asia/Kolkata');
+    expect(india.utcOffset()).toBe(330);
+    expect(india.valueOf()).toBe(instant.valueOf());
+    expect(instant.tz('America/New_York').format('YYYY-MM-DD HH:mm Z')).toBe(
+      '2025-12-31 19:00 -05:00',
+    );
+    expect(dayjs.utc('2026-07-01T00:00:00Z').tz('America/New_York').utcOffset()).toBe(-240);
     expect(dayjs('2026-01-01').locale('fr').format('MMMM')).toBe('janvier');
   });
 });

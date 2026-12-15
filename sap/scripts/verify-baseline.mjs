@@ -14,7 +14,8 @@ const tree = (revision, path) => git('rev-parse', revision + ':' + path);
 
 // The baseline records historical inputs; the comparison base defaults to the
 // original main commit and can be set to a new main merge-base after a rebase.
-const comparison = process.argv[2] ?? manifest.baseline;
+const ongoing = process.argv.includes('--ongoing');
+const comparison = process.argv.slice(2).find(value => !value.startsWith('--')) ?? manifest.baseline;
 try {
   git('cat-file', '-e', manifest.baseline + '^{commit}');
   git('cat-file', '-e', manifest.snapshotCommit + '^{commit}');
@@ -31,8 +32,13 @@ for (const entries of [originalRoot, currentRoot]) {
     if (path.startsWith('sap/') || path === '.github/workflows/sap-qualification.yml') entries.delete(path);
   }
 }
-invariant(originalRoot.size === currentRoot.size, 'Unexpected root additions or removals outside sap/');
-for (const [path, value] of originalRoot) invariant(currentRoot.get(path) === value, 'Original path changed: ' + path);
+// The original migration-only check remains the default. Ongoing repository
+// PRs may change independent packages and workflows after migration; the
+// historical product snapshots and current original product trees remain protected.
+if (!ongoing) {
+  invariant(originalRoot.size === currentRoot.size, 'Unexpected root additions or removals outside sap/');
+  for (const [path, value] of originalRoot) invariant(currentRoot.get(path) === value, 'Original path changed: ' + path);
+}
 
 for (const product of manifest.products) {
   invariant(tree(manifest.baseline, product.original) === product.tree, 'Historical source mismatch: ' + product.id);

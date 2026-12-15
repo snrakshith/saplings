@@ -2,10 +2,6 @@ name: Consolidation lockfile qualification
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'packages/xlox-ui/package.json'
-      - 'packages/xlox-ui/package-lock.json'
-      - '.github/workflows/consolidation-lockfile.yml'
 permissions:
   contents: read
 jobs:
@@ -22,16 +18,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '26'
-      - name: Resolve independent npm lockfile
-        run: npm install --package-lock-only --ignore-scripts --workspaces=false --no-audit --no-fund
-      - name: Record resolved lockfile if changed
-        run: |
-          if ! git diff --quiet -- package-lock.json; then
-            node -e 'const s = require("node:fs").readFileSync("package-lock.json","utf8"); for(let i=0;i<s.length;i+=6000) console.log("XLOX_LOCK_CHUNK "+JSON.stringify(s.slice(i,i+6000)));'
-            echo "Commit the resolved standalone npm lockfile."
-            exit 1
-          fi
       - name: Frozen npm installation
         run: npm ci --ignore-scripts --workspaces=false
       - name: Standalone UI tests
         run: npm test -- --runInBand
+      - name: Standalone UI build
+        run: npm run build
