@@ -1,5 +1,5 @@
-import { randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { marked, Marked } from '@saplings/utils/marked';
@@ -16,6 +16,21 @@ describe('remaining shared utility imports', () => {
     expect(await marked('~~old~~')).toContain('<del>old</del>');
     const parser = new Marked({ async: true });
     expect(await parser.parse('**bold**')).toContain('<strong>bold</strong>');
+  });
+
+  it('preserves inline link labels and comments after regex hardening', async () => {
+    expect(await marked('Read [a nested [label]](https://example.com).')).toContain(
+      '<a href="https://example.com">a nested [label]</a>',
+    );
+    expect(await marked('[`a]b`](https://example.com)')).toContain(
+      '<a href="https://example.com"><code>a]b</code></a>',
+    );
+    expect(await marked('a <!-- comment --> b')).toContain('<!-- comment -->');
+    const label = 'a'.repeat(2048);
+    expect(await marked('[' + label + '](https://example.com)')).toContain(label + '</a>');
+    expect(await marked('[ref][id]\n\n[id]: https://example.com')).toContain(
+      '<a href="https://example.com">ref</a>',
+    );
   });
 
   it('expands recurring rules and exclusions deterministically', () => {

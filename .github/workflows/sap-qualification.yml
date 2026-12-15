@@ -38,7 +38,7 @@ jobs:
           elif [ -n "$BASE_SHA" ]; then
             npm run verify:baseline -- "$BASE_SHA" --ongoing
           else
-            npm run verify:baseline
+            npm run verify:baseline -- "$(git rev-parse HEAD)" --ongoing
           fi
       - name: Require committed lockfile
         run: git ls-files --error-unmatch package-lock.json
@@ -86,8 +86,11 @@ jobs:
       - name: Dependency audit
         run: npm audit --audit-level=high --workspaces=false
 
+  # Public registry qualification requires published packages. Keep it runnable
+  # explicitly and after npm publication; PRs qualify the source-built archives.
   qualify-generated:
-    name: Generated template (${{ matrix.category }})
+    if: github.event_name == 'workflow_dispatch'
+    name: Public registry generated template (${{ matrix.category }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -140,3 +143,8 @@ jobs:
             node --experimental-strip-types scripts/qualify-generated-template.mjs "$category" || result=1
           done
           exit "$result"
+      - name: Record qualification boundary
+        if: always()
+        run: |
+          echo 'PR qualification uses source-built, digest-verified package archives.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Public-registry availability is independently tested by SAP manual qualification and the post-publish npm release job; it is not claimed by this result.' >> "$GITHUB_STEP_SUMMARY"
