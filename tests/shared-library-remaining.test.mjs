@@ -46,7 +46,7 @@ describe('remaining shared utility imports', () => {
     expect(await marked('[``](https://example.com)')).toContain(
       '<a href="https://example.com">``</a>',
     );
-    const malformed = '[' + '`a` '.repeat(128) + '](https://example.com "unterminated)';
+    const malformed = '[' + '`a` '.repeat(128) + '](/docs "unterminated)';
     expect(await marked(malformed)).not.toContain('<a href=');
   });
 
