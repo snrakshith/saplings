@@ -1,15 +1,12 @@
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { marked, Marked } from '@saplings/utils/marked';
 import { RRule, RRuleSet, rrulestr } from '@saplings/utils/rrule';
 import QRCode from '@saplings/utils/qrcode';
 import BrowserQRCode from '@saplings/utils/qrcode/browser';
 import toSJIS from '@saplings/utils/qrcode/to-sjis';
-import dayjs from '@saplings/utils/dayjs';
-import utc from '@saplings/utils/dayjs/plugin/utc';
-import timezone from '@saplings/utils/dayjs/plugin/timezone';
-import customParseFormat from '@saplings/utils/dayjs/plugin/customParseFormat';
-import '@saplings/utils/dayjs/locale/fr';
 import jwt from '@saplings/security-primitives/jwt';
 import helmet from '@saplings/security-primitives/helmet';
 
@@ -19,6 +16,54 @@ describe('remaining shared utility imports', () => {
     expect(await marked('~~old~~')).toContain('<del>old</del>');
     const parser = new Marked({ async: true });
     expect(await parser.parse('**bold**')).toContain('<strong>bold</strong>');
+  });
+
+  it('preserves inline link labels and comments after regex hardening', async () => {
+    expect(await marked('Read [a nested [label]](https://example.com).')).toContain(
+      '<a href="https://example.com">a nested [label]</a>',
+    );
+    expect(await marked('[`a]b`](https://example.com)')).toContain(
+      '<a href="https://example.com"><code>a]b</code></a>',
+    );
+    expect(await marked('a <!-- comment --> b')).toContain('<!-- comment -->');
+    const label = 'a'.repeat(2048);
+    expect(await marked('[' + label + '](https://example.com)')).toContain(label + '</a>');
+    expect(await marked('[ref][id]\n\n[id]: https://example.com')).toContain(
+      '<a href="https://example.com">ref</a>',
+    );
+  });
+
+  it('preserves Markdown link captures and rejects malformed link candidates', async () => {
+    expect(await marked('[`one` and `two`](https://example.com "title")')).toContain(
+      '<a href="https://example.com" title="title"><code>one</code> and <code>two</code></a>',
+    );
+    expect(await marked('![`a]b`](https://example.com "title")')).toContain(
+      '<img src="https://example.com" alt="a]b" title="title">',
+    );
+    expect(await marked('*[`a]b`][id]*\n\n[id]: https://example.com')).toContain(
+      '<em><a href="https://example.com"><code>a]b</code></a></em>',
+    );
+    expect(await marked('[``](https://example.com)')).toContain(
+      '<a href="https://example.com">``</a>',
+    );
+    const malformed = '[' + '`a` '.repeat(128) + '](/docs "unterminated)';
+    expect(await marked(malformed)).not.toContain('<a href=');
+  });
+
+  it('scans long link labels without recursive regex backtracking', async () => {
+    const text = '`x` '.repeat(2000);
+    const malformed = '[' + text + '](/docs "unterminated)';
+    expect(await marked(malformed)).not.toContain('<a href=');
+    expect(await marked('[' + text + '](/docs)')).toContain('<a href="/docs">');
+    expect(await marked('[ref [nested [label]]][id]\n\n[id]: /docs')).toContain(
+      '<a href="/docs">ref [nested [label]]</a>',
+    );
+    expect(await marked('**[one][id]** and *[two][id]*\n\n[id]: /docs')).toContain(
+      '<strong><a href="/docs">one</a></strong> and <em><a href="/docs">two</a></em>',
+    );
+    expect(await marked('[label](/docs)', { pedantic: true })).toContain(
+      '<a href="/docs">label</a>',
+    );
   });
 
   it('expands recurring rules and exclusions deterministically', () => {
@@ -54,16 +99,16 @@ describe('remaining shared utility imports', () => {
     expect(QRCode.create('漢字', { toSJISFunc: toSJIS }).segments[0].mode.id).toBe('Kanji');
   });
 
-  it('loads Day.js plugins and locales against the same core', () => {
-    dayjs.extend(utc);
-    dayjs.extend(timezone);
-    dayjs.extend(customParseFormat);
-    expect(dayjs('2026-01-31').add(1, 'month').format('YYYY-MM-DD')).toBe('2026-02-28');
-    expect(dayjs('31/02/2026', 'DD/MM/YYYY', true).isValid()).toBe(false);
-    expect(dayjs.utc('2026-01-01T00:00:00Z').tz('Asia/Kolkata').format('HH:mm Z')).toBe(
-      '05:30 +05:30',
+  it('loads Day.js plugins and locales against the same native package core', () => {
+    const fixture = fileURLToPath(
+      new URL('./fixtures/dayjs-native-regression.mjs', import.meta.url),
     );
-    expect(dayjs('2026-01-01').locale('fr').format('MMMM')).toBe('janvier');
+    for (const TZ of ['UTC', 'America/Los_Angeles', 'Asia/Kolkata']) {
+      execFileSync(process.execPath, [fixture], {
+        env: { ...process.env, TZ },
+        stdio: 'pipe',
+      });
+    }
   });
 });
 

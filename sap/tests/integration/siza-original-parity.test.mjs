@@ -41,7 +41,10 @@ test('original SLA worker: concurrent escalation once; paused, resolved and disa
  for(const row of [active,paused,resolved,blocked])assert.equal((await r.business.rows.findOne({id:row.id,resource:'tickets'})).data.priority,row.id===active.id?'urgent':'normal');
  assert.equal((await r.identity.audit('a')).filter(x=>x.action==='siza.support.sla_auto_escalated').length,1);
  const event=await r.business.events.rows.findOne({tenantId:'a',resourceId:active.id,eventType:'support.sla_auto_escalated'});assert.equal(event.recipientId,actor.userId);assert.equal(await r.business.events.rows.countDocuments({tenantId:'a',eventType:'support.sla_auto_escalated'}),1);
- await r.business.events.tick(r,new Date(now+1000));assert.ok((await r.business.events.inbox(actor,r)).some(x=>x.id===event.id));
+ // Escalation transactions use real wall time for the outbox availability. A slow
+ // CI runner can commit later than the synthetic SLA clock plus one second.
+ const drainAt=new Date(Math.max(Date.now(),event.availableAt.getTime()));
+ await r.business.events.tick(r,drainAt);assert.equal((await r.business.events.rows.findOne({tenantId:'a',id:event.id})).state,'delivered');assert.equal(await r.business.events.receipts.countDocuments({tenantId:'a',eventId:event.id}),1);assert.ok((await r.business.events.inbox(actor,r)).some(x=>x.id===event.id));
 });
 test('original discovery integration: real HTTP authorization, concurrent replay and one audit/event/receipt',async t=>{
  const {r,a,b,actor,tx}=await fixture(t);

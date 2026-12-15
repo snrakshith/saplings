@@ -16,3 +16,9 @@ Upstream markedjs/marked@v18.4.1; complete TypeScript library source, compiled l
 - src/marked.ts (685e4728244b9e41b22c5502354d3ac3a836474d)
 - src/rules.ts (4dc337901f3254c2556ce2c1346442c164fbaeca)
 - LICENSE (4bd2d4a084987ab634893a29f72ff6d1a67bf658)
+
+Local security hardening: inline comments use a direct grammar expression; link-label code-span alternatives require complete backtick runs to avoid ambiguous repeated backtracking. Markdown output remains unsanitized; callers must sanitize HTML for untrusted input.
+
+PR #159 follow-up: link-label code-span tokens are captured atomically and consumed by backreference, with unmatched backtick runs restricted to the label end. Tokenizer preserves the original capture layout for URLs, titles, and references. Regression cases exercise inline links, images, reference links, literal backticks and malformed candidates.
+
+PR #159 second follow-up: CodeQL still reported both repeated label patterns after the atomic-backreference attempt. Replaced both patterns with a deterministic scanner for nested brackets, escaped characters and backtick runs; URL/title and reference suffix parsing remain anchored. Retained native RegExp execution operations via a subclass (the scanner-backed rule's `.source` is no longer a representation of the label grammar). Existing global search token bounds remain in effect.

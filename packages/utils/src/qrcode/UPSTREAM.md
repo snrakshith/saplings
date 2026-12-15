@@ -40,3 +40,5 @@ soldair/node-qrcode@3848ed2c17de5bcdead487417dbf14c5dd017f8d (1.5.4), complete l
 - license (4e2b3b93334b6d872ff336f8b680e1bc59f2a4ff)
 - DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:types/qrcode/index.d.ts (8618119a97056a07204f455f810a0a451cd63aeb)
 - DefinitelyTyped/DefinitelyTyped@ef0057441aaad7cf1f964e825d33e1d6b4461689:LICENSE (c3ee6e73d5736bd3b45fa59722d0c61d12617a91)
+
+Local security hardening: Kanji regex now declares its original Unicode ranges directly rather than replacing the letter u in a pattern string; character ranges and public APIs are unchanged.

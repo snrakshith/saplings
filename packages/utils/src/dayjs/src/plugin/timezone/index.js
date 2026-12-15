@@ -1,4 +1,4 @@
-import { MIN, MS } from '../../constant'
+import { MIN } from '../../constant'
 
 const typeToPos = {
   year: 0,
@@ -58,12 +58,13 @@ export default (o, c, d) => {
     // https://github.com/nodejs/node/issues/33027
     /* istanbul ignore next */
     const fixedHour = hour === 24 ? 0 : hour
-    const utcString = `${filled[0]}-${filled[1]}-${filled[2]} ${fixedHour}:${filled[4]}:${filled[5]}:000`
-    const utcTs = d.utc(utcString).valueOf()
-    let asTS = +timestamp
-    const over = asTS % 1000
-    asTS -= over
-    return (utcTs - asTS) / (60 * 1000)
+    // Interpret Intl calendar fields numerically, independently of registered
+    // parsing plugins, locale string parsing, and the host timezone.
+    const wall = new Date(0)
+    wall.setUTCFullYear(filled[0], filled[1] - 1, filled[2])
+    wall.setUTCHours(fixedHour, filled[4], filled[5], 0)
+    const asTS = Math.floor(+timestamp / 1000) * 1000
+    return (wall.valueOf() - asTS) / (60 * 1000)
   }
 
   // find the right offset a given local time. The o input is our guess, which determines which
@@ -96,19 +97,10 @@ export default (o, c, d) => {
     if (!this.isValid()) return this
     const oldOffset = this.utcOffset()
     const date = this.toDate()
-    const target = date.toLocaleString('en-US', { timeZone: timezone })
     const offset = tzOffset(+date, timezone)
-    const isUTC = !Number(offset)
-    let ins
-    if (isUTC) { // if utcOffset is 0, turn it to UTC mode
-      ins = this.utcOffset(0, keepLocalTime)
-    } else {
-      ins = d(target, { locale: this.$L }).$set(MS, this.$ms)
-        .utcOffset(offset, true)
-      if (keepLocalTime) {
-        const newOffset = ins.utcOffset()
-        ins = ins.add(oldOffset - newOffset, MIN)
-      }
+    let ins = d(date, { locale: this.$L, utc: true }).utcOffset(offset)
+    if (keepLocalTime) {
+      ins = ins.add(oldOffset - offset, MIN)
     }
     ins.$x.$timezone = timezone
     return ins

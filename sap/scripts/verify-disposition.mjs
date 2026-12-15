@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { verifySourceBytes, verificationAdaptations } from './source-integrity.mjs';
 
 const root = new URL('../../', import.meta.url);
 const bytes = path => readFileSync(new URL(path, root));
@@ -10,6 +10,7 @@ const invariant = (condition, message) => { if (!condition) throw new Error(mess
 
 export function verifyDisposition() {
   const register = json('sap/docs/SOURCE-DISPOSITION-REGISTER.json');
+  const adapted = new Set(verificationAdaptations.map(row => row.destination));
   const records = new Map();
   const counts = Object.fromEntries(products.map(product => [product, Object.fromEntries(categories.map(category => [category, 0]))]));
   for (const item of register.records) {
@@ -28,14 +29,13 @@ export function verifyDisposition() {
       invariant(item && item.sha === row.sha && item.destination === row.destination, 'Missing or inconsistent source disposition: ' + row.source);
       invariant((row.state === 'native-exact') === (item.disposition === 'retain-native-exact'), 'Native exact classification mismatch: ' + row.source);
       if (row.state === 'native-exact') invariant(active.test(row.destination) && !row.destination.includes('/_source/'), 'Native destination is not active: ' + row.destination);
-      const content = bytes(row.destination);
-      const sha = createHash('sha1').update('blob ' + content.length + '\0').update(content).digest('hex');
-      invariant(content.length === row.size && sha === row.sha, 'Source byte integrity failed: ' + row.destination);
+      if (verifySourceBytes(product,row,item.disposition)) adapted.delete(row.destination);
       if (item.disposition === 'retain-pending-capability-review') pending.push({ product, source: row.source, destination: row.destination });
       records.delete(key);
     }
   }
   invariant(records.size === 0, 'Orphaned source disposition');
+  invariant(adapted.size === 0, 'Orphaned verification input adaptation');
   const total = Object.values(counts).flatMap(Object.values).reduce((sum, n) => sum + n, 0);
   invariant(total === 1550, 'Unexpected source inventory size');
   return { total, counts, pending };

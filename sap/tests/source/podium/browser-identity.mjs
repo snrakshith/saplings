@@ -111,19 +111,31 @@ try {
   browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
   });
-  const page = await browser.newPage();
+  let page;
   let callback;
-  await page.route(/^https:\/\/identity\.example\/authorize\?/, async (route) => {
-    const url = new URL(route.request().url());
-    challenge = url.searchParams.get('code_challenge');
-    nonce = url.searchParams.get('nonce');
-    assert.match(nonce, /^[A-Za-z0-9_-]{43}$/);
-    callback = new URL(url.searchParams.get('redirect_uri'));
-    callback.searchParams.set('state', url.searchParams.get('state'));
-    callback.searchParams.set('code', 'fixture-code');
-    await route.fulfill({ status: 303, headers: { location: callback.href } });
-  });
-  await page.goto(origin);
+  async function freshBrowser() {
+    // Close the old page and its context before starting a new identity scenario.
+    // Clearing cookies on a live Console races with its startup session renewal.
+    if (page) await page.context().close();
+    page = await browser.newPage();
+    await page.route(/^https:\/\/identity\.example\/authorize\?/, async (route) => {
+      const url = new URL(route.request().url());
+      challenge = url.searchParams.get('code_challenge');
+      nonce = url.searchParams.get('nonce');
+      assert.match(nonce, /^[A-Za-z0-9_-]{43}$/);
+      callback = new URL(url.searchParams.get('redirect_uri'));
+      callback.searchParams.set('state', url.searchParams.get('state'));
+      callback.searchParams.set('code', 'fixture-code');
+      await route.fulfill({ status: 303, headers: { location: callback.href } });
+    });
+    const status = await page.request.get(origin + '/auth/status');
+    assert.equal(status.status(), 200, 'Fresh browser auth status');
+    assert.deepEqual(await status.json(), { enabled: true, session: false });
+    const navigation = await page.goto(origin);
+    assert.equal(navigation?.status(), 200, 'Fresh browser document navigation');
+    await page.getByRole('heading', { name: 'Open your workspace' }).waitFor();
+  }
+  await freshBrowser();
   async function login() {
     const link = page.getByRole('link', { name: 'Sign in with identity provider' });
     await link.waitFor();
@@ -160,8 +172,7 @@ try {
 
   // T02: signed local issuer failures must not create a usable session.
   active = true;
-  await page.context().clearCookies();
-  await page.goto(origin);
+  await freshBrowser();
   const scopePath = '/api/projects/north/tenants/one/environments/staging/delivery-platform';
   const headers = {'x-saplings-console-session':'1'};
   store.addTenant('north',{id:'one',name:'Fixture tenant'},{kingsman:{},harbor:{}});
@@ -205,8 +216,7 @@ try {
   // Start the next scenario in a fresh rate-limit window without changing the OIDC clock.
   rateClock += 60000;
   // Renew through a new signed browser session with explicit fresh MFA.
-  await page.context().clearCookies();
-  await page.goto(origin);
+  await freshBrowser();
   claimOverrides={amr:['mfa'],auth_time:Math.floor(Date.now()/1000)};
   await login();
   const mfaHeaders=await csrf();
@@ -221,8 +231,7 @@ try {
   fixtureRole='editor';
   rateClock += 60000;
   // A valid signed ID token with stale MFA must not authorize delivery mutations.
-  await page.context().clearCookies();
-  await page.goto(origin);
+  await freshBrowser();
   claimOverrides={amr:['mfa'],auth_time:Math.floor(Date.now()/1000)-600};
   await login();
   const stale=await page.request.post(origin+preview,{headers:await csrf(),data:plan});

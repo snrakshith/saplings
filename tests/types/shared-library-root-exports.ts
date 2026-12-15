@@ -34,4 +34,21 @@ const middleware = cors({ origin: 'https://example.com' });
 const token: string = jwt.sign({ sub: 'user' }, 'test-key', { algorithm: 'HS256' });
 const headers = helmet();
 const safe: string = DOMPurify.sanitize('<b>test</b>');
-void [slug, amount, decimal, camel, chunks, html, dates, parsed, date, id, svg, hash, middleware, token, headers, safe];
+void [
+  slug,
+  amount,
+  decimal,
+  camel,
+  chunks,
+  html,
+  dates,
+  parsed,
+  date,
+  id,
+  svg,
+  hash,
+  middleware,
+  token,
+  headers,
+  safe,
+];

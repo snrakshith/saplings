@@ -155,3 +155,33 @@ jobs:
           pack-dir-artifact-id: ${{ needs.pack.outputs.package-artifact }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  qualify-public-templates:
+    name: Post-publish SAP template (${{ matrix.category }})
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        category: [api-as-a-service, internal-enterprise-tools, mobile-saas]
+    defaults:
+      run:
+        working-directory: sap
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+      - name: Install locked SAP dependencies
+        run: npm ci --ignore-scripts --workspaces=false
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@10.11.0 --ignore-scripts
+      - name: Verify actual public-registry archive installation, tests and build
+        env:
+          CATEGORY: ${{ matrix.category }}
+        run: node --experimental-strip-types scripts/qualify-generated-template.mjs "$CATEGORY"

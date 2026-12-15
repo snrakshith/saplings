@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {createHash} from 'node:crypto';
+import {verifySourceBytes} from '../scripts/source-integrity.mjs';
 import {fixtureProviderReceipt} from '../server/app/provider-receipt.ts';
 const root=new URL('../../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root));
@@ -12,8 +12,7 @@ test('all seven source inventories reconcile to the disposition register and pre
  for(const product of products)for(const row of json('sap/docs/'+product+'-source-import.json').files){
   const item=records.get(product+'\0'+row.source);assert.ok(item,row.source);assert.equal(item.sha,row.sha);assert.equal(item.destination,row.destination);
   assert.ok(existsSync(new URL(row.destination,root)),row.destination);
-  const bytes=read(row.destination);const hash=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
-  if(row.state!=='native-exact')assert.equal(hash,row.sha,row.destination);
+  verifySourceBytes(product,row,item.disposition);
   count++;
  }
  assert.equal(count,records.size);assert.equal(count,1550);

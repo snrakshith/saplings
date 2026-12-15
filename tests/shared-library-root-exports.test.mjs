@@ -84,9 +84,11 @@ describe('consolidated package entry points', () => {
         expect(license).toContain('/src/' + module + '/');
       }
       const dist = new URL('dist/', root);
-      expect(readdirSync(dist, { recursive: true }).filter((file) =>
-        /(?:^|[/\\])licen[cs]e(?:\.[^/\\]+)?$/i.test(file),
-      )).toEqual([]);
+      expect(
+        readdirSync(dist, { recursive: true }).filter((file) =>
+          /(?:^|[/\\])licen[cs]e(?:\.[^/\\]+)?$/i.test(file),
+        ),
+      ).toEqual([]);
     }
   });
 });
