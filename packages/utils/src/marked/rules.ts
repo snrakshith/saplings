@@ -511,18 +511,63 @@ const tag = edit(
   .replace('attribute', /\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/)
   .getRegex();
 
-// One matched pair of brackets, holding no bracket of its own.
-// Match a complete pair of backtick runs atomically: the lookahead captures
-// the token once and the backreference consumes it without repartitioning it.
-// Unmatched runs of two or more backticks are allowed only at the label end.
-// Tokenizer removes the internal labelCode capture from link match arrays.
-const _inlineLabelBrackets = /\[(?:\\[\s\S]|[^\[\]\\])*\]/;
-// CommonMark lets the brackets in a link label nest to any depth, which a regex
-// cannot follow, so it stops at a fixed one. Two levels is what the spec suite
-// asks for: a third and a fourth flip no further example.
-const _inlineLabel = edit(/(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|(?<!`)(?=(?<labelCode>`+[^`]+`+))\k<labelCode>|[^\[\]\\`])*?(?:(?<!`)`{2,})?/)
-  .replace('brackets', _inlineLabelBrackets)
-  .getRegex();
+// Scan label tokens without nested regex quantifiers or backtracking. The
+// existing grammar accepts up to two nested bracket pairs, escaped characters,
+// complete paired backtick runs, and literal trailing backticks.
+function scanLabel(input: string, start: number, suffix: RegExp, maxSpecial: number) {
+  let i = start;
+  let special = 0;
+  const atEnd = (end: number) => {
+    const tail = suffix.exec(input.slice(end + 1));
+    return tail && { end, tail };
+  };
+  while (i < input.length) {
+    const char = input[i];
+    if (char === ']') return atEnd(i);
+    if (char === '\\') {
+      if (++special > maxSpecial || i + 1 === input.length) return null;
+      i += 2;
+      continue;
+    }
+    if (char === '[') {
+      if (++special > maxSpecial) return null;
+      let depth = 1;
+      i++;
+      while (i < input.length && depth) {
+        const nested = input[i++];
+        if (nested === '\\') {
+          if (i === input.length) return null;
+          i++;
+        } else if (nested === '[') {
+          if (++depth > 2) return null;
+        } else if (nested === ']') {
+          depth--;
+        }
+      }
+      if (depth) return null;
+      continue;
+    }
+    if (char === '`') {
+      if (input[i - 1] === '`') return null;
+      let end = i + 1;
+      while (input[end] === '`') end++;
+      // The old grammar permits a literal run of at least two ticks at the
+      // end of the label, before trying a paired run.
+      if (end - i >= 2 && input[end] === ']') {
+        const literal = atEnd(end);
+        if (literal) return literal;
+      }
+      if (++special > maxSpecial) return null;
+      const close = input.indexOf('`', end);
+      if (close < 0) return null;
+      i = close + 1;
+      while (input[i] === '`') i++;
+      continue;
+    }
+    i++;
+  }
+  return null;
+}
 
 // Bare link destinations allow balanced parentheses (CommonMark asks for at
 // least three levels of nesting) and backslash escapes, but must stop before
@@ -545,15 +590,13 @@ const _bareHref = edit(/(?!<)(?:char|p3)+/)
   .replace('p3', _bareHrefParens3)
   .getRegex();
 
-const link = edit(/^!?\[(label)\]\([ \t\n]*(href)(?:(?:[ \t]+(?:\n[ \t]*)?|\n[ \t]*)(title))?[ \t\n]*\)/)
-  .replace('label', _inlineLabel)
+const linkSuffix = edit(/^\([ \t\n]*(href)(?:(?:[ \t]+(?:\n[ \t]*)?|\n[ \t]*)(title))?[ \t\n]*\)/)
   .replace('href', edit(/<(?:\\.|[^\n<>\\])*>|bareHref|(?=\))/).replace('bareHref', _bareHref).getRegex())
   // Same as the definition title: the escaped character is not the closer.
   .replace('title', /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\)/)
   .getRegex();
 
-const reflink = edit(/^!?\[(label)\]\[(ref)\]/)
-  .replace('label', _inlineLabel)
+const refSuffix = edit(/^\[(ref)\]/)
   .replace('ref', _blockLabel)
   .getRegex();
 
@@ -561,33 +604,80 @@ const nolink = edit(/^!?\[(ref)\](?:\[\])?/)
   .replace('ref', _blockLabel)
   .getRegex();
 
-// `reflink` and `nolink` are anchored, so the tokenizer tries each of them at a
-// single position. `reflinkSearch` drops the anchors and runs with the global
-// flag, which makes every '[' in the source a start position. A label crosses a
-// bracket only by escaping it, and nothing caps how often it does, so a
-// candidate that can never match still scans to the end of the source and the
-// whole pass costs O(n^2).
-//
-// The labels below bound that scan. `_boundedInlineLabel` limits how many
-// escapes, code spans and nested brackets a link text may hold, leaving runs of
-// ordinary characters unbounded so link text of any length is still found.
-// `_boundedBlockLabel` limits the label itself to 999 items, which is every
-// label CommonMark allows: "A link label can have at most 999 characters
-// inside the square brackets."
+// Preserve the existing search bound for complex tokens and reference labels,
+// while leaving ordinary link text unbounded.
 const _boundedBlockLabel = /(?!\s*\])(?:\\[\s\S]|[^\[\]\\]){1,999}/;
-const _boundedInlineLabel = edit(/(?:[^\[\]\\`]*(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|(?<!`)(?=(?<labelCode>`+[^`]+`+))\k<labelCode>)){0,999}?[^\[\]\\`]*?(?:(?<!`)`{2,})?/)
-  .replace('brackets', _inlineLabelBrackets)
+const boundedRefSuffix = edit(/^\[(ref)\]/)
+  .replace('ref', _boundedBlockLabel)
+  .getRegex();
+const boundedNolink = edit(/^!?\[(ref)\](?:\[\])?(?!\()/)
+  .replace('ref', _boundedBlockLabel)
   .getRegex();
 
-const reflinkSearch = edit('reflink|nolink(?!\\()', 'g')
-  .replace('reflink', edit(/^!?\[(label)\]\[(ref)\]/)
-    .replace('label', _boundedInlineLabel)
-    .replace('ref', _boundedBlockLabel)
-    .getRegex())
-  .replace('nolink', edit(/^!?\[(ref)\](?:\[\])?/)
-    .replace('ref', _boundedBlockLabel)
-    .getRegex())
-  .getRegex();
+const labelSuffixes = {
+  link: linkSuffix,
+  reflink: refSuffix,
+  pedanticLink: /^\((.*?)\)/,
+  pedanticReflink: /^\s*\[([^\]]*)\]/,
+  reflinkSearch: boundedRefSuffix,
+};
+
+type LabelRuleKind = keyof typeof labelSuffixes;
+
+// Retain the RegExp execution interface used by Tokenizer and Lexer, including
+// native test, matchAll and replace. The constructor supports the RegExp
+// species copy made by String.matchAll.
+class LabelRule extends RegExp {
+  private readonly kind: LabelRuleKind;
+
+  constructor(kind: LabelRuleKind | LabelRule, flags?: string) {
+    const ruleKind = typeof kind === 'string' ? kind : kind.kind;
+    super('(?:)', flags ?? (ruleKind === 'reflinkSearch' ? 'g' : ''));
+    this.kind = ruleKind;
+  }
+
+  override exec(input: string): RegExpExecArray | null {
+    let offset = this.global ? this.lastIndex : 0;
+    while (offset <= input.length) {
+      const bracket = this.global
+        ? input.indexOf('[', offset)
+        : offset + Number(input[offset] === '!');
+      if (bracket < 0 || input[bracket] !== '[') break;
+      const start = this.global
+        ? bracket > offset && input[bracket - 1] === '!' ? bracket - 1 : bracket
+        : offset;
+      const match = scanLabel(
+        input,
+        bracket + 1,
+        labelSuffixes[this.kind],
+        this.global ? 999 : Infinity,
+      );
+      if (match) {
+        const finish = match.end + 1 + match.tail[0].length;
+        if (this.global) this.lastIndex = finish;
+        return Object.assign(
+          [input.slice(start, finish), input.slice(bracket + 1, match.end), ...match.tail.slice(1)],
+          { index: start, input, groups: undefined },
+        );
+      }
+      if (!this.global) break;
+      const shortcut = boundedNolink.exec(input.slice(start));
+      if (shortcut) {
+        this.lastIndex = start + shortcut[0].length;
+        shortcut.index = start;
+        shortcut.input = input;
+        return shortcut;
+      }
+      offset = bracket + 1;
+    }
+    if (this.global) this.lastIndex = 0;
+    return null;
+  }
+}
+
+const link = new LabelRule('link');
+const reflink = new LabelRule('reflink');
+const reflinkSearch = new LabelRule('reflinkSearch');
 
 const _caseInsensitiveProtocol = /[hH][tT][tT][pP][sS]?|[fF][tT][pP]/;
 const _extendedEmail = /[A-Za-z0-9._+-]+@[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![\w-])/;
@@ -635,12 +725,8 @@ const inlinePedantic: Record<InlineKeys, RegExp> = {
   emStrongLDelim: emStrongLDelimPedantic,
   emStrongRDelimAst: emStrongRDelimAstPedantic,
   emStrongRDelimUnd: emStrongRDelimUndPedantic,
-  link: edit(/^!?\[(label)\]\((.*?)\)/)
-    .replace('label', _inlineLabel)
-    .getRegex(),
-  reflink: edit(/^!?\[(label)\]\s*\[([^\]]*)\]/)
-    .replace('label', _inlineLabel)
-    .getRegex(),
+  link: new LabelRule('pedanticLink'),
+  reflink: new LabelRule('pedanticReflink'),
 };
 
 /**

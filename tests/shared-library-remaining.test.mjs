@@ -50,6 +50,22 @@ describe('remaining shared utility imports', () => {
     expect(await marked(malformed)).not.toContain('<a href=');
   });
 
+  it('scans long link labels without recursive regex backtracking', async () => {
+    const text = '`x` '.repeat(2000);
+    const malformed = '[' + text + '](/docs "unterminated)';
+    expect(await marked(malformed)).not.toContain('<a href=');
+    expect(await marked('[' + text + '](/docs)')).toContain('<a href="/docs">');
+    expect(await marked('[ref [nested [label]]][id]\n\n[id]: /docs')).toContain(
+      '<a href="/docs">ref [nested [label]]</a>',
+    );
+    expect(await marked('**[one][id]** and *[two][id]*\n\n[id]: /docs')).toContain(
+      '<strong><a href="/docs">one</a></strong> and <em><a href="/docs">two</a></em>',
+    );
+    expect(await marked('[label](/docs)', { pedantic: true })).toContain(
+      '<a href="/docs">label</a>',
+    );
+  });
+
   it('expands recurring rules and exclusions deterministically', () => {
     const start = new Date('2026-01-06T09:00:00Z');
     const rule = new RRule({

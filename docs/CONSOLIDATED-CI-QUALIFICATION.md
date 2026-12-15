@@ -46,3 +46,7 @@ The greenfield workspace cannot install unpublished @saplings/uikit from the pub
 ## Head af31403: final SAST remediation
 
 CI, SAP Qualification, Documentation Pages and standalone lockfile qualification passed on af31403d32679595cccbbed75c651465ab45a9e1. DevSecOps run 49469141169 failed only at the SAST policy gate: two `js/redos` findings in Marked `rules.ts` (lines 521 and 576). IaC and supply-chain checks passed. The follow-up changes make link-label code-span consumption atomic, retain the trailing literal-backtick case, preserve the tokenizer capture layout and add parsing regression tests. The security policy, scanner scope and severity thresholds are unchanged. The new head still requires full CI and CodeQL qualification; public npm registry qualification remains a release-stage blocker.
+
+## Head b7c3820: remaining CodeQL findings
+
+DevSecOps run 49477219104 still rejected two `js/redos` findings at lines 523 and 578, despite the previous regex hardening. All four other workflows passed. Replace both repeated link-label expressions with a deterministic character scanner and retain anchored suffix matching and native match/replace behavior. Add long malformed/valid labels, nested brackets, emphasis/reference masking and pedantic-mode regression cases. No scanner exclusions, severity changes or policy bypass. Full CI and SAST must qualify the new head.
