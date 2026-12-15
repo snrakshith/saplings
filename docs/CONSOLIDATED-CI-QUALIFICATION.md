@@ -50,3 +50,7 @@ CI, SAP Qualification, Documentation Pages and standalone lockfile qualification
 ## Head b7c3820: remaining CodeQL findings
 
 DevSecOps run 49477219104 still rejected two `js/redos` findings at lines 523 and 578, despite the previous regex hardening. All four other workflows passed. Replace both repeated link-label expressions with a deterministic character scanner and retain anchored suffix matching and native match/replace behavior. Add long malformed/valid labels, nested brackets, emphasis/reference masking and pedantic-mode regression cases. No scanner exclusions, severity changes or policy bypass. Full CI and SAST must qualify the new head.
+
+## Head a184463: SAST green, shared TypeScript regression
+
+DevSecOps run 49481824658 passed including SAST and the required security gate. Lockfile qualification passed. CI 49481824725, Documentation Pages 49481824660, and SAP Qualification 49481824751 failed because the common `@saplings/utils` Marked build emitted four TS2322 errors: the inferred normal grammar required the private LabelRule subclass type, and the constructed result array did not guarantee index zero. Explicitly type scanner-backed rule constants as RegExp and construct a nonempty capture tuple before adding match metadata. The runtime scanner and security configuration remain unchanged. An isolated strict TypeScript compilation and declaration-emit check of these contracts passed with TypeScript 5.8.3; full repository compilation and all workflows on the new head remain mandatory.

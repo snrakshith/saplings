@@ -655,10 +655,10 @@ class LabelRule extends RegExp {
       if (match) {
         const finish = match.end + 1 + match.tail[0].length;
         if (this.global) this.lastIndex = finish;
-        return Object.assign(
-          [input.slice(start, finish), input.slice(bracket + 1, match.end), ...match.tail.slice(1)],
-          { index: start, input, groups: undefined },
-        );
+        const captures: [string, ...string[]] = [
+          input.slice(start, finish), input.slice(bracket + 1, match.end), ...match.tail.slice(1),
+        ];
+        return Object.assign(captures, { index: start, input, groups: undefined });
       }
       if (!this.global) break;
       const shortcut = boundedNolink.exec(input.slice(start));
@@ -675,9 +675,9 @@ class LabelRule extends RegExp {
   }
 }
 
-const link = new LabelRule('link');
-const reflink = new LabelRule('reflink');
-const reflinkSearch = new LabelRule('reflinkSearch');
+const link: RegExp = new LabelRule('link');
+const reflink: RegExp = new LabelRule('reflink');
+const reflinkSearch: RegExp = new LabelRule('reflinkSearch');
 
 const _caseInsensitiveProtocol = /[hH][tT][tT][pP][sS]?|[fF][tT][pP]/;
 const _extendedEmail = /[A-Za-z0-9._+-]+@[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![\w-])/;
