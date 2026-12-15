@@ -12,6 +12,18 @@
       "adaptedSha": "a05cfa75c9cd0cd3a1a451d1ec1b0ef360c20040",
       "adaptedSize": 18977,
       "reason": "Exact CLI argument comparison in a test fixture; array membership is not URL validation. Preserve historical fixture blob and verify the single reviewed adaptation."
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/tests/browser-identity.mjs",
+      "destination": "sap/tests/source/podium/browser-identity.mjs",
+      "snapshotCommit": "034ee885096c0cca4bdf1be54424ade74e3a4c15",
+      "snapshotPath": "sap/reference/podium/tests/browser-identity.mjs",
+      "originalSha": "95bfb4680528d9a737366a44212dba23d008c1b3",
+      "originalSize": 10885,
+      "adaptedSha": "bf2da30542bdf091a86e5ac887b884809bc6ef12",
+      "adaptedSize": 11456,
+      "reason": "Isolate independent browser identity test scenarios in new browser contexts, asserting unauthenticated status and successful navigation before login. All MFA, CSRF and authorization assertions remain. Preserve exact historical fixture in the snapshot and verify the identical adapted test at both destinations."
     }
   ]
 }
