@@ -10,9 +10,9 @@
 
 | Package | Purpose |
 |---|---|
-| `@saplings/quality-core` | Config loading, typed contracts, policies, subprocess runner, orchestration, thresholds, JSON/HTML/JUnit reports |
-| `@saplings/backend-quality` | 16 backend categories, k6, Autocannon, OpenAPI/security, Toxiproxy, Node diagnostics, K8s/chaos integration |
-| `@saplings/frontend-quality` | 16 frontend categories, Playwright, axe-core, screenshots, browser metrics, gzip bundle budget, React Profiler, Web Vitals |
+| `@saplings/quality/core` | Config loading, typed contracts, policies, subprocess runner, orchestration, thresholds, JSON/HTML/JUnit reports |
+| `@saplings/quality/backend` | 16 backend categories, k6, Autocannon, OpenAPI/security, Toxiproxy, Node diagnostics, K8s/chaos integration |
+| `@saplings/quality/frontend` | 16 frontend categories, Playwright, axe-core, screenshots, browser metrics, gzip bundle budget, React Profiler, Web Vitals |
 | `@saplings/cli` | Unified command line (`sapling quality list / doctor / run`) |
 | `starter/backend` | Sample Express API: health, readiness, Prometheus metrics, idempotent order endpoint |
 | `starter/frontend` | Sample React/Vite app: responsive views, navigation, browser telemetry and React profiling |

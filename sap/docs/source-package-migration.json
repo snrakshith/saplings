@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "baseCommit": "fa9152d61909ab3a66a703f9dfe0990d3562e54e",
-  "reason": "Greenfield package consolidation; exact source and mirror hashes, import specifiers and workspace dependency names only. Original historical inventories remain immutable.",
+  "reason": "Greenfield package consolidation; exact source and mirror hashes, import specifiers, workspace dependencies and redundant build commands only. Original historical inventories remain immutable.",
   "records": [
     {
       "product": "podium",
@@ -17,8 +17,8 @@
       "source": "platforms/podium/package.json",
       "originalSha": "fa916d58d972df1efd678b71079c6e8107b93a41",
       "originalSize": 6300,
-      "adaptedSha": "fd6b742cb46fa66a7b71a0ea0d7db6f1a0ffe669",
-      "adaptedSize": 6220
+      "adaptedSha": "e3c6eb5ee946dab1d04bd984db18ced0b7acf90f",
+      "adaptedSize": 6210
     },
     {
       "product": "podium",
@@ -103,12 +103,30 @@
     },
     {
       "product": "podium",
+      "source": "platforms/podium/src/server/scorecards.ts",
+      "originalSha": "4d0772372cc142171b5f53da00ff0a2b0f83c3f7",
+      "originalSize": 28079,
+      "adaptedSha": "fd0f5dfc148686949b40bfeb1c1844bdf83298b9",
+      "adaptedSize": 28069,
+      "destination": "sap/server/modules/podium/_source/scorecards.ts"
+    },
+    {
+      "product": "podium",
       "source": "platforms/podium/src/server/tenants/platform-config.ts",
       "originalSha": "7729afc67d70ab4ac040911151a77060e52451d6",
       "originalSize": 2774,
       "adaptedSha": "b286ff782021a6f0e6e1513b7f0b732cc958197f",
       "adaptedSize": 2782,
       "destination": "sap/server/modules/podium/_source/tenants/platform-config.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/web/catalog/quality-evidence.ts",
+      "originalSha": "7d12a8b91f15268726e6c39f8dd7812e5593599c",
+      "originalSize": 121,
+      "adaptedSha": "ee845f3a3c7a76a3fef49b3bad3e617b685e5be5",
+      "adaptedSize": 111,
+      "destination": "sap/ui/modules/podium/_source/catalog/quality-evidence.ts"
     },
     {
       "product": "podium",
@@ -196,8 +214,8 @@
       "source": "platforms/podium/templates/starter/backend/package.json",
       "originalSha": "96ff43ddc8d470aaf3a40b74b04fc002b23167ad",
       "originalSize": 1742,
-      "adaptedSha": "0111f644db4381a45b64345b13bc5849514e8c75",
-      "adaptedSize": 1624,
+      "adaptedSha": "2f4a60b31d39d17c7c7baff6b00b8b9d5fa2cc38",
+      "adaptedSize": 1607,
       "destination": "sap/templates/starter/backend/package.json"
     },
     {
@@ -337,6 +355,15 @@
     },
     {
       "product": "podium",
+      "source": "platforms/podium/templates/starter/deploy/Dockerfile.web",
+      "originalSha": "66837d7bb64a8eb6b8bffa89fc05720970c8137f",
+      "originalSize": 482,
+      "adaptedSha": "f010adcf470f5c1f1c49bbeaeee053e3a6acf8ca",
+      "adaptedSize": 429,
+      "destination": "sap/templates/starter/deploy/Dockerfile.web"
+    },
+    {
+      "product": "podium",
       "source": "platforms/podium/templates/starter/examples/PRODUCT_EVENTS.md",
       "originalSha": "59655bfcb12a93449d82363cd647211db8e0806e",
       "originalSize": 1082,
@@ -346,11 +373,38 @@
     },
     {
       "product": "podium",
+      "source": "platforms/podium/templates/starter/examples/configs/frontend-only.config.ts",
+      "originalSha": "a92c6755640d15bf2f1a61b2de68bb1c58148d30",
+      "originalSize": 301,
+      "adaptedSha": "6c59f587d5eb5381a5b6e081980756c04bbcc123",
+      "adaptedSize": 301,
+      "destination": "sap/templates/starter/examples/configs/frontend-only.config.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/examples/configs/fullstack-quality-profile.ts",
+      "originalSha": "83956f437b3b1004c5e9c72b530d356c22b89fc3",
+      "originalSize": 5136,
+      "adaptedSha": "ecf603dc53d8c90d3156076d3aa645e5ea9cbcd5",
+      "adaptedSize": 5126,
+      "destination": "sap/templates/starter/examples/configs/fullstack-quality-profile.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/examples/configs/legacy-backend-suites.ts",
+      "originalSha": "944b5e03a7b4afc889d4d73adcff5ea8285e9001",
+      "originalSize": 3679,
+      "adaptedSha": "3fdfc1e4c0c264f4cfdb0a9972ac93df29fcb365",
+      "adaptedSize": 3631,
+      "destination": "sap/templates/starter/examples/configs/legacy-backend-suites.ts"
+    },
+    {
+      "product": "podium",
       "source": "platforms/podium/templates/starter/frontend/package.json",
       "originalSha": "b4e6f271b31208b357734d8f5e8a500c4ed2e77e",
       "originalSize": 766,
-      "adaptedSha": "55cacc628f0034bf5d1864fa3b47d55f4050b474",
-      "adaptedSize": 764,
+      "adaptedSha": "fa5d816a25236d6ac7a12c103170aad886b52934",
+      "adaptedSize": 748,
       "destination": "sap/templates/starter/frontend/package.json"
     },
     {
@@ -373,6 +427,24 @@
     },
     {
       "product": "podium",
+      "source": "platforms/podium/templates/starter/frontend/src/main.tsx",
+      "originalSha": "bdd07bf9c55645c0544db472c4e1cb29096839fc",
+      "originalSize": 713,
+      "adaptedSha": "ac05e749b132e7c691f2ef1d1f656e75eedc2502",
+      "adaptedSize": 689,
+      "destination": "sap/templates/starter/frontend/src/main.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/scaffolds/manifest.json",
+      "originalSha": "6ced06718783c1dbf380a5fb0da4f3394b4fc01a",
+      "originalSize": 2082,
+      "adaptedSha": "8fd01a9acc19805540e6dc3afc3a35efeb1324f9",
+      "adaptedSize": 1988,
+      "destination": "sap/templates/starter/scaffolds/manifest.json"
+    },
+    {
+      "product": "podium",
       "source": "platforms/podium/tests/fixtures/id-token.test.mjs",
       "originalSha": "60f9cb048670b04d8ec4bf58f9e85508b27baf67",
       "originalSize": 3028,
@@ -388,15 +460,6 @@
       "adaptedSha": "7163a3377fda29664be52ee4171920511891ae16",
       "adaptedSize": 3792,
       "destination": "sap/tests/source/podium/fixtures/identity.mjs"
-    },
-    {
-      "product": "podium",
-      "source": "platforms/podium/templates/starter/scaffolds/manifest.json",
-      "originalSha": "6ced06718783c1dbf380a5fb0da4f3394b4fc01a",
-      "originalSize": 2082,
-      "adaptedSha": "8fd01a9acc19805540e6dc3afc3a35efeb1324f9",
-      "adaptedSize": 1988,
-      "destination": "sap/templates/starter/scaffolds/manifest.json"
     }
   ]
 }

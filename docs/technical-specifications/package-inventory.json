@@ -24,20 +24,6 @@
     "source": "packages/ai"
   },
   {
-    "package": "@saplings/backend-quality",
-    "version": "0.18.9",
-    "dependencies": {
-      "@saplings/quality-core": "workspace:*",
-      "autocannon": "^8.0.0",
-      "@saplings/quality-node-diagnostics": "workspace:*",
-      "vitest": "5.0.0"
-    },
-    "peerDependencies": {
-      "@saplings/sdk": "workspace:*"
-    },
-    "source": "packages/backend-quality"
-  },
-  {
     "package": "@saplings/catalog",
     "version": "0.18.0",
     "dependencies": {},
@@ -57,14 +43,12 @@
     "package": "@saplings/cli",
     "version": "0.21.5",
     "dependencies": {
-      "@saplings/backend-quality": "workspace:*",
       "@saplings/catalog": "workspace:*",
-      "@saplings/frontend-quality": "workspace:*",
       "@saplings/mcp": "workspace:*",
-      "@saplings/quality-core": "workspace:*",
       "@saplings/sdk": "workspace:*",
       "@saplings/security": "workspace:*",
-      "playwright": "1.65.1"
+      "playwright": "1.65.1",
+      "@saplings/quality": "workspace:*"
     },
     "peerDependencies": {},
     "source": "packages/cli"
@@ -77,22 +61,6 @@
       "react": "^18.2.0 || ^19.0.0"
     },
     "source": "packages/data-grid"
-  },
-  {
-    "package": "@saplings/frontend-quality",
-    "version": "0.17.3",
-    "dependencies": {
-      "@saplings/quality-core": "workspace:*",
-      "playwright": "1.65.1",
-      "@axe-core/playwright": "^4.14.1",
-      "pixelmatch": "^8.0.0",
-      "pngjs": "^7.0.0",
-      "@saplings/quality-browser-runtime": "workspace:*"
-    },
-    "peerDependencies": {
-      "react": ">=18"
-    },
-    "source": "packages/frontend-quality"
   },
   {
     "package": "@saplings/icons-core",
@@ -203,41 +171,23 @@
     "source": "packages/plugins"
   },
   {
-    "package": "@saplings/quality-browser-runtime",
-    "version": "0.18.0",
+    "package": "@saplings/quality",
+    "version": "0.1.0",
     "dependencies": {
+      "@axe-core/playwright": "^4.14.1",
+      "@saplings/observability": "workspace:*",
+      "autocannon": "^8.0.0",
+      "jiti": "^2.6.0",
+      "pixelmatch": "^8.0.0",
+      "playwright": "1.65.1",
+      "pngjs": "^7.0.0",
+      "vitest": "5.0.0",
       "web-vitals": "^6.2.3"
     },
     "peerDependencies": {
       "react": ">=18"
     },
-    "source": "packages/quality-browser-runtime"
-  },
-  {
-    "package": "@saplings/quality-contracts",
-    "version": "0.17.2",
-    "dependencies": {},
-    "peerDependencies": {},
-    "source": "packages/quality-contracts"
-  },
-  {
-    "package": "@saplings/quality-core",
-    "version": "0.17.2",
-    "dependencies": {
-      "jiti": "^2.6.0",
-      "@saplings/quality-contracts": "workspace:*"
-    },
-    "peerDependencies": {},
-    "source": "packages/quality-core"
-  },
-  {
-    "package": "@saplings/quality-node-diagnostics",
-    "version": "0.17.8",
-    "dependencies": {
-      "@saplings/observability": "workspace:*"
-    },
-    "peerDependencies": {},
-    "source": "packages/quality-node-diagnostics"
+    "source": "packages/quality"
   },
   {
     "package": "@saplings/sdk",
@@ -246,11 +196,11 @@
       "@saplings/catalog": "workspace:*",
       "@saplings/middleware": "workspace:*",
       "@saplings/observability": "workspace:*",
-      "@saplings/quality-contracts": "workspace:*",
       "@saplings/security": "workspace:*",
       "@saplings/types": "workspace:*",
       "@saplings/uikit": "workspace:*",
-      "yaml": "^2.8.1"
+      "yaml": "^2.8.1",
+      "@saplings/quality": "workspace:*"
     },
     "peerDependencies": {
       "ws": "^8.23.1",

@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { SaplingProfiler } from '@saplings/quality-browser-runtime/react';
-import { startFrontendObservability } from '@saplings/quality-browser-runtime';
+import { SaplingProfiler } from '@saplings/quality/react';
+import { startFrontendObservability } from '@saplings/quality/browser';
 
 import { App } from './app/App.js';
 import { hasTelemetryConsent, refreshTelemetryConsent } from './core/telemetry-consent.js';

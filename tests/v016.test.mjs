@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
 import { CashfreeAdapter, resolveSaplingConfig } from '@saplings/sdk';
-import { parseVitestReport } from '../packages/backend-quality/dist/engines/vitest-runner.js';
+import { parseVitestReport } from '../packages/quality/dist/backend/engines/vitest-runner.js';
 
 const app = { id: 'vitest-migration', environment: 'test' };
 afterEach(() => {

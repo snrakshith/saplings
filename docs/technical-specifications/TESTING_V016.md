@@ -4,13 +4,13 @@
 
 Move the established 24-package Node.js/TypeScript SDK's **test harness** from built-in `node:test` to **Vitest 5.0.0** while retaining all test assertions and isolation checks. This changes development/test tooling, not runtime SDK APIs or SaaS feature IDs. Vitest supports typed spies/mocks (`vi`), table-driven parameterized tests (`test.each`), fake timers, multi-worker isolation and V8 coverage. Its current v5 release requires Node >=22.12.0 and Vite >=6.4.0; the monorepo targets Node >=22 and uses Vite 7. Vitest's own docs: https://vitest.dev/guide/ and https://vitest.dev/guide/coverage .
 
-**No SDK production module imports Vitest.** The root monorepo uses it as a dev dependency. `@saplings/backend-quality` explicitly depends on Vitest because its authorized operator test engine executes it as a separate tool; normal runtime packages do not inherit this dependency. `@vitest/coverage-v8` is test-only.
+**No SDK production module imports Vitest.** The root monorepo uses it as a dev dependency. `@saplings/quality/backend` explicitly depends on Vitest because its authorized operator test engine executes it as a separate tool; normal runtime packages do not inherit this dependency. `@vitest/coverage-v8` is test-only.
 
 ## Migrated tests
 
 - Existing top-level SDK/identity/gateway/payments/security/realtime/UI regression tests in `tests/*.test.mjs` use `import {test} from 'vitest'`.
 - Separate suites `tests/integration/` include Postgres, Valkey, AWS, Foundation transports, Zod and React hooks; these tests are **not** run in the default `pnpm test` because they require additional services/libraries.
-- Operator fixture scripts in `packages/backend-quality/examples/` and `tests/quality-fixtures/contract.test.mjs` import the same Vitest test API.
+- Operator fixture scripts in `packages/quality/examples/` and `tests/quality-fixtures/contract.test.mjs` import the same Vitest test API.
 - `node:assert/strict` assertions remain valid standard assertions during the transition; replacing them with `expect` is optional. New `tests/v016.test.mjs` demonstrates Vitest's `expect`, `vi.fn`, `vi.stubGlobal`, fake clock, `test.each` and strict JSON reporter validation.
 - `tests/v013.test.mjs` uses `test.skipIf` for the optional YAML loader instead of `node:test` context diagnostic/skip.
 - Quality engines: new `engine:'vitest'`, prior `engine:'node-test'` retained as compatibility alias **but executes Vitest**; `testcontainers`, `toxiproxy` and `chaos-mesh` operator-authored scripts also execute through Vitest. The quality engine reads a bounded JSON reporter file and rejects zero passes, skipped/pending/todo, failed runs and missing or inconsistent reports. It does not trust exit code zero alone.

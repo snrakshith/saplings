@@ -60,23 +60,19 @@ export const packageSnapshot = [
     },
   },
   {
-    name: '@saplings/quality-browser-runtime',
-    version: '0.18.0',
-    dependencies: {
-      'web-vitals': '^6.2.3',
-    },
-  },
-  {
-    name: '@saplings/quality-contracts',
-    version: '0.17.2',
-    dependencies: {},
-  },
-  {
-    name: '@saplings/quality-node-diagnostics',
-    version: '0.17.8',
-    dependencies: {
-      '@saplings/observability': 'workspace:*',
-    },
+    "name": "@saplings/quality",
+    "version": "0.1.0",
+    "dependencies": {
+      "@axe-core/playwright": "^4.14.1",
+      "@saplings/observability": "workspace:*",
+      "autocannon": "^8.0.0",
+      "jiti": "^2.6.0",
+      "pixelmatch": "^8.0.0",
+      "playwright": "1.65.1",
+      "pngjs": "^7.0.0",
+      "vitest": "5.0.0",
+      "web-vitals": "^6.2.3"
+    }
   },
   {
     name: '@saplings/sdk',
@@ -85,7 +81,7 @@ export const packageSnapshot = [
       '@saplings/catalog': 'workspace:*',
       '@saplings/middleware': 'workspace:*',
       '@saplings/observability': 'workspace:*',
-      '@saplings/quality-contracts': 'workspace:*',
+      '@saplings/quality': 'workspace:*',
       '@saplings/security': 'workspace:*',
       '@saplings/types': 'workspace:*',
       '@saplings/uikit': 'workspace:*',

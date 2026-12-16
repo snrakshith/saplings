@@ -645,7 +645,14 @@ export * from './storage/media.js';
 
 export * from './kingsman/saas-impersonation.js';
 
-export type * from './quality/quality-config.js';
+export type {
+  BackendQualityConfig,
+  QualitySuiteConfig,
+  QualityCategory,
+  QualityEngine,
+  QualityThresholds,
+  QualityProbe,
+} from '@saplings/quality';
 
 export * from './http/http-idempotency.js';
 export * from './platform/provider-operations.js';

@@ -47,8 +47,8 @@ Initialize `onLCP`, `onINP`, `onCLS` handlers from `web-vitals`; capture errors 
 ## Example React integration
 
 ```tsx
-import {SaplingProfiler} from '@saplings/frontend-quality/react';
-import {startFrontendObservability} from '@saplings/frontend-quality/browser';
+import {SaplingProfiler} from '@saplings/quality/react';
+import {startFrontendObservability} from '@saplings/quality/browser';
 startFrontendObservability({endpoint:'/telemetry',sampleRate:0.1});
 export function App(){return <SaplingProfiler id="root"><main>App</main></SaplingProfiler>;}
 ```

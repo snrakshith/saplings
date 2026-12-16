@@ -85,8 +85,7 @@ export interface SaplingConfig {
   realtime?: import('./realtime/index.js').RealtimeConfig;
   middleware?: import('@saplings/middleware').MiddlewareConfig;
   quality?:
-    | import('./quality/quality-config.js').BackendQualityConfig
-    | import('@saplings/quality-contracts').QualityConfig;
+    import('@saplings/quality').BackendQualityConfig | import('@saplings/quality').QualityConfig;
   /** Service-specific configuration. */
   services?: ServiceConfig;
   /** @deprecated Use services instead. Cannot be combined with services. */

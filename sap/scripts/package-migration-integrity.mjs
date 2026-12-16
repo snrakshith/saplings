@@ -10,6 +10,14 @@ const manifest = JSON.parse(read('sap/docs/source-package-migration.json'));
 const invariant = (condition, message) => { if (!condition) throw Error(message); };
 const hash = content => createHash('sha1').update('blob ' + content.length + '\0').update(content).digest('hex');
 const oldNames = ['harbor', 'kingsman', 'miner'];
+const qualityModules = {
+  'backend-quality': 'quality/backend',
+  'frontend-quality': 'quality/frontend',
+  'quality-core': 'quality/core',
+  'quality-contracts': 'quality',
+  'quality-browser-runtime': 'quality/browser',
+  'quality-node-diagnostics': 'quality/node-diagnostics',
+};
 const canonical = value => JSON.stringify(value, (_, item) =>
   item && typeof item === 'object' && !Array.isArray(item)
     ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)))
@@ -43,21 +51,31 @@ export function assertPackageImportRewrite(path, before, after) {
     for (const section of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
       const dependencies = expected[section];
       if (!dependencies) continue;
-      for (const name of oldNames) {
+      for (const name of [...oldNames, ...Object.keys(qualityModules)]) {
         const old = '@saplings/' + name;
         if (!(old in dependencies)) continue;
         const version = dependencies[old];
         invariant(version === 'workspace:*', 'Unexpected migrated dependency range: ' + path + ':' + old);
         delete dependencies[old];
-        dependencies['@saplings/sdk'] ??= version;
+        dependencies[oldNames.includes(name) ? '@saplings/sdk' : '@saplings/quality'] ??= version;
       }
     }
     invariant(canonical(expected) === canonical(JSON.parse(after.toString('utf8'))), 'Package migration changed unrelated manifest fields: ' + path);
     return;
   }
-  const rewritten = before.toString('utf8')
+  let rewritten = before.toString('utf8')
     .replace(/@saplings\/(harbor|kingsman|miner)(?![\w-])/g, '@saplings/sdk/$1')
     .replace(/packages\/(harbor|kingsman|miner)\/(src|dist)\//g, 'packages/sdk/$2/$1/');
+  rewritten = rewritten
+    .replace(/@saplings\/quality-browser-runtime\/react\b/g, '@saplings/quality/react')
+    .replace(/@saplings\/frontend-quality\/(?:browser|react|register)\b/g, match =>
+      ({'browser':'@saplings/quality/browser','react':'@saplings/quality/react','register':'@saplings/quality/frontend'})[match.split('/').at(-1)])
+    .replace(/@saplings\/(backend-quality|frontend-quality|quality-core|quality-contracts|quality-browser-runtime|quality-node-diagnostics)(?![\w-])/g,
+      (_, name) => '@saplings/' + qualityModules[name])
+    .replace(/packages\/backend-quality\/(assets|examples|docker|helm)\//g, 'packages/quality/$1/');
+  // The consolidated root build already compiles the browser runtime.
+  if (path.endsWith('/Dockerfile.web'))
+    rewritten = rewritten.replace(' && pnpm exec tsc -p packages/quality-browser-runtime', '');
   // Prettier can wrap an import and introduce a trailing comma. Exact accepted
   // output remains pinned by adaptedSha; normalization only allows formatting.
   const normalized = text => text.replace(/,\s*}/g, '}').replace(/\s+/g, '');

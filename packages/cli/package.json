@@ -16,14 +16,12 @@
     "CHANGELOG.md"
   ],
   "dependencies": {
-    "@saplings/backend-quality": "workspace:*",
     "@saplings/catalog": "workspace:*",
-    "@saplings/frontend-quality": "workspace:*",
     "@saplings/mcp": "workspace:*",
-    "@saplings/quality-core": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/security": "workspace:*",
-    "playwright": "1.65.1"
+    "playwright": "1.65.1",
+    "@saplings/quality": "workspace:*"
   },
   "bin": {
     "sapling": "./dist/index.js"

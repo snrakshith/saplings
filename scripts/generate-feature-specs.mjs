@@ -295,9 +295,9 @@ for (const q of quality) {
     limit: `Original source ${q.sourceParity}; live validation ${q.liveValidation}. See original IMPLEMENTATION_MATRIX.md for current assertion coverage.`,
     status: 'Suite registered; engine-specific production validation incomplete',
     sources: [
-      `packages/${scope}-quality/src/${b ? 'index.ts' : 'register.ts'}`,
-      `packages/${scope}-quality/src/${source}`,
-      'packages/quality-core/src',
+      `packages/quality/src/${scope}/${b ? 'index.ts' : 'register.ts'}`,
+      `packages/quality/src/${scope}/${source}`,
+      'packages/quality/src/core',
       'docs/quality/IMPLEMENTATION_MATRIX.md',
     ],
     contract: `\`pnpm run quality -- run --scope ${scope}\` with a profile selecting \`${q.suite}\`. Inspect the suite runner and QualityConfig contracts for targets and thresholds.`,
@@ -473,10 +473,18 @@ const groups = [
   }).map(([pkg, group]) => ({
     alias: pkg,
     group,
-    package: ['harbor', 'kingsman'].includes(pkg) ? 'sdk' : pkg,
+    package: ['harbor', 'kingsman'].includes(pkg)
+      ? 'sdk'
+      : pkg.startsWith('quality-')
+        ? 'quality'
+        : pkg,
     directory: ['harbor', 'kingsman'].includes(pkg)
       ? `packages/sdk/src/${pkg}`
-      : `packages/${pkg}/src`,
+      : pkg === 'quality-browser-runtime'
+        ? 'packages/quality/src/browser'
+        : pkg === 'quality-node-diagnostics'
+          ? 'packages/quality/src/node-diagnostics'
+          : `packages/${pkg}/src`,
   })),
 ];
 function declaration(node, sf) {

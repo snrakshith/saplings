@@ -26,7 +26,6 @@
     "@saplings/ai": "workspace:*",
     "@saplings/middleware": "workspace:*",
     "@saplings/observability": "workspace:*",
-    "@saplings/quality-node-diagnostics": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/search": "workspace:*",
     "@saplings/security": "workspace:*",
@@ -37,7 +36,8 @@
     "nodemailer": "^10.6.1",
     "pg": "^8.0.0",
     "rate-limiter-flexible": "11.2.1",
-    "redis": "^6.4.0"
+    "redis": "^6.4.0",
+    "@saplings/quality": "workspace:*"
   },
   "devDependencies": {
     "@types/express": "^5.0.3",

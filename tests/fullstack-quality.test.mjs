@@ -12,9 +12,9 @@ import {
   loadQualityConfig,
   assertSafeRun,
   execFileSafe,
-} from '@saplings/quality-core';
-import { registerBackend, createNodeDiagnostics } from '@saplings/backend-quality';
-import { registerFrontend } from '@saplings/frontend-quality/register';
+} from '@saplings/quality/core';
+import { registerBackend, createNodeDiagnostics } from '@saplings/quality/backend';
+import { registerFrontend } from '@saplings/quality/frontend';
 import { defineSaplingConfig } from '@saplings/sdk';
 const registry = () => {
   const o = new QualityOrchestrator();

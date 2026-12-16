@@ -1,9 +1,9 @@
-# quality-browser-runtime-index-startfrontendobservability — startFrontendObservability (quality-browser-runtime/index)
+# quality-browser-runtime-index-startfrontendobservability — startFrontendObservability (quality/src/browser/index)
 
 Release: 0.17.0 · Engineering backlog · **OPEN until evidence proves closure**
 
 ## Current limitations
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## P0 — correctness and security (implementation + verification)
 - [ ] Test real instrumented runtime on representative workload, verify start/stop and expected samples; compare overhead and redaction. For startFrontendObservability, explicitly cover its documented arguments, output, error behavior and boundaries in the source declaration below.
@@ -21,7 +21,7 @@ Source declaration retained; individual exhaustive production/conformance verifi
 - [ ] Run against a representative staging environment when browser, DB, broker, external provider or engine behavior is required; retain redacted evidence and reviewed source hash.
 
 ## P2 — operability and release
-- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Use the matching @saplings/quality export/subpath and required peer/optional runtime dependencies from package.json.
 - [ ] Define and approve relevant SLO/limits and alert owner with a representative workload; verify resource ceilings, error rates and recovery before production.
 - [ ] Obtain code owner review and required independent security/operations approval. No feature is approved merely because its ID exists.
 

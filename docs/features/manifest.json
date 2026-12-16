@@ -15,10 +15,10 @@
     "harbor": 27,
     "kingsman": 45,
     "validation-compat": 1,
-    "packages": 31
+    "packages": 26
   },
-  "total": 864,
-  "documents": 2047,
+  "total": 859,
+  "documents": 2032,
   "features": [
     {
       "group": "saas",
@@ -3956,9 +3956,9 @@
       "directory": "docs/features/quality/backend-performance",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/benchmark.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/benchmark.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -3972,9 +3972,9 @@
       "directory": "docs/features/quality/backend-load",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/k6.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/k6.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -3988,9 +3988,9 @@
       "directory": "docs/features/quality/backend-stress",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/k6.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/k6.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4004,9 +4004,9 @@
       "directory": "docs/features/quality/backend-spike",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/k6.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/k6.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4020,9 +4020,9 @@
       "directory": "docs/features/quality/backend-soak",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/k6.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/k6.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4036,9 +4036,9 @@
       "directory": "docs/features/quality/backend-scalability",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4052,9 +4052,9 @@
       "directory": "docs/features/quality/backend-security",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/http-suites.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/http-suites.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4068,9 +4068,9 @@
       "directory": "docs/features/quality/backend-concurrency",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/http-suites.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/http-suites.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4084,9 +4084,9 @@
       "directory": "docs/features/quality/backend-resilience",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/toxiproxy.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/toxiproxy.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4100,9 +4100,9 @@
       "directory": "docs/features/quality/backend-recovery",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4116,9 +4116,9 @@
       "directory": "docs/features/quality/backend-observability",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/http-suites.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/http-suites.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4132,9 +4132,9 @@
       "directory": "docs/features/quality/backend-contract",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/http-suites.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/http-suites.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4148,9 +4148,9 @@
       "directory": "docs/features/quality/backend-chaos",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4164,9 +4164,9 @@
       "directory": "docs/features/quality/backend-disaster-recovery",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4180,9 +4180,9 @@
       "directory": "docs/features/quality/backend-kubernetes",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4196,9 +4196,9 @@
       "directory": "docs/features/quality/backend-profiling",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4212,9 +4212,9 @@
       "directory": "docs/features/quality/frontend-performance",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4228,9 +4228,9 @@
       "directory": "docs/features/quality/frontend-rendering",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4244,9 +4244,9 @@
       "directory": "docs/features/quality/frontend-visual",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4260,9 +4260,9 @@
       "directory": "docs/features/quality/frontend-accessibility",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4276,9 +4276,9 @@
       "directory": "docs/features/quality/frontend-responsive",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4292,9 +4292,9 @@
       "directory": "docs/features/quality/frontend-cross-browser",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4308,9 +4308,9 @@
       "directory": "docs/features/quality/frontend-bundle",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/bundle.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/bundle.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4324,9 +4324,9 @@
       "directory": "docs/features/quality/frontend-memory",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4340,9 +4340,9 @@
       "directory": "docs/features/quality/frontend-security",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4356,9 +4356,9 @@
       "directory": "docs/features/quality/frontend-network",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4372,9 +4372,9 @@
       "directory": "docs/features/quality/frontend-seo",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4388,9 +4388,9 @@
       "directory": "docs/features/quality/frontend-api-integration",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4404,9 +4404,9 @@
       "directory": "docs/features/quality/frontend-observability",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4420,9 +4420,9 @@
       "directory": "docs/features/quality/frontend-recovery",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4436,9 +4436,9 @@
       "directory": "docs/features/quality/frontend-localization",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4452,9 +4452,9 @@
       "directory": "docs/features/quality/frontend-navigation",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -14593,12 +14593,12 @@
     {
       "group": "instrumentation",
       "id": "quality-browser-runtime-index-browsertelemetryevent",
-      "name": "BrowserTelemetryEvent (quality-browser-runtime/index)",
+      "name": "BrowserTelemetryEvent (quality/src/browser/index)",
       "directory": "docs/features/instrumentation/quality-browser-runtime-index-browsertelemetryevent",
       "status": "Exported type contract",
       "source": [
-        "packages/quality-browser-runtime/src/index.ts:3",
-        "packages/quality-browser-runtime/package.json"
+        "packages/quality/src/browser/index.ts:3",
+        "packages/quality/package.json"
       ],
       "owner": "Observability / quality engineer",
       "priority": "P0/P1",
@@ -14607,12 +14607,12 @@
     {
       "group": "instrumentation",
       "id": "quality-browser-runtime-index-startfrontendobservability",
-      "name": "startFrontendObservability (quality-browser-runtime/index)",
+      "name": "startFrontendObservability (quality/src/browser/index)",
       "directory": "docs/features/instrumentation/quality-browser-runtime-index-startfrontendobservability",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/quality-browser-runtime/src/index.ts:13",
-        "packages/quality-browser-runtime/package.json"
+        "packages/quality/src/browser/index.ts:13",
+        "packages/quality/package.json"
       ],
       "owner": "Observability / quality engineer",
       "priority": "P0/P1",
@@ -14621,12 +14621,12 @@
     {
       "group": "instrumentation",
       "id": "quality-browser-runtime-react-rendersample",
-      "name": "RenderSample (quality-browser-runtime/react)",
+      "name": "RenderSample (quality/src/browser/react)",
       "directory": "docs/features/instrumentation/quality-browser-runtime-react-rendersample",
       "status": "Exported type contract",
       "source": [
-        "packages/quality-browser-runtime/src/react.ts:2",
-        "packages/quality-browser-runtime/package.json"
+        "packages/quality/src/browser/react.ts:2",
+        "packages/quality/package.json"
       ],
       "owner": "Observability / quality engineer",
       "priority": "P0/P1",
@@ -14635,12 +14635,12 @@
     {
       "group": "instrumentation",
       "id": "quality-browser-runtime-react-saplingprofiler",
-      "name": "SaplingProfiler (quality-browser-runtime/react)",
+      "name": "SaplingProfiler (quality/src/browser/react)",
       "directory": "docs/features/instrumentation/quality-browser-runtime-react-saplingprofiler",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/quality-browser-runtime/src/react.ts:16",
-        "packages/quality-browser-runtime/package.json"
+        "packages/quality/src/browser/react.ts:16",
+        "packages/quality/package.json"
       ],
       "owner": "Observability / quality engineer",
       "priority": "P0/P1",
@@ -15826,20 +15826,6 @@
     },
     {
       "group": "packages",
-      "id": "saplings-backend-quality",
-      "name": "@saplings/backend-quality",
-      "directory": "docs/features/packages/saplings-backend-quality",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/backend-quality/package.json",
-        "packages/backend-quality/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/backend-quality from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
       "id": "saplings-catalog",
       "name": "@saplings/catalog",
       "directory": "docs/features/packages/saplings-catalog",
@@ -15893,20 +15879,6 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and pack @saplings/data-grid from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-frontend-quality",
-      "name": "@saplings/frontend-quality",
-      "directory": "docs/features/packages/saplings-frontend-quality",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/frontend-quality/package.json",
-        "packages/frontend-quality/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/frontend-quality from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     },
     {
       "group": "packages",
@@ -16050,62 +16022,6 @@
     },
     {
       "group": "packages",
-      "id": "saplings-quality-browser-runtime",
-      "name": "@saplings/quality-browser-runtime",
-      "directory": "docs/features/packages/saplings-quality-browser-runtime",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/quality-browser-runtime/package.json",
-        "packages/quality-browser-runtime/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/quality-browser-runtime from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-quality-contracts",
-      "name": "@saplings/quality-contracts",
-      "directory": "docs/features/packages/saplings-quality-contracts",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/quality-contracts/package.json",
-        "packages/quality-contracts/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/quality-contracts from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-quality-core",
-      "name": "@saplings/quality-core",
-      "directory": "docs/features/packages/saplings-quality-core",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/quality-core/package.json",
-        "packages/quality-core/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/quality-core from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-quality-node-diagnostics",
-      "name": "@saplings/quality-node-diagnostics",
-      "directory": "docs/features/packages/saplings-quality-node-diagnostics",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/quality-node-diagnostics/package.json",
-        "packages/quality-node-diagnostics/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/quality-node-diagnostics from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
       "id": "saplings-sdk",
       "name": "@saplings/sdk",
       "directory": "docs/features/packages/saplings-sdk",
@@ -16229,6 +16145,20 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and pack @saplings/utils from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-quality",
+      "name": "@saplings/quality",
+      "directory": "docs/features/packages/saplings-quality",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/quality/package.json",
+        "packages/quality/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/quality from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     }
   ]
 }

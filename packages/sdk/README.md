@@ -127,4 +127,4 @@ The 18 A–R capabilities are consolidated into this SDK. Import domain entry po
 
 ## Consolidated modules
 
-Kingsman IAM, Harbor gateway and Miner analytics are part of this single SDK. Use `@saplings/sdk/kingsman`, `@saplings/sdk/harbor`, `@saplings/sdk/miner` or the browser-only `@saplings/sdk/miner/browser`. Existing SDK facade classes continue to use the same underlying implementation. Module documentation remains in [Kingsman](docs/kingsman/README.md), [Harbor](docs/harbor/README.md) and [Miner](docs/miner/README.md).
+Kingsman IAM, Harbor gateway and Miner analytics are part of this single SDK. Use `@saplings/sdk/kingsman`, `@saplings/sdk/harbor`, `@saplings/sdk/miner` or the browser-only `@saplings/sdk/miner/browser`. Existing SDK facade classes continue to use the same underlying implementation. Module documentation remains in [Kingsman](./docs/kingsman/README.md), [Harbor](./docs/harbor/README.md) and [Miner](./docs/miner/README.md).

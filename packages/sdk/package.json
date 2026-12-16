@@ -204,11 +204,11 @@
     "@saplings/catalog": "workspace:*",
     "@saplings/middleware": "workspace:*",
     "@saplings/observability": "workspace:*",
-    "@saplings/quality-contracts": "workspace:*",
     "@saplings/security": "workspace:*",
     "@saplings/types": "workspace:*",
     "@saplings/uikit": "workspace:*",
-    "yaml": "^2.8.1"
+    "yaml": "^2.8.1",
+    "@saplings/quality": "workspace:*"
   },
   "license": "MIT",
   "repository": {

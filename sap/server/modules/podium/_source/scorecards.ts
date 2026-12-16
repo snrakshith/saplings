@@ -1,6 +1,6 @@
 import { createHash, createPublicKey, verify, type KeyObject } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { parseQualityEvidence } from '@saplings/quality-contracts';
+import { parseQualityEvidence } from '@saplings/quality';
 import { InputError } from './input.js';
 import { requiredReleaseGates, type ReleaseHead } from './release-quality.js';
 import { matchesRelease, projectReleaseChecklist } from './scorecard-release-gates.js';

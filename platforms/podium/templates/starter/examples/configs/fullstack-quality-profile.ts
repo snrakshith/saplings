@@ -1,4 +1,4 @@
-import { defineQualityConfig } from '@saplings/quality-contracts';
+import { defineQualityConfig } from '@saplings/quality';
 // Canonical local Starter quality profile, also bundled by MCP. Adapt before using elsewhere.
 export default defineQualityConfig({
   name: 'sapling-example-fullstack',

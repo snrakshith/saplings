@@ -1,9 +1,9 @@
-# quality-browser-runtime-react-rendersample — RenderSample (quality-browser-runtime/react)
+# quality-browser-runtime-react-rendersample — RenderSample (quality/src/browser/react)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable type-level contract exported by quality-browser-runtime/react.ts.
+Reusable type-level contract declared in packages/quality/src/browser/react.ts.
 
 **Primary consumer:** Observability / quality engineer.
 
@@ -25,7 +25,7 @@ Use RenderSample through its public package entry point. The declaration in the 
 Typecheck valid and invalid uses of RenderSample; verify declaration resolution and assignability in an actual consuming package.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Exported type contract. This is a specification for the current and target behavior, not a production certification.

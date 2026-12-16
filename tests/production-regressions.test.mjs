@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createLogger } from '@saplings/observability';
-import { resolveTarget } from '../packages/backend-quality/dist/core/target.js';
+import { resolveTarget } from '../packages/quality/dist/backend/core/target.js';
 
 test('quality paths cannot escape their configured origin', () => {
   assert.equal(resolveTarget('https://example.com', '/health').href, 'https://example.com/health');

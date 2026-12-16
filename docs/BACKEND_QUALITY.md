@@ -6,7 +6,7 @@
 
 ## Scope and provenance
 
-This is a backend-only integration into the existing v0.4 SDK monorepo. It reconstructs the recovered Nov 8 backend-quality scope (15 categories, all phases delivered together), not a byte-for-byte merge of the unavailable standalone quality ZIP. No frontend package is added. `@saplings/sdk` retains all 182 SaaS IDs and 41 scanner categories. `@saplings/backend-quality` is a separate development dependency and is never imported by SDK runtime code; the SDK exports the shared configuration types only. `@saplings/cli` loads quality dynamically if installed. All categories ship in one package; approval and infrastructure requirements control execution, not feature editions.
+This is a backend-only integration into the existing v0.4 SDK monorepo. It reconstructs the recovered Nov 8 backend-quality scope (15 categories, all phases delivered together), not a byte-for-byte merge of the unavailable standalone quality ZIP. No frontend package is added. `@saplings/sdk` retains all 182 SaaS IDs and 41 scanner categories. `@saplings/quality/backend` is a separate development dependency and is never imported by SDK runtime code; the SDK exports the shared configuration types only. `@saplings/cli` loads quality dynamically if installed. All categories ship in one package; approval and infrastructure requirements control execution, not feature editions.
 
 ## Category/engine matrix
 

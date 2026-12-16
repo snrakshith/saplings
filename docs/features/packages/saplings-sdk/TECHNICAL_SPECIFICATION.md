@@ -175,7 +175,7 @@ Workspace package retained; full installed-workspace release gate open. Package-
 ```
 
 ## Configuration and dependencies
-Dependencies: @saplings/catalog, @saplings/middleware, @saplings/observability, @saplings/quality-contracts, @saplings/security, @saplings/types, @saplings/uikit, yaml. Peer dependencies: ws, socket.io.
+Dependencies: @saplings/catalog, @saplings/middleware, @saplings/observability, @saplings/security, @saplings/types, @saplings/uikit, yaml, @saplings/quality. Peer dependencies: ws, socket.io.
 
 ## Execution, persistence and consistency
 Compile types and code, enforce package export map, verify dependency graph and clean consuming application; keep dev-only quality out of runtime.

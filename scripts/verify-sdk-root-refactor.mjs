@@ -19,7 +19,7 @@ const domains = {
   integrations: 'integrations.ts',
   payments: 'stripe-payment.ts',
   platform: 'provider-operations.ts',
-  quality: 'quality-config.ts',
+  quality: 'policy-registry.ts',
   runtime: 'store.ts',
   security: 'security-state.ts',
   storage: 'storage.ts',

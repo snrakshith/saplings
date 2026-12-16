@@ -5,10 +5,10 @@ import {
   FRONTEND_SUITES,
   type ExecutionProfile,
   type SuiteId,
-} from '@saplings/quality-core';
-import { cliMain, registerBackend } from '@saplings/backend-quality';
-import { registerFrontend } from '@saplings/frontend-quality/register';
-import { execFileSafe, suiteIds } from '@saplings/quality-core';
+} from '@saplings/quality/core';
+import { cliMain, registerBackend } from '@saplings/quality/backend';
+import { registerFrontend } from '@saplings/quality/frontend';
+import { execFileSafe, suiteIds } from '@saplings/quality/core';
 import { existsSync, promises as fs } from 'node:fs';
 const HELP = `Sapling Quality Platform — unified React + Node.js quality CLI
 

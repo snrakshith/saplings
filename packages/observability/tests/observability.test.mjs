@@ -20,7 +20,7 @@ import {
   RequestMetrics,
 } from '../dist/index.js';
 import { createSapling, Metrics } from '../../sdk/dist/index.js';
-import { createNodeDiagnostics as createQualityDiagnostics } from '../../quality-node-diagnostics/dist/index.js';
+import { createNodeDiagnostics as createQualityDiagnostics } from '../../quality/dist/node-diagnostics/index.js';
 
 test('JSON logs redact nested credentials, tolerate circular fields, and apply the level filter', async () => {
   const lines = [];

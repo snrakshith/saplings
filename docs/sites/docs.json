@@ -133,12 +133,7 @@
       {
         "group": "Quality libraries",
         "pages": [
-          "packages/backend-quality",
-          "packages/frontend-quality",
-          "packages/quality-browser-runtime",
-          "packages/quality-contracts",
-          "packages/quality-core",
-          "packages/quality-node-diagnostics"
+          "packages/quality"
         ]
       },
       {

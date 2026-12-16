@@ -86,7 +86,7 @@ All package names use the `@saplings/` npm scope. Each link opens installation, 
 
 ### Quality
 
-[backend-quality](packages/backend-quality/README.md) · [frontend-quality](packages/frontend-quality/README.md) · [quality-core](packages/quality-core/README.md) · [quality-contracts](packages/quality-contracts/README.md) · [quality-node-diagnostics](packages/quality-node-diagnostics/README.md) · [quality-browser-runtime](packages/quality-browser-runtime/README.md)
+[quality](packages/quality/README.md) — contracts, orchestration, backend/frontend testing, browser runtime and Node diagnostics
 
 ### Application toolkit
 
