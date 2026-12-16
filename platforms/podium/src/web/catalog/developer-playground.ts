@@ -1,5 +1,5 @@
 import { createGenerationClient, estimateGenerationCost } from '@saplings/ai';
-import { createMemorySearchProvider } from '@saplings/search';
+import { createMemorySearchProvider } from '@saplings/utils/search';
 
 export async function simulateGeneration(prompt: string, budget: number, maxOutputTokens: number) {
   if (!Number.isSafeInteger(budget) || budget < 1 || budget > 100000)

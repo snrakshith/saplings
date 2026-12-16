@@ -1,3 +1,4 @@
+import { uiSearchMigrationRecords } from './ui-search-migration-integrity.mjs';
 import { readFileSync } from 'node:fs';
 import { verifySourceBytes, verificationAdaptations } from './source-integrity.mjs';
 
@@ -10,7 +11,7 @@ const invariant = (condition, message) => { if (!condition) throw new Error(mess
 
 export function verifyDisposition() {
   const register = json('sap/docs/SOURCE-DISPOSITION-REGISTER.json');
-  const adapted = new Set(verificationAdaptations.map(row => row.destination));
+  const adapted = new Set([...verificationAdaptations, ...uiSearchMigrationRecords.filter(row => row.destination)].map(row => row.destination));
   const records = new Map();
   const counts = Object.fromEntries(products.map(product => [product, Object.fromEntries(categories.map(category => [category, 0]))]));
   for (const item of register.records) {

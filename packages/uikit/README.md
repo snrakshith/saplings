@@ -141,3 +141,16 @@ function CreateTodo() {
 
 ## Important caveats
 This is an educational MVP and not a complete TanStack Query replacement. Before production, address the roadmap items, run tests in your target environments, review SSR behavior and browser storage behavior, and add integration/e2e tests. Do not assume compatibility with TanStack Query APIs.
+
+## Shared design core
+
+Use `@saplings/uikit/core` for the platform-independent theme, palette, spacing, typography, breakpoints, component contracts and contrast helpers shared by Murphi UI and Murph App UI. The subpath does not import React, React Native or Emotion.
+
+```ts
+import { createTheme, getSemanticColors, spacingPx } from '@saplings/uikit/core';
+
+const theme = createTheme('dark', { primary: '#2563eb' });
+console.log(getSemanticColors(theme).surface, spacingPx(2));
+```
+
+The source lives in `src/core/`. See the [design core module guide](./docs/modules/core/README.md).

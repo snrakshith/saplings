@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const former =
-  '(?:client|forms|hooks|i18n|react|remote-config|state|storage|support|utils|validations)';
+  '(?:ui-core|client|forms|hooks|i18n|react|remote-config|state|storage|support|validations)';
 const legacyImport = new RegExp('@saplings/' + former + '(?=[/\'"\x60\\s),;]|$)');
 const legacyPath = new RegExp(
   'packages/(?:uikit/)?' +

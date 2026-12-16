@@ -35,7 +35,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@saplings/ui-core": "workspace:*"
+    "@saplings/uikit": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.3.0",

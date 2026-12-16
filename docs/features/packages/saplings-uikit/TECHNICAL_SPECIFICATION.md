@@ -195,7 +195,7 @@ Workspace package retained; full installed-workspace release gate open. Package-
 ```
 
 ## Configuration and dependencies
-Dependencies: @saplings/types, intl-messageformat, zod. Peer dependencies: react, @saplings/sdk, graphql, sharp.
+Dependencies: @saplings/types, intl-messageformat, zod, @saplings/utils. Peer dependencies: react, @saplings/sdk, graphql, sharp.
 
 ## Execution, persistence and consistency
 Compile types and code, enforce package export map, verify dependency graph and clean consuming application; keep dev-only quality out of runtime.
@@ -213,6 +213,6 @@ Build/typecheck results, package/bundle size, dependency audit, consumer test re
 Build and pack @saplings/uikit from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
 
 ## Deployment and compatibility
-Use pnpm workspace builds and the matching package manifest versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
+Use pnpm workspace builds and the matching 0.17.0 package versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
 
 [Product specification](PRODUCT_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)

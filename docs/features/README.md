@@ -2,13 +2,13 @@
 
 SaaS features share one consolidated handbook; other dossiers retain product, technical and gap documents. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.
 
-**866 dossiers / 2053 feature documents.**
+**868 dossiers / 2059 feature documents.**
 
-[Package migration history](../architecture/PACKAGE_MIGRATION_HISTORY.md) records original package-level acceptance and links to historical Git revisions. 443 migrated records have current-source declaration snapshots, not full AST signatures or runtime proof. The canonical generator can produce full AST-based contracts on a complete checkout.
+[Package migration history](../architecture/PACKAGE_MIGRATION_HISTORY.md) records original package-level acceptance and links to historical Git revisions. Migrated records have current-source declaration snapshots, not full AST signatures or runtime proof.
 
 ## saas (182)
 
-[Open the consolidated SaaS feature handbook](saas/README.md) — all 182 features grouped by functional domain.
+[Consolidated SaaS feature handbook](saas/README.md) — all features by domain.
 
 ## scanner (41)
 
@@ -267,8 +267,8 @@ SaaS features share one consolidated handbook; other dossiers retain product, te
 | utils-es-toolkit-omit — omit (uikit/src/utils/es-toolkit) | [Product](utilities/utils-es-toolkit-omit/PRODUCT_SPECIFICATION.md) | [Technical](utilities/utils-es-toolkit-omit/TECHNICAL_SPECIFICATION.md) | [Gaps](utilities/utils-es-toolkit-omit/GAPS_AND_IMPROVEMENTS.md) |
 | utils-es-toolkit-deepclone — deepClone (uikit/src/utils/es-toolkit) | [Product](utilities/utils-es-toolkit-deepclone/PRODUCT_SPECIFICATION.md) | [Technical](utilities/utils-es-toolkit-deepclone/TECHNICAL_SPECIFICATION.md) | [Gaps](utilities/utils-es-toolkit-deepclone/GAPS_AND_IMPROVEMENTS.md) |
 | utils-es-toolkit-deepequal — deepEqual (uikit/src/utils/es-toolkit) | [Product](utilities/utils-es-toolkit-deepequal/PRODUCT_SPECIFICATION.md) | [Technical](utilities/utils-es-toolkit-deepequal/TECHNICAL_SPECIFICATION.md) | [Gaps](utilities/utils-es-toolkit-deepequal/GAPS_AND_IMPROVEMENTS.md) |
-| utils-es-toolkit-debounce — debounce (uikit/src/utils/es-toolkit) | [Product](utilities/utils-es-toolkit-debounce/PRODUCT_SPECIFICATION.md) | [Technical](utilities/utils-es-toolkit-debounce/TECHNICAL_SPECIFICATION.md) | [Gaps](utilities/utils-es-toolkit-debounce/GAPS_AND_IMPROVEMENTS.md) |
-| utils-es-toolkit-throttle — throttle (uikit/src/utils/es-toolkit) | [Product](utilities/utils-es-toolkit-throttle/PRODUCT_SPECIFICATION.md) | [Technical](utilities/utils-es-toolkit-throttle/TECHNICAL_SPECIFICATION.md) | [Gaps](utilities/utils-es-toolkit-throttle/GAPS_AND_IMPROVEMENTS.md) |
+| utils-es-toolkit-debounce — debounce (utils/src/search/timing) | [Product](utilities/utils-es-toolkit-debounce/PRODUCT_SPECIFICATION.md) | [Technical](utilities/utils-es-toolkit-debounce/TECHNICAL_SPECIFICATION.md) | [Gaps](utilities/utils-es-toolkit-debounce/GAPS_AND_IMPROVEMENTS.md) |
+| utils-es-toolkit-throttle — throttle (utils/src/search/timing) | [Product](utilities/utils-es-toolkit-throttle/PRODUCT_SPECIFICATION.md) | [Technical](utilities/utils-es-toolkit-throttle/TECHNICAL_SPECIFICATION.md) | [Gaps](utilities/utils-es-toolkit-throttle/GAPS_AND_IMPROVEMENTS.md) |
 | utils-es-toolkit-once — once (uikit/src/utils/es-toolkit) | [Product](utilities/utils-es-toolkit-once/PRODUCT_SPECIFICATION.md) | [Technical](utilities/utils-es-toolkit-once/TECHNICAL_SPECIFICATION.md) | [Gaps](utilities/utils-es-toolkit-once/GAPS_AND_IMPROVEMENTS.md) |
 | utils-es-toolkit-memoize — memoize (uikit/src/utils/es-toolkit) | [Product](utilities/utils-es-toolkit-memoize/PRODUCT_SPECIFICATION.md) | [Technical](utilities/utils-es-toolkit-memoize/TECHNICAL_SPECIFICATION.md) | [Gaps](utilities/utils-es-toolkit-memoize/GAPS_AND_IMPROVEMENTS.md) |
 | utils-es-toolkit-sleep — sleep (uikit/src/utils/es-toolkit) | [Product](utilities/utils-es-toolkit-sleep/PRODUCT_SPECIFICATION.md) | [Technical](utilities/utils-es-toolkit-sleep/TECHNICAL_SPECIFICATION.md) | [Gaps](utilities/utils-es-toolkit-sleep/GAPS_AND_IMPROVEMENTS.md) |
@@ -726,7 +726,7 @@ SaaS features share one consolidated handbook; other dossiers retain product, te
 |---|---|---|---|
 | zod-compat — Upstream Zod compatibility | [Product](validation-compat/zod-compat/PRODUCT_SPECIFICATION.md) | [Technical](validation-compat/zod-compat/TECHNICAL_SPECIFICATION.md) | [Gaps](validation-compat/zod-compat/GAPS_AND_IMPROVEMENTS.md) |
 
-## packages (33)
+## packages (35)
 
 | ID / name | Product | Technical | Gaps |
 |---|---|---|---|
@@ -756,10 +756,12 @@ SaaS features share one consolidated handbook; other dossiers retain product, te
 | saplings-quality-core — @saplings/quality-core | [Product](packages/saplings-quality-core/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-quality-core/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-quality-core/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-quality-node-diagnostics — @saplings/quality-node-diagnostics | [Product](packages/saplings-quality-node-diagnostics/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-quality-node-diagnostics/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-quality-node-diagnostics/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-sdk — @saplings/sdk | [Product](packages/saplings-sdk/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-sdk/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-sdk/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-search — @saplings/search | [Product](packages/saplings-search/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-search/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-search/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-security — @saplings/security | [Product](packages/saplings-security/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-security/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-security/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-testing — @saplings/testing | [Product](packages/saplings-testing/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-testing/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-testing/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-types — @saplings/types | [Product](packages/saplings-types/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-types/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-types/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-ui-core — @saplings/ui-core | [Product](packages/saplings-ui-core/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-ui-core/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-ui-core/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-uikit — @saplings/uikit | [Product](packages/saplings-uikit/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-uikit/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-uikit/GAPS_AND_IMPROVEMENTS.md) |
 | xlox-ui — xlox-ui | [Product](packages/xlox-ui/PRODUCT_SPECIFICATION.md) | [Technical](packages/xlox-ui/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/xlox-ui/GAPS_AND_IMPROVEMENTS.md) |
+| saplings-chance — @saplings/chance | [Product](packages/saplings-chance/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-chance/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-chance/GAPS_AND_IMPROVEMENTS.md) |
+| saplings-http-errors — @saplings/http-errors | [Product](packages/saplings-http-errors/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-http-errors/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-http-errors/GAPS_AND_IMPROVEMENTS.md) |
+| saplings-security-primitives — @saplings/security-primitives | [Product](packages/saplings-security-primitives/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-security-primitives/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-security-primitives/GAPS_AND_IMPROVEMENTS.md) |
+| saplings-utils — @saplings/utils | [Product](packages/saplings-utils/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-utils/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-utils/GAPS_AND_IMPROVEMENTS.md) |

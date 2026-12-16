@@ -21,7 +21,7 @@ Package-level compilation or registration is not per-feature functional complete
 - [ ] Run against a representative staging environment when browser, DB, broker, external provider or engine behavior is required; retain redacted evidence and reviewed source hash.
 
 ## P2 — operability and release
-- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Dependencies: @saplings/ui-core, @emotion/react, @emotion/styled. Peer dependencies: react, react-dom.
+- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Dependencies: @emotion/react, @emotion/styled, @saplings/uikit. Peer dependencies: react, react-dom.
 - [ ] Define and approve relevant SLO/limits and alert owner with a representative workload; verify resource ceilings, error rates and recovery before production.
 - [ ] Obtain code owner review and required independent security/operations approval. No feature is approved merely because its ID exists.
 

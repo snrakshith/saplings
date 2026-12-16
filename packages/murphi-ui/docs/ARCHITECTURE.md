@@ -1,6 +1,6 @@
 # Architecture
 
-Murphi renders React DOM with Emotion and consumes `@saplings/ui-core`; Murph App UI renders React Native and shares the same token source. Application state, data fetching and validation belong to UIKit or the host. Use icons-web/icons-native and data-grid for specialized capabilities rather than copying them.
+Murphi renders React DOM with Emotion and consumes `@saplings/uikit/core`; Murph App UI renders React Native and shares the same token source. Application state, data fetching and validation belong to UIKit or the host. Use icons-web/icons-native and data-grid for specialized capabilities rather than copying them.
 
 ```mermaid
 flowchart TD

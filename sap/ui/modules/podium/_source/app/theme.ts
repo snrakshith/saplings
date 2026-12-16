@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { createTheme, cssVariables, primaryColors, radius } from '@saplings/ui-core';
+import { createTheme, cssVariables, primaryColors, radius } from '@saplings/uikit/core';
 
 export const themeOverrides = { primary: primaryColors[700] };
 export function tokensFor(mode: 'light' | 'dark') {

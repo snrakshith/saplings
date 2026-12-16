@@ -117,9 +117,9 @@
           "uikit/hooks",
           "packages/murphi-ui",
           "packages/murph-appui",
-          "packages/ui-core",
           "uikit/utils",
           "uikit/validations",
+          "uikit/core",
           "uikit/client",
           "uikit/react",
           "packages/testing",
@@ -131,7 +131,6 @@
           "uikit/i18n",
           "packages/data-grid",
           "packages/charts",
-          "packages/search",
           "packages/ai",
           "packages/plugins"
         ]

@@ -9,3 +9,4 @@ export * as react from './react/index.js';
 export * as i18n from './i18n/index.js';
 export * as validations from './validation/zod.js';
 export * as support from './support/index.js';
+export * as core from './core/index.js';

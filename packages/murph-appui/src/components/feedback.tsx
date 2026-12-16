@@ -20,7 +20,7 @@ import {
   type ButtonVariant,
   type ComponentSize,
   type SemanticTone,
-} from '@saplings/ui-core';
+} from '@saplings/uikit/core';
 import { useAppTheme } from '../core/theme.js';
 import { Box, Typography } from './primitives.js';
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {

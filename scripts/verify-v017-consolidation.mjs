@@ -22,6 +22,8 @@ req(all.size === pkgDirs.length, 'Duplicate package name');
 for (const n of ['@saplings/harbor', '@saplings/kingsman', '@saplings/sdk'])
   req(all.has(n), `Missing ${n}`);
 for (const n of [
+  '@saplings/ui-core',
+  '@saplings/search',
   '@sapling/gateway',
   '@sapling/identity-platform',
   '@saplings/gateway',
@@ -29,6 +31,19 @@ for (const n of [
   '@saplings/quality-cli',
 ])
   req(!all.has(n), 'Old package name is still published: ' + n);
+for (const [owner, module] of [
+  ['uikit', 'core'],
+  ['utils', 'search'],
+]) {
+  req(
+    Object.hasOwn(JSON.parse(read(`packages/${owner}/package.json`)).exports, './' + module),
+    'Missing migrated subpath: ' + owner + '/' + module,
+  );
+}
+req(
+  !Object.hasOwn(JSON.parse(read('packages/utils/package.json')).dependencies, '@saplings/uikit'),
+  'Utils must not depend on UIKit',
+);
 req(
   names
     .filter((m) => m.bin)

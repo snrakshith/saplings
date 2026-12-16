@@ -1,4 +1,4 @@
-// Source package manifests at 34e5c9d2c41d3102dbcfcae1cab881e5e6453871; not installed or registry-verified evidence.
+// Source package manifests after consolidation; not installed or registry-verified evidence.
 export const packageSnapshot=[
   {
     "name": "@saplings/adapters",
@@ -15,6 +15,11 @@ export const packageSnapshot=[
     "dependencies": {}
   },
   {
+    "name": "@saplings/catalog",
+    "version": "0.18.0",
+    "dependencies": {}
+  },
+  {
     "name": "@saplings/data-grid",
     "version": "0.4.0",
     "dependencies": {}
@@ -22,7 +27,9 @@ export const packageSnapshot=[
   {
     "name": "@saplings/harbor",
     "version": "0.18.0",
-    "dependencies": {}
+    "dependencies": {
+      "yaml": "^2.8.1"
+    }
   },
   {
     "name": "@saplings/infra",
@@ -50,26 +57,36 @@ export const packageSnapshot=[
     "name": "@saplings/murph-appui",
     "version": "0.18.3",
     "dependencies": {
-      "@saplings/ui-core": "workspace:*"
+      "@saplings/uikit": "workspace:*"
     }
   },
   {
     "name": "@saplings/murphi-ui",
     "version": "1.0.0",
     "dependencies": {
-      "@saplings/ui-core": "workspace:*"
+      "@emotion/react": "^11.13.3",
+      "@emotion/styled": "^11.13.0",
+      "@saplings/uikit": "workspace:*"
     }
   },
   {
     "name": "@saplings/observability",
     "version": "0.3.3",
     "dependencies": {
-      "@saplings/types": "workspace:*"
+      "@saplings/types": "workspace:*",
+      "@opentelemetry/api": "^1.10.0"
     }
   },
   {
     "name": "@saplings/quality-browser-runtime",
     "version": "0.18.0",
+    "dependencies": {
+      "web-vitals": "^6.2.3"
+    }
+  },
+  {
+    "name": "@saplings/quality-contracts",
+    "version": "0.17.2",
     "dependencies": {}
   },
   {
@@ -95,13 +112,6 @@ export const packageSnapshot=[
     }
   },
   {
-    "name": "@saplings/search",
-    "version": "0.3.4",
-    "dependencies": {
-      "@saplings/uikit": "workspace:*"
-    }
-  },
-  {
     "name": "@saplings/security",
     "version": "0.17.6",
     "dependencies": {
@@ -115,28 +125,22 @@ export const packageSnapshot=[
     "dependencies": {}
   },
   {
-    "name": "@saplings/ui-core",
-    "version": "1.0.0",
-    "dependencies": {
-      "@saplings/types": "workspace:*"
-    }
-  },
-  {
     "name": "@saplings/uikit",
     "version": "0.2.0",
     "dependencies": {
       "@saplings/types": "workspace:*",
+      "intl-messageformat": "12.2.1",
+      "zod": "4.6.7",
+      "@saplings/utils": "workspace:*",
       "@saplings/sdk": "workspace:^"
     }
   },
   {
-    "name": "@saplings/catalog",
-    "version": "0.18.0",
-    "dependencies": {}
-  },
-  {
-    "name": "@saplings/quality-contracts",
-    "version": "0.17.2",
-    "dependencies": {}
+    "name": "@saplings/utils",
+    "version": "0.1.0",
+    "dependencies": {
+      "dijkstrajs": "1.0.2",
+      "pngjs": "5.0.0"
+    }
   }
-];
+] as const;

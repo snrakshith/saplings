@@ -170,7 +170,7 @@ test('SQLite index survives reopening, filters ACLs before facets and maintains 
   const { mkdtempSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
-  const { createSqliteSearch } = await import('../packages/search/dist/index.js');
+  const { createSqliteSearch } = await import('../packages/utils/dist/search/index.js');
   const dir = mkdtempSync(join(tmpdir(), 'toolkit-search-'));
   const file = join(dir, 'index.sqlite');
   let db = new DatabaseSync(file);

@@ -13,7 +13,7 @@ import {
   type ViewProps,
   type SwitchProps,
 } from 'react-native';
-import { spacingPx } from '@saplings/ui-core';
+import { spacingPx } from '@saplings/uikit/core';
 import { useAppTheme } from '../core/theme.js';
 import { Typography, Stack, Box } from './primitives.js';
 export interface InputProps extends TextInputProps {

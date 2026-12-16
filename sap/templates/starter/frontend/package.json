@@ -13,7 +13,6 @@
     "@saplings/miner": "workspace:*",
     "@saplings/murphi-ui": "workspace:*",
     "@saplings/quality-browser-runtime": "workspace:*",
-    "@saplings/ui-core": "workspace:*",
     "@saplings/uikit": "workspace:*",
     "@tanstack/react-query": "^5.108.4",
     "react": "^19.3.0",

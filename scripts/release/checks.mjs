@@ -28,7 +28,7 @@ const plans = [
   ['tenant-export-local', ['test:critical:local']],
   ['saas-gap-audit', ['docs:verify', 'saas:audit']],
   ['platform-config', ['build:platforms', 'platform:coverage']],
-  ['ui-core-build', ['build:ui-core']],
+  ['ui-core-build', ['build:uikit']],
   ['ui-web-build', ['build:murphi-ui', 'test:ui']],
   [
     'ui-native-build',

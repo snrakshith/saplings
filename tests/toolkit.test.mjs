@@ -14,7 +14,7 @@ import { createStore, subscribeSelector } from '../packages/uikit/dist/state/sta
 import { createTranslator, textDirection } from '../packages/uikit/dist/i18n/index.js';
 import { DataGrid, paginate } from '../packages/data-grid/dist/index.js';
 import { BarChart } from '../packages/charts/dist/index.js';
-import { search } from '../packages/search/dist/index.js';
+import { search } from '../packages/utils/dist/search/index.js';
 
 test('client validates responses, origin, failures and request data using the isolated fetch fixture', async () => {
   const mock = createMockFetch((request) =>
@@ -217,7 +217,8 @@ test('forms validate with the Saplings schema package, including absent required
 });
 
 test('search facets filter and count unique values with shared debounce', async () => {
-  const { filterFacets, facetCounts, debounce } = await import('../packages/search/dist/index.js');
+  const { filterFacets, facetCounts, debounce } =
+    await import('../packages/utils/dist/search/index.js');
   const rows = [{ tags: ['a', 'a', 'b'] }, { tags: ['b'] }];
   assert.deepEqual(filterFacets(rows, [{ field: (v) => v.tags, selected: ['a'] }]), [rows[0]]);
   assert.equal(facetCounts(rows, (v) => v.tags).get('a'), 1);
@@ -417,7 +418,7 @@ test('auth controller prevents stale refresh from restoring a signed out session
 });
 
 test('server search provider receives authorization context and validates bounds', async () => {
-  const { createSearchService } = await import('../packages/search/dist/index.js');
+  const { createSearchService } = await import('../packages/utils/dist/search/index.js');
   const service = createSearchService({
     search: async (context) => ({ items: [context.tenant], facets: {} }),
   });
@@ -505,7 +506,7 @@ test('mock fetch aborts a pending handler promptly', async () => {
 
 test('memory search isolates tenants, filters unauthorized records before facets and pages', async () => {
   const { createMemorySearchProvider, createSearchService } =
-    await import('../packages/search/dist/index.js');
+    await import('../packages/utils/dist/search/index.js');
   const store = createMemorySearchProvider({
     tenant: (ctx) => ctx.tenant,
     authorize: (ctx, doc) => doc.item.visibleTo === ctx.user,
@@ -659,7 +660,7 @@ test('client timeout also bounds asynchronous authentication header resolution',
 });
 
 test('memory search checks cancellation after asynchronous authorization', async () => {
-  const { createMemorySearchProvider } = await import('../packages/search/dist/index.js');
+  const { createMemorySearchProvider } = await import('../packages/utils/dist/search/index.js');
   let release;
   const store = createMemorySearchProvider({
     tenant: () => 't',

@@ -1,4 +1,4 @@
-# saplings-ui-core — @saplings/ui-core
+# saplings-chance — @saplings/chance
 
 Release: 0.17.0 · Technical specification
 
@@ -6,28 +6,27 @@ Release: 0.17.0 · Technical specification
 Workspace package retained; full installed-workspace release gate open. Package-level compilation or registration is not per-feature functional completeness; see feature dossiers and release blockers.
 
 ## Source of truth
-- `packages/ui-core/package.json`
-- `packages/ui-core/src`
+- `packages/chance/package.json`
+- `packages/chance/src`
 
 ## Public contract / current implementation
 ```json
 {
-  "name": "@saplings/ui-core",
-  "version": "1.0.0",
+  "name": "@saplings/chance",
+  "version": "0.1.0",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
     }
-  },
-  "dependencies": {
-    "@saplings/types": "workspace:*"
   }
 }
 ```
 
 ## Configuration and dependencies
-Dependencies: @saplings/types. Peer dependencies: none.
+Dependencies: none. Peer dependencies: none.
 
 ## Execution, persistence and consistency
 Compile types and code, enforce package export map, verify dependency graph and clean consuming application; keep dev-only quality out of runtime.
@@ -42,9 +41,9 @@ Validate before side effects; reject invalid or unauthorized input. Return typed
 Build/typecheck results, package/bundle size, dependency audit, consumer test results.
 
 ## Verification design
-Build and pack @saplings/ui-core from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
+Build and pack @saplings/chance from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
 
 ## Deployment and compatibility
-Use pnpm workspace builds and the matching package manifest versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
+Use pnpm workspace builds and the matching 0.17.0 package versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
 
 [Product specification](PRODUCT_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)

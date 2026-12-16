@@ -3,6 +3,14 @@ title: "@saplings/utils"
 description: "Standalone utilities, without React or application services."
 ---
 
+## Operational diagrams
+
+### Search implementation choices
+
+![Search implementation choices](/assets/architecture/utils-search-search-provider.svg)
+
+Select the provider for the dataset size; server authorization is not optional.
+
 ## Root imports
 
 ```ts
@@ -53,3 +61,17 @@ Day.js includes all upstream plugin and locale sources at the pinned revision. Q
 ## Source layout and licenses
 
 Each library lives directly under `src/`. The package-root LICENSE retains all original upstream copyright and license notices. Module-specific provenance remains in UPSTREAM.md files. Subpath exports are unchanged.
+
+## Search
+
+Use `@saplings/utils/search` for local ranked search, facets, provider contracts, memory indexing and the SQLite FTS5 adapter. The root also exposes a `search` namespace. SQLite adapters accept a database injected by the server; they do not import a Node driver. The timing functions live in the same package and remain shared with UIKit.
+
+```ts
+import { search, filterFacets, createMemorySearchProvider, debounce } from '@saplings/utils/search';
+
+const hits = search([{ title: 'First project' }], 'first', {
+  fields: (item) => [item.title],
+});
+```
+
+Use only authorized datasets; indexed search must enforce tenant and reader scope. See [search module documentation](https://github.com/snrakshith/saplings/blob/main/packages/utils/docs/search/README.md) for memory, provider and SQLite examples. There is no dependency on UIKit, React or an application runtime.

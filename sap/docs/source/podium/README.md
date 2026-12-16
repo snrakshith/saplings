@@ -8,7 +8,7 @@ The console guides onboarding for applications that embed [Kingsman](../../packa
 
 ## Shared package integrations
 
-Podium consumes the workspace packages directly: `@saplings/murphi-ui` for web controls, `@saplings/uikit` subpaths for hooks, state, forms, validation and client services, and `@saplings/sdk` subpaths for SaaS domains such as collaboration and offline queues. The developer playground uses `@saplings/ai` and `@saplings/search` via their public package exports. Native components remain in `@saplings/murph-appui` for native applications; Podium does not need a React Native runtime. The browser fixtures use synthetic data, never live provider credentials.
+Podium consumes the workspace packages directly: `@saplings/murphi-ui` for web controls, `@saplings/uikit` subpaths for hooks, state, forms, validation and client services, and `@saplings/sdk` subpaths for SaaS domains such as collaboration and offline queues. The developer playground uses `@saplings/ai` and `@saplings/utils/search` via their public package exports. Native components remain in `@saplings/murph-appui` for native applications; Podium does not need a React Native runtime. The browser fixtures use synthetic data, never live provider credentials.
 
 ## Run the console
 
@@ -299,7 +299,7 @@ The admin **Managed operator grants** workspace issues expiring viewer/editor/op
 ## Package-first developer tooling
 
 - The Localization Studio edits bounded flat string/plural catalogs, audits missing/empty/incompatible messages, previews fallback and exports JSON using `@saplings/i18n`.
-- Branding Studio previews shared design tokens, measures opaque color contrast and exports theme settings using `@saplings/ui-core`.
+- Branding Studio previews shared design tokens, measures opaque color contrast and exports theme settings using `@saplings/uikit/core`.
 - Runtime API Explorer invokes only the shared 40 fixed read operations through the selected service connection. Target application authorization remains mandatory.
 - MCP scaffold generation uses canonical tool schemas and the built package catalog for customized plans. The developer guide supports fixed discovery tools, not arbitrary commands or autonomous agents. An administrator can opt in to reviewed local installation by setting `SAPLINGS_CONSOLE_SCAFFOLD_ROOT` to an absolute private directory owned by the console process. Review the exact plan digest, type the application name, and explicitly confirm. Only new directories are created; no dependencies are installed and no commands are run.
 - The entitlement editor uses SDK transactional compare-and-set on explicit tenant feature state; it does not change plans or reconcile provider payments.

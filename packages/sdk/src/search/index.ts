@@ -89,7 +89,7 @@ export async function searchWithProvider(
   return out;
 }
 
-/** Interface implemented by the existing @saplings/search createSqliteSearch index. */
+/** Interface implemented by the existing @saplings/utils/search createSqliteSearch index. */
 export interface CandidateIndex {
   provider: SearchCandidateProvider;
   upsert(doc: {

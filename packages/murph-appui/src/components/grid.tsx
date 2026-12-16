@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useAppTheme } from '../core/theme.js';
-import { spacingPx, resolveResponsive } from '@saplings/ui-core';
+import { spacingPx, resolveResponsive } from '@saplings/uikit/core';
 export interface GridProps {
   columns?: number | { xs?: number; sm?: number; md?: number; lg?: number; xl?: number };
   gap?: number;

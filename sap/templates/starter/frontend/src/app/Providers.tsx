@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SessionProvider } from '../core/session.js';
 import { LocaleProvider } from '../core/locale.js';
 import { MurphiThemeProvider } from '@saplings/murphi-ui';
-import { primaryColors } from '@saplings/ui-core';
+import { primaryColors } from '@saplings/uikit/core';
 import { readColorMode } from '../features/settings/appearance.js';
 import { ErrorBoundary } from './ErrorBoundary.js';
 import { dashboardProfile } from '../features/category/dashboard-profile.js';

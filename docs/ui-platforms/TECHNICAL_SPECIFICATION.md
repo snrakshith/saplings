@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TB
-  A["@saplings/ui-core · TypeScript tokens"] --> B["@saplings/murphi-ui · React/Emotion web"]
+  A["@saplings/uikit/core · TypeScript tokens"] --> B["@saplings/murphi-ui · React/Emotion web"]
   A --> C["@saplings/murph-appui · React Native"]
   B --> D["starter/frontend · Vite reference"]
   C --> E["examples/ui-platforms/native · sample App"]
@@ -15,11 +15,11 @@ The **SDK backend does not import either React UI package**. The shared tokens c
 
 ## Source inputs
 
-- `murphui.zip`: `src/components/*` (39 directories, original React/Emotion implementations) migrated to `packages/murphi-ui/src/components/*`; `src/theme/{colors,palette,typography,spacing,breakpoints,types}.ts` moved to `@saplings/ui-core`, and web `theme/*` now re-exports core instead of maintaining a second palette.
+- `murphui.zip`: `src/components/*` (39 directories, original React/Emotion implementations) migrated to `packages/murphi-ui/src/components/*`; `src/theme/{colors,palette,typography,spacing,breakpoints,types}.ts` moved to `@saplings/uikit/core`, and web `theme/*` now re-exports core instead of maintaining a second palette.
 - `xlox-ui-main.zip`: package structure and `core/components/lib/icons/stories` organization applied to all three packages. No Xlox component code directly copied; original Xlox source contains a single Bold component implementation and full MIT license.
 - Source provenance, missing Murphi license notice and rights verification appear in `PROVENANCE.md`.
 
-## Shared tokens (`@saplings/ui-core`)
+## Shared tokens (`@saplings/uikit/core`)
 
 `createTheme(mode, overrides)` returns the Murphi-compatible `MurphUITheme` shape with `colors`, `typography`, `spacing`, `breakpoints`, `shadows`, `shape`, `direction`, and `density`. `lightPalette`/`darkPalette` and all `colors` are derived from the uploaded files. Available helpers: `spacingPx`, `toNativeTypography`, `getSemanticColors`, `cssVariables`, `cssVariableText`, `currentBreakpoint`, `resolveResponsive`. Numeric spacing is 8 units of CSS px / native density-independent pixels per factor, multiplied by 0.75 in compact mode. Legacy `spacing(factor)` returns a CSS string; native never renders this value directly.
 
@@ -59,7 +59,7 @@ export default function MobileHome(){return <MurphAppThemeProvider><Card><Typogr
 corepack enable
 corepack prepare pnpm@10.11.0 --activate
 pnpm install --frozen-lockfile # requires a reviewed, committed pnpm-lock.yaml
-pnpm run build:ui-core
+pnpm run build:uikit
 pnpm run build:murphi-ui
 pnpm run build:murph-appui
 pnpm run typecheck:ui

@@ -16,7 +16,7 @@ import {
   buttonAppearance,
   controlMetrics,
   clampProgress,
-} from '@saplings/ui-core';
+} from '@saplings/uikit/core';
 import * as web from '@saplings/murphi-ui';
 
 test('Murphi full color families and shared light/dark semantics', () => {

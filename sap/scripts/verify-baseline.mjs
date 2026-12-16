@@ -1,3 +1,4 @@
+import { verifyUISearchSource } from './ui-search-migration-integrity.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -54,6 +55,13 @@ for (const product of manifest.products) {
     invariant(before.length === after.length, 'Original product file inventory changed: ' + product.id);
     for (const [path, value] of before) {
       if (currentRoot.get(path) === value) continue;
+      const previousSha = value.split(' ')[2];
+      const currentValue = currentRoot.get(path);
+      const currentSha = currentValue?.split(' ')[2];
+      if (currentValue && verifyUISearchSource(path, previousSha, currentSha)) {
+        invariant(currentValue === value.replace(previousSha, currentSha), 'UI/search migration changed file mode or type: ' + path);
+        continue;
+      }
       const row = reviewed.get(path);
       invariant(row && row.product === product.id, 'Unreviewed original product change: ' + path);
       invariant(row.snapshotCommit === manifest.snapshotCommit && tree(row.snapshotCommit, row.snapshotPath) === row.originalSha, 'Original reviewed fixture missing: ' + path);

@@ -15,10 +15,10 @@
     "harbor": 27,
     "kingsman": 45,
     "validation-compat": 1,
-    "packages": 33
+    "packages": 35
   },
-  "total": 866,
-  "documents": 2053,
+  "total": 868,
+  "documents": 2059,
   "features": [
     {
       "group": "saas",
@@ -7794,11 +7794,13 @@
     {
       "group": "utilities",
       "id": "utils-es-toolkit-debounce",
-      "name": "debounce (uikit/src/utils/es-toolkit)",
+      "name": "debounce (utils/src/search/timing)",
       "directory": "docs/features/utilities/utils-es-toolkit-debounce",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/uikit/src/utils/es-toolkit.ts:319",
+        "packages/utils/src/search/timing.ts:2",
+        "packages/utils/package.json",
+        "packages/uikit/src/utils/es-toolkit.ts",
         "packages/uikit/package.json"
       ],
       "owner": "Frontend or backend TypeScript developer",
@@ -7806,20 +7808,22 @@
       "acceptance": "Add a focused fixture for debounce using its actual declaration, then assert success, edge/error cases and the applicable utilities acceptance requirements. Define exact behavior at empty/invalid inputs, null/undefined, mutation, overflow, Unicode and large input boundaries as relevant; test TypeScript inference and JS runtime behavior.",
       "declarationSnapshot": {
         "kind": "declaration",
-        "path": "packages/uikit/src/utils/es-toolkit.ts",
+        "path": "packages/utils/src/search/timing.ts",
         "symbol": "debounce",
-        "line": 319,
+        "line": 2,
         "declaration": "export const debounce = <A extends unknown[]>(fn: (...args: A) => void, waitMs: number) => {"
       }
     },
     {
       "group": "utilities",
       "id": "utils-es-toolkit-throttle",
-      "name": "throttle (uikit/src/utils/es-toolkit)",
+      "name": "throttle (utils/src/search/timing)",
       "directory": "docs/features/utilities/utils-es-toolkit-throttle",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/uikit/src/utils/es-toolkit.ts:345",
+        "packages/utils/src/search/timing.ts:28",
+        "packages/utils/package.json",
+        "packages/uikit/src/utils/es-toolkit.ts",
         "packages/uikit/package.json"
       ],
       "owner": "Frontend or backend TypeScript developer",
@@ -7827,9 +7831,9 @@
       "acceptance": "Add a focused fixture for throttle using its actual declaration, then assert success, edge/error cases and the applicable utilities acceptance requirements. Define exact behavior at empty/invalid inputs, null/undefined, mutation, overflow, Unicode and large input boundaries as relevant; test TypeScript inference and JS runtime behavior.",
       "declarationSnapshot": {
         "kind": "declaration",
-        "path": "packages/uikit/src/utils/es-toolkit.ts",
+        "path": "packages/utils/src/search/timing.ts",
         "symbol": "throttle",
-        "line": 345,
+        "line": 28,
         "declaration": "export const throttle = <A extends unknown[]>(fn: (...args: A) => void, waitMs: number) => {"
       }
     },
@@ -7840,7 +7844,7 @@
       "directory": "docs/features/utilities/utils-es-toolkit-once",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/uikit/src/utils/es-toolkit.ts:355",
+        "packages/uikit/src/utils/es-toolkit.ts:320",
         "packages/uikit/package.json"
       ],
       "owner": "Frontend or backend TypeScript developer",
@@ -7850,7 +7854,7 @@
         "kind": "declaration",
         "path": "packages/uikit/src/utils/es-toolkit.ts",
         "symbol": "once",
-        "line": 355,
+        "line": 320,
         "declaration": "export const once = <A extends unknown[], R>(fn: (...args: A) => R): ((...args: A) => R) => {"
       }
     },
@@ -7861,7 +7865,7 @@
       "directory": "docs/features/utilities/utils-es-toolkit-memoize",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/uikit/src/utils/es-toolkit.ts:366",
+        "packages/uikit/src/utils/es-toolkit.ts:331",
         "packages/uikit/package.json"
       ],
       "owner": "Frontend or backend TypeScript developer",
@@ -7871,7 +7875,7 @@
         "kind": "declaration",
         "path": "packages/uikit/src/utils/es-toolkit.ts",
         "symbol": "memoize",
-        "line": 366,
+        "line": 331,
         "declaration": "export const memoize = <A extends unknown[], R>("
       }
     },
@@ -7882,7 +7886,7 @@
       "directory": "docs/features/utilities/utils-es-toolkit-sleep",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/uikit/src/utils/es-toolkit.ts:395",
+        "packages/uikit/src/utils/es-toolkit.ts:360",
         "packages/uikit/package.json"
       ],
       "owner": "Frontend or backend TypeScript developer",
@@ -7892,7 +7896,7 @@
         "kind": "declaration",
         "path": "packages/uikit/src/utils/es-toolkit.ts",
         "symbol": "sleep",
-        "line": 395,
+        "line": 360,
         "declaration": "export const sleep = (ms: number, signal?: AbortSignal): Promise<void> =>"
       }
     },
@@ -7903,7 +7907,7 @@
       "directory": "docs/features/utilities/utils-es-toolkit-retry",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/uikit/src/utils/es-toolkit.ts:408",
+        "packages/uikit/src/utils/es-toolkit.ts:373",
         "packages/uikit/package.json"
       ],
       "owner": "Frontend or backend TypeScript developer",
@@ -7913,7 +7917,7 @@
         "kind": "declaration",
         "path": "packages/uikit/src/utils/es-toolkit.ts",
         "symbol": "retry",
-        "line": 408,
+        "line": 373,
         "declaration": "export const retry = async <T>("
       }
     },
@@ -7924,7 +7928,7 @@
       "directory": "docs/features/utilities/utils-es-toolkit-assert",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/uikit/src/utils/es-toolkit.ts:424",
+        "packages/uikit/src/utils/es-toolkit.ts:389",
         "packages/uikit/package.json"
       ],
       "owner": "Frontend or backend TypeScript developer",
@@ -7934,7 +7938,7 @@
         "kind": "declaration",
         "path": "packages/uikit/src/utils/es-toolkit.ts",
         "symbol": "assert",
-        "line": 424,
+        "line": 389,
         "declaration": "export const assert = (condition: unknown, message = 'Assertion failed'): asserts condition => {"
       }
     },
@@ -7945,7 +7949,7 @@
       "directory": "docs/features/utilities/utils-es-toolkit-invariant",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/uikit/src/utils/es-toolkit.ts:427",
+        "packages/uikit/src/utils/es-toolkit.ts:392",
         "packages/uikit/package.json"
       ],
       "owner": "Frontend or backend TypeScript developer",
@@ -7955,7 +7959,7 @@
         "kind": "declaration",
         "path": "packages/uikit/src/utils/es-toolkit.ts",
         "symbol": "invariant",
-        "line": 427,
+        "line": 392,
         "declaration": "export const invariant = ("
       }
     },
@@ -7966,7 +7970,7 @@
       "directory": "docs/features/utilities/utils-es-toolkit-trycatch",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/uikit/src/utils/es-toolkit.ts:433",
+        "packages/uikit/src/utils/es-toolkit.ts:398",
         "packages/uikit/package.json"
       ],
       "owner": "Frontend or backend TypeScript developer",
@@ -7976,7 +7980,7 @@
         "kind": "declaration",
         "path": "packages/uikit/src/utils/es-toolkit.ts",
         "symbol": "tryCatch",
-        "line": 433,
+        "line": 398,
         "declaration": "export const tryCatch = <T>("
       }
     },
@@ -16162,20 +16166,6 @@
     },
     {
       "group": "packages",
-      "id": "saplings-search",
-      "name": "@saplings/search",
-      "directory": "docs/features/packages/saplings-search",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/search/package.json",
-        "packages/search/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/search from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
       "id": "saplings-security",
       "name": "@saplings/security",
       "directory": "docs/features/packages/saplings-security",
@@ -16218,20 +16208,6 @@
     },
     {
       "group": "packages",
-      "id": "saplings-ui-core",
-      "name": "@saplings/ui-core",
-      "directory": "docs/features/packages/saplings-ui-core",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/ui-core/package.json",
-        "packages/ui-core/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/ui-core from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
       "id": "saplings-uikit",
       "name": "@saplings/uikit",
       "directory": "docs/features/packages/saplings-uikit",
@@ -16257,6 +16233,62 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and typecheck xlox-ui from a clean frozen pnpm install; verify its workspace entry points and consumer integration where applicable. Do not publish this private workspace."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-chance",
+      "name": "@saplings/chance",
+      "directory": "docs/features/packages/saplings-chance",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/chance/package.json",
+        "packages/chance/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/chance from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-http-errors",
+      "name": "@saplings/http-errors",
+      "directory": "docs/features/packages/saplings-http-errors",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/http-errors/package.json",
+        "packages/http-errors/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/http-errors from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-security-primitives",
+      "name": "@saplings/security-primitives",
+      "directory": "docs/features/packages/saplings-security-primitives",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/security-primitives/package.json",
+        "packages/security-primitives/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/security-primitives from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-utils",
+      "name": "@saplings/utils",
+      "directory": "docs/features/packages/saplings-utils",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/utils/package.json",
+        "packages/utils/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/utils from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     }
   ]
 }

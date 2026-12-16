@@ -415,6 +415,16 @@ const groups = [
     directory: 'packages/uikit/src/utils',
     exclude: ['image.ts', 'graphql.ts'],
   },
+  {
+    alias: 'utils',
+    group: 'utilities',
+    package: 'utils',
+    directory: 'packages/utils/src/search',
+    files: ['timing.ts'],
+    legacyFile: 'es-toolkit',
+    symbols: ['debounce', 'throttle'],
+    reexport: 'packages/uikit/src/utils/es-toolkit.ts',
+  },
   { alias: 'hooks', group: 'react-hooks', package: 'uikit', directory: 'packages/uikit/src/hooks' },
   {
     alias: 'validations',

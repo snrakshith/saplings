@@ -17,7 +17,7 @@ import {
   type ComponentSize,
   type ThemeTypography,
   type MurphUITheme,
-} from '@saplings/ui-core';
+} from '@saplings/uikit/core';
 import { storyTheme } from '../../.storybook/story-theme.tsx';
 
 function tokenTheme(globals: Record<string, unknown>) {
@@ -97,7 +97,7 @@ const meta = {
     docs: {
       description: {
         component: [
-          'Both UI packages use the design language in `@saplings/ui-core`. The tables read the same exports used by the components. Use the Theme and Density toolbars to compare values.',
+          'Both UI packages use the design language in `@saplings/uikit/core`. The tables read the same exports used by the components. Use the Theme and Density toolbars to compare values.',
           'Create a theme with `createTheme(mode, overrides)`. Apply `cssVariables(theme)` to web surfaces and use `getSemanticColors(theme)`, `spacingPx(units, density)`, and `toNativeTypography(variant)` for numeric native styles. `theme.spacing(units)` returns a CSS pixel string on the base scale.',
           'For responsive styles, use the same `breakpoints.values` on both platforms. Use `breakpoints.up` to build a CSS query and `resolveResponsive` to resolve a value for a measured width.',
           'Set brand colors, radius, density, or direction through the platform provider’s `overrides` prop. Components that use density-aware spacing or control metrics respond to density changes.',

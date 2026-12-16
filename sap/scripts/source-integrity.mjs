@@ -1,3 +1,4 @@
+import { verifyUISearchDestination } from './ui-search-migration-integrity.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -18,6 +19,7 @@ const gitBlob=content=>createHash('sha1').update('blob '+content.length+'\0').up
 // adaptation; this never changes the original source inventory or its hash.
 export function verifySourceBytes(product,row,disposition){
  const content=bytes(row.destination),sha=gitBlob(content),change=adapted.get(row.destination);
+ if(verifyUISearchDestination(product,row,content))return true;
  if(!change){
   invariant(content.length===row.size&&sha===row.sha,'Source byte integrity failed: '+row.destination);
   return false;

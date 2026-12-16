@@ -5,9 +5,9 @@ import {
   type ColorMode,
   type DesignOverrides,
   type MurphUITheme,
-} from '@saplings/ui-core';
+} from '@saplings/uikit/core';
 import type { NativeComponentStyles } from './component-styles.js';
-export * from '@saplings/ui-core';
+export * from '@saplings/uikit/core';
 export interface AppThemeContext {
   theme: MurphUITheme;
   componentStyles: NativeComponentStyles;

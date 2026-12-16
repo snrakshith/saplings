@@ -11,3 +11,5 @@ export { default as dayjs } from './dayjs/index.js';
 // Resolve the platform-specific subpath exports rather than hard-coding Node entry points.
 export { nanoid, customAlphabet, customRandom, random, urlAlphabet } from '@saplings/utils/nanoid';
 export { default as QRCode, default as qrcode } from '@saplings/utils/qrcode';
+
+export * as search from './search/index.js';

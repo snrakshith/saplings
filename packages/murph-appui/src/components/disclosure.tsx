@@ -10,7 +10,7 @@ import {
   type ViewStyle,
   type StyleProp,
 } from 'react-native';
-import { spacingPx } from '@saplings/ui-core';
+import { spacingPx } from '@saplings/uikit/core';
 import { useAppTheme } from '../core/theme.js';
 import { Box, Typography, Stack, Card } from './primitives.js';
 import { Button } from './feedback.js';

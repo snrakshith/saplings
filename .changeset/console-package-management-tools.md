@@ -3,7 +3,7 @@
 '@saplings/kingsman': minor
 '@saplings/sdk': minor
 '@saplings/i18n': minor
-'@saplings/ui-core': minor
+'@saplings/uikit': minor
 '@saplings/mcp': minor
 '@saplings/types': minor
 ---

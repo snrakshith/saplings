@@ -8,8 +8,8 @@ import {
   createTheme,
   themeTokenSnapshot,
   toNativeTypography,
-} from '../packages/ui-core/src/design-system.ts';
-import { contrastRatio, textContrast } from '../packages/ui-core/src/contrast.ts';
+} from '../packages/uikit/src/core/design-system.ts';
+import { contrastRatio, textContrast } from '../packages/uikit/src/core/contrast.ts';
 
 test('catalog audit detects missing, empty and incompatible messages', () => {
   const base = parseMessageCatalog('{"a":"Hello {name}","b":"Required","c":"Other"}');

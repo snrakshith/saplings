@@ -81,13 +81,22 @@
     "./dayjs/locale/*": {
       "types": "./dist/dayjs/locale/*.d.ts",
       "default": "./dist/dayjs/locale/*.js"
+    },
+    "./search": {
+      "types": "./dist/search/index.d.ts",
+      "import": "./dist/search/index.js"
+    },
+    "./search/timing": {
+      "types": "./dist/search/timing.d.ts",
+      "import": "./dist/search/timing.js"
     }
   },
   "files": [
     "dist",
     "README.md",
     "LICENSE",
-    "UPSTREAM.md"
+    "UPSTREAM.md",
+    "docs"
   ],
   "engines": {
     "node": ">=22"
