@@ -1,11 +1,11 @@
 > **v0.15.0:** [Flat SDK implementation and critical-code changes](../technical-specifications/ENGINEERING_015.md) · [evidence-based production assessment](../technical-specifications/PRODUCTION_READINESS_015.md). P0/P1 items below remain open until real accepted evidence; older version claims are historical.
 
-Gateway state adapter: `packages/harbor/src/state.ts` (durable atomic `GatewayTransactionalRateLimitStore`, `GatewayTransactionalBanStore`, `GatewayStateMaintenance`). Quota keys separate the identity/limit/window dimensions; an actual Redis/Valkey driver and production verification remain external. `key-auth` is supported by code, but is not present among the 14 plugins in the uploaded sample. Production trusted-proxy TLS is verified per request.
+Gateway state adapter: `packages/sdk/src/harbor/state.ts` (durable atomic `GatewayTransactionalRateLimitStore`, `GatewayTransactionalBanStore`, `GatewayStateMaintenance`). Quota keys separate the identity/limit/window dimensions; an actual Redis/Valkey driver and production verification remain external. `key-auth` is supported by code, but is not present among the 14 plugins in the uploaded sample. Production trusted-proxy TLS is verified per request.
 
 # Sapling API Gateway — Technical Specification v0.13.0
 
 ## Package
-`@saplings/harbor` — independent Node 22 TypeScript workspace with `Gateway`, `validateGatewayConfig`, `loadGatewayConfig`, `MemoryRateLimitStore` and structural adapter types.
+`@saplings/sdk/harbor` — independent Node 22 TypeScript workspace with `Gateway`, `validateGatewayConfig`, `loadGatewayConfig`, `MemoryRateLimitStore` and structural adapter types.
 
 ## Source configuration
 - Full: `examples/platform/GatewayConfig.json` (original upload, unchanged).
@@ -39,7 +39,7 @@ I --> J[Client]
 ## Public SDK integration
 ```ts
 import {createSapling} from '@saplings/sdk';
-import {loadGatewayConfig,MemoryRateLimitStore} from '@saplings/harbor';
+import {loadGatewayConfig,MemoryRateLimitStore} from '@saplings/sdk/harbor';
 const cfg=await loadGatewayConfig('examples/platform/GatewayConfig.json');
 const sapling=createSapling({app:{id:'school',environment:'development'},platforms:{gateway:{config:cfg,dependencies:{rateLimit:new MemoryRateLimitStore(),verifyJwt:yourVerifier,threatIp:yourVerifiedFeed}}}});
 const port=await sapling.gateway!.listen(); // loopback development only

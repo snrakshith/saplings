@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { platformRealmStore } from '../packages/kingsman/src/platform-realm-store.ts';
+import { platformRealmStore } from '../packages/sdk/src/kingsman/platform-realm-store.ts';
 import { InMemoryStore } from '../packages/sdk/src/runtime/store.ts';
 
 test('existing SDK record store is reused with strict realm scope and append-only audit', async () => {

@@ -46,24 +46,12 @@ importers:
       '@saplings/catalog':
         specifier: workspace:*
         version: link:packages/catalog
-      '@saplings/chance':
-        specifier: workspace:*
-        version: link:packages/chance
       '@saplings/cli':
         specifier: workspace:*
         version: link:packages/cli
       '@saplings/frontend-quality':
         specifier: workspace:*
         version: link:packages/frontend-quality
-      '@saplings/harbor':
-        specifier: workspace:*
-        version: link:packages/harbor
-      '@saplings/http-errors':
-        specifier: workspace:*
-        version: link:packages/http-errors
-      '@saplings/kingsman':
-        specifier: workspace:*
-        version: link:packages/kingsman
       '@saplings/middleware':
         specifier: workspace:*
         version: link:packages/middleware
@@ -94,9 +82,6 @@ importers:
       '@saplings/security':
         specifier: workspace:*
         version: link:packages/security
-      '@saplings/security-primitives':
-        specifier: workspace:*
-        version: link:packages/security-primitives
       '@saplings/types':
         specifier: workspace:*
         version: link:packages/types
@@ -260,9 +245,6 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: ^3.0.0
         version: 3.1186.0
-      '@saplings/miner':
-        specifier: workspace:*
-        version: link:../miner
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -307,8 +289,6 @@ importers:
         version: 26.6.11
 
   packages/catalog: {}
-
-  packages/chance: {}
 
   packages/charts:
     devDependencies:
@@ -389,37 +369,6 @@ importers:
         specifier: ^19.2.0
         version: 19.3.3
 
-  packages/harbor:
-    dependencies:
-      yaml:
-        specifier: ^2.8.1
-        version: 2.9.1
-    devDependencies:
-      '@types/node':
-        specifier: ^26.0.0
-        version: 26.6.11
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-
-  packages/http-errors:
-    dependencies:
-      depd:
-        specifier: ~2.0.0
-        version: 2.0.0
-      inherits:
-        specifier: ~2.0.4
-        version: 2.0.4
-      setprototypeof:
-        specifier: ~1.2.0
-        version: 1.2.0
-      statuses:
-        specifier: ~2.0.2
-        version: 2.0.2
-      toidentifier:
-        specifier: ~1.0.1
-        version: 1.0.1
-
   packages/icons-core: {}
 
   packages/icons-native:
@@ -460,15 +409,6 @@ importers:
         specifier: workspace:*
         version: link:../types
 
-  packages/kingsman:
-    devDependencies:
-      '@types/node':
-        specifier: ^26.0.0
-        version: 26.6.11
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-
   packages/mcp:
     dependencies:
       '@modelcontextprotocol/express':
@@ -508,8 +448,6 @@ importers:
       multer:
         specifier: ^2.0.2
         version: 2.5.0
-
-  packages/miner: {}
 
   packages/murph-appui:
     dependencies:
@@ -614,12 +552,6 @@ importers:
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../catalog
-      '@saplings/harbor':
-        specifier: workspace:*
-        version: link:../harbor
-      '@saplings/kingsman':
-        specifier: workspace:*
-        version: link:../kingsman
       '@saplings/middleware':
         specifier: workspace:*
         version: link:../middleware
@@ -635,6 +567,9 @@ importers:
       '@saplings/types':
         specifier: workspace:*
         version: link:../types
+      yaml:
+        specifier: ^2.8.1
+        version: 2.9.1
     devDependencies:
       socket.io:
         specifier: ^4.0.0
@@ -657,9 +592,6 @@ importers:
       '@saplings/types':
         specifier: workspace:*
         version: link:../types
-
-  packages/security-primitives:
-    dependencies:
       jws:
         specifier: 4.0.1
         version: 4.0.1
@@ -758,6 +690,21 @@ importers:
       pngjs:
         specifier: 5.0.0
         version: 5.0.0
+      depd:
+        specifier: ~2.0.0
+        version: 2.0.0
+      inherits:
+        specifier: ~2.0.4
+        version: 2.0.4
+      setprototypeof:
+        specifier: ~1.2.0
+        version: 1.2.0
+      statuses:
+        specifier: ~2.0.2
+        version: 2.0.2
+      toidentifier:
+        specifier: ~1.0.1
+        version: 1.0.1
 
   platforms/podium:
     dependencies:
@@ -779,15 +726,9 @@ importers:
       '@saplings/charts':
         specifier: workspace:*
         version: link:../../packages/charts
-      '@saplings/harbor':
-        specifier: workspace:*
-        version: link:../../packages/harbor
       '@saplings/infra':
         specifier: workspace:*
         version: link:../../packages/infra
-      '@saplings/kingsman':
-        specifier: workspace:*
-        version: link:../../packages/kingsman
       '@saplings/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
@@ -891,18 +832,9 @@ importers:
       '@saplings/ai':
         specifier: workspace:*
         version: link:../../../../../packages/ai
-      '@saplings/harbor':
-        specifier: workspace:*
-        version: link:../../../../../packages/harbor
-      '@saplings/kingsman':
-        specifier: workspace:*
-        version: link:../../../../../packages/kingsman
       '@saplings/middleware':
         specifier: workspace:*
         version: link:../../../../../packages/middleware
-      '@saplings/miner':
-        specifier: workspace:*
-        version: link:../../../../../packages/miner
       '@saplings/observability':
         specifier: workspace:*
         version: link:../../../../../packages/observability
@@ -961,9 +893,6 @@ importers:
       '@saplings/data-grid':
         specifier: workspace:*
         version: link:../../../../../packages/data-grid
-      '@saplings/miner':
-        specifier: workspace:*
-        version: link:../../../../../packages/miner
       '@saplings/murphi-ui':
         specifier: workspace:*
         version: link:../../../../../packages/murphi-ui
@@ -985,6 +914,9 @@ importers:
       react-router-dom:
         specifier: ^7.18.7
         version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../../../../../packages/sdk
     devDependencies:
       '@types/react':
         specifier: ^19.2.0

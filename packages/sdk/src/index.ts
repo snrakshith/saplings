@@ -7,8 +7,8 @@ import {
   GatewayTransactionalBanStore,
   GatewayTransactionalRateLimitStore,
   GatewayHttpPolicies,
-} from '@saplings/harbor';
-import { IdentityPlatform } from '@saplings/kingsman';
+} from './harbor/index.js';
+import { IdentityPlatform } from './kingsman/index.js';
 import { createMiddleware, errorHandler } from '@saplings/middleware';
 import { randomUUID } from 'node:crypto';
 export * from './platform/providers.js';
@@ -33,9 +33,9 @@ import { SaplingError } from './types.js';
 import { InMemoryStore } from './runtime/store.js';
 import { InMemoryStorage, StorageService } from './storage/storage.js';
 import { AuditService } from './audit/audit.js';
-import { AccessService } from './identity/access.js';
+import { AccessService } from './kingsman/saas-access.js';
 import { ResourceService } from './tenancy/resources.js';
-import { IdentityService } from './identity/identity.js';
+import { IdentityService } from './kingsman/saas-api-keys.js';
 import { BillingService } from './billing/billing.js';
 import { FlagService } from './feature-flags/flags.js';
 import { JobService } from './workflows/jobs.js';
@@ -76,15 +76,15 @@ export { RazorpayAdapter, commitVerifiedProviderCapture } from './integrations/i
 export * from './payments/cashfree.js';
 export * from './payments/stripe-payment.js';
 export { Defender, runScan } from '@saplings/security';
-export { Gateway, GatewayError, GatewayHttpPolicies } from '@saplings/harbor';
-export { IdentityPlatform as Kingsman } from '@saplings/kingsman';
-export { Gateway as Harbor } from '@saplings/harbor';
+export { Gateway, GatewayError, GatewayHttpPolicies } from './harbor/index.js';
+export { IdentityPlatform as Kingsman } from './kingsman/index.js';
+export { Gateway as Harbor } from './harbor/index.js';
 export {
   IdentityPlatform,
   MemoryIdentityStore,
   IdentityError,
   createIdentityHttpHandler,
-} from '@saplings/kingsman';
+} from './kingsman/index.js';
 export { saasFeatures, securityScanners, coverageSummary } from '@saplings/catalog';
 export type * from './types.js';
 export type { DefenderConfig, ThreatEvent, ScanOptions, ScanResult } from '@saplings/security';
@@ -147,7 +147,7 @@ export class SaplingSDK {
     return this.#services.offboarding;
   }
   /** impersonation service. */
-  get impersonation(): import('./identity/impersonation.js').ImpersonationService {
+  get impersonation(): import('./kingsman/saas-impersonation.js').ImpersonationService {
     return this.#services.impersonation;
   }
   /** operations service. */
@@ -155,7 +155,7 @@ export class SaplingSDK {
     return this.#services.operations;
   }
   /** accounts service. */
-  get accounts(): import('./identity/accounts.js').Accounts {
+  get accounts(): import('./kingsman/saas-accounts.js').Accounts {
     return this.#services.accounts;
   }
   /** commerce service. */
@@ -218,7 +218,7 @@ export class SaplingSDK {
         store:
           dependencies.store ??
           (this.store.transaction
-            ? (this.store as unknown as import('@saplings/kingsman').IdentityStore)
+            ? (this.store as unknown as import('./kingsman/index.js').IdentityStore)
             : undefined),
       });
     }
@@ -249,12 +249,12 @@ export class SaplingSDK {
             }
           : undefined);
       const shared = this.store.transaction
-        ? (this.store as unknown as import('@saplings/harbor').GatewayStateStore)
+        ? (this.store as unknown as import('./harbor/index.js').GatewayStateStore)
         : undefined;
       const keyVerifier =
         dependencies.verifyApiKey ??
         (dependencies.keyTenantForRequest
-          ? async (key: string, context: import('@saplings/harbor').GatewayContext) => {
+          ? async (key: string, context: import('./harbor/index.js').GatewayContext) => {
               const tenantId = await dependencies.keyTenantForRequest!(context);
               if (!tenantId) return undefined;
               const verified = await this.identity.verifyApiKey(tenantId, key);
@@ -636,14 +636,14 @@ export * from './runtime/valkey.js';
 
 export * from './payments/razorpay-webhook.js';
 export * from './identity/federation.js';
-export * from './identity/totp.js';
+export * from './kingsman/index.js';
 
 export * from './workflows/worker.js';
 export * from './platform/operations.js';
 export * from './platform/control-plane.js';
 export * from './storage/media.js';
 
-export * from './identity/impersonation.js';
+export * from './kingsman/saas-impersonation.js';
 
 export type * from './quality/quality-config.js';
 
@@ -659,7 +659,7 @@ export * from './billing/billing-policy.js';
 
 export * from './workflows/provider-workflow.js';
 
-export type { Accounts } from './identity/accounts.js';
+export type { Accounts } from './kingsman/saas-accounts.js';
 export type { Commerce } from './billing/commerce.js';
 export type { DataService } from './data/data.js';
 export type { Analytics } from './analytics/analytics.js';
@@ -683,3 +683,8 @@ export { MockNotificationDelivery } from './domains/notification-mock-delivery.j
 
 export { NotificationRetry, retryJobKey } from './domains/notification-retry.js';
 export type { NotificationRetryDriver } from './domains/notification-retry.js';
+
+// Complete module APIs stay isolated from each other and the browser entry point.
+export * as kingsman from './kingsman/index.js';
+export * as harbor from './harbor/index.js';
+export * as miner from './miner/index.js';

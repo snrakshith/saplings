@@ -2,7 +2,7 @@
 
 SaaS features share one consolidated handbook; other dossiers retain product, technical and gap documents. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.
 
-**866 dossiers / 2053 feature documents.**
+**864 dossiers / 2047 feature documents.**
 
 [Package migration history](../architecture/PACKAGE_MIGRATION_HISTORY.md) records original package-level acceptance and links to historical Git revisions. 443 migrated records have current-source declaration snapshots, not full AST signatures or runtime proof. The canonical generator can produce full AST-based contracts on a complete checkout.
 
@@ -726,7 +726,7 @@ SaaS features share one consolidated handbook; other dossiers retain product, te
 |---|---|---|---|
 | zod-compat — Upstream Zod compatibility | [Product](validation-compat/zod-compat/PRODUCT_SPECIFICATION.md) | [Technical](validation-compat/zod-compat/TECHNICAL_SPECIFICATION.md) | [Gaps](validation-compat/zod-compat/GAPS_AND_IMPROVEMENTS.md) |
 
-## packages (33)
+## packages (31)
 
 | ID / name | Product | Technical | Gaps |
 |---|---|---|---|
@@ -738,15 +738,12 @@ SaaS features share one consolidated handbook; other dossiers retain product, te
 | saplings-cli — @saplings/cli | [Product](packages/saplings-cli/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-cli/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-cli/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-data-grid — @saplings/data-grid | [Product](packages/saplings-data-grid/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-data-grid/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-data-grid/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-frontend-quality — @saplings/frontend-quality | [Product](packages/saplings-frontend-quality/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-frontend-quality/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-frontend-quality/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-harbor — @saplings/harbor | [Product](packages/saplings-harbor/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-harbor/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-harbor/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-icons-core — @saplings/icons-core | [Product](packages/saplings-icons-core/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-icons-core/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-icons-core/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-icons-native — @saplings/icons-native | [Product](packages/saplings-icons-native/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-icons-native/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-icons-native/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-icons-web — @saplings/icons-web | [Product](packages/saplings-icons-web/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-icons-web/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-icons-web/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-infra — @saplings/infra | [Product](packages/saplings-infra/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-infra/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-infra/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-kingsman — @saplings/kingsman | [Product](packages/saplings-kingsman/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-kingsman/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-kingsman/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-mcp — @saplings/mcp | [Product](packages/saplings-mcp/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-mcp/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-mcp/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-middleware — @saplings/middleware | [Product](packages/saplings-middleware/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-middleware/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-middleware/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-miner — @saplings/miner | [Product](packages/saplings-miner/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-miner/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-miner/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-murph-appui — @saplings/murph-appui | [Product](packages/saplings-murph-appui/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-murph-appui/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-murph-appui/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-murphi-ui — @saplings/murphi-ui | [Product](packages/saplings-murphi-ui/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-murphi-ui/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-murphi-ui/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-observability — @saplings/observability | [Product](packages/saplings-observability/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-observability/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-observability/GAPS_AND_IMPROVEMENTS.md) |
@@ -763,3 +760,5 @@ SaaS features share one consolidated handbook; other dossiers retain product, te
 | saplings-ui-core — @saplings/ui-core | [Product](packages/saplings-ui-core/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-ui-core/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-ui-core/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-uikit — @saplings/uikit | [Product](packages/saplings-uikit/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-uikit/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-uikit/GAPS_AND_IMPROVEMENTS.md) |
 | xlox-ui — xlox-ui | [Product](packages/xlox-ui/PRODUCT_SPECIFICATION.md) | [Technical](packages/xlox-ui/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/xlox-ui/GAPS_AND_IMPROVEMENTS.md) |
+
+| saplings-utils — @saplings/utils | [Product](packages/saplings-utils/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-utils/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-utils/GAPS_AND_IMPROVEMENTS.md) |

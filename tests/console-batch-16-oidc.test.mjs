@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
-import { discoverOidc, verifyOidcIdToken } from '../packages/kingsman/src/oidc-verification.ts';
+import { discoverOidc, verifyOidcIdToken } from '../packages/sdk/src/kingsman/oidc-verification.ts';
 const pins = {
   issuer: 'https://id.example.invalid/realms/console',
   authorizationEndpoint: 'https://id.example.invalid/authorize',

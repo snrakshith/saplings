@@ -1,24 +1,30 @@
-# harbor-saas-http-gatewaytlspolicy — GatewayTlsPolicy (harbor/saas-http)
+# harbor-saas-http-gatewaytlspolicy — GatewayTlsPolicy (sdk/src/harbor/saas-http)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/saas-http.ts:17`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/saas-http.ts:67`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
 export class GatewayTlsPolicy {
-constructor(private config:{targets?:Record<string,string>;certificateControl?:(target:string,url:string)=>Promise<{ready:boolean}>},private http:typeof fetch=fetch)
-async execute(action:'verify'|'configure',input:Record<string,unknown>)
+constructor(
+    private config: {
+      targets?: Record<string, string>;
+      certificateControl?: (target: string, url: string) => Promise<{ ready: boolean }>;
+    },
+    private http: typeof fetch = fetch,
+  )
+async execute(action: 'verify' | 'configure', input: Record<string, unknown>)
 }
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Route matching then ordered plugin policy, bounded buffering, stable target choice, safe retries, health/circuit recovery and explicit shutdown.

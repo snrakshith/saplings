@@ -10,7 +10,7 @@ import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 import {
   issueManagedCredential,
   managedCredentialDigest,
-} from '../packages/kingsman/src/managed-credential.ts';
+} from '../packages/sdk/src/kingsman/managed-credential.ts';
 
 test('managed credentials use opaque high-entropy tokens and deterministic digests', () => {
   const a = issueManagedCredential();

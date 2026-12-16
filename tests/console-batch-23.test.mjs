@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
-import { createMiner } from '../packages/miner/dist/index.js';
+import { createMiner } from '../packages/sdk/dist/miner/index.js';
 import {
   createGrowthManagement,
   transitionCampaign,

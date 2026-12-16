@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { issueManagedCredential, managedCredentialDigest } from '@saplings/kingsman';
+import { issueManagedCredential, managedCredentialDigest } from '@saplings/sdk/kingsman';
 import type { ManagedConsoleGrant, ManagedConsoleGrantInput } from '@saplings/types/console';
 import type { ConsoleGrant } from '../../middleware/operator-policy.js';
 import type { ManagedGrantRepository } from '../../governance/managed-grant-repository.js';

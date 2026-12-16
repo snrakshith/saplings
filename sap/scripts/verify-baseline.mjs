@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { verifyPackageMigrationSource } from './package-migration-integrity.mjs';
 
 const cwd = fileURLToPath(new URL('../../', import.meta.url));
 const manifest = JSON.parse(readFileSync(new URL('../docs/source-baseline.json', import.meta.url), 'utf8'));
@@ -54,6 +55,14 @@ for (const product of manifest.products) {
     invariant(before.length === after.length, 'Original product file inventory changed: ' + product.id);
     for (const [path, value] of before) {
       if (currentRoot.get(path) === value) continue;
+      // Only hash-pinned SDK package import and manifest rewrites are allowed.
+      const previousSha = value.split(' ')[2];
+      const currentValue = currentRoot.get(path);
+      const currentSha = currentValue?.split(' ')[2];
+      if (currentValue && verifyPackageMigrationSource(path, previousSha, currentSha)) {
+        invariant(currentValue === value.replace(previousSha, currentSha), 'Package migration changed file mode or type: ' + path);
+        continue;
+      }
       const row = reviewed.get(path);
       invariant(row && row.product === product.id, 'Unreviewed original product change: ' + path);
       invariant(row.snapshotCommit === manifest.snapshotCommit && tree(row.snapshotCommit, row.snapshotPath) === row.originalSha, 'Original reviewed fixture missing: ' + path);

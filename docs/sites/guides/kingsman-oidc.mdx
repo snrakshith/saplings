@@ -11,7 +11,7 @@ Create a development realm and inspect its public metadata before wiring the app
 mkdir kingsman-demo
 cd kingsman-demo
 npm init -y
-npm install @saplings/kingsman
+npm install @saplings/sdk
 ```
 
 ## 1. Define a realm
@@ -50,7 +50,7 @@ Save as `realm.json`. The issuer uses HTTPS even in this metadata-only exercise.
 Save as `inspect.mjs`.
 
 ```js
-import { IdentityPlatform, loadRealmConfig } from '@saplings/kingsman';
+import { IdentityPlatform, loadRealmConfig } from '@saplings/sdk/kingsman';
 const identity = new IdentityPlatform(await loadRealmConfig('./realm.json'));
 console.log(identity.discovery());
 console.log(identity.jwks().keys.map(({ kid, alg }) => ({ kid, alg })));
@@ -111,4 +111,4 @@ Start from the repository's [platform tests](https://github.com/snrakshith/sapli
 
 If the realm rejects its configuration, inspect HTTPS issuer and realm name, active RS256 signing provider, refresh rotation, password policy and public-client S256 settings. Unsupported password, device-code and token-exchange grants are rejected. External federation is not activated by merely declaring providers.
 
-Continue with [Kingsman reference](/packages/kingsman), [gateway integration](/guides/gateway-identity) and [SDK security](/sdk/security).
+Continue with [Kingsman reference](/packages/sdk#consolidated-modules), [gateway integration](/guides/gateway-identity) and [SDK security](/sdk/security).

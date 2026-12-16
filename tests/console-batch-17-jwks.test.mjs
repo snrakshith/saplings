@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { createOidcKeyCache } from '../packages/kingsman/src/oidc-verification.ts';
+import { createOidcKeyCache } from '../packages/sdk/src/kingsman/oidc-verification.ts';
 const pins = {
   issuer: 'https://id.example.invalid/realms/console',
   authorizationEndpoint: 'https://id.example.invalid/authorize',

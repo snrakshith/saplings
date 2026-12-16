@@ -1,23 +1,27 @@
-# kingsman-config-identityerror — IdentityError (kingsman/config)
+# kingsman-config-identityerror — IdentityError (sdk/src/kingsman/config)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/config.ts:2`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/config.ts:3`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
 export class IdentityError extends Error {
-constructor(public code:string,message:string,public status=400)
+constructor(
+    public code: string,
+    message: string,
+    public status = 400,
+  )
 }
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Realm-scoped atomic credential/session/action/token transactions, stable production RSA and Argon2id provider, rotating refresh and bounded crypto/HTTP execution.

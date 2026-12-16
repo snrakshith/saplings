@@ -5,7 +5,7 @@ Use PostgreSQL as the SDK store through Drizzle and node-postgres.
 ## Install
 
 ```bash
-npm install @saplings/adapters @saplings/sdk @saplings/miner drizzle-orm pg
+npm install @saplings/adapters @saplings/sdk drizzle-orm pg
 npm install --save-dev @types/pg
 ```
 

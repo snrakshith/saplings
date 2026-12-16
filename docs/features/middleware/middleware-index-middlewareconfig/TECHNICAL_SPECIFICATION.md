@@ -1,21 +1,33 @@
-# middleware-index-middlewareconfig — MiddlewareConfig (middleware/index)
+# middleware-index-middlewareconfig — MiddlewareConfig (middleware/src/index)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/middleware/src/index.ts:8`
+- `packages/middleware/src/index.ts:38`
 - `packages/middleware/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface MiddlewareConfig {correlationId?:boolean;requestLogging?:boolean;timeoutMs?:number;log?:(event:{method:string;path:string;status:number;durationMs:number;correlationId:string})=>void;onError?:(error:unknown,correlationId?:string)=>void}
+export interface MiddlewareConfig {
+  correlationId?: boolean;
+  requestLogging?: boolean;
+  timeoutMs?: number;
+  log?: (event: {
+    method: string;
+    path: string;
+    status: number;
+    durationMs: number;
+    correlationId: string;
+  }) => void;
+  onError?: (error: unknown, correlationId?: string) => void;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/middleware export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

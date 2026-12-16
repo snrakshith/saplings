@@ -6,8 +6,8 @@ Release: 0.17.0 · Technical specification
 Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
 
 ## Source of truth
-- `packages/kingsman/src/types.ts:3`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/types.ts:3`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript

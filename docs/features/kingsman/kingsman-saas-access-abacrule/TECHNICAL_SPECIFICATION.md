@@ -1,21 +1,25 @@
-# kingsman-saas-access-abacrule — AbacRule (kingsman/saas-access)
+# kingsman-saas-access-abacrule — AbacRule (sdk/src/kingsman/saas-access)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/saas-access.ts:4`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/saas-access.ts:9`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export type AbacRule=(ctx:ActorContext,permission:string,resource?:Record<string,unknown>)=>boolean|Promise<boolean>;
+export type AbacRule = (
+  ctx: ActorContext,
+  permission: string,
+  resource?: Record<string, unknown>,
+) => boolean | Promise<boolean>;
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

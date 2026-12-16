@@ -4,8 +4,12 @@ import {
   MemoryRateLimitStore,
   type GatewayConfig,
   type GatewayDependencies,
-} from '@saplings/harbor';
-import { IdentityPlatform, type RealmConfig, type IdentityDependencies } from '@saplings/kingsman';
+} from '@saplings/sdk/harbor';
+import {
+  IdentityPlatform,
+  type RealmConfig,
+  type IdentityDependencies,
+} from '@saplings/sdk/kingsman';
 declare const gateway: GatewayConfig, realm: RealmConfig;
 const cfg = defineSaplingConfig({
   app: { id: 'platform', environment: 'test' },

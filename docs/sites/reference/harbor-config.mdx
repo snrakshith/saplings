@@ -5,7 +5,7 @@ description: "GatewayConfig fields, plugin options, defaults, and deployment con
 
 ## Native document
 
-Harbor accepts a JSON or strict YAML GatewayConfig with apiVersion gateway.sapling.dev/v1alpha1. Use [the routing tutorial](/guides/harbor-routing) to start a minimal listener. The [configuration types](https://github.com/snrakshith/saplings/blob/main/packages/harbor/src/types.ts) are authoritative; arbitrary keys in plugin config do not imply implemented behavior.
+Harbor accepts a JSON or strict YAML GatewayConfig with apiVersion gateway.sapling.dev/v1alpha1. Use [the routing tutorial](/guides/harbor-routing) to start a minimal listener. The [configuration types](https://github.com/snrakshith/saplings/blob/main/packages/sdk/src/harbor/types.ts) are authoritative; arbitrary keys in plugin config do not imply implemented behavior.
 
 | Field | Type / example | Behavior |
 | --- | --- | --- |
@@ -103,4 +103,4 @@ These are illustrative limits, not benchmark-backed production settings. Tenant 
 | tlsTerminatedByTrustedProxy | Explicit verified TLS ingress mode |
 | onEvent | Redacted structured events, controlled cardinality |
 
-See [Harbor reference](/packages/harbor), [gateway and identity integration](/guides/gateway-identity), and [platform coverage](https://github.com/snrakshith/saplings/blob/main/docs/platforms/CONFIG_COVERAGE.md) for unsupported or partially integrated fields.
+See [Harbor reference](/packages/sdk#consolidated-modules), [gateway and identity integration](/guides/gateway-identity), and [platform coverage](https://github.com/snrakshith/saplings/blob/main/docs/platforms/CONFIG_COVERAGE.md) for unsupported or partially integrated fields.

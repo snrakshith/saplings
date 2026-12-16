@@ -1,44 +1,57 @@
-# harbor-types-gatewaydependencies — GatewayDependencies (harbor/types)
+# harbor-types-gatewaydependencies — GatewayDependencies (sdk/src/harbor/types)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/types.ts:17`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/types.ts:121`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
 export interface GatewayDependencies {
- /** Server-owned API key verifier; must derive tenant from trusted route/host mappings. */
- /** Must map verified hostname/route to a tenant without using untrusted user headers. */
- keyTenantForRequest?:(context:GatewayContext)=>Promise<string|undefined>;
- verifyApiKey?:(key:string,context:GatewayContext)=>Promise<{sub:string;tenantId:string;scopes:string[]}|undefined>;
- verifyJwt?:(token:string,config:{realmRef:string;audiences:string[];algorithms?:string[];clockSkewMs?:number})=>Promise<GatewayPrincipal>;
- resolveSecret?:(ref:string)=>Promise<string>;
- validateBody?:(schemaRef:string,body:unknown)=>Promise<boolean>;
- rateLimit?:RateLimitStore;
- ddosBans?:GatewayBanStore;
- botChallenge?:(request:IncomingMessage,context:GatewayContext)=>Promise<BotChallengeDecision>;
- countryForIp?:(ip:string)=>Promise<string|undefined>;
- /** Trust-weighted, externally refreshed threat feed decision. */
- threatIp?:(ip:string,feeds:unknown[])=>Promise<boolean>;
- onEvent?:(event:Record<string,unknown>)=>Promise<void>|void;
- fetch?:typeof fetch;
- /** Exact internal hostname/port allowlist. Untrusted API requests cannot specify targets. */
- allowedUpstreamHosts?:string[];
- /** Only if a verified edge proxy overwrites forwarding headers. */
- trustProxy?:boolean;
- trustedProxyCidrs?:string[];
- /** Explicit trusted TLS ingress mode; no plaintext production listener otherwise. */
- tlsTerminatedByTrustedProxy?:boolean;
+  /** When configured, replace unsigned identity headers with a service-bound assertion. */
+  signPrincipalAssertion?: (
+    request: import('./assertions.js').AssertionRequest,
+  ) => string | Promise<string>;
+  /** Server-owned API key verifier; must derive tenant from trusted route/host mappings. */
+  /** Must map verified hostname/route to a tenant without using untrusted user headers. */
+  keyTenantForRequest?: (context: GatewayContext) => Promise<string | undefined>;
+  verifyApiKey?: (
+    key: string,
+    context: GatewayContext,
+  ) => Promise<{ sub: string; tenantId: string; scopes: string[] } | undefined>;
+  verifyJwt?: (
+    token: string,
+    config: { realmRef: string; audiences: string[]; algorithms?: string[]; clockSkewMs?: number },
+  ) => Promise<GatewayPrincipal>;
+  resolveSecret?: (ref: string) => Promise<string>;
+  validateBody?: (schemaRef: string, body: unknown) => Promise<boolean>;
+  rateLimit?: RateLimitStore;
+  ddosBans?: GatewayBanStore;
+  botChallenge?: (
+    request: IncomingMessage,
+    context: GatewayContext,
+  ) => Promise<BotChallengeDecision>;
+  countryForIp?: (ip: string) => Promise<string | undefined>;
+  /** Trust-weighted, externally refreshed threat feed decision. */
+  threatIp?: (ip: string, feeds: unknown[]) => Promise<boolean>;
+  onEvent?: (event: Record<string, unknown>) => Promise<void> | void;
+  fetch?: typeof fetch;
+  /** Exact internal hostname/port allowlist. Untrusted API requests cannot specify targets. */
+  allowedUpstreamHosts?: string[];
+  /** Only if a verified edge proxy overwrites forwarding headers. */
+  trustProxy?: boolean;
+  trustedProxyCidrs?: string[];
+  /** Explicit trusted TLS ingress mode; no plaintext production listener otherwise. */
+  tlsTerminatedByTrustedProxy?: boolean;
 }
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

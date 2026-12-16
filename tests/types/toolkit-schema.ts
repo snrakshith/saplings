@@ -60,8 +60,8 @@ export function verifyCookieConsumer(baseUrl: string) {
   );
 }
 
-import Chance from '@saplings/chance';
-import createError from '@saplings/http-errors';
+import Chance from '@saplings/utils/chance';
+import createError from '@saplings/utils/http-errors';
 
 export function verifyImportedPackages() {
   const chance = new Chance('fixture');

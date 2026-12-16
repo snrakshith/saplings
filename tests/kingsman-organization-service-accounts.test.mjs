@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { MemoryIdentityStore } from '../packages/kingsman/src/store.ts';
+import { MemoryIdentityStore } from '../packages/sdk/src/kingsman/store.ts';
 import {
   organizationServiceAccountOperation,
   verifyOrganizationServiceAccount,
-} from '../packages/kingsman/src/organization-service-accounts.ts';
+} from '../packages/sdk/src/kingsman/organization-service-accounts.ts';
 
 test('native organization account scope, rotation, expiry and host delegation', async () => {
   const store = new MemoryIdentityStore(),
@@ -76,7 +76,7 @@ test('native organization account scope, rotation, expiry and host delegation', 
 });
 
 test('real Kingsman introspection feeds the Console native machine boundary and observes revocation', async () => {
-  const { IdentityPlatform } = await import('../packages/kingsman/src/index.ts');
+  const { IdentityPlatform } = await import('../packages/sdk/src/kingsman/index.ts');
   const { enterpriseAuthenticator } =
     await import('../platforms/podium/src/server/middleware/enterprise-auth.ts');
   const { operatorMayAccess } =

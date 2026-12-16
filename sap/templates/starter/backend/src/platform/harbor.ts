@@ -1,4 +1,4 @@
-import { Gateway } from '@saplings/harbor';
+import { Gateway } from '@saplings/sdk/harbor';
 import { harborTraffic } from './harbor-traffic.js';
 import { catalogGatewayConfig, sdkCatalogPath } from '../config/harbor.js';
 import type { StarterTelemetry } from '../deployment/telemetry.js';

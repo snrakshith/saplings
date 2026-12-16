@@ -1,0 +1,402 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "fa9152d61909ab3a66a703f9dfe0990d3562e54e",
+  "reason": "Greenfield package consolidation; exact source and mirror hashes, import specifiers and workspace dependency names only. Original historical inventories remain immutable.",
+  "records": [
+    {
+      "product": "podium",
+      "source": "platforms/podium/README.md",
+      "originalSha": "9286b1317b335172fdd23ac79706ab34a2f505c6",
+      "originalSize": 43586,
+      "adaptedSha": "70743f1e6d806e841270d85180ed23736de02253",
+      "adaptedSize": 43594,
+      "destination": "sap/docs/source/podium/README.md"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/package.json",
+      "originalSha": "fa916d58d972df1efd678b71079c6e8107b93a41",
+      "originalSize": 6300,
+      "adaptedSha": "fd6b742cb46fa66a7b71a0ea0d7db6f1a0ffe669",
+      "adaptedSize": 6220
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/contracts.ts",
+      "originalSha": "e6a9e05825e3e9ab7363eec610ce0ce33a5c0c22",
+      "originalSize": 595,
+      "adaptedSha": "464dff982aa9765c7eb311019e2f0b765fed4b8d",
+      "adaptedSize": 603,
+      "destination": "sap/shared/podium/_source/contracts.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/server/browser-auth.ts",
+      "originalSha": "2c6c7b8f9a9d87d6c8c5d3f14f37c9ef18d4ae39",
+      "originalSize": 17757,
+      "adaptedSha": "423d58869151850f11f36d9a71f08d2adbced4dc",
+      "adaptedSize": 17761,
+      "destination": "sap/server/modules/podium/_source/browser-auth.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/server/customers/customer-runtime.ts",
+      "originalSha": "ce291d5efc964ad89498cea58fdce69b53de4306",
+      "originalSize": 19188,
+      "adaptedSha": "7880f7a70d6f843c182131af43bc301cba8e8c67",
+      "adaptedSize": 19192,
+      "destination": "sap/server/modules/podium/_source/customers/customer-runtime.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/server/governance/managed-grants.ts",
+      "originalSha": "e8e5a126b7f807f6e66045bf87005343d121876c",
+      "originalSize": 10083,
+      "adaptedSha": "0cad0e607c792f4d564177f48a66f57aed24d357",
+      "adaptedSize": 10087,
+      "destination": "sap/server/modules/podium/_source/governance/managed-grants.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/server/harbor-runtime.ts",
+      "originalSha": "974b368c05f0d3e199309c0b9dd100b5f67b4fe5",
+      "originalSize": 11406,
+      "adaptedSha": "31c9972d9fd1c5f24776839f591e1865f542776e",
+      "adaptedSize": 11410,
+      "destination": "sap/server/modules/podium/_source/harbor-runtime.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/server/middleware/rate-limit.ts",
+      "originalSha": "8523767fb1524c2a9cb0d95b11a8121f3230fca1",
+      "originalSize": 1152,
+      "adaptedSha": "fdfd4aaeb54acdaef463fe238cd98821e445f2b9",
+      "adaptedSize": 1156,
+      "destination": "sap/server/modules/podium/_source/middleware/rate-limit.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/server/persistence/postgres/postgres-managed-grants.ts",
+      "originalSha": "7dd612e8c94ab169d73a5a0a8fd641deacae7966",
+      "originalSize": 12293,
+      "adaptedSha": "ca16be1736b99fcda56337bda9f4b6697830674a",
+      "adaptedSize": 12297,
+      "destination": "sap/server/modules/podium/_source/persistence/postgres/postgres-managed-grants.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/server/platform-identity-host.ts",
+      "originalSha": "7b8b62e5874d12ce72f9357c2b7abd882be9fc73",
+      "originalSize": 2360,
+      "adaptedSha": "8450c11107930065c8a2f3ead4565937c2bd714c",
+      "adaptedSize": 2364,
+      "destination": "sap/server/modules/podium/_source/platform-identity-host.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/server/routes/tenants.ts",
+      "originalSha": "08b06e6a79594b02da2f48e406a14f74a4b7b13a",
+      "originalSize": 8592,
+      "adaptedSha": "0758fb0781454c44e19c55f8294cc6bfff737afb",
+      "adaptedSize": 8596,
+      "destination": "sap/server/modules/podium/_source/routes/tenants.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/server/tenants/platform-config.ts",
+      "originalSha": "7729afc67d70ab4ac040911151a77060e52451d6",
+      "originalSize": 2774,
+      "adaptedSha": "b286ff782021a6f0e6e1513b7f0b732cc958197f",
+      "adaptedSize": 2782,
+      "destination": "sap/server/modules/podium/_source/tenants/platform-config.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/web/gateway/Gateway.tsx",
+      "originalSha": "a5aae6621bbe6b674ff1697e7fb88cc792d3e542",
+      "originalSize": 2222,
+      "adaptedSha": "c29ad5e4753d84f06ed2eef8daaf192b2b53c911",
+      "adaptedSize": 2226,
+      "destination": "sap/ui/modules/podium/_source/gateway/Gateway.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/web/gateway/RouteEditor.tsx",
+      "originalSha": "eb85377cd665913555f757564cee7e3ed14e3ce5",
+      "originalSize": 4614,
+      "adaptedSha": "fc5814944909073a2ddda8d65ea330f027e98fa0",
+      "adaptedSize": 4618,
+      "destination": "sap/ui/modules/podium/_source/gateway/RouteEditor.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/web/gateway/RouteList.tsx",
+      "originalSha": "2244d8458dff80dfdcf4d5b94fa54a0ebcb09f98",
+      "originalSize": 2364,
+      "adaptedSha": "c3734a10e13c8285183862c6828b775522b93206",
+      "adaptedSize": 2368,
+      "destination": "sap/ui/modules/podium/_source/gateway/RouteList.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/web/gateway/route-draft.ts",
+      "originalSha": "cbaa4600491b9d2ec334a46a7ed8f3f5a06c5ae6",
+      "originalSize": 2556,
+      "adaptedSha": "5fa8a0617d355d3df33d6e2fcf5f871d875371aa",
+      "adaptedSize": 2560,
+      "destination": "sap/ui/modules/podium/_source/gateway/route-draft.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/web/gateway/runtime/HarborRuntimeWorkspace.tsx",
+      "originalSha": "80e5a9b5da267e934044af4d9c340df78a6bea7f",
+      "originalSize": 9435,
+      "adaptedSha": "70d3d98b7f6f26517ea796d3939594d4c6997735",
+      "adaptedSize": 9439,
+      "destination": "sap/ui/modules/podium/_source/gateway/runtime/HarborRuntimeWorkspace.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/web/identity/ClientForm.tsx",
+      "originalSha": "ef1b499c0c3090986d523f589af69f73f8032d29",
+      "originalSize": 2204,
+      "adaptedSha": "a7ab45d58d7bfaa09aff1481208a5ca93d2a9d9b",
+      "adaptedSize": 2208,
+      "destination": "sap/ui/modules/podium/_source/identity/ClientForm.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/web/identity/ClientList.tsx",
+      "originalSha": "b95cef46710b05d9ff1fc37bd1d969e7856926a9",
+      "originalSize": 1902,
+      "adaptedSha": "acfb9be33ac07750fe68e419624c2f902d65e3bc",
+      "adaptedSize": 1906,
+      "destination": "sap/ui/modules/podium/_source/identity/ClientList.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/web/identity/Identity.tsx",
+      "originalSha": "ba70c157eee36821e5602fc33615430e1cbe54c8",
+      "originalSize": 3127,
+      "adaptedSha": "5f4d6d7ef9ecf10af155a624fda9e2c95e322b3f",
+      "adaptedSize": 3131,
+      "destination": "sap/ui/modules/podium/_source/identity/Identity.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/src/web/identity/IssuerForm.tsx",
+      "originalSha": "79319a6f2da38e11fd310b7ed59774c7a14f2b06",
+      "originalSize": 1280,
+      "adaptedSha": "1aa20102ed23a0ab275185a7686dc8d20f861d1b",
+      "adaptedSize": 1284,
+      "destination": "sap/ui/modules/podium/_source/identity/IssuerForm.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/package.json",
+      "originalSha": "96ff43ddc8d470aaf3a40b74b04fc002b23167ad",
+      "originalSize": 1742,
+      "adaptedSha": "0111f644db4381a45b64345b13bc5849514e8c75",
+      "adaptedSize": 1624,
+      "destination": "sap/templates/starter/backend/package.json"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/config/harbor.ts",
+      "originalSha": "0ad96f97c41eee7e1a07c8ccc9e0ae78d13d2592",
+      "originalSize": 2441,
+      "adaptedSha": "2912cda6a7000077d07a710d6bd5d4ea790e8637",
+      "adaptedSize": 2452,
+      "destination": "sap/templates/starter/backend/src/config/harbor.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/config/kingsman.ts",
+      "originalSha": "ab2d968a4e56c96dd3c4322b4df02cfeacf6880b",
+      "originalSize": 3334,
+      "adaptedSha": "5acb02550d44a11ea415e317722e7acf9ba3ad13",
+      "adaptedSize": 3338,
+      "destination": "sap/templates/starter/backend/src/config/kingsman.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/deployment/bootstrap.ts",
+      "originalSha": "74fdf038cf653ddfbd8a01e6f3561d34c6037303",
+      "originalSize": 2711,
+      "adaptedSha": "ed00c2be58a9f94f895489d7e8c942116b3b17ad",
+      "adaptedSize": 2715,
+      "destination": "sap/templates/starter/backend/src/deployment/bootstrap.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/deployment/login.ts",
+      "originalSha": "a3ea530a95ec545970d394cb6ad0b2a327b6dbb4",
+      "originalSize": 8024,
+      "adaptedSha": "7fbd765aca4243f17b096d1001b53eb00c2e836a",
+      "adaptedSize": 8028,
+      "destination": "sap/templates/starter/backend/src/deployment/login.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/deployment/onboarding-manifest.ts",
+      "originalSha": "a6f1f44c170e334934d27fe5e7a56b1048e5f4d6",
+      "originalSize": 4730,
+      "adaptedSha": "3a9e9b0faf0714c5c340aeaaf1a44712b8408fb1",
+      "adaptedSize": 4738,
+      "destination": "sap/templates/starter/backend/src/deployment/onboarding-manifest.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/deployment/passwords.ts",
+      "originalSha": "51ecfbd04384cd300610d9ce22bfba2e561b3673",
+      "originalSize": 1247,
+      "adaptedSha": "7aaa062946977ec0428a432a60d8cf1601fa9aef",
+      "adaptedSize": 1251,
+      "destination": "sap/templates/starter/backend/src/deployment/passwords.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/deployment/providers/routes.ts",
+      "originalSha": "1e172a202d7b3529341a3dd9db81196a288f967b",
+      "originalSize": 8731,
+      "adaptedSha": "4b913f8dc03ea8d15f0e25e508c2ca41cb56d0c9",
+      "adaptedSize": 8735,
+      "destination": "sap/templates/starter/backend/src/deployment/providers/routes.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/deployment/runtime-inspection.ts",
+      "originalSha": "41a083c96fb19e40e54e67acd6927d810913b803",
+      "originalSize": 4985,
+      "adaptedSha": "243530ef172e90686b46d5b3eba7c754e2ab90d7",
+      "adaptedSize": 4989,
+      "destination": "sap/templates/starter/backend/src/deployment/runtime-inspection.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/platform/harbor-traffic.ts",
+      "originalSha": "5c00dd0dc0678c6a143257e9773c7fcc4dca252b",
+      "originalSize": 3210,
+      "adaptedSha": "ba642be4d70e9f78189fbd7052fea4d562150081",
+      "adaptedSize": 3214,
+      "destination": "sap/templates/starter/backend/src/platform/harbor-traffic.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/platform/harbor.ts",
+      "originalSha": "f860c6fe96f0e00e2258f925bb15b0cb10e8fd5d",
+      "originalSize": 1737,
+      "adaptedSha": "86aade2ff576d28c3a4e8cce308544f1ff7f1172",
+      "adaptedSize": 1741,
+      "destination": "sap/templates/starter/backend/src/platform/harbor.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/server.ts",
+      "originalSha": "4701718baabc600b120932da38d37e8c53392528",
+      "originalSize": 12080,
+      "adaptedSha": "ab209f3ea6aed48ea5549c34b4553705ac6f096e",
+      "adaptedSize": 12084,
+      "destination": "sap/templates/starter/backend/src/server.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/services/miner-routes.ts",
+      "originalSha": "7e6614f643d9248e678123792571df7b545a671e",
+      "originalSize": 11593,
+      "adaptedSha": "fe4c3883fbec2931db1ac45d8a37db8be67cfb2d",
+      "adaptedSize": 11597,
+      "destination": "sap/templates/starter/backend/src/services/miner-routes.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/services/routes.ts",
+      "originalSha": "3fd1374295bab6873e937b18986a9bb849f358e6",
+      "originalSize": 6737,
+      "adaptedSha": "8c1ede0f79a0e53da8f4e3415a168f1e6cf0f32f",
+      "adaptedSize": 6745,
+      "destination": "sap/templates/starter/backend/src/services/routes.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/services/runtime.ts",
+      "originalSha": "cb1a3532dcc86881bff640d0a0a08f2a00d2e4fb",
+      "originalSize": 5782,
+      "adaptedSha": "d16a2136bedeb470e55fb79835be2eddabd2dadd",
+      "adaptedSize": 5786,
+      "destination": "sap/templates/starter/backend/src/services/runtime.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/starter/checks.ts",
+      "originalSha": "77b1ccf9db1f5b993b978e40c295b7c9aa1e400f",
+      "originalSize": 2859,
+      "adaptedSha": "8280084faf5dd04c21a8dedb85ff92f644ad8392",
+      "adaptedSize": 2863,
+      "destination": "sap/templates/starter/backend/src/starter/checks.ts"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/examples/PRODUCT_EVENTS.md",
+      "originalSha": "59655bfcb12a93449d82363cd647211db8e0806e",
+      "originalSize": 1082,
+      "adaptedSha": "e8fe9c10541fd2f3791969ea5a842808937e233b",
+      "adaptedSize": 1090,
+      "destination": "sap/templates/starter/examples/PRODUCT_EVENTS.md"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/frontend/package.json",
+      "originalSha": "b4e6f271b31208b357734d8f5e8a500c4ed2e77e",
+      "originalSize": 766,
+      "adaptedSha": "55cacc628f0034bf5d1864fa3b47d55f4050b474",
+      "adaptedSize": 764,
+      "destination": "sap/templates/starter/frontend/package.json"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/frontend/src/core/session.tsx",
+      "originalSha": "83f1816de5da1a7bf371b7e54bff2b67b3892821",
+      "originalSize": 3635,
+      "adaptedSha": "681376c5ea8b7a18c50ed92f1c1216b2d32c56b0",
+      "adaptedSize": 3639,
+      "destination": "sap/templates/starter/frontend/src/core/session.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/frontend/src/features/products/Services.tsx",
+      "originalSha": "e828339723a255a2406fce579f0fa5ba391142cd",
+      "originalSize": 8316,
+      "adaptedSha": "b38022888485379ebbe98ade86e5abda4697c55b",
+      "adaptedSize": 8320,
+      "destination": "sap/templates/starter/frontend/src/features/products/Services.tsx"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/tests/fixtures/id-token.test.mjs",
+      "originalSha": "60f9cb048670b04d8ec4bf58f9e85508b27baf67",
+      "originalSize": 3028,
+      "adaptedSha": "f2da47025f2fb52caae54639df7d154cf94f9b0c",
+      "adaptedSize": 3032,
+      "destination": "sap/tests/source/podium/fixtures/id-token.test.mjs"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/tests/fixtures/identity.mjs",
+      "originalSha": "9f6a305a129ab94d1a2621e5209b0c8c211bbe0d",
+      "originalSize": 3788,
+      "adaptedSha": "7163a3377fda29664be52ee4171920511891ae16",
+      "adaptedSize": 3792,
+      "destination": "sap/tests/source/podium/fixtures/identity.mjs"
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/scaffolds/manifest.json",
+      "originalSha": "6ced06718783c1dbf380a5fb0da4f3394b4fc01a",
+      "originalSize": 2082,
+      "adaptedSha": "8fd01a9acc19805540e6dc3afc3a35efeb1324f9",
+      "adaptedSize": 1988,
+      "destination": "sap/templates/starter/scaffolds/manifest.json"
+    }
+  ]
+}

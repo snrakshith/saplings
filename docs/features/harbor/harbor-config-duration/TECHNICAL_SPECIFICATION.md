@@ -1,21 +1,32 @@
-# harbor-config-duration — duration (harbor/config)
+# harbor-config-duration — duration (sdk/src/harbor/config)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/config.ts:4`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/config.ts:13`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-duration=(v:unknown,defaultMs:number,maxMs=600000)=>{if(v===undefined)return defaultMs;if(typeof v!=='string'||!/^(?:0|[1-9]\d{0,7})(?:ms|s|m|h|d)$/.test(v))throw new GatewayError('INVALID_DURATION','Invalid duration');const unit=v.match(/(ms|s|m|h|d)$/)![1];const out=Number(v.slice(0,-unit.length))*({ms:1,s:1000,m:60000,h:3600000,d:86400000}[unit as 'ms'|'s'|'m'|'h'|'d']);if(!Number.isSafeInteger(out)||out<1||out>maxMs)throw new GatewayError('INVALID_DURATION','Duration out of bounds');return out;}
+duration = (v: unknown, defaultMs: number, maxMs = 600000) => {
+  if (v === undefined) return defaultMs;
+  if (typeof v !== 'string' || !/^(?:0|[1-9]\d{0,7})(?:ms|s|m|h|d)$/.test(v))
+    throw new GatewayError('INVALID_DURATION', 'Invalid duration');
+  const unit = v.match(/(ms|s|m|h|d)$/)![1];
+  const out =
+    Number(v.slice(0, -unit.length)) *
+    { ms: 1, s: 1000, m: 60000, h: 3600000, d: 86400000 }[unit as 'ms' | 's' | 'm' | 'h' | 'd'];
+  if (!Number.isSafeInteger(out) || out < 1 || out > maxMs)
+    throw new GatewayError('INVALID_DURATION', 'Duration out of bounds');
+  return out;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Route matching then ordered plugin policy, bounded buffering, stable target choice, safe retries, health/circuit recovery and explicit shutdown.

@@ -176,6 +176,22 @@
     "./delivery": {
       "types": "./dist/platform/delivery-client.d.ts",
       "default": "./dist/platform/delivery-client.js"
+    },
+    "./kingsman": {
+      "types": "./dist/kingsman/index.d.ts",
+      "import": "./dist/kingsman/index.js"
+    },
+    "./harbor": {
+      "types": "./dist/harbor/index.d.ts",
+      "import": "./dist/harbor/index.js"
+    },
+    "./miner": {
+      "types": "./dist/miner/index.d.ts",
+      "default": "./dist/miner/index.js"
+    },
+    "./miner/browser": {
+      "types": "./dist/miner/browser.d.ts",
+      "default": "./dist/miner/browser.js"
     }
   },
   "files": [
@@ -186,14 +202,13 @@
   ],
   "dependencies": {
     "@saplings/catalog": "workspace:*",
-    "@saplings/harbor": "workspace:*",
-    "@saplings/kingsman": "workspace:*",
     "@saplings/middleware": "workspace:*",
     "@saplings/observability": "workspace:*",
     "@saplings/quality-contracts": "workspace:*",
     "@saplings/security": "workspace:*",
     "@saplings/types": "workspace:*",
-    "@saplings/uikit": "workspace:*"
+    "@saplings/uikit": "workspace:*",
+    "yaml": "^2.8.1"
   },
   "license": "MIT",
   "repository": {

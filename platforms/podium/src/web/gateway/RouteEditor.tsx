@@ -1,5 +1,5 @@
 import { Button } from '@saplings/murphi-ui';
-import type { GatewayConfig } from '@saplings/harbor';
+import type { GatewayConfig } from '@saplings/sdk/harbor';
 import { Field } from '../forms/Field.js';
 import { FormError } from '../forms/FormError.js';
 import { useForm } from '../forms/useForm.js';

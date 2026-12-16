@@ -124,3 +124,7 @@ The SDK is the implementation owner for the former Siza Core domains. Import ind
 ## Cross-cutting capabilities
 
 The 18 A–R capabilities are consolidated into this SDK. Import domain entry points such as `@saplings/sdk/globalization`, `@saplings/sdk/coordination`, `@saplings/sdk/finops` and `@saplings/sdk/ai-governance`. See the [capability map](./docs/capabilities/CAPABILITY-MAP.md) and [consolidation tracker](./docs/capabilities/CONSOLIDATION.md). Existing SDK services remain authoritative; relocated starter modules are not production-certified.
+
+## Consolidated modules
+
+Kingsman IAM, Harbor gateway and Miner analytics are part of this single SDK. Use `@saplings/sdk/kingsman`, `@saplings/sdk/harbor`, `@saplings/sdk/miner` or the browser-only `@saplings/sdk/miner/browser`. Existing SDK facade classes continue to use the same underlying implementation. Module documentation remains in [Kingsman](docs/kingsman/README.md), [Harbor](docs/harbor/README.md) and [Miner](docs/miner/README.md).

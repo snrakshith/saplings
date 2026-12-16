@@ -1,21 +1,21 @@
-# kingsman-totp-decode32 — decode32 (kingsman/totp)
+# kingsman-totp-decode32 — decode32 (sdk/src/kingsman/totp)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/totp.ts:4`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/totp.ts:18`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export function decode32(value:string)
+export function decode32(value: string)
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Realm-scoped atomic credential/session/action/token transactions, stable production RSA and Argon2id provider, rotating refresh and bounded crypto/HTTP execution.

@@ -1,21 +1,21 @@
-# kingsman-config-loadrealmconfig — loadRealmConfig (kingsman/config)
+# kingsman-config-loadrealmconfig — loadRealmConfig (sdk/src/kingsman/config)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/config.ts:15`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/config.ts:224`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export async function loadRealmConfig(path:string):Promise<RealmConfig>
+export async function loadRealmConfig(path: string): Promise<RealmConfig>
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Realm-scoped atomic credential/session/action/token transactions, stable production RSA and Argon2id provider, rotating refresh and bounded crypto/HTTP execution.

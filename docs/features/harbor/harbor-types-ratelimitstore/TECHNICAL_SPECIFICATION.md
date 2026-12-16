@@ -1,21 +1,27 @@
-# harbor-types-ratelimitstore — RateLimitStore (harbor/types)
+# harbor-types-ratelimitstore — RateLimitStore (sdk/src/harbor/types)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/types.ts:16`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/types.ts:114`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export type RateLimitStore = {check(key:string,max:number,windowMs:number):Promise<{allowed:boolean;remaining:number;resetAt:number}>};
+export type RateLimitStore = {
+  check(
+    key: string,
+    max: number,
+    windowMs: number,
+  ): Promise<{ allowed: boolean; remaining: number; resetAt: number }>;
+};
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

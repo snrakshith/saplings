@@ -14,7 +14,7 @@ import type {
   Store,
 } from '../types.js';
 import { SaplingError } from '../types.js';
-import { AccessService } from '../identity/access.js';
+import { AccessService } from '../kingsman/saas-access.js';
 import { AuditService } from '../audit/audit.js';
 export interface SaplingEvent {
   id: string;

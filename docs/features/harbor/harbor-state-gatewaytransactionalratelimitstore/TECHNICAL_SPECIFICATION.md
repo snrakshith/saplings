@@ -1,24 +1,28 @@
-# harbor-state-gatewaytransactionalratelimitstore — GatewayTransactionalRateLimitStore (harbor/state)
+# harbor-state-gatewaytransactionalratelimitstore — GatewayTransactionalRateLimitStore (sdk/src/harbor/state)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/state.ts:15`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/state.ts:24`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
 export class GatewayTransactionalRateLimitStore implements RateLimitStore {
-constructor(private store:GatewayStateStore,private now:()=>number=Date.now,private namespace='sapling-gateway-control')
-async check(identity:string,max:number,windowMs:number)
+constructor(
+    private store: GatewayStateStore,
+    private now: () => number = Date.now,
+    private namespace = 'sapling-gateway-control',
+  )
+async check(identity: string, max: number, windowMs: number)
 }
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Route matching then ordered plugin policy, bounded buffering, stable target choice, safe retries, health/circuit recovery and explicit shutdown.

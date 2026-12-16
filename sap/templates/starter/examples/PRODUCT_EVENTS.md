@@ -1,9 +1,9 @@
 # Canonical product event examples
 
-Use the existing `@saplings/miner/browser` client and server-confirmed analytics consent. The Starter Services page includes a consent-gated product activity button.
+Use the existing `@saplings/sdk/miner/browser` client and server-confirmed analytics consent. The Starter Services page includes a consent-gated product activity button.
 
 ```ts
-import { createMinerClient } from '@saplings/miner/browser';
+import { createMinerClient } from '@saplings/sdk/miner/browser';
 const miner = createMinerClient();
 async function trackProduct(
   event: 'product.signup.v1' | 'product.active.v1' | 'product.activated.v1',

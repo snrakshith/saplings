@@ -1,21 +1,38 @@
-# kingsman-types-authprincipal — AuthPrincipal (kingsman/types)
+# kingsman-types-authprincipal — AuthPrincipal (sdk/src/kingsman/types)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/types.ts:21`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/types.ts:226`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface AuthPrincipal {sub:string;tenantId:string;preferred_username?:string;email?:string;email_verified?:boolean;roles:string[];groups:string[];orgs?:string[];scope:string;aud:string|string[];iss:string;exp:number;iat:number;client_id:string;token_use:'access'|'id';[key:string]:unknown}
+export interface AuthPrincipal {
+  sub: string;
+  tenantId: string;
+  preferred_username?: string;
+  email?: string;
+  email_verified?: boolean;
+  roles: string[];
+  groups: string[];
+  orgs?: string[];
+  scope: string;
+  aud: string | string[];
+  iss: string;
+  exp: number;
+  iat: number;
+  client_id: string;
+  token_use: 'access' | 'id';
+  [key: string]: unknown;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

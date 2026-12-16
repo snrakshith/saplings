@@ -7,8 +7,8 @@ import { RRule, RRuleSet, rrulestr } from '@saplings/utils/rrule';
 import QRCode from '@saplings/utils/qrcode';
 import BrowserQRCode from '@saplings/utils/qrcode/browser';
 import toSJIS from '@saplings/utils/qrcode/to-sjis';
-import jwt from '@saplings/security-primitives/jwt';
-import helmet from '@saplings/security-primitives/helmet';
+import jwt from '@saplings/security/jwt';
+import helmet from '@saplings/security/helmet';
 
 describe('remaining shared utility imports', () => {
   it('parses GFM and supports isolated Marked instances', async () => {

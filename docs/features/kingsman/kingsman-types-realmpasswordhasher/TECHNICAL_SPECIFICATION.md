@@ -1,21 +1,25 @@
-# kingsman-types-realmpasswordhasher — RealmPasswordHasher (kingsman/types)
+# kingsman-types-realmpasswordhasher — RealmPasswordHasher (sdk/src/kingsman/types)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/types.ts:16`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/types.ts:168`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface RealmPasswordHasher {algorithm:'argon2id';hash(password:string):Promise<string>;verify(hash:string,password:string):Promise<boolean>}
+export interface RealmPasswordHasher {
+  algorithm: 'argon2id';
+  hash(password: string): Promise<string>;
+  verify(hash: string, password: string): Promise<boolean>;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

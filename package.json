@@ -8,7 +8,7 @@
     "pnpm": ">=10 <11"
   },
   "scripts": {
-    "build": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && tsc -p packages/security && tsc -p packages/kingsman && tsc -p packages/harbor && tsc -p packages/sdk && tsc -p packages/adapters && pnpm run build:quality && pnpm run build:toolkit",
+    "build": "pnpm run build:sdk && tsc -p packages/adapters && pnpm run build:quality && pnpm run build:toolkit",
     "test": "vitest run --config vitest.config.mts && pnpm run test:toolkit",
     "check:catalog": "node packages/cli/dist/index.js catalog",
     "scan": "node packages/cli/dist/index.js scan --path .",
@@ -36,7 +36,7 @@
     "build:quality:local": "pnpm run build:types && tsc -p packages/observability && tsc -p packages/quality-contracts && tsc -p packages/quality-node-diagnostics && tsc -p packages/quality-core && tsc -p packages/backend-quality && tsc -p packages/quality-browser-runtime && tsc -p packages/frontend-quality/tsconfig.local.json && pnpm run build:mcp && tsc -p packages/cli",
     "build:types": "tsc -p packages/types",
     "build:infra": "pnpm run build:types && tsc -p packages/infra && node packages/infra/scripts/build-assets.mjs",
-    "build:foundation": "pnpm --filter @saplings/utils run build && pnpm --filter @saplings/security-primitives run build && pnpm --filter @saplings/http-errors run build && pnpm --filter @saplings/chance run build && pnpm run build:infra && tsc -p packages/observability && pnpm run build:uikit && tsc -p packages/middleware && tsc -p packages/miner",
+    "build:foundation": "pnpm --filter @saplings/utils run build && pnpm run build:infra && tsc -p packages/observability && pnpm run build:uikit && tsc -p packages/middleware",
     "test:console:fixtures": "vitest run --config vitest.config.mts platforms/podium/tests/fixtures",
     "test:foundation": "vitest run --config vitest.config.mts tests/foundation.test.mjs",
     "test:foundation:live": "vitest run --config vitest.integration.config.mts tests/integration/foundation-transports.test.mjs",
@@ -57,7 +57,7 @@
     "docs:site:check": "node scripts/sync-site-package-guides.mjs --check",
     "docs:verify": "node scripts/verify-feature-specs.mjs",
     "saas:audit": "node scripts/release/saas-gap-audit.mjs",
-    "build:platforms": "pnpm run build:types && tsc -p packages/kingsman && tsc -p packages/harbor",
+    "build:platforms": "pnpm run build:sdk",
     "test:platforms": "vitest run --config vitest.config.mts tests/v013.test.mjs",
     "platform:coverage": "node scripts/platform-config-audit.mjs",
     "build:ui-core": "pnpm run build:types && tsc -p packages/ui-core",
@@ -111,7 +111,8 @@
     "qualify:podium-layout": "node scripts/qualify-podium-layout.mjs",
     "audit:podium-delivery": "node scripts/podium-delivery-audit.mjs",
     "verify:podium-delivery-parity": "pnpm run audit:podium-delivery && pnpm run build && pnpm run build:console && pnpm --filter @saplings/console run test:delivery-qualification",
-    "sbom:podium-delivery": "node scripts/podium-delivery-sbom.mjs"
+    "sbom:podium-delivery": "node scripts/podium-delivery-sbom.mjs",
+    "build:sdk": "pnpm run build:foundation && tsc -p packages/quality-contracts && tsc -p packages/catalog && pnpm --filter @saplings/security run build && tsc -p packages/sdk"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.0.0",
@@ -122,12 +123,8 @@
     "@saplings/adapters": "workspace:*",
     "@saplings/backend-quality": "workspace:*",
     "@saplings/catalog": "workspace:*",
-    "@saplings/chance": "workspace:*",
     "@saplings/cli": "workspace:*",
     "@saplings/frontend-quality": "workspace:*",
-    "@saplings/harbor": "workspace:*",
-    "@saplings/http-errors": "workspace:*",
-    "@saplings/kingsman": "workspace:*",
     "@saplings/middleware": "workspace:*",
     "@saplings/murph-appui": "workspace:*",
     "@saplings/murphi-ui": "workspace:*",
@@ -138,7 +135,6 @@
     "@saplings/quality-node-diagnostics": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/security": "workspace:*",
-    "@saplings/security-primitives": "workspace:*",
     "@saplings/types": "workspace:*",
     "@saplings/ui-core": "workspace:*",
     "@saplings/uikit": "workspace:*",

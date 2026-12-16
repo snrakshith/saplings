@@ -6,7 +6,7 @@ import { requireGatewayAssertion } from '../packages/middleware/dist/index.js';
 import {
   createPrincipalAssertionSigner,
   createPrincipalAssertionVerifier,
-} from '../packages/harbor/dist/index.js';
+} from '../packages/sdk/dist/harbor/index.js';
 
 test('nonce adapter rejects expired claims and propagates shared store outages', async () => {
   let calls = 0;

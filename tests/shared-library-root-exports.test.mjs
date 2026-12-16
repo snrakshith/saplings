@@ -1,21 +1,23 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as utils from '@saplings/utils';
-import * as security from '@saplings/security-primitives';
+import * as security from '@saplings/security';
 import lodash from '@saplings/utils/lodash';
 import { marked } from '@saplings/utils/marked';
 import { RRule } from '@saplings/utils/rrule';
 import QRCode from '@saplings/utils/qrcode';
 import dayjs from '@saplings/utils/dayjs';
 import { nanoid } from '@saplings/utils/nanoid';
-import bcrypt from '@saplings/security-primitives/bcrypt';
-import cors from '@saplings/security-primitives/cors';
-import jwt from '@saplings/security-primitives/jwt';
-import helmet from '@saplings/security-primitives/helmet';
-import DOMPurify from '@saplings/security-primitives/dompurify';
+import Chance from '@saplings/utils/chance';
+import createHttpError from '@saplings/utils/http-errors';
+import bcrypt from '@saplings/security/bcrypt';
+import cors from '@saplings/security/cors';
+import jwt from '@saplings/security/jwt';
+import helmet from '@saplings/security/helmet';
+import DOMPurify from '@saplings/security/dompurify';
 
 describe('consolidated package entry points', () => {
-  it('exposes all ten utility library families', async () => {
+  it('exposes all twelve utility library families', async () => {
     for (const name of [
       'slugify',
       'currency',
@@ -28,6 +30,8 @@ describe('consolidated package entry points', () => {
     ]) {
       expect(typeof utils[name]).toBe('function');
     }
+    expect(utils.Chance).toBe(Chance);
+    expect(utils.createHttpError).toBe(createHttpError);
     expect(utils.lodash).toBe(lodash);
     expect(utils.marked).toBe(marked);
     expect(utils.RRule).toBe(RRule);
@@ -54,9 +58,11 @@ describe('consolidated package entry points', () => {
     const packages = {
       utils: [
         'camelcase',
+        'chance',
         'currency',
         'dayjs',
         'decimal',
+        'http-errors',
         'lodash',
         'marked',
         'nanoid',
@@ -64,7 +70,7 @@ describe('consolidated package entry points', () => {
         'rrule',
         'slugify',
       ],
-      'security-primitives': ['bcrypt', 'cors', 'dompurify', 'helmet', 'jwt'],
+      security: ['bcrypt', 'cors', 'dompurify', 'helmet', 'jwt'],
     };
     for (const [name, modules] of Object.entries(packages)) {
       const root = new URL('../packages/' + name + '/', import.meta.url);

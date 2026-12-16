@@ -470,7 +470,14 @@ const groups = [
     adapters: 'providers',
     harbor: 'harbor',
     kingsman: 'kingsman',
-  }).map(([pkg, group]) => ({ alias: pkg, group, package: pkg, directory: `packages/${pkg}/src` })),
+  }).map(([pkg, group]) => ({
+    alias: pkg,
+    group,
+    package: ['harbor', 'kingsman'].includes(pkg) ? 'sdk' : pkg,
+    directory: ['harbor', 'kingsman'].includes(pkg)
+      ? `packages/sdk/src/${pkg}`
+      : `packages/${pkg}/src`,
+  })),
 ];
 function declaration(node, sf) {
   if (

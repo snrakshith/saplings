@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { createEngine } from '../packages/miner/src/engine.ts';
+import { createEngine } from '../packages/sdk/src/miner/engine.ts';
 import {
   cleanProductEvent,
   createProductAnalytics,
   productSchemas,
   registerProductSchemas,
-} from '../packages/miner/src/product-analytics.ts';
+} from '../packages/sdk/src/miner/product-analytics.ts';
 import { seedProductAnalytics } from '../platforms/podium/tests/fixtures/product-analytics.mjs';
 const day = 86400000,
   anchor = Date.parse('2026-12-05T00:00:00.000Z');

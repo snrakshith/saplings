@@ -3,8 +3,8 @@ import { test } from 'vitest';
 import { InMemoryStore } from '../packages/sdk/dist/index.js';
 import { createRemoteConfig } from '../packages/uikit/dist/remote-config/index.js';
 import { createConfigReader } from '../packages/uikit/dist/remote-config/browser.js';
-import { createMiner } from '../packages/miner/dist/index.js';
-import { createMinerClient } from '../packages/miner/dist/browser.js';
+import { createMiner } from '../packages/sdk/dist/miner/index.js';
+import { createMinerClient } from '../packages/sdk/dist/miner/browser.js';
 
 const context = { tenantId: 'one', projectId: 'product', environment: 'staging' };
 const author = {

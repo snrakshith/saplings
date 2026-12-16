@@ -1,21 +1,29 @@
-# quality-browser-runtime-index-startfrontendobservability — startFrontendObservability (quality-browser-runtime/index)
+# quality-browser-runtime-index-startfrontendobservability — startFrontendObservability (quality-browser-runtime/src/index)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/quality-browser-runtime/src/index.ts:5`
+- `packages/quality-browser-runtime/src/index.ts:13`
 - `packages/quality-browser-runtime/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export function startFrontendObservability(options:{endpoint?:string;sampleRate?:number;onEvent?:(event:BrowserTelemetryEvent)=>void}={})
+export function startFrontendObservability(
+  options: {
+    endpoint?: string;
+    sampleRate?: number;
+    onEvent?: (event: BrowserTelemetryEvent) => void;
+    /** Return true only when application consent permits telemetry collection and delivery. */
+    shouldCollect?: () => boolean;
+  } = {},
+)
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/quality-browser-runtime export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Bound sampling and resource usage, stop collectors and clear timers; correlate with source and workload.

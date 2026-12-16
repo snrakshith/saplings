@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Card } from '@saplings/murphi-ui';
 import { createConfigReader } from '@saplings/uikit/remote-config/browser';
-import { createMinerClient } from '@saplings/miner/browser';
+import { createMinerClient } from '@saplings/sdk/miner/browser';
 import { post, request } from '../../lib/api.js';
 import { useSession } from '../../core/session.js';
 import { SessionFields } from '../auth/SessionFields.js';

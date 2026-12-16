@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { issueManagedCredential, managedCredentialDigest } from '@saplings/kingsman';
+import { issueManagedCredential, managedCredentialDigest } from '@saplings/sdk/kingsman';
 import type { ManagedConsoleGrant, ManagedConsoleGrantInput } from '@saplings/types/console';
 import { InputError } from '../input.js';
 import type { ConsoleGrant } from '../middleware/operator-policy.js';

@@ -64,6 +64,16 @@ for (const directory of packageDirectories) {
     exports: Object.keys(manifest.exports ?? { '.': manifest.main }),
     dependencies: manifest.dependencies ?? {},
     readme: readme.slice(0, 24000),
+    ...(manifest.name === '@saplings/sdk'
+      ? {
+          moduleGuides: Object.fromEntries(
+            ['harbor', 'kingsman', 'miner'].map((module) => [
+              module,
+              readFileSync(join(directory, 'docs', module, 'README.md'), 'utf8').slice(0, 24000),
+            ]),
+          ),
+        }
+      : {}),
     declarationSnapshot: declarationSnapshot(directory),
     declarations: (() => {
       const path = join(directory, manifest.types ?? 'dist/index.d.ts');

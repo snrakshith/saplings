@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { validateGatewayConfig, type GatewayConfig } from '@saplings/harbor';
+import { validateGatewayConfig, type GatewayConfig } from '@saplings/sdk/harbor';
 import { InputError } from './input.js';
 import type { TenantRuntimeTarget } from './runtime-tenant.js';
 

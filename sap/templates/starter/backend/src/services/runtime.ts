@@ -1,5 +1,5 @@
 import { createGrowthManagement } from '@saplings/sdk/growth';
-import { createMiner, type MinerStore } from '@saplings/miner';
+import { createMiner, type MinerStore } from '@saplings/sdk/miner';
 import {
   createRemoteConfig,
   previewTargeting,

@@ -1,4 +1,4 @@
-import type { GatewayConfig, GatewayRoute, GatewayServiceConfig } from '@saplings/harbor';
+import type { GatewayConfig, GatewayRoute, GatewayServiceConfig } from '@saplings/sdk/harbor';
 import { lines, value } from '../forms/values.js';
 
 export type RouteSelection = { service: GatewayServiceConfig; route: GatewayRoute };
