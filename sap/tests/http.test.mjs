@@ -109,4 +109,22 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
   assert.equal((await (await request('/api/pulse/events?projectId=demo&environment=development')).json()).items.length, 1);
   assert.equal((await (await request('/api/pulse/events?projectId=other&environment=development')).json()).items.length, 0);
   assert.equal((await request('/api/pulse/events?projectId=demo&environment=invalid')).status, 400);
+  // Rejected ingress still consumes the independent coarse socket admission budget.
+  // Fresh app instance ensures previous API calls do not affect these assertions.
+  const edge = createApp(repos).listen(0, '127.0.0.1');
+  await once(edge, 'listening');
+  try {
+    const url = 'http://127.0.0.1:' + edge.address().port + '/api/health';
+    for (let i = 0; i < 20; i++) {
+      await Promise.all(Array.from({length:30}, async (_, offset) => {
+        const response = await fetch(url, {headers: {'x-actor-id': 'forged-' + (i*30+offset)}});
+        assert.equal(response.status,400);
+        await response.arrayBuffer();
+      }));
+    }
+    const limited = await fetch(url, {headers: {'x-actor-id': 'changed'}});
+    assert.equal(limited.status,429);
+    assert.equal((await limited.json()).error,'rate_limited');
+  } finally {edge.closeAllConnections(); await new Promise(resolve=>edge.close(resolve));}
+
 });

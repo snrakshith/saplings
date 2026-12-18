@@ -1,5 +1,6 @@
 import express from 'express';
 import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import { MemoryRateLimitStore } from './generated/middleware/dist/index.js';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -23,7 +24,12 @@ export function createApp(repos: Repositories, dist?: string, oidc?: OidcService
   const app = express();
   app.disable('x-powered-by');
   const rateStore = new MemoryRateLimitStore();
-  app.use(requestContext, helmet(), ingress, sapRateLimit(rateStore, 'global', 300));
+  app.use(requestContext, helmet());
+  // Independent coarse socket-level admission also covers malformed ingress before
+  // shared context is available; accepted traffic still uses tighter shared limits.
+  app.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: false, legacyHeaders: false,
+    handler: (_req, res) => res.status(429).json({ error: 'rate_limited', requestId: res.locals.requestId }) }));
+  app.use(ingress, sapRateLimit(rateStore, 'global', 300));
   app.get('/api/health', (_req, res) => res.set('Cache-Control', 'no-store').json({ status: 'alive' }));
   app.get('/api/ready', asyncRoute(async (_req, res) => {
     res.set('Cache-Control', 'no-store');
