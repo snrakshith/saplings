@@ -28,7 +28,7 @@ npm run test:mongo
 npm run test:browser:real
 ```
 
-SAP uses NodeNext ESM output under server/app/generated/middleware/dist, built using its own TypeScript lockfile. The old signed-webhook source snapshot is removed. Direct low-level Node execution requires the build first; use npm scripts instead. The generated directory is ignored, not vendored/published.
+SAP uses NodeNext ESM output under server/app/generated/middleware/dist, built using its own TypeScript lockfile. The old signed-webhook source snapshot is removed. Direct low-level Node execution requires the build first; use npm scripts instead. The source-built and registry generated-template qualification jobs explicitly build the SAP middleware before invoking their direct CLI scripts. The generated directory is ignored, not vendored/published.
 
 SAP is deliberately a loopback-only preview: no untrusted forwarding or caller identity headers, no arbitrary Host, no implicit decompression of caller request bodies. Ordinary JSON is bounded to 256 KiB; authenticated support attachments have a separate 360 KiB transport limit and remain subject to domain file/type/ownership limits. Non-JSON bodies remain unparsed; gateway raw handling is separate. Previously ambiguous or unsupported ingress now receives a sanitized client error. Shared rate policy maintains draft-7 compatibility headers alongside individual headers; specific identity endpoint limiters remain separate. The global/IP store is bounded memory for this one process; distributed deployment requires durable backing and explicit proxy topology.
 

@@ -109,6 +109,8 @@ jobs:
           node-version: '26'
       - name: Install SAP dependencies
         run: npm ci --ignore-scripts --workspaces=false
+      - name: Build SAP shared middleware
+        run: npm run build:middleware
       - name: Install pinned pnpm
         run: npm install --global pnpm@10.11.0 --ignore-scripts
       - name: Qualify generated archive installation, tests and build
@@ -133,6 +135,8 @@ jobs:
         run: |
           npm ci --ignore-scripts --workspaces=false
           npm install --global pnpm@10.11.0 --ignore-scripts
+      - name: Build SAP shared middleware
+        run: npm run build:middleware
       - name: Build and pack required local Saplings packages
         run: node --experimental-strip-types scripts/prepare-local-template-packs.mjs "$RUNNER_TEMP/sap-local-packs"
       - name: Install, test and build all three generated templates using local packs

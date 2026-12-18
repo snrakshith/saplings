@@ -47,7 +47,9 @@ async function main(telemetry: StarterTelemetry) {
   const [context, browser] = requestPolicy(settings?.origin);
   app.use(
     context,
-    instrumentRequest((req, res, next) => telemetry.http(req as Request, res as Response, next)),
+    instrumentRequest(async (req, res, next) => {
+      await telemetry.http(req as Request, res as Response, next);
+    }),
     browser,
   );
   app.use((req, res, next) => {

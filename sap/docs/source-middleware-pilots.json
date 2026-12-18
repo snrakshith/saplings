@@ -48,8 +48,8 @@
       "priorSha": "ab209f3ea6aed48ea5549c34b4553705ac6f096e",
       "priorSize": 12084,
       "reason": "MW07-04: adopt shared request policy and observability composition while preserving raw provider and identity mounts.",
-      "adaptedSha": "4378eedb8f0448d9d7e2ed3b1856f47d526978d5",
-      "adaptedSize": 12116
+      "adaptedSha": "da300f06998163492d083cd39f44a73c3998c32b",
+      "adaptedSize": 12143
     }
   ]
 }
