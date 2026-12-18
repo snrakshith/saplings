@@ -11,7 +11,7 @@ export function checkWorkflowSource(source, file) {
       if (!ref.startsWith('./') && !/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(ref))
         errors.push(`${file}:${index + 1}: action must use a full commit SHA: ${ref}`);
     }
-    const command = line.match(/^\s*(?:-\s*run:\s*)?(pnpm\s+install\b[^#]*)/)?.[1];
+    const command = line.match(/^\s*(?:(?:-\s*)?run:\s*)?(pnpm\s+install\b[^#]*)/)?.[1];
     if (
       command &&
       (!/(?:^|\s)--frozen-lockfile(?:\s|$)/.test(command.trim()) ||
@@ -22,8 +22,8 @@ export function checkWorkflowSource(source, file) {
   return errors;
 }
 
-// The repository uses block-style workflow triggers. Disallow automatic push
-// execution, and require main-targeted, unfiltered PR checks for merge gates.
+// The repository uses block-style workflow triggers. Only npm Release may
+// run on pushes to main; required CI and security checks remain PR-only.
 export function checkWorkflowTriggers(source, file) {
   const errors = [];
   const header = source.match(/^on:\s*\n((?:[ \t]+[^\n]*\n|\n)*)/m);
@@ -31,7 +31,15 @@ export function checkWorkflowTriggers(source, file) {
   const events = [...header[1].matchAll(/^  ([a-z_]+):[^\n]*$/gm)].map((match) => match[1]);
   const allowed = new Set(['pull_request', 'workflow_dispatch', 'schedule', 'workflow_call']);
   for (const event of events) {
-    if (!allowed.has(event)) errors.push(file + ': prohibited trigger ' + event);
+    if (!allowed.has(event) && !(event === 'push' && file === 'npm-release.yml'))
+      errors.push(file + ': prohibited trigger ' + event);
+  }
+  if (events.includes('push') && file === 'npm-release.yml') {
+    const push = header[1].match(/^  push:\n((?:    [^\n]*\n)*)/m)?.[1] ?? '';
+    if (push.trim() !== 'branches: [main]' || events.includes('pull_request'))
+      errors.push(
+        file + ': npm release push trigger must target main only, without filters or PRs',
+      );
   }
   if (!events.length) errors.push(file + ': no recognized triggers');
   if (events.includes('pull_request')) {

@@ -147,7 +147,7 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/utils",
-    "version": "0.1.0",
+    "version": "0.19.3",
     "dependencies": {
       "dijkstrajs": "1.0.2",
       "pngjs": "5.0.0",

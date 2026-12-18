@@ -1,7 +1,6 @@
 ---
 '@saplings/catalog': minor
 '@saplings/sdk': minor
-'@saplings/i18n': minor
 '@saplings/uikit': minor
 '@saplings/mcp': minor
 '@saplings/types': minor
