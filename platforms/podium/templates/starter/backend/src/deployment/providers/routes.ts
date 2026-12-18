@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import express, { Router, type Request } from 'express';
 import type { ActorContext, JsonRecord } from '@saplings/sdk';
-import type { RealmUser } from '@saplings/kingsman';
+import type { RealmUser } from '@saplings/sdk/kingsman';
 import { tenant } from '../../config/sapling.js';
 import { body, RequestError, type createServiceAuth } from '../../services/auth.js';
 import type { DurableRuntime } from '../runtime.js';

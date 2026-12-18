@@ -1,5 +1,5 @@
 import { Button } from '@saplings/murphi-ui';
-import type { RealmClient } from '@saplings/kingsman';
+import type { RealmClient } from '@saplings/sdk/kingsman';
 
 import { Field } from '../forms/Field.js';
 import { FormError } from '../forms/FormError.js';

@@ -1,67 +1,67 @@
 [
   {
     "original": "packages/backend-quality/src/benchmark.ts",
-    "destination": "packages/backend-quality/src/benchmark.ts",
+    "destination": "packages/quality/src/backend/benchmark.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/backend-quality/src/diagnostics.ts",
-    "destination": "packages/quality-node-diagnostics/src/index.ts (re-export)",
+    "destination": "packages/quality/src/node-diagnostics/index.ts (re-export)",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/backend-quality/src/http-suites.ts",
-    "destination": "packages/backend-quality/src/http-suites.ts",
+    "destination": "packages/quality/src/backend/http-suites.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/backend-quality/src/index.ts",
-    "destination": "packages/backend-quality/src/index.ts",
+    "destination": "packages/quality/src/backend/index.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/backend-quality/src/k6.ts",
-    "destination": "packages/backend-quality/src/k6.ts",
+    "destination": "packages/quality/src/backend/k6.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/backend-quality/src/kubernetes.ts",
-    "destination": "packages/backend-quality/src/kubernetes.ts",
+    "destination": "packages/quality/src/backend/kubernetes.ts",
     "classification": "unchanged"
   },
   {
     "original": "packages/backend-quality/src/toxiproxy.ts",
-    "destination": "packages/backend-quality/src/toxiproxy.ts",
+    "destination": "packages/quality/src/backend/toxiproxy.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/frontend-quality/src/browser-observability.ts",
-    "destination": "packages/quality-browser-runtime/src/index.ts (re-export)",
+    "destination": "packages/quality/src/browser/index.ts (re-export)",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/frontend-quality/src/browser.ts",
-    "destination": "packages/frontend-quality/src/browser.ts",
+    "destination": "packages/quality/src/frontend/browser.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/frontend-quality/src/bundle.ts",
-    "destination": "packages/frontend-quality/src/bundle.ts",
+    "destination": "packages/quality/src/frontend/bundle.ts",
     "classification": "unchanged"
   },
   {
     "original": "packages/frontend-quality/src/index.ts",
-    "destination": "packages/frontend-quality/src/register.ts + index.ts",
+    "destination": "packages/quality/src/frontend/register.ts + index.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/frontend-quality/src/lighthouse.ts",
-    "destination": "packages/frontend-quality/src/lighthouse.ts",
+    "destination": "packages/quality/src/frontend/lighthouse.ts",
     "classification": "unchanged"
   },
   {
     "original": "packages/frontend-quality/src/react.ts",
-    "destination": "packages/quality-browser-runtime/src/react.ts (re-export)",
+    "destination": "packages/quality/src/browser/react.ts (re-export)",
     "classification": "adapted / relocated"
   },
   {
@@ -71,47 +71,47 @@
   },
   {
     "original": "packages/quality-core/src/config.ts",
-    "destination": "packages/quality-core/src/config.ts",
+    "destination": "packages/quality/src/core/config.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/quality-core/src/exec.ts",
-    "destination": "packages/quality-core/src/exec.ts",
+    "destination": "packages/quality/src/core/exec.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/quality-core/src/guard.ts",
-    "destination": "packages/quality-core/src/guard.ts",
+    "destination": "packages/quality/src/core/guard.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/quality-core/src/index.ts",
-    "destination": "packages/quality-core/src/index.ts",
+    "destination": "packages/quality/src/core/index.ts",
     "classification": "unchanged"
   },
   {
     "original": "packages/quality-core/src/orchestrator.ts",
-    "destination": "packages/quality-core/src/orchestrator.ts",
+    "destination": "packages/quality/src/core/orchestrator.ts",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/quality-core/src/reports.ts",
-    "destination": "packages/quality-core/src/reports.ts",
+    "destination": "packages/quality/src/core/reports.ts",
     "classification": "unchanged"
   },
   {
     "original": "packages/quality-core/src/results.ts",
-    "destination": "packages/quality-core/src/results.ts",
+    "destination": "packages/quality/src/core/results.ts",
     "classification": "unchanged"
   },
   {
     "original": "packages/quality-core/src/types.ts",
-    "destination": "packages/quality-contracts/src/index.ts (re-export in core)",
+    "destination": "packages/quality/src/contracts/index.ts (re-export in core)",
     "classification": "adapted / relocated"
   },
   {
     "original": "packages/quality-core/src/validation.ts",
-    "destination": "packages/quality-core/src/validation.ts",
+    "destination": "packages/quality/src/core/validation.ts",
     "classification": "adapted / relocated"
   }
 ]

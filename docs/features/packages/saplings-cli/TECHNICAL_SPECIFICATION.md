@@ -21,20 +21,18 @@ Workspace package retained; full installed-workspace release gate open. Package-
     }
   },
   "dependencies": {
-    "@saplings/backend-quality": "workspace:*",
     "@saplings/catalog": "workspace:*",
-    "@saplings/frontend-quality": "workspace:*",
     "@saplings/mcp": "workspace:*",
-    "@saplings/quality-core": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/security": "workspace:*",
-    "playwright": "1.65.1"
+    "playwright": "1.65.1",
+    "@saplings/quality": "workspace:*"
   }
 }
 ```
 
 ## Configuration and dependencies
-Dependencies: @saplings/backend-quality, @saplings/catalog, @saplings/frontend-quality, @saplings/mcp, @saplings/quality-core, @saplings/sdk, @saplings/security, playwright. Peer dependencies: none.
+Dependencies: @saplings/catalog, @saplings/mcp, @saplings/sdk, @saplings/security, playwright, @saplings/quality. Peer dependencies: none.
 
 ## Execution, persistence and consistency
 Compile types and code, enforce package export map, verify dependency graph and clean consuming application; keep dev-only quality out of runtime.
@@ -52,6 +50,6 @@ Build/typecheck results, package/bundle size, dependency audit, consumer test re
 Build and pack @saplings/cli from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
 
 ## Deployment and compatibility
-Use pnpm workspace builds and the matching package manifest versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
+Use pnpm workspace builds and the matching 0.17.0 package versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
 
 [Product specification](PRODUCT_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)

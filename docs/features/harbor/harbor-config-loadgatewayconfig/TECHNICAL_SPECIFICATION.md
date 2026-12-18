@@ -1,21 +1,21 @@
-# harbor-config-loadgatewayconfig — loadGatewayConfig (harbor/config)
+# harbor-config-loadgatewayconfig — loadGatewayConfig (sdk/src/harbor/config)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/config.ts:17`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/config.ts:154`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export async function loadGatewayConfig(file:string):Promise<GatewayConfig>
+export async function loadGatewayConfig(file: string): Promise<GatewayConfig>
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Route matching then ordered plugin policy, bounded buffering, stable target choice, safe retries, health/circuit recovery and explicit shutdown.

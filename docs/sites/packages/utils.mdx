@@ -53,3 +53,7 @@ Day.js includes all upstream plugin and locale sources at the pinned revision. Q
 ## Source layout and licenses
 
 Each library lives directly under `src/`. The package-root LICENSE retains all original upstream copyright and license notices. Module-specific provenance remains in UPSTREAM.md files. Subpath exports are unchanged.
+
+## Seeded data generation and HTTP errors
+
+Import `Chance` or `createHttpError` from the root, or use the CommonJS/ESM-compatible subpaths `@saplings/utils/chance` and `@saplings/utils/http-errors`. Each module retains its original implementation, declarations, README and upstream license under `src/`.

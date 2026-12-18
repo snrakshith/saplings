@@ -25,7 +25,7 @@ for (const [script, arg] of Object.entries({
   if (!root.scripts[script]?.includes(arg)) fail('Missing script ' + script);
 }
 let files = 0;
-for (const dir of ['tests', 'packages/backend-quality/examples']) {
+for (const dir of ['tests', 'packages/quality/examples']) {
   const visit = (d) => {
     for (const entry of readdirSync(d, { withFileTypes: true })) {
       const file = join(d, entry.name);
@@ -43,7 +43,7 @@ for (const dir of ['tests', 'packages/backend-quality/examples']) {
   visit(dir);
 }
 if (files < 31) fail('Missing migrated test files');
-const internal = readFileSync('packages/backend-quality/src/engines/external.ts', 'utf8');
+const internal = readFileSync('packages/quality/src/backend/engines/external.ts', 'utf8');
 if (
   internal.includes("['--test'") ||
   internal.includes("'--test-reporter") ||
@@ -53,7 +53,7 @@ if (
   fail('Quality engine must use Vitest with verified report');
 for (const f of ['vitest.config.mts', 'vitest.integration.config.mts', 'vitest.quality.config.mts'])
   if (!existsSync(f)) fail('Missing config ' + f);
-const source = readFileSync('packages/sdk/src/quality/quality-config.ts', 'utf8');
+const source = readFileSync('packages/quality/src/contracts/backend-config.ts', 'utf8');
 if (!/'vitest'\s*\|\s*'node-test'/.test(source))
   fail('Quality engine type and legacy alias not preserved');
 const pipeline = readFileSync('.github/workflows/ci.yml', 'utf8');

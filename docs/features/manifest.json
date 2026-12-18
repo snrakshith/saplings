@@ -15,10 +15,10 @@
     "harbor": 27,
     "kingsman": 45,
     "validation-compat": 1,
-    "packages": 33
+    "packages": 26
   },
-  "total": 866,
-  "documents": 2053,
+  "total": 859,
+  "documents": 2032,
   "features": [
     {
       "group": "saas",
@@ -28,11 +28,11 @@
       "status": "local reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:258",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -47,11 +47,11 @@
       "status": "local reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:261",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -66,11 +66,11 @@
       "status": "local reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:265",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -85,11 +85,11 @@
       "status": "local reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:269",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -104,11 +104,11 @@
       "status": "local reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:273",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -123,11 +123,11 @@
       "status": "local reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:277",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -142,11 +142,11 @@
       "status": "hybrid reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -161,11 +161,11 @@
       "status": "local reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:306",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -180,11 +180,11 @@
       "status": "hybrid reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -199,11 +199,11 @@
       "status": "provider reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:328",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -218,11 +218,11 @@
       "status": "provider reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:329",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -237,11 +237,11 @@
       "status": "provider reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:330",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -256,11 +256,11 @@
       "status": "hybrid reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -275,11 +275,11 @@
       "status": "local reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:352",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -294,11 +294,11 @@
       "status": "local reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:357",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -313,11 +313,11 @@
       "status": "hybrid reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -332,11 +332,11 @@
       "status": "hybrid reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -351,11 +351,11 @@
       "status": "local reference mapping; per-feature production proof not established",
       "source": [
         "packages/sdk/src/capabilities/registry.ts:371",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Identity engineer",
       "priority": "P0/P1",
@@ -375,7 +375,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -395,7 +395,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -415,7 +415,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -435,7 +435,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -455,7 +455,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -475,7 +475,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -495,7 +495,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -515,7 +515,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -535,7 +535,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -555,7 +555,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -575,7 +575,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -595,7 +595,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -615,7 +615,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -635,7 +635,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -655,7 +655,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "owner": "Backend / data engineer",
       "priority": "P0/P1",
@@ -3956,9 +3956,9 @@
       "directory": "docs/features/quality/backend-performance",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/benchmark.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/benchmark.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -3972,9 +3972,9 @@
       "directory": "docs/features/quality/backend-load",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/k6.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/k6.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -3988,9 +3988,9 @@
       "directory": "docs/features/quality/backend-stress",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/k6.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/k6.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4004,9 +4004,9 @@
       "directory": "docs/features/quality/backend-spike",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/k6.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/k6.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4020,9 +4020,9 @@
       "directory": "docs/features/quality/backend-soak",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/k6.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/k6.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4036,9 +4036,9 @@
       "directory": "docs/features/quality/backend-scalability",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4052,9 +4052,9 @@
       "directory": "docs/features/quality/backend-security",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/http-suites.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/http-suites.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4068,9 +4068,9 @@
       "directory": "docs/features/quality/backend-concurrency",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/http-suites.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/http-suites.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4084,9 +4084,9 @@
       "directory": "docs/features/quality/backend-resilience",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/toxiproxy.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/toxiproxy.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4100,9 +4100,9 @@
       "directory": "docs/features/quality/backend-recovery",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4116,9 +4116,9 @@
       "directory": "docs/features/quality/backend-observability",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/http-suites.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/http-suites.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4132,9 +4132,9 @@
       "directory": "docs/features/quality/backend-contract",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/http-suites.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/http-suites.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4148,9 +4148,9 @@
       "directory": "docs/features/quality/backend-chaos",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4164,9 +4164,9 @@
       "directory": "docs/features/quality/backend-disaster-recovery",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4180,9 +4180,9 @@
       "directory": "docs/features/quality/backend-kubernetes",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4196,9 +4196,9 @@
       "directory": "docs/features/quality/backend-profiling",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/backend-quality/src/index.ts",
-        "packages/backend-quality/src/kubernetes.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/backend/index.ts",
+        "packages/quality/src/backend/kubernetes.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4212,9 +4212,9 @@
       "directory": "docs/features/quality/frontend-performance",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4228,9 +4228,9 @@
       "directory": "docs/features/quality/frontend-rendering",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4244,9 +4244,9 @@
       "directory": "docs/features/quality/frontend-visual",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4260,9 +4260,9 @@
       "directory": "docs/features/quality/frontend-accessibility",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4276,9 +4276,9 @@
       "directory": "docs/features/quality/frontend-responsive",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4292,9 +4292,9 @@
       "directory": "docs/features/quality/frontend-cross-browser",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4308,9 +4308,9 @@
       "directory": "docs/features/quality/frontend-bundle",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/bundle.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/bundle.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4324,9 +4324,9 @@
       "directory": "docs/features/quality/frontend-memory",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4340,9 +4340,9 @@
       "directory": "docs/features/quality/frontend-security",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4356,9 +4356,9 @@
       "directory": "docs/features/quality/frontend-network",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4372,9 +4372,9 @@
       "directory": "docs/features/quality/frontend-seo",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4388,9 +4388,9 @@
       "directory": "docs/features/quality/frontend-api-integration",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4404,9 +4404,9 @@
       "directory": "docs/features/quality/frontend-observability",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4420,9 +4420,9 @@
       "directory": "docs/features/quality/frontend-recovery",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4436,9 +4436,9 @@
       "directory": "docs/features/quality/frontend-localization",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -4452,9 +4452,9 @@
       "directory": "docs/features/quality/frontend-navigation",
       "status": "Suite registered; engine-specific production validation incomplete",
       "source": [
-        "packages/frontend-quality/src/register.ts",
-        "packages/frontend-quality/src/browser.ts",
-        "packages/quality-core/src",
+        "packages/quality/src/frontend/register.ts",
+        "packages/quality/src/frontend/browser.ts",
+        "packages/quality/src/core",
         "docs/quality/IMPLEMENTATION_MATRIX.md"
       ],
       "owner": "Quality engineer / SRE",
@@ -14499,7 +14499,7 @@
       "directory": "docs/features/middleware/middleware-index-publicjsoncache",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/middleware/src/index.ts:248",
+        "packages/middleware/src/index.ts:252",
         "packages/middleware/package.json"
       ],
       "owner": "Node/Express developer",
@@ -14513,7 +14513,7 @@
       "directory": "docs/features/middleware/middleware-index-idempotencyresult",
       "status": "Exported type contract",
       "source": [
-        "packages/middleware/src/index.ts:282",
+        "packages/middleware/src/index.ts:286",
         "packages/middleware/package.json"
       ],
       "owner": "Node/Express developer",
@@ -14527,7 +14527,7 @@
       "directory": "docs/features/middleware/middleware-index-idempotencystore",
       "status": "Exported type contract",
       "source": [
-        "packages/middleware/src/index.ts:283",
+        "packages/middleware/src/index.ts:287",
         "packages/middleware/package.json"
       ],
       "owner": "Node/Express developer",
@@ -14541,7 +14541,7 @@
       "directory": "docs/features/middleware/middleware-index-memoryidempotencystore",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/middleware/src/index.ts:292",
+        "packages/middleware/src/index.ts:296",
         "packages/middleware/package.json"
       ],
       "owner": "Node/Express developer",
@@ -14555,7 +14555,7 @@
       "directory": "docs/features/middleware/middleware-index-idempotentjson",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/middleware/src/index.ts:319",
+        "packages/middleware/src/index.ts:323",
         "packages/middleware/package.json"
       ],
       "owner": "Node/Express developer",
@@ -14569,7 +14569,7 @@
       "directory": "docs/features/middleware/middleware-index-compressionmiddleware",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/middleware/src/index.ts:370",
+        "packages/middleware/src/index.ts:374",
         "packages/middleware/package.json"
       ],
       "owner": "Node/Express developer",
@@ -14583,7 +14583,7 @@
       "directory": "docs/features/middleware/middleware-index-uploadsingle",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/middleware/src/index.ts:382",
+        "packages/middleware/src/index.ts:386",
         "packages/middleware/package.json"
       ],
       "owner": "Node/Express developer",
@@ -14593,12 +14593,12 @@
     {
       "group": "instrumentation",
       "id": "quality-browser-runtime-index-browsertelemetryevent",
-      "name": "BrowserTelemetryEvent (quality-browser-runtime/index)",
+      "name": "BrowserTelemetryEvent (quality/src/browser/index)",
       "directory": "docs/features/instrumentation/quality-browser-runtime-index-browsertelemetryevent",
       "status": "Exported type contract",
       "source": [
-        "packages/quality-browser-runtime/src/index.ts:3",
-        "packages/quality-browser-runtime/package.json"
+        "packages/quality/src/browser/index.ts:3",
+        "packages/quality/package.json"
       ],
       "owner": "Observability / quality engineer",
       "priority": "P0/P1",
@@ -14607,12 +14607,12 @@
     {
       "group": "instrumentation",
       "id": "quality-browser-runtime-index-startfrontendobservability",
-      "name": "startFrontendObservability (quality-browser-runtime/index)",
+      "name": "startFrontendObservability (quality/src/browser/index)",
       "directory": "docs/features/instrumentation/quality-browser-runtime-index-startfrontendobservability",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/quality-browser-runtime/src/index.ts:13",
-        "packages/quality-browser-runtime/package.json"
+        "packages/quality/src/browser/index.ts:13",
+        "packages/quality/package.json"
       ],
       "owner": "Observability / quality engineer",
       "priority": "P0/P1",
@@ -14621,12 +14621,12 @@
     {
       "group": "instrumentation",
       "id": "quality-browser-runtime-react-rendersample",
-      "name": "RenderSample (quality-browser-runtime/react)",
+      "name": "RenderSample (quality/src/browser/react)",
       "directory": "docs/features/instrumentation/quality-browser-runtime-react-rendersample",
       "status": "Exported type contract",
       "source": [
-        "packages/quality-browser-runtime/src/react.ts:2",
-        "packages/quality-browser-runtime/package.json"
+        "packages/quality/src/browser/react.ts:2",
+        "packages/quality/package.json"
       ],
       "owner": "Observability / quality engineer",
       "priority": "P0/P1",
@@ -14635,12 +14635,12 @@
     {
       "group": "instrumentation",
       "id": "quality-browser-runtime-react-saplingprofiler",
-      "name": "SaplingProfiler (quality-browser-runtime/react)",
+      "name": "SaplingProfiler (quality/src/browser/react)",
       "directory": "docs/features/instrumentation/quality-browser-runtime-react-saplingprofiler",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/quality-browser-runtime/src/react.ts:16",
-        "packages/quality-browser-runtime/package.json"
+        "packages/quality/src/browser/react.ts:16",
+        "packages/quality/package.json"
       ],
       "owner": "Observability / quality engineer",
       "priority": "P0/P1",
@@ -14695,8 +14695,8 @@
       "directory": "docs/features/harbor/harbor-config-gatewayerror",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/config.ts:3",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/config.ts:3",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14709,8 +14709,8 @@
       "directory": "docs/features/harbor/harbor-config-duration",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/config.ts:13",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/config.ts:13",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14723,8 +14723,8 @@
       "directory": "docs/features/harbor/harbor-config-bytes",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/config.ts:25",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/config.ts:25",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14737,8 +14737,8 @@
       "directory": "docs/features/harbor/harbor-config-validategatewayconfig",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/config.ts:50",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/config.ts:50",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14751,8 +14751,8 @@
       "directory": "docs/features/harbor/harbor-config-loadgatewayconfig",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/config.ts:154",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/config.ts:154",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14765,8 +14765,8 @@
       "directory": "docs/features/harbor/harbor-index-memoryratelimitstore",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/index.ts:67",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/index.ts:70",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14779,8 +14779,8 @@
       "directory": "docs/features/harbor/harbor-index-gateway",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/index.ts:86",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/index.ts:100",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14793,8 +14793,8 @@
       "directory": "docs/features/harbor/harbor-saas-http-gatewayhttppolicies",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/saas-http.ts:6",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/saas-http.ts:6",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14807,8 +14807,8 @@
       "directory": "docs/features/harbor/harbor-saas-http-gatewaytlspolicy",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/saas-http.ts:67",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/saas-http.ts:67",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14821,8 +14821,8 @@
       "directory": "docs/features/harbor/harbor-state-gatewaystatestore",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/state.ts:5",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/state.ts:5",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14835,8 +14835,8 @@
       "directory": "docs/features/harbor/harbor-state-gatewaytransactionalratelimitstore",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/state.ts:24",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/state.ts:24",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14849,8 +14849,8 @@
       "directory": "docs/features/harbor/harbor-state-gatewaytransactionalbanstore",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/state.ts:55",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/state.ts:55",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14863,8 +14863,8 @@
       "directory": "docs/features/harbor/harbor-state-gatewaystatemaintenance",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/harbor/src/state.ts:87",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/state.ts:87",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14877,8 +14877,8 @@
       "directory": "docs/features/harbor/harbor-types-pluginname",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:2",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:2",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14891,8 +14891,8 @@
       "directory": "docs/features/harbor/harbor-types-pluginconfig",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:18",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:18",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14905,8 +14905,8 @@
       "directory": "docs/features/harbor/harbor-types-target",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:23",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:23",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14919,8 +14919,8 @@
       "directory": "docs/features/harbor/harbor-types-upstream",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:28",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:28",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14933,8 +14933,8 @@
       "directory": "docs/features/harbor/harbor-types-gatewayroute",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:35",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:35",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14947,8 +14947,8 @@
       "directory": "docs/features/harbor/harbor-types-gatewayserviceconfig",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:49",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:49",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14961,8 +14961,8 @@
       "directory": "docs/features/harbor/harbor-types-gatewayconsumer",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:59",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:59",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14975,8 +14975,8 @@
       "directory": "docs/features/harbor/harbor-types-gatewayconfig",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:68",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:68",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -14989,8 +14989,8 @@
       "directory": "docs/features/harbor/harbor-types-gatewayprincipal",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:83",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:83",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -15003,8 +15003,8 @@
       "directory": "docs/features/harbor/harbor-types-gatewaycontext",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:92",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:92",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -15017,8 +15017,8 @@
       "directory": "docs/features/harbor/harbor-types-gatewaybanstore",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:105",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:105",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -15031,8 +15031,8 @@
       "directory": "docs/features/harbor/harbor-types-botchallengedecision",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:110",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:110",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -15045,8 +15045,8 @@
       "directory": "docs/features/harbor/harbor-types-ratelimitstore",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:114",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:114",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -15059,8 +15059,8 @@
       "directory": "docs/features/harbor/harbor-types-gatewaydependencies",
       "status": "Exported type contract",
       "source": [
-        "packages/harbor/src/types.ts:121",
-        "packages/harbor/package.json"
+        "packages/sdk/src/harbor/types.ts:121",
+        "packages/sdk/package.json"
       ],
       "owner": "Gateway / infrastructure engineer",
       "priority": "P0/P1",
@@ -15073,8 +15073,8 @@
       "directory": "docs/features/kingsman/kingsman-config-identityerror",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/config.ts:3",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/config.ts:3",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15087,8 +15087,8 @@
       "directory": "docs/features/kingsman/kingsman-config-period",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/config.ts:13",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/config.ts:13",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15101,8 +15101,8 @@
       "directory": "docs/features/kingsman/kingsman-config-validaterealmconfig",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/config.ts:25",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/config.ts:64",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15115,8 +15115,8 @@
       "directory": "docs/features/kingsman/kingsman-config-loadrealmconfig",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/config.ts:117",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/config.ts:224",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15129,8 +15129,8 @@
       "directory": "docs/features/kingsman/kingsman-config-clientbyid",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/config.ts:123",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/config.ts:230",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15143,8 +15143,8 @@
       "directory": "docs/features/kingsman/kingsman-http-createidentityhttphandler",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/http.ts:5",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/http.ts:5",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15157,8 +15157,8 @@
       "directory": "docs/features/kingsman/kingsman-index-identityplatform",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/index.ts:99",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/index.ts:155",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15171,8 +15171,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-access-role",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/saas-access.ts:3",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-access.ts:3",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15185,8 +15185,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-access-abacrule",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/saas-access.ts:9",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-access.ts:9",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15199,8 +15199,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-access-accessservice",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-access.ts:14",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-access.ts:14",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15213,8 +15213,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-accounts-accountpasswordpolicy",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/saas-accounts.ts:26",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-accounts.ts:27",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15227,8 +15227,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-accounts-accounts",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-accounts.ts:63",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-accounts.ts:64",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15241,8 +15241,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-api-keys-storedapikey",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/saas-api-keys.ts:10",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-api-keys.ts:15",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15255,8 +15255,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-api-keys-identityservice",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-api-keys.ts:19",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-api-keys.ts:34",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15269,8 +15269,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-saasjsonrecord",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:3",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:3",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15283,8 +15283,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-saasactorcontext",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:4",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:4",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15297,8 +15297,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-saasstore",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:13",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:13",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15311,8 +15311,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-saasauditport",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:20",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:20",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15325,8 +15325,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-saasidentityerror",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:31",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:31",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15339,8 +15339,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-fail",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:41",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:41",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15353,8 +15353,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-now",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:44",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:44",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15367,8 +15367,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-text",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:45",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:45",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15381,8 +15381,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-strings",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:50",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:50",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15395,8 +15395,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-hash",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:54",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:54",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15409,8 +15409,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-atomic",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:57",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:57",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15423,8 +15423,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-row",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:65",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:65",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15437,8 +15437,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-foundation-tenantsecretcipher",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-foundation.ts:67",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-foundation.ts:67",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15451,8 +15451,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-impersonation-impersonationservice",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-impersonation.ts:21",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-impersonation.ts:21",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15465,8 +15465,8 @@
       "directory": "docs/features/kingsman/kingsman-saas-membership-kingsmanmembership",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/saas-membership.ts:4",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/saas-membership.ts:4",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15479,8 +15479,8 @@
       "directory": "docs/features/kingsman/kingsman-store-memoryidentitystore",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/store.ts:4",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/store.ts:4",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15493,8 +15493,8 @@
       "directory": "docs/features/kingsman/kingsman-totp-base32",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/totp.ts:3",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/totp.ts:3",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15507,8 +15507,8 @@
       "directory": "docs/features/kingsman/kingsman-totp-decode32",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/totp.ts:18",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/totp.ts:18",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15521,8 +15521,8 @@
       "directory": "docs/features/kingsman/kingsman-totp-totp",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/totp.ts:34",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/totp.ts:34",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15535,8 +15535,8 @@
       "directory": "docs/features/kingsman/kingsman-totp-matchtotp",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/totp.ts:48",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/totp.ts:48",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15549,8 +15549,8 @@
       "directory": "docs/features/kingsman/kingsman-totp-newtotpsecret",
       "status": "Source implementation exists; dedicated parity proof pending",
       "source": [
-        "packages/kingsman/src/totp.ts:60",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/totp.ts:60",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15563,8 +15563,8 @@
       "directory": "docs/features/kingsman/kingsman-types-realmclient",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/types.ts:3",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/types.ts:3",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15577,8 +15577,8 @@
       "directory": "docs/features/kingsman/kingsman-types-realmconfig",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/types.ts:28",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/types.ts:37",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15591,8 +15591,8 @@
       "directory": "docs/features/kingsman/kingsman-types-realmrow",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/types.ts:148",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/types.ts:157",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15605,8 +15605,8 @@
       "directory": "docs/features/kingsman/kingsman-types-identitystore",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/types.ts:152",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/types.ts:161",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15619,8 +15619,8 @@
       "directory": "docs/features/kingsman/kingsman-types-realmpasswordhasher",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/types.ts:159",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/types.ts:168",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15633,8 +15633,8 @@
       "directory": "docs/features/kingsman/kingsman-types-realmkeypair",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/types.ts:164",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/types.ts:173",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15647,8 +15647,8 @@
       "directory": "docs/features/kingsman/kingsman-types-identitydependencies",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/types.ts:169",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/types.ts:178",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15661,8 +15661,8 @@
       "directory": "docs/features/kingsman/kingsman-types-realmuser",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/types.ts:190",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/types.ts:207",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15675,8 +15675,8 @@
       "directory": "docs/features/kingsman/kingsman-types-tokenset",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/types.ts:201",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/types.ts:218",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15689,8 +15689,8 @@
       "directory": "docs/features/kingsman/kingsman-types-authprincipal",
       "status": "Exported type contract",
       "source": [
-        "packages/kingsman/src/types.ts:209",
-        "packages/kingsman/package.json"
+        "packages/sdk/src/kingsman/types.ts:226",
+        "packages/sdk/package.json"
       ],
       "owner": "Realm / identity security engineer",
       "priority": "P0/P1",
@@ -15826,20 +15826,6 @@
     },
     {
       "group": "packages",
-      "id": "saplings-backend-quality",
-      "name": "@saplings/backend-quality",
-      "directory": "docs/features/packages/saplings-backend-quality",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/backend-quality/package.json",
-        "packages/backend-quality/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/backend-quality from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
       "id": "saplings-catalog",
       "name": "@saplings/catalog",
       "directory": "docs/features/packages/saplings-catalog",
@@ -15893,34 +15879,6 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and pack @saplings/data-grid from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-frontend-quality",
-      "name": "@saplings/frontend-quality",
-      "directory": "docs/features/packages/saplings-frontend-quality",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/frontend-quality/package.json",
-        "packages/frontend-quality/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/frontend-quality from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-harbor",
-      "name": "@saplings/harbor",
-      "directory": "docs/features/packages/saplings-harbor",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/harbor/package.json",
-        "packages/harbor/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/harbor from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     },
     {
       "group": "packages",
@@ -15980,20 +15938,6 @@
     },
     {
       "group": "packages",
-      "id": "saplings-kingsman",
-      "name": "@saplings/kingsman",
-      "directory": "docs/features/packages/saplings-kingsman",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/kingsman/package.json",
-        "packages/kingsman/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/kingsman from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
       "id": "saplings-mcp",
       "name": "@saplings/mcp",
       "directory": "docs/features/packages/saplings-mcp",
@@ -16019,20 +15963,6 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and pack @saplings/middleware from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-miner",
-      "name": "@saplings/miner",
-      "directory": "docs/features/packages/saplings-miner",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/miner/package.json",
-        "packages/miner/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/miner from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     },
     {
       "group": "packages",
@@ -16089,62 +16019,6 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and pack @saplings/plugins from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-quality-browser-runtime",
-      "name": "@saplings/quality-browser-runtime",
-      "directory": "docs/features/packages/saplings-quality-browser-runtime",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/quality-browser-runtime/package.json",
-        "packages/quality-browser-runtime/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/quality-browser-runtime from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-quality-contracts",
-      "name": "@saplings/quality-contracts",
-      "directory": "docs/features/packages/saplings-quality-contracts",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/quality-contracts/package.json",
-        "packages/quality-contracts/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/quality-contracts from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-quality-core",
-      "name": "@saplings/quality-core",
-      "directory": "docs/features/packages/saplings-quality-core",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/quality-core/package.json",
-        "packages/quality-core/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/quality-core from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-quality-node-diagnostics",
-      "name": "@saplings/quality-node-diagnostics",
-      "directory": "docs/features/packages/saplings-quality-node-diagnostics",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/quality-node-diagnostics/package.json",
-        "packages/quality-node-diagnostics/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/quality-node-diagnostics from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     },
     {
       "group": "packages",
@@ -16257,6 +16131,34 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and typecheck xlox-ui from a clean frozen pnpm install; verify its workspace entry points and consumer integration where applicable. Do not publish this private workspace."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-utils",
+      "name": "@saplings/utils",
+      "directory": "docs/features/packages/saplings-utils",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/utils/package.json",
+        "packages/utils/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/utils from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
+    },
+    {
+      "group": "packages",
+      "id": "saplings-quality",
+      "name": "@saplings/quality",
+      "directory": "docs/features/packages/saplings-quality",
+      "status": "Workspace package retained; full installed-workspace release gate open",
+      "source": [
+        "packages/quality/package.json",
+        "packages/quality/src"
+      ],
+      "owner": "Package maintainer",
+      "priority": "P0/P1",
+      "acceptance": "Build and pack @saplings/quality from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { FeatureOverview } from '../components/FeatureOverview.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { RealmClient, RealmConfig } from '@saplings/kingsman';
+import type { RealmClient, RealmConfig } from '@saplings/sdk/kingsman';
 import { FormError } from '../forms/FormError.js';
 import { useForm } from '../forms/useForm.js';
 import { ClientForm } from './ClientForm.js';

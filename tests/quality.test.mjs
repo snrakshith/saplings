@@ -10,7 +10,7 @@ import {
   runQuality,
   writeReports,
   thresholdFailures,
-} from '@saplings/backend-quality';
+} from '@saplings/quality/backend';
 import { defineSaplingConfig } from '@saplings/sdk';
 const local = (origin, suites) => ({
   environment: 'local',

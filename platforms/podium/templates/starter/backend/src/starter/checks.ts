@@ -1,4 +1,4 @@
-import { Gateway } from '@saplings/harbor';
+import { Gateway } from '@saplings/sdk/harbor';
 import { createSapling } from '@saplings/sdk';
 
 import { setup, tenant } from '../config/sapling.js';

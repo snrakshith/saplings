@@ -5,7 +5,7 @@ import { test } from 'vitest';
 import { createConsoleApp } from '../platforms/podium/src/server/app.ts';
 import { ConsoleStore } from '../platforms/podium/src/server/store.ts';
 import { browserAuthentication } from '../platforms/podium/src/server/browser-auth.ts';
-import { authorizationCodeClient } from '../packages/kingsman/src/authorization-code-client.ts';
+import { authorizationCodeClient } from '../packages/sdk/src/kingsman/authorization-code-client.ts';
 
 const settings = {
   authorizationEndpoint: 'https://identity.example/authorize',

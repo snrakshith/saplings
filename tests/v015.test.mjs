@@ -8,8 +8,8 @@ import {
   GatewayError,
   GatewayTransactionalRateLimitStore,
   GatewayTransactionalBanStore,
-} from '@saplings/harbor';
-import { IdentityPlatform } from '@saplings/kingsman';
+} from '@saplings/sdk/harbor';
+import { IdentityPlatform } from '@saplings/sdk/kingsman';
 import { createSapling, InMemoryStore } from '@saplings/sdk';
 const root = new URL('../', import.meta.url);
 const config = JSON.parse(
@@ -103,7 +103,7 @@ test('SDK domains have named folders and the flat runtime API remains intact', (
   assert.equal(existsSync(new URL('expanded/', source)), false);
   for (const name of [
     'capabilities/registry',
-    'identity/accounts',
+    'kingsman/saas-accounts',
     'data/domain-policy',
     'workflows/business-workflows',
     'data/governance',
@@ -113,7 +113,7 @@ test('SDK domains have named folders and the flat runtime API remains intact', (
     'tenancy/offboarding',
     'platform/operations',
     'workflows/worker',
-    'identity/totp',
+    'kingsman/totp',
     'runtime/valkey',
     'runtime/primitives',
   ])
@@ -381,7 +381,7 @@ test('identity authenticated HTTP introspection and revocation endpoints serve c
     clientId: 'students-svc',
     clientSecret: 'secret-test',
   });
-  const { createIdentityHttpHandler } = await import('@saplings/kingsman');
+  const { createIdentityHttpHandler } = await import('@saplings/sdk/kingsman');
   const { createServer } = await import('node:http');
   const srv = createServer(createIdentityHttpHandler(idp));
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
@@ -480,7 +480,7 @@ test('gateway production trusted proxy rejects plaintext or untrusted HTTPS asse
   }
 });
 test('gateway maintenance sweeps expired state without deleting active ban/rate records', async () => {
-  const { GatewayStateMaintenance } = await import('@saplings/harbor');
+  const { GatewayStateMaintenance } = await import('@saplings/sdk/harbor');
   const store = new InMemoryStore();
   let now = 1000;
   const rate = new GatewayTransactionalRateLimitStore(store, () => now),

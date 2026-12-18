@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { validateRealmConfig } from '@saplings/kingsman';
-import { validateGatewayConfig } from '@saplings/harbor';
+import { validateRealmConfig } from '@saplings/sdk/kingsman';
+import { validateGatewayConfig } from '@saplings/sdk/harbor';
 import {
   onboardingFields,
   validateOnboardingValues,

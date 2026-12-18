@@ -41,9 +41,9 @@ if (catalog.length !== 182 || new Set(catalog.map((x) => x.id)).size !== 182)
 const map = catalog.map((f) => {
   const n = Number(f.id.slice(-3));
   const owner = kingsman.has(n)
-    ? '@saplings/kingsman'
+    ? '@saplings/sdk/kingsman'
     : harbor.has(n)
-      ? '@saplings/harbor'
+      ? '@saplings/sdk/harbor'
       : '@saplings/sdk';
   let implementation, completeness, notes;
   if (kingsman.has(n)) {
@@ -102,10 +102,10 @@ const map = catalog.map((f) => {
     notes,
     actions: f.registeredActions,
     source:
-      owner === '@saplings/kingsman'
-        ? 'packages/kingsman/src'
-        : owner === '@saplings/harbor'
-          ? 'packages/harbor/src'
+      owner === '@saplings/sdk/kingsman'
+        ? 'packages/sdk/src/kingsman'
+        : owner === '@saplings/sdk/harbor'
+          ? 'packages/sdk/src/harbor'
           : 'packages/sdk/src/capabilities/registry.ts',
     legacyActionBinding: 'packages/sdk/src/capabilities/registry.ts',
   };
@@ -117,7 +117,7 @@ writeFileSync(
   JSON.stringify({ version: release, total: map.length, counts, features: map }, null, 2) + '\n',
 );
 const esc = (x) => String(x).replaceAll('|', '\\|').replaceAll('\n', ' ');
-let md = `# v${release} — 182-feature ownership and package migration\n\n**Harbor and Kingsman are reusable packages, not separate deployed platforms.** All original catalog IDs/actions remain in the SDK facade. The owner field identifies implementation authority, not automatic completion.\n\n- Kingsman: ${counts['@saplings/kingsman']} entries (account, key, role, MFA, invitations, tenant membership, impersonation); 10–13 still have provider/hardware-specific gaps.\n- Harbor: ${counts['@saplings/harbor']} entries (ingress TLS, headers/CORS/rate/IP policy, API contracts, correlation). Some are shared edge/SDK policy, not fully moved code.\n- SDK: ${counts['@saplings/sdk']} entries (business, data, billing, storage, workflow and application policy); partial overlaps intentionally retained.\n\n## Principles\n\n1. One authoritative IAM implementation under Kingsman, with SDK re-export compatibility for user/account/key/role interfaces.\n2. Harbor authenticates requests and owns edge security/HTTP policy. SDK must independently enforce tenant/row/field permissions, CSRF and billing quotas.\n3. Provider placeholders (SAML/social, attestation, WAF, external audit) stay open and fail closed. Do not mark moved from an identifier mapping alone.\n4. Retain source store collections and hashed tokens; changing the package does **not** migrate data. Preserve old platform config getters as deprecated aliases only.\n5. Run full Vitest and production gates before publishing; local smoke tests are not substitute.\n\n| SaaS ID | Feature | Owner | Current implementation | Verification gap |\n|---|---|---|---|---|\n`;
+let md = `# v${release} — 182-feature ownership and package migration\n\n**Harbor and Kingsman are reusable SDK modules, not separate deployed platforms.** All original catalog IDs/actions remain in the SDK facade. The owner field identifies implementation authority, not automatic completion.\n\n- Kingsman: ${counts['@saplings/sdk/kingsman']} entries (account, key, role, MFA, invitations, tenant membership, impersonation); 10–13 still have provider/hardware-specific gaps.\n- Harbor: ${counts['@saplings/sdk/harbor']} entries (ingress TLS, headers/CORS/rate/IP policy, API contracts, correlation). Some are shared edge/SDK policy, not fully moved code.\n- SDK: ${counts['@saplings/sdk']} entries (business, data, billing, storage, workflow and application policy); partial overlaps intentionally retained.\n\n## Principles\n\n1. One authoritative IAM implementation under Kingsman, with SDK re-export compatibility for user/account/key/role interfaces.\n2. Harbor authenticates requests and owns edge security/HTTP policy. SDK must independently enforce tenant/row/field permissions, CSRF and billing quotas.\n3. Provider placeholders (SAML/social, attestation, WAF, external audit) stay open and fail closed. Do not mark moved from an identifier mapping alone.\n4. Retain source store collections and hashed tokens; changing the package does **not** migrate data. Preserve old platform config getters as deprecated aliases only.\n5. Run full Vitest and production gates before publishing; local smoke tests are not substitute.\n\n| SaaS ID | Feature | Owner | Current implementation | Verification gap |\n|---|---|---|---|---|\n`;
 for (const f of map)
   md += `| ${f.id} | ${esc(f.name)} | ${f.owner} | ${esc(f.implementation)} | ${esc(f.completeness)} |\n`;
 writeFileSync('docs/architecture/FEATURE_OWNERSHIP_V017.md', md);

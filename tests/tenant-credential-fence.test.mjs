@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { AccessService } from '../packages/kingsman/src/saas-access.ts';
-import { IdentityService } from '../packages/kingsman/src/saas-api-keys.ts';
+import { AccessService } from '../packages/sdk/src/kingsman/saas-access.ts';
+import { IdentityService } from '../packages/sdk/src/kingsman/saas-api-keys.ts';
 function fixture() {
   const data = new Map();
   const key = (t, c, id) => JSON.stringify([t, c, id]);

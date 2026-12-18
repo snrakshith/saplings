@@ -6,9 +6,9 @@ Release: 0.17.0 · Technical specification
 Suite registered; engine-specific production validation incomplete. Original source retained or adapted; live validation local test. See original IMPLEMENTATION_MATRIX.md for current assertion coverage.
 
 ## Source of truth
-- `packages/frontend-quality/src/register.ts`
-- `packages/frontend-quality/src/bundle.ts`
-- `packages/quality-core/src`
+- `packages/quality/src/frontend/register.ts`
+- `packages/quality/src/frontend/bundle.ts`
+- `packages/quality/src/core`
 - `docs/quality/IMPLEMENTATION_MATRIX.md`
 
 ## Public contract / current implementation

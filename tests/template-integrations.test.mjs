@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, vi } from 'vitest';
-vi.mock('../packages/quality-browser-runtime/node_modules/web-vitals', () => ({
+vi.mock('../packages/quality/node_modules/web-vitals', () => ({
   onCLS() {},
   onINP() {},
   onLCP() {},
@@ -75,8 +75,7 @@ test('browser diagnostics collect only while consent is granted', async () => {
   let consent = false;
   const events = [];
   try {
-    const { startFrontendObservability } =
-      await import('../packages/quality-browser-runtime/dist/index.js');
+    const { startFrontendObservability } = await import('@saplings/quality/browser');
     const stop = startFrontendObservability({
       shouldCollect: () => consent,
       onEvent: (event) => events.push(event),

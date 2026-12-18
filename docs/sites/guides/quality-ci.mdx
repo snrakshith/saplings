@@ -60,7 +60,7 @@ Use the repository's actual CI workflow as an example, not a workflow to copy bl
 
 Quality core emits JSON, HTML and JUnit reports. Keep the raw JSON and CI run identity so a result can be tied to the tested commit and environment. Do not overwrite historical baselines automatically. A skipped check is not a pass; investigate missing dependencies, unreachable URLs or absent credentials.
 
-For runtime metrics, use [browser instrumentation](/packages/quality-browser-runtime) and [Node diagnostics](/packages/quality-node-diagnostics). Apply sampling, consent and redaction. Do not expose raw metrics or diagnostic payloads publicly.
+For runtime metrics, use [browser instrumentation](/packages/quality) and [Node diagnostics](/packages/quality). Apply sampling, consent and redaction. Do not expose raw metrics or diagnostic payloads publicly.
 
 ## 4. Independent deployment checks
 

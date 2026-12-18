@@ -1,7 +1,7 @@
 import { saasFeatures } from '@saplings/catalog';
 import type { ActorContext, JsonRecord, FeatureSettings, FeatureAdapter } from '../types.js';
 import { SaplingError } from '../types.js';
-import { AccessService } from '../identity/access.js';
+import { AccessService } from '../kingsman/saas-access.js';
 import { object } from '../runtime/primitives.js';
 /** Uniform extension point for the whole SaaS catalog. Production capability behavior
  *  must come from an actual adapter, never merely from a feature flag. */

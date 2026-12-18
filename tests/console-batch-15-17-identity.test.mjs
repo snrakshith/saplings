@@ -4,7 +4,7 @@ import {
   validateRedirectUris,
   IdentityPlatform,
   MemoryIdentityStore,
-} from '../packages/kingsman/dist/index.js';
+} from '../packages/sdk/dist/kingsman/index.js';
 test('canonical redirect validator accepts exact URLs and rejects malformed/wildcard/credential inputs', () => {
   const urls = ['https://app.example.invalid/callback?mode=1', 'http://127.0.0.1:3000/callback'];
   assert.deepEqual(validateRedirectUris(urls), urls);

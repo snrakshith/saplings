@@ -5,7 +5,7 @@ description: "Understand runtime defense, identity, authorization, and scanner e
 
 ## Identity and ingress
 
-Use [Kingsman](/packages/kingsman) for identity and [Harbor](/packages/harbor) for ingress policies. Verify issuer, audience, expiration, trusted proxy configuration and application-specific resource authorization. A verified identity is not a grant to every tenant resource. Never derive trusted actor or tenant context from an unverified request header.
+Use [Kingsman](/packages/sdk#consolidated-modules) for identity and [Harbor](/packages/sdk#consolidated-modules) for ingress policies. Verify issuer, audience, expiration, trusted proxy configuration and application-specific resource authorization. A verified identity is not a grant to every tenant resource. Never derive trusted actor or tenant context from an unverified request header.
 
 Configure least-privilege runtime roles, persistent tenant state and scoped provider credentials. Test the actual ingress and identity provider in a representative environment. The [migration and ownership notes](https://github.com/snrakshith/saplings/blob/main/docs/architecture/HARBOR_KINGSMAN_MIGRATION.md) describe the native platform transition.
 

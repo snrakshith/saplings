@@ -38,7 +38,7 @@ A 409 occurs when the supplied latest revision is stale, the current transition 
 
 ## Miner
 
-The [Miner package](/packages/miner) tracks consented events, manages flags and experiments and queries tenant-scoped reports.
+The [Miner package](/packages/sdk#consolidated-modules) tracks consented events, manages flags and experiments and queries tenant-scoped reports.
 
 | createMiner option | Contract |
 | --- | --- |
@@ -66,7 +66,7 @@ Percentages range from 0 to 100. Experiment creation requires nonzero allocation
 These are typed inputs for an application with its own registered conversion event and authorized operator.
 
 ```ts
-import type { Experiment, Flag } from '@saplings/miner';
+import type { Experiment, Flag } from '@saplings/sdk/miner';
 
 export const flag: Flag = { id: 'new-onboarding', enabled: true, rollout: 25 };
 export const experiment: Experiment = {

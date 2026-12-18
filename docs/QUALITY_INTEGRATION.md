@@ -50,33 +50,33 @@ Authoritative sources: original sapling-quality-platform.zip (v0.1.0) and unifie
 
 | Original | Merged location | Change |
 |---|---|---|
-| `packages/backend-quality/src/benchmark.ts` | `packages/backend-quality/src/benchmark.ts` | adapted / relocated |
-| `packages/backend-quality/src/diagnostics.ts` | `packages/quality-node-diagnostics/src/index.ts (re-export)` | adapted / relocated |
-| `packages/backend-quality/src/http-suites.ts` | `packages/backend-quality/src/http-suites.ts` | adapted / relocated |
-| `packages/backend-quality/src/index.ts` | `packages/backend-quality/src/index.ts` | adapted / relocated |
-| `packages/backend-quality/src/k6.ts` | `packages/backend-quality/src/k6.ts` | adapted / relocated |
-| `packages/backend-quality/src/kubernetes.ts` | `packages/backend-quality/src/kubernetes.ts` | unchanged |
-| `packages/backend-quality/src/toxiproxy.ts` | `packages/backend-quality/src/toxiproxy.ts` | adapted / relocated |
-| `packages/frontend-quality/src/browser-observability.ts` | `packages/quality-browser-runtime/src/index.ts (re-export)` | adapted / relocated |
-| `packages/frontend-quality/src/browser.ts` | `packages/frontend-quality/src/browser.ts` | adapted / relocated |
-| `packages/frontend-quality/src/bundle.ts` | `packages/frontend-quality/src/bundle.ts` | unchanged |
-| `packages/frontend-quality/src/index.ts` | `packages/frontend-quality/src/register.ts + index.ts` | adapted / relocated |
-| `packages/frontend-quality/src/lighthouse.ts` | `packages/frontend-quality/src/lighthouse.ts` | unchanged |
-| `packages/frontend-quality/src/react.ts` | `packages/quality-browser-runtime/src/react.ts (re-export)` | adapted / relocated |
+| `packages/quality/src/backend/benchmark.ts` | `packages/quality/src/backend/benchmark.ts` | adapted / relocated |
+| `packages/quality/src/backend/diagnostics.ts` | `packages/quality/src/node-diagnostics/index.ts (re-export)` | adapted / relocated |
+| `packages/quality/src/backend/http-suites.ts` | `packages/quality/src/backend/http-suites.ts` | adapted / relocated |
+| `packages/quality/src/backend/index.ts` | `packages/quality/src/backend/index.ts` | adapted / relocated |
+| `packages/quality/src/backend/k6.ts` | `packages/quality/src/backend/k6.ts` | adapted / relocated |
+| `packages/quality/src/backend/kubernetes.ts` | `packages/quality/src/backend/kubernetes.ts` | unchanged |
+| `packages/quality/src/backend/toxiproxy.ts` | `packages/quality/src/backend/toxiproxy.ts` | adapted / relocated |
+| `packages/quality/src/frontend/browser-observability.ts` | `packages/quality/src/browser/index.ts (re-export)` | adapted / relocated |
+| `packages/quality/src/frontend/browser.ts` | `packages/quality/src/frontend/browser.ts` | adapted / relocated |
+| `packages/quality/src/frontend/bundle.ts` | `packages/quality/src/frontend/bundle.ts` | unchanged |
+| `packages/quality/src/frontend/index.ts` | `packages/quality/src/frontend/register.ts + index.ts` | adapted / relocated |
+| `packages/quality/src/frontend/lighthouse.ts` | `packages/quality/src/frontend/lighthouse.ts` | unchanged |
+| `packages/quality/src/frontend/react.ts` | `packages/quality/src/browser/react.ts (re-export)` | adapted / relocated |
 | `packages/quality-cli/src/cli.ts` | `packages/cli/src/quality.ts` | adapted / relocated |
-| `packages/quality-core/src/config.ts` | `packages/quality-core/src/config.ts` | adapted / relocated |
-| `packages/quality-core/src/exec.ts` | `packages/quality-core/src/exec.ts` | adapted / relocated |
-| `packages/quality-core/src/guard.ts` | `packages/quality-core/src/guard.ts` | adapted / relocated |
-| `packages/quality-core/src/index.ts` | `packages/quality-core/src/index.ts` | unchanged |
-| `packages/quality-core/src/orchestrator.ts` | `packages/quality-core/src/orchestrator.ts` | adapted / relocated |
-| `packages/quality-core/src/reports.ts` | `packages/quality-core/src/reports.ts` | unchanged |
-| `packages/quality-core/src/results.ts` | `packages/quality-core/src/results.ts` | unchanged |
-| `packages/quality-core/src/types.ts` | `packages/quality-contracts/src/index.ts (re-export in core)` | adapted / relocated |
-| `packages/quality-core/src/validation.ts` | `packages/quality-core/src/validation.ts` | adapted / relocated |
+| `packages/quality/src/core/config.ts` | `packages/quality/src/core/config.ts` | adapted / relocated |
+| `packages/quality/src/core/exec.ts` | `packages/quality/src/core/exec.ts` | adapted / relocated |
+| `packages/quality/src/core/guard.ts` | `packages/quality/src/core/guard.ts` | adapted / relocated |
+| `packages/quality/src/core/index.ts` | `packages/quality/src/core/index.ts` | unchanged |
+| `packages/quality/src/core/orchestrator.ts` | `packages/quality/src/core/orchestrator.ts` | adapted / relocated |
+| `packages/quality/src/core/reports.ts` | `packages/quality/src/core/reports.ts` | unchanged |
+| `packages/quality/src/core/results.ts` | `packages/quality/src/core/results.ts` | unchanged |
+| `packages/quality/src/core/types.ts` | `packages/quality/src/contracts/index.ts (re-export in core)` | adapted / relocated |
+| `packages/quality/src/core/validation.ts` | `packages/quality/src/core/validation.ts` | adapted / relocated |
 
 ## Integration choices and gaps
 
-- Canonical shared types in `@saplings/quality-contracts`; the SDK imports only types. `quality-core` orchestrates and reports. `backend-quality` retains v0.5 native runner and original 16-suite registry; `frontend-quality` retains the original 16-suite registry. The unified `@saplings/cli` package runs quality commands under `sapling quality`. Legacy backend API remains available via `sapling quality legacy run ...`.
+- Canonical shared types in `@saplings/quality`; the SDK imports only types. `quality-core` orchestrates and reports. `backend-quality` retains v0.5 native runner and original 16-suite registry; `frontend-quality` retains the original 16-suite registry. The unified `@saplings/cli` package runs quality commands under `sapling quality`. Legacy backend API remains available via `sapling quality legacy run ...`.
 - Optional Node diagnostics and browser/React telemetry are independent packages, not bundled with the application SDK; use runtime instrumentation only if explicitly desired. Browser package root telemetry export and old subpaths are preserved.
 - Original API/web demos, Docker/Helm/Kubernetes manifests, custom suite examples and workflows are integrated. They are demonstration infrastructure, not production deployment certification.
 - Existing configuration shape remains supported by legacy runner. New canonical root `sapling.config.ts` has `quality` with `backend` and `frontend`. A frontend-only application can use a standalone quality config without SDK.

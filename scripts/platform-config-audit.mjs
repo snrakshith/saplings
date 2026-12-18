@@ -1,7 +1,7 @@
 /** Maps EVERY top-level config spec entry to actual runtime behavior or explicit gap. No certification. */
 import fs from 'node:fs';
-import { validateGatewayConfig } from '../packages/harbor/dist/index.js';
-import { validateRealmConfig } from '../packages/kingsman/dist/index.js';
+import { validateGatewayConfig } from '../packages/sdk/dist/harbor/index.js';
+import { validateRealmConfig } from '../packages/sdk/dist/kingsman/index.js';
 const gateway = validateGatewayConfig(
     JSON.parse(
       fs.readFileSync(

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { Gateway, validateGatewayConfig } from '@saplings/harbor';
+import { Gateway, validateGatewayConfig } from '@saplings/sdk/harbor';
 
 function snippet(page, language, contains) {
   const source = readFileSync('docs/sites/' + page + '.mdx', 'utf8');

@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
-import { IdentityError, type IdentityPlatform } from '@saplings/kingsman';
+import { IdentityError, type IdentityPlatform } from '@saplings/sdk/kingsman';
 import type { harborTraffic } from '../platform/harbor-traffic.js';
 type Scope = { projectId: string; tenantId: string; environment: string };
 type Traffic = ReturnType<ReturnType<typeof harborTraffic>['snapshot']>;

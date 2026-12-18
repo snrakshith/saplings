@@ -96,15 +96,10 @@
       {
         "group": "Server and adapters",
         "pages": [
-          "packages/harbor",
-          "packages/kingsman",
           "packages/middleware",
-          "packages/http-errors",
           "packages/observability",
           "uikit/remote-config",
-          "packages/miner",
           "packages/security",
-          "packages/security-primitives",
           "packages/adapters"
         ]
       },
@@ -123,7 +118,6 @@
           "uikit/client",
           "uikit/react",
           "packages/testing",
-          "packages/chance",
           "packages/utils",
           "packages/uikit",
           "uikit/forms",
@@ -139,12 +133,7 @@
       {
         "group": "Quality libraries",
         "pages": [
-          "packages/backend-quality",
-          "packages/frontend-quality",
-          "packages/quality-browser-runtime",
-          "packages/quality-contracts",
-          "packages/quality-core",
-          "packages/quality-node-diagnostics"
+          "packages/quality"
         ]
       },
       {
@@ -173,7 +162,10 @@
           "sdk-domains/reporting",
           "sdk-domains/tenancy",
           "sdk-domains/webhooks",
-          "sdk-domains/workflows"
+          "sdk-domains/workflows",
+          "sdk-domains/harbor",
+          "sdk-domains/kingsman",
+          "sdk-domains/miner"
         ]
       }
     ]

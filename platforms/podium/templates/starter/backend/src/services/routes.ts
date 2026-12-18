@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { ConfigError, type ReviewPolicy, type Scope } from '@saplings/uikit/remote-config';
-import { MinerError } from '@saplings/miner';
+import { MinerError } from '@saplings/sdk/miner';
 import { GrowthError } from '@saplings/sdk/growth';
-import { IdentityError } from '@saplings/kingsman';
+import { IdentityError } from '@saplings/sdk/kingsman';
 import { SaplingError, StoreRateState, tenantIsActive, type Store } from '@saplings/sdk';
 import type { RateState } from '@saplings/security';
 import { Router, type ErrorRequestHandler } from 'express';

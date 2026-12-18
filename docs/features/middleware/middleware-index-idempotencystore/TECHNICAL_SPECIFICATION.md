@@ -1,21 +1,29 @@
-# middleware-index-idempotencystore — IdempotencyStore (middleware/index)
+# middleware-index-idempotencystore — IdempotencyStore (middleware/src/index)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/middleware/src/index.ts:29`
+- `packages/middleware/src/index.ts:287`
 - `packages/middleware/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface IdempotencyStore {/** Must atomically reserve across replicas; pending claims must not be silently stolen. */ claim(key:string,fingerprint:string):Promise<{state:'new'|'pending'|'conflict'}|{state:'complete';result:IdempotencyResult}>;complete(key:string,result:IdempotencyResult):Promise<void>}
+export interface IdempotencyStore {
+  /** Must atomically reserve across replicas; pending claims must not be silently stolen. */ claim(
+    key: string,
+    fingerprint: string,
+  ): Promise<
+    { state: 'new' | 'pending' | 'conflict' } | { state: 'complete'; result: IdempotencyResult }
+  >;
+  complete(key: string, result: IdempotencyResult): Promise<void>;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/middleware export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

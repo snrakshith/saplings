@@ -1,5 +1,5 @@
 import type { ActorContext, JsonRecord, Store } from '../types.js';
-import type { AccessService } from '../identity/access.js';
+import type { AccessService } from '../kingsman/saas-access.js';
 import type { AuditService } from '../audit/audit.js';
 import {
   atomic,

@@ -11,7 +11,7 @@ import {
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { json, Router, type Request } from 'express';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
-import { authorizationCodeClient, type AuthorizationCodeSettings } from '@saplings/kingsman';
+import { authorizationCodeClient, type AuthorizationCodeSettings } from '@saplings/sdk/kingsman';
 import type { enterpriseAuthenticator } from './middleware/enterprise-auth.js';
 import { memoryBrowserState, type BrowserStateStore } from './browser-state.js';
 import { InputError } from './input.js';

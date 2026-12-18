@@ -61,7 +61,7 @@ Frontend suite IDs include performance, rendering, visual, accessibility, respon
 ## Example PR profile
 
 ```ts
-import { defineQualityConfig } from '@saplings/quality-contracts';
+import { defineQualityConfig } from '@saplings/quality';
 
 export default defineQualityConfig({
   name: 'team-portal',
@@ -83,4 +83,4 @@ Install the required engine and start the actual app before executing the profil
 
 RunReport includes id, project, environment, profile, start/finish timestamps, results, summary and artifacts. SuiteResult includes suite, status, duration, engine, summary and optional metrics, checks, logs, artifacts and error. Required skipped suites are incomplete, even if all executed suites pass. Do not expose secrets in captured stdout/stderr. Preserve report identity and the tested build.
 
-See [quality contracts](/packages/quality-contracts), [quality core](/packages/quality-core), [backend quality](/packages/backend-quality), [frontend quality](/packages/frontend-quality) and the [CI tutorial](/guides/quality-ci).
+See [quality contracts](/packages/quality), [quality core](/packages/quality), [backend quality](/packages/quality), [frontend quality](/packages/quality) and the [CI tutorial](/guides/quality-ci).

@@ -1,8 +1,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { ActorContext } from '../types.js';
 import { hash, scope, text, redact } from '../runtime/primitives.js';
-import { AccessService } from '../identity/access.js';
-export { AccessService } from '../identity/access.js';
+import { AccessService } from '../kingsman/saas-access.js';
+export { AccessService } from '../kingsman/saas-access.js';
 export type DataClass = 'public' | 'internal' | 'confidential' | 'restricted';
 export type Decision = { allowed: boolean; reason: string };
 /** Tenant boundary first, then canonical Kingsman permission policy. */

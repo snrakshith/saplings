@@ -1,4 +1,4 @@
-import { loadRealmConfig, type RealmConfig } from '@saplings/kingsman';
+import { loadRealmConfig, type RealmConfig } from '@saplings/sdk/kingsman';
 import { project, tenant } from './project.ts';
 
 export const starterRoles = ['member', 'author', 'reviewer'] as const;

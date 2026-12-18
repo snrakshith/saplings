@@ -1,5 +1,5 @@
 import { argon2, randomBytes, timingSafeEqual } from 'node:crypto';
-import type { RealmPasswordHasher } from '@saplings/kingsman';
+import type { RealmPasswordHasher } from '@saplings/sdk/kingsman';
 
 const parameters = { memory: 19456, passes: 2, parallelism: 1, tagLength: 32 };
 const prefix = '$argon2id$v=19$m=19456,t=2,p=1$';

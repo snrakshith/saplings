@@ -1,21 +1,30 @@
-# harbor-types-gatewayserviceconfig — GatewayServiceConfig (harbor/types)
+# harbor-types-gatewayserviceconfig — GatewayServiceConfig (sdk/src/harbor/types)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/types.ts:7`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/types.ts:49`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface GatewayServiceConfig {name:string;protocol?:string;upstream:string;path?:string;timeouts?:{connect?:string;read?:string;write?:string};retries?:number;routes:GatewayRoute[];plugins?:PluginConfig[]}
+export interface GatewayServiceConfig {
+  name: string;
+  protocol?: string;
+  upstream: string;
+  path?: string;
+  timeouts?: { connect?: string; read?: string; write?: string };
+  retries?: number;
+  routes: GatewayRoute[];
+  plugins?: PluginConfig[];
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

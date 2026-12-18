@@ -50,7 +50,7 @@ Restore a known previously published revision through the normal review process;
 Choose a stable event name and minimal allowed fields before building a dashboard. The following is a standalone API fragment for a new application, not a modification of the Starter's built-in event registry.
 
 ```ts
-import { createMiner, type MinerStore, type Actor } from '@saplings/miner';
+import { createMiner, type MinerStore, type Actor } from '@saplings/sdk/miner';
 
 export async function recordCompletion(store: MinerStore, actor: Actor, eventId: string) {
   const miner = createMiner({
@@ -84,4 +84,4 @@ For example, 20 conversions among 100 exposed control subjects and 25 among 100 
 
 Exercise consent denial, duplicate events, invalid properties, cross-tenant reports, stale config revisions, distinct reviewers and retention/subject erasure. Check the report query bounds and select a smaller UTC time window if needed. Use durable storage for the application and its worker.
 
-See [Remote Config](/uikit/remote-config), [Miner](/packages/miner), [Console](/console) and [testing](/testing).
+See [Remote Config](/uikit/remote-config), [Miner](/packages/sdk#consolidated-modules), [Console](/console) and [testing](/testing).

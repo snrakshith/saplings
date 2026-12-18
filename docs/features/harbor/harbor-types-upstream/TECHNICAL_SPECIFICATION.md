@@ -1,21 +1,27 @@
-# harbor-types-upstream — Upstream (harbor/types)
+# harbor-types-upstream — Upstream (sdk/src/harbor/types)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/types.ts:5`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/types.ts:28`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface Upstream {name:string;algorithm?:'round-robin'|'least-connections';targets:Target[];healthchecks?:Record<string,unknown>;circuitBreaker?:{errorThresholdPercent?:number;minRequests?:number;openFor?:string}}
+export interface Upstream {
+  name: string;
+  algorithm?: 'round-robin' | 'least-connections';
+  targets: Target[];
+  healthchecks?: Record<string, unknown>;
+  circuitBreaker?: { errorThresholdPercent?: number; minRequests?: number; openFor?: string };
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

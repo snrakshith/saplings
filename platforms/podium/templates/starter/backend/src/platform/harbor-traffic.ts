@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { GatewayConfig } from '@saplings/harbor';
+import type { GatewayConfig } from '@saplings/sdk/harbor';
 const slug = (v: unknown): v is string =>
   typeof v === 'string' && /^[A-Za-z0-9_.:-]{1,100}$/.test(v);
 type Bucket = { requests: number; errors: number; latencyTotalMs: number };

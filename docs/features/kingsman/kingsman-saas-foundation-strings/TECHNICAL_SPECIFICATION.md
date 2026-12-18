@@ -1,21 +1,21 @@
-# kingsman-saas-foundation-strings — strings (kingsman/saas-foundation)
+# kingsman-saas-foundation-strings — strings (sdk/src/kingsman/saas-foundation)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/saas-foundation.ts:20`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/saas-foundation.ts:50`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export function strings(value:unknown):string[]
+export function strings(value: unknown): string[]
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Realm-scoped atomic credential/session/action/token transactions, stable production RSA and Argon2id provider, rotating refresh and bounded crypto/HTTP execution.

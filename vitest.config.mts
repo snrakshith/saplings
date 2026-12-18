@@ -35,7 +35,7 @@ export default defineConfig({
         '**/*.test.*',
         '**/node_modules/**',
         'packages/utils/dist/{slugify,currency,decimal,camelcase,nanoid,lodash,marked,rrule,qrcode,dayjs}/**',
-        'packages/security-primitives/dist/{bcrypt,cors,dompurify,jwt,helmet}/**',
+        'packages/security/dist/{bcrypt,cors,dompurify,jwt,helmet}/**',
       ],
       // Rounded down from CI run 46399016991: 58.56 / 51.43 / 44.06 / 61.62.
       // Ratchet upward only with measured evidence; never use as a readiness score.

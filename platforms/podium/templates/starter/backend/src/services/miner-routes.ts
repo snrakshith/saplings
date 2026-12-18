@@ -8,7 +8,7 @@ import type {
   SavedReport,
   Scope,
   Window,
-} from '@saplings/miner';
+} from '@saplings/sdk/miner';
 import { Router, type Request } from 'express';
 
 import { body, type createServiceAuth, RequestError } from './auth.js';

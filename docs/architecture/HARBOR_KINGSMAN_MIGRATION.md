@@ -2,11 +2,11 @@
 
 ## Scope
 
-The monorepo remains **24 packages**, not additional servers. The package names change from `@sapling/gateway` → `@saplings/harbor` and `@sapling/identity-platform` → `@saplings/kingsman`. Public SDK names `sapling.harbor` and `sapling.kingsman` replace the old `gateway` and `identityPlatform` accessors. Old instance getters and `platforms.gateway`/`platforms.identity` keys remain temporarily supported to allow migrations; specifying both old and new keys for one package is rejected. The NPM package names are **breaking**: update imports and dependency manifests; old external package names are not shipped or published as aliases.
+The monorepo remains **24 packages**, not additional servers. The package names change from `@sapling/gateway` → `@saplings/sdk/harbor` and `@sapling/identity-platform` → `@saplings/sdk/kingsman`. Public SDK names `sapling.harbor` and `sapling.kingsman` replace the old `gateway` and `identityPlatform` accessors. Old instance getters and `platforms.gateway`/`platforms.identity` keys remain temporarily supported to allow migrations; specifying both old and new keys for one package is rejected. The NPM package names are **breaking**: update imports and dependency manifests; old external package names are not shipped or published as aliases.
 
 ### Source ownership moved
 
-- **Kingsman:** Actual `AccessService` (RBAC/ABAC), `IdentityService` (hash-only tenant API keys), `Accounts` (local registration/challenges/login/MFA), `ImpersonationService` and TOTP implementation now reside under `packages/kingsman/src/saas-*.ts`. Type-only Store/Audit ports preserve tenant/record persistence and avoid a circular SDK dependency. `src/saas-foundation.ts` contains the shared error identity and tenant-encrypted MFA secrets in the previous byte-compatible AES-GCM envelope. SDK source paths re-export Kingsman's classes, so existing callers can migrate gradually; data collections/key hashing stay unchanged.
+- **Kingsman:** Actual `AccessService` (RBAC/ABAC), `IdentityService` (hash-only tenant API keys), `Accounts` (local registration/challenges/login/MFA), `ImpersonationService` and TOTP implementation now reside under `packages/sdk/src/kingsman/saas-*.ts`. Type-only Store/Audit ports preserve tenant/record persistence and avoid a circular SDK dependency. `src/saas-foundation.ts` contains the shared error identity and tenant-encrypted MFA secrets in the previous byte-compatible AES-GCM envelope. SDK source paths re-export Kingsman's classes, so existing callers can migrate gradually; data collections/key hashing stay unchanged.
 - **Harbor:** `GatewayHttpPolicies` owns SAAS-124/128/131/137/138 envelopes/versioning/correlation/rate headers; `GatewayTlsPolicy` owns SAAS-055 transport verification and optional certificate control. SDK bindings delegate, retaining action names and response shapes. `key-auth` supports an explicitly supplied verifier and is wired to Kingsman's hashed API keys by the SDK **only when** the application supplies a trusted route/host → tenant resolver. The verifier is *not* supplied unconditionally based on user-supplied headers.
 - **Shared:** SAAS-133 now uses effective Kingsman RBAC (including roles) rather than raw claims. Kingsman membership proof drives SAAS-031; an explicitly configured Kingsman realm can provide the SAAS-007 verifier, otherwise an external authentication adapter remains necessary.
 
@@ -14,8 +14,8 @@ The monorepo remains **24 packages**, not additional servers. The package names 
 
 ```ts
 import {createSapling,defineSaplingConfig} from '@saplings/sdk';
-import {Gateway} from '@saplings/harbor';
-import {IdentityPlatform} from '@saplings/kingsman';
+import {Gateway} from '@saplings/sdk/harbor';
+import {IdentityPlatform} from '@saplings/sdk/kingsman';
 
 const sapling = createSapling(defineSaplingConfig({
   app: {id:'app',environment:'development'},

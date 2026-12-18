@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createMinerClient } from '@saplings/miner/browser';
+import { createMinerClient } from '@saplings/sdk/miner/browser';
 import { createStarterSessionClient, type StarterLogin as Login } from '@saplings/uikit/client';
 import { createCookieSessionAdapter } from '@saplings/uikit/react';
 import { post } from '../lib/api.js';

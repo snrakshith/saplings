@@ -36,14 +36,11 @@
     "@saplings/ai": "workspace:*",
     "@saplings/catalog": "workspace:*",
     "@saplings/charts": "workspace:*",
-    "@saplings/harbor": "workspace:*",
     "@saplings/infra": "workspace:*",
-    "@saplings/kingsman": "workspace:*",
     "@saplings/mcp": "workspace:*",
     "@saplings/murphi-ui": "workspace:*",
     "@saplings/observability": "workspace:*",
     "@saplings/plugins": "workspace:*",
-    "@saplings/quality-contracts": "workspace:*",
     "@saplings/sdk": "workspace:*",
     "@saplings/search": "workspace:*",
     "@saplings/security": "workspace:*",
@@ -54,7 +51,8 @@
     "rate-limiter-flexible": "11.2.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "yaml": "^2.8.1"
+    "yaml": "^2.8.1",
+    "@saplings/quality": "workspace:*"
   },
   "devDependencies": {
     "@types/express": "^5.0.3",

@@ -1,30 +1,52 @@
-# kingsman-saas-access-accessservice — AccessService (kingsman/saas-access)
+# kingsman-saas-access-accessservice — AccessService (sdk/src/kingsman/saas-access)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/saas-access.ts:5`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/saas-access.ts:14`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
 export class AccessService {
-constructor(private store:Store,private options:{enabled:boolean;defaultDecision:'allow'|'deny';enforceOnServices:boolean})
-addRule(rule:AbacRule)
-async setRole(ctx:ActorContext,id:string,permissions:string[])
-async has(ctx:ActorContext,permission:string,resource?:Record<string,unknown>,store:Store=this.store):Promise<boolean>
-async require(ctx:ActorContext,permission:string,resource?:Record<string,unknown>,store?:Store)
-async requireService(ctx:ActorContext,permission:string,resource?:Record<string,unknown>,store?:Store)
-async requireGrant(ctx:ActorContext,permissions:string[])
-async requireRoleGrant(ctx:ActorContext,names:string[])
+constructor(
+    private store: Store,
+    private options: {
+      enabled: boolean;
+      defaultDecision: 'allow' | 'deny';
+      enforceOnServices: boolean;
+    },
+  )
+addRule(rule: AbacRule)
+async setRole(ctx: ActorContext, id: string, permissions: string[])
+async has(
+    ctx: ActorContext,
+    permission: string,
+    resource?: Record<string, unknown>,
+    store: Store = this.store,
+  ): Promise<boolean>
+async require(
+    ctx: ActorContext,
+    permission: string,
+    resource?: Record<string, unknown>,
+    store?: Store,
+  )
+async requireService(
+    ctx: ActorContext,
+    permission: string,
+    resource?: Record<string, unknown>,
+    store?: Store,
+  )
+async requireGrant(ctx: ActorContext, permissions: string[])
+async requireRoleGrant(ctx: ActorContext, names: string[])
 }
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Realm-scoped atomic credential/session/action/token transactions, stable production RSA and Argon2id provider, rotating refresh and bounded crypto/HTTP execution.

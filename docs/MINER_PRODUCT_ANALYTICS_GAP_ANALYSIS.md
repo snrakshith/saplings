@@ -81,7 +81,7 @@ The worker revalidates owner grants and uses revision/next-run compare-and-set b
 - `@saplings/charts`: BarChart, LineChart and MultiLineChart replace duplicate visualization code; missing observations are never filled with zero. Heatmap and funnel retain their specialized semantic rendering.
 - `@saplings/murphi-ui`: cards and accessible controls for boards and governed subject inspection.
 - `@saplings/sdk/notifications`: canonical idempotent inbox writer. SDK worker reuses durable email and allowlisted signed webhook jobs. Notice payloads are generic and contain no report aggregates or raw events.
-- `@saplings/miner`: bounded query engine, privacy controls, identity mapping, saved-report cache and scope fencing.
+- `@saplings/sdk/miner`: bounded query engine, privacy controls, identity mapping, saved-report cache and scope fencing.
 - `@saplings/adapters`: PostgreSQL integration reuses DrizzleStore, RLS and transactions. Existing reporting and data-exchange packages do not supply immutable analytics persistence or an expression evaluator, so those remain inside Miner.
 
 Host setup: optional `SAPLINGS_MINER_NOTICE_BINDINGS` JSON maps a known user ID (without `u:`) to a verified email and/or approved webhook registry ID. Example: `{"operator-id":{"email":"verified@example.invalid","webhook":"approved-endpoint"}}`. Use only real host-verified recipients in deployment; the example is illustrative. Enable `miner.analytics.notice` in the webhook registry and configure the existing notification provider. Inbox notices work without external bindings. SDK jobs are at-least-once; provider-side deduplication and delivery acceptance must be verified.

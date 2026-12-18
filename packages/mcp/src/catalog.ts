@@ -17,14 +17,24 @@ export function createCatalog(snapshot: PackageSnapshot) {
   return {
     list() {
       return [...entries.values()].map(
-        ({ readme: _readme, declarations: _declarations, declarationSnapshot: _files, ...entry }) =>
-          entry,
+        ({
+          readme: _readme,
+          moduleGuides: _guides,
+          declarations: _declarations,
+          declarationSnapshot: _files,
+          ...entry
+        }) => entry,
       );
     },
     get(name: string) {
       const entry = entries.get(name);
       if (!entry) throw new Error('Unknown package');
       return entry;
+    },
+    moduleGuide(name: string) {
+      const guides = entries.get('@saplings/sdk')?.moduleGuides;
+      if (!guides || !Object.hasOwn(guides, name)) throw new Error('Unknown SDK module guide');
+      return guides[name];
     },
     search(query: string, limit: number) {
       const terms = query.toLowerCase().split(/\s+/).filter(Boolean);

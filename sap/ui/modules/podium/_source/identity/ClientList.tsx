@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { EmptyFeature } from '../components/FeatureOverview.js';
 import { Button } from '@saplings/murphi-ui';
-import type { RealmClient } from '@saplings/kingsman';
+import type { RealmClient } from '@saplings/sdk/kingsman';
 
 export function ClientList({
   clients,

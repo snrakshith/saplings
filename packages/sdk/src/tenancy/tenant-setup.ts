@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { writeInvitation } from '@saplings/kingsman';
+import { writeInvitation } from '../kingsman/index.js';
 import type { ActorContext, Store } from '../types.js';
 import { fail, now, text, type Row } from '../runtime/primitives.js';
 

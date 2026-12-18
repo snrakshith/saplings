@@ -7,7 +7,7 @@ import {
   type SaplingSDK,
   type Store,
 } from '@saplings/sdk';
-import { writeInvitation } from '@saplings/kingsman';
+import { writeInvitation } from '@saplings/sdk/kingsman';
 import {
   customerMembershipRevoked,
   dispatchMembershipEffect,

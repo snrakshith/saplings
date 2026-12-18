@@ -1,27 +1,27 @@
-# kingsman-types-identitystore — IdentityStore (kingsman/types)
+# kingsman-types-identitystore — IdentityStore (sdk/src/kingsman/types)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/types.ts:9`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/types.ts:161`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
 export interface IdentityStore {
- get<T>(tenant:string,collection:string,id:string):Promise<T|undefined>;
- put<T extends {id:string}>(tenant:string,collection:string,row:T):Promise<void>;
- delete(tenant:string,collection:string,id:string):Promise<boolean>;
- list<T>(tenant:string,collection:string):Promise<T[]>;
- transaction<T>(tenant:string,fn:(tx:IdentityStore)=>Promise<T>):Promise<T>;
+  get<T>(tenant: string, collection: string, id: string): Promise<T | undefined>;
+  put<T extends { id: string }>(tenant: string, collection: string, row: T): Promise<void>;
+  delete(tenant: string, collection: string, id: string): Promise<boolean>;
+  list<T>(tenant: string, collection: string): Promise<T[]>;
+  transaction<T>(tenant: string, fn: (tx: IdentityStore) => Promise<T>): Promise<T>;
 }
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

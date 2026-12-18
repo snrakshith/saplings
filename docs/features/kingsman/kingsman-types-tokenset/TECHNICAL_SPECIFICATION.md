@@ -1,21 +1,28 @@
-# kingsman-types-tokenset — TokenSet (kingsman/types)
+# kingsman-types-tokenset — TokenSet (sdk/src/kingsman/types)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/types.ts:20`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/types.ts:218`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface TokenSet {access_token:string;id_token?:string;refresh_token?:string;token_type:'Bearer';expires_in:number;scope:string}
+export interface TokenSet {
+  access_token: string;
+  id_token?: string;
+  refresh_token?: string;
+  token_type: 'Bearer';
+  expires_in: number;
+  scope: string;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

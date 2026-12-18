@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { createMinerClient } from '../packages/miner/src/browser.ts';
+import { createMinerClient } from '../packages/sdk/src/miner/browser.ts';
 test('product lifecycle examples use stable event ID, taxonomy and same-origin consent session', async () => {
   const requests = [];
   let first = true;

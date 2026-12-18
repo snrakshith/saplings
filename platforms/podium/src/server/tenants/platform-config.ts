@@ -1,5 +1,5 @@
-import { GatewayError, validateGatewayConfig } from '@saplings/harbor';
-import { IdentityError, validateRealmConfig } from '@saplings/kingsman';
+import { GatewayError, validateGatewayConfig } from '@saplings/sdk/harbor';
+import { IdentityError, validateRealmConfig } from '@saplings/sdk/kingsman';
 import { parseDocument } from 'yaml';
 import type { ConfigPair } from '../../contracts.js';
 import { InputError, object } from '../input.js';

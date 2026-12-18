@@ -5,7 +5,7 @@ import { atomic, hash, text, now, scope, requireActiveTenant } from '../runtime/
 import { randomUUID } from 'node:crypto';
 import type { ActorContext, Store } from '../types.js';
 import { SaplingError } from '../types.js';
-import { AccessService } from '../identity/access.js';
+import { AccessService } from '../kingsman/saas-access.js';
 import { AuditService } from '../audit/audit.js';
 interface Usage {
   id: string;

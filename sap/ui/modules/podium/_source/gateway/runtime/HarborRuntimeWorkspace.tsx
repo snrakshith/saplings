@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
 import type { ConsoleSession, EnvironmentPlatformDraft } from '../../../contracts.js';
-import type { GatewayConfig } from '@saplings/harbor';
+import type { GatewayConfig } from '@saplings/sdk/harbor';
 import { type consoleApi, message } from '../../api.js';
 type Route = {
   service: string;

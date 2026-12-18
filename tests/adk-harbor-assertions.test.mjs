@@ -4,7 +4,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import {
   createPrincipalAssertionSigner,
   createPrincipalAssertionVerifier,
-} from '../packages/harbor/dist/index.js';
+} from '../packages/sdk/dist/harbor/index.js';
 
 test('signed assertions bind audience, method, path and body, and reject replay', async () => {
   const { privateKey, publicKey } = generateKeyPairSync('ed25519');

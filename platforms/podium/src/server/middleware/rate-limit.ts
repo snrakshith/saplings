@@ -1,5 +1,5 @@
 import { trackRequest } from '../hosting-security.js';
-import { MemoryRateLimitStore } from '@saplings/harbor';
+import { MemoryRateLimitStore } from '@saplings/sdk/harbor';
 import type { RequestHandler } from 'express';
 import type { SharedRateLimit } from '../shared-rate-limit.js';
 

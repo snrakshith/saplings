@@ -1,6 +1,6 @@
 import { readdir, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative } from 'node:path';
-import { runBundle } from '@saplings/frontend-quality/register';
+import { runBundle } from '@saplings/quality/frontend';
 
 export async function createBundleQualityCheck(root: string, budgetKb: number) {
   if (!Number.isFinite(budgetKb) || budgetKb < 1 || budgetKb > 10240)

@@ -32,3 +32,7 @@ Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/do
 2. Configure Defender in the server with trusted request metadata, distributed enforcement where needed and appropriate alert sinks. Request defense complements rather than replaces resource authorization.
 3. Triage findings by verified evidence, record suppressions with rationale, and test malicious and legitimate traffic against staging. Run independent dependency, container and dynamic security checks.
 4. Validate bounded parsing, missing credentials, invalid signatures, tenant crossing and configured scanner coverage. Never use a zero-finding report as proof of security.
+
+## Security primitives
+
+The root now exports bcrypt, cors, jwt, helmet and DOMPurify; dedicated subpaths retain the previous platform conditions (DOMPurify is browser-compatible). The Node-only aggregate is `@saplings/security/primitives`. See [primitive provenance](./docs/primitives/UPSTREAM.md) and [licenses](./LICENSE).

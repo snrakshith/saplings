@@ -54,7 +54,7 @@ Billing, webhooks and notifications are domain entry points whose implementation
 
 Kingsman rejects enabled external identity providers in production when no approved broker is integrated. Harbor supports a process-local rate-limit store and requires a shared store for distributed enforcement.
 
-- Sources: [Kingsman](../../packages/kingsman/src/index.ts), [Harbor integration guidance](../../packages/harbor/README.md).
+- Sources: [Kingsman](../../packages/sdk/src/kingsman/index.ts), [Harbor integration guidance](../../packages/harbor/README.md).
 - Improvement: publish a supported identity-flow and provider matrix, document the intended broker integration, and qualify shared rate limiting for the deployment topology.
 - Acceptance: test supported and rejected flows, broker failure and identity mapping. Test rate-limit enforcement across replicas with the configured shared store and an outage of that store.
 

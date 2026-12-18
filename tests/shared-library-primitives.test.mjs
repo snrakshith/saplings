@@ -3,9 +3,9 @@ import { camelCase, currency, Decimal, slugify } from '@saplings/utils';
 import lodash from '@saplings/utils/lodash';
 import { customAlphabet, nanoid } from '@saplings/utils/nanoid';
 import { nanoid as fixtureId } from '@saplings/utils/nanoid/non-secure';
-import bcrypt from '@saplings/security-primitives/bcrypt';
-import cors from '@saplings/security-primitives/cors';
-import DOMPurify from '@saplings/security-primitives/dompurify';
+import bcrypt from '@saplings/security/bcrypt';
+import cors from '@saplings/security/cors';
+import DOMPurify from '@saplings/security/dompurify';
 
 describe('shared utility primitives', () => {
   it('transliterates and normalizes strings', () => {
