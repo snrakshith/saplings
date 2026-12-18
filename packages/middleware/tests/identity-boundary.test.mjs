@@ -38,6 +38,8 @@ import {
   requireGatewayAssertion,
   composeMiddleware,
   errorHandler,
+  rateLimit,
+  MemoryRateLimitStore,
 } from '@saplings/middleware';
 
 const actor = {
@@ -55,7 +57,9 @@ const authentication = authenticate({
   service: verify,
   session: { cookieName: 'sid', verify },
 });
-const respond = (req, res) =>
+const respond = (req, res) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(
     JSON.stringify({
       context: getRequestContext(req),
@@ -66,6 +70,7 @@ const respond = (req, res) =>
       media: getNegotiatedContentType(req),
     }),
   );
+};
 async function serverFor(handler, run) {
   const server = createServer(handler);
   server.listen(0, '127.0.0.1');
@@ -720,6 +725,14 @@ test('gateway defaults to captured bytes/original Express mount target and rejec
   app.use(
     '/gateway',
     requestContext(),
+    rateLimit({
+      store: new MemoryRateLimitStore(),
+      namespace: 'loopback-test',
+      route: 'gateway.assertion',
+      scope: 'route',
+      maxRequests: 50,
+      windowMs: 60_000,
+    }),
     captureRawBody({ maxBytes: 64 }),
     requireGatewayAssertion({
       async verify(token, request) {

@@ -1,10 +1,10 @@
 # Middleware expansion tracker
 
-Baseline: main at 6ef5300967f35cb6d8b1b6b19c5cac6963d9c074. The roadmap preserves the existing middleware package and expands through twelve batches. See [MW01 closure evidence](./MW01-CLOSURE.md) and [MW02–MW03 closure evidence](./MW02-MW03-CLOSURE.md).
+Baseline: main at 6ef5300967f35cb6d8b1b6b19c5cac6963d9c074. The roadmap preserves the existing middleware package and expands through twelve batches. See [MW01 closure evidence](./MW01-CLOSURE.md), [MW02–MW03 closure evidence](./MW02-MW03-CLOSURE.md), and [MW04 closure evidence](./MW04-CLOSURE.md).
 
 ## Delivery backlog — 12 batches / 60 independently verifiable tasks
 
-MW01–MW03 have implementation and focused verification in this PR (15/60 tasks, 25%; 15/35 P0). Full workspace CI remains a merge gate. MW04–MW12 are proposed (45 tasks). Existing baseline functions are not counted as completed development tasks. P0 = 35, P1 = 20, P2 = 5. Each batch closes only when implementation, real integration/targeted test evidence and docs are present.
+MW01–MW04 have implementation and focused verification in this PR (20/60 tasks, 33.3%; 20/35 P0). Full workspace CI remains a merge gate. MW05–MW12 are proposed (40 tasks). Existing baseline functions are not counted as completed development tasks. P0 = 35, P1 = 20, P2 = 5. Each batch closes only when implementation, real integration/targeted test evidence and docs are present.
 
 | ID | Priority | Status | Task and acceptance criterion |
 |---|---|---|---|
@@ -23,11 +23,11 @@ MW01–MW03 have implementation and focused verification in this PR (15/60 tasks
 | MW03-03 | P0 | Implemented; CI pending | Typed validation and safe issue mapping for params/query/body/headers; preserve transforms and validated-only values. |
 | MW03-04 | P0 | Implemented; CI pending | Reusable CORS/CSRF/security headers orchestration via Security; distinguish cookie flows and bearer flows; strict trusted origin tests. |
 | MW03-05 | P0 | Implemented; CI pending | Content negotiation/method/size policy, early no-store for sensitive/error routes; prove rejection before handler. |
-| MW04-01 | P0 | Proposed | Define atomic rate-store contract and middleware with anonymous IP/verified principal/tenant/route keys, Retry-After and bounded parameters. |
-| MW04-02 | P0 | Proposed | Integrate SDK/adapter shared rate implementation and Mongo or SQLite host-backed contract; concurrent two-instance test; memory local only. |
-| MW04-03 | P0 | Proposed | Add request timeout/deadline propagation, client disconnect cancellation; timers and listener cleanup under load. |
-| MW04-04 | P0 | Proposed | Add request/tenant concurrency admission, bounded queues and load shedding; release permits exactly once on finish/close/error. |
-| MW04-05 | P0 | Proposed | Explicit outage/timeouts policy, fail-closed auth/replay/security budgets, observable limits; no mutation auto-retry. |
+| MW04-01 | P0 | Implemented; CI pending | Define atomic rate-store contract and middleware with anonymous IP/verified principal/tenant/route keys, Retry-After and bounded parameters. |
+| MW04-02 | P0 | Implemented; CI pending | Integrate SDK/adapter shared rate implementation and Mongo or SQLite host-backed contract; concurrent two-instance test; memory local only. |
+| MW04-03 | P0 | Implemented; CI pending | Add request timeout/deadline propagation, client disconnect cancellation; timers and listener cleanup under load. |
+| MW04-04 | P0 | Implemented; CI pending | Add request/tenant concurrency admission, bounded queues and load shedding; release permits exactly once on finish/close/error. |
+| MW04-05 | P0 | Implemented; CI pending | Explicit outage/timeouts policy, fail-closed auth/replay/security budgets, observable limits; no mutation auto-retry. |
 | MW05-01 | P0 | Proposed | Canonical request fingerprint with tenant/actor/route binding and strict key/size/operation limits. |
 | MW05-02 | P0 | Proposed | State machine for reservations, replay, conflicts, retention, ownership and ambiguous-result reconciliation; no silent pending theft. |
 | MW05-03 | P0 | Proposed | Reuse SDK TenantIdempotencyStore via injection; demonstrate two replicas and host transaction/reconciliation, including completion failure. |
@@ -74,8 +74,8 @@ MW01–MW03 have implementation and focused verification in this PR (15/60 tasks
 B01 foundation -> B02/B03 identity & boundary -> B04/B05 reliability and durable ingress, B06 response/telemetry -> B07 real pilots (P0 release gate). B08/B09/B10 can follow pilots with stable contracts; B11 consumer rollout follows those capabilities; B12 only after adoption proves need.
 
 Suggested implementation PRs:
-- PR 1: MW01-MW03 (15 P0 tasks). Foundation, boundary, identity; keep tests and existing consumers green.
-- PR 2: MW04-MW06 (15 P0 tasks). Limits, idempotency/webhooks, normalized errors and telemetry.
+- PR 1: MW01-MW04 (20 P0 tasks). Foundation, boundary, identity and resilience; keep tests and existing consumers green.
+- PR 2: MW05-MW06 (10 P0 tasks). Idempotency/webhooks, normalized errors and telemetry.
 - PR 3: MW07 (5 P0 tasks). SAP + starter end-to-end, deploy/CI packaging verification. No claim of production readiness until this gate.
 - PR 4: MW08-MW10 (15 P1 tasks). API policies, cache/uploads, lifecycle/observability.
 - PR 5: MW11-MW12 (10 tasks). Adoption, cleanup, optional expansion. Defer P2 items lacking a real consumer.

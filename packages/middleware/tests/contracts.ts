@@ -117,3 +117,44 @@ const verifiedRoute: Middleware[] = [
   typedRoute,
 ];
 void verifiedRoute;
+
+import {
+  type RateLimitStore,
+  type PolicyBudgetOptions,
+  type RequestDeadline,
+  MemoryRateLimitStore,
+  rateLimit,
+  concurrencyLimit,
+  requestDeadline,
+  getRequestDeadline,
+  policyBudget,
+} from '@saplings/middleware/reliability';
+
+const rateStore: RateLimitStore = new MemoryRateLimitStore(100);
+const policyOptions: PolicyBudgetOptions = {
+  timeoutMs: 50,
+  onPolicyEvent: (event) => void event.durationMs,
+};
+const reliability: Middleware[] = [
+  requestDeadline(1000),
+  rateLimit({
+    store: rateStore,
+    namespace: 'app',
+    route: 'projects.read',
+    scope: 'principal',
+    maxRequests: 10,
+    windowMs: 1000,
+    ...policyOptions,
+  }),
+  concurrencyLimit({ maxConcurrent: 20, maxPerTenant: 2, maxQueued: 10 }),
+  async (req, _res, next) => {
+    const current: RequestDeadline | undefined = getRequestDeadline(req);
+    const value: number = await policyBudget(policyOptions)(req, 'fixture', async (signal) => {
+      if (signal.aborted) throw signal.reason;
+      return 1;
+    });
+    void [current, value];
+    next();
+  },
+];
+void reliability;

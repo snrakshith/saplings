@@ -30,6 +30,7 @@ test('packed package: every exported declaration and runtime file exists; clean 
       'docs/ARCHITECTURE.md',
       'docs/MW01-CLOSURE.md',
       'docs/MW02-MW03-CLOSURE.md',
+      'docs/MW04-CLOSURE.md',
     ])
       assert.ok(paths.has(path), 'missing package docs: ' + path);
     assert.ok([...paths].every((path) => !path.startsWith('src/') && !path.startsWith('tests/')));
@@ -69,6 +70,10 @@ test('packed package: every exported declaration and runtime file exists; clean 
       assert.equal(root.requireAuth, auth.requireAuth);
       assert.equal(typeof root.composeMiddleware, 'function');
       assert.equal(typeof root.createMiddlewarePipeline, 'function');
+      const reliability = await import('@saplings/middleware/reliability');
+      assert.equal(root.rateLimit, reliability.rateLimit);
+      assert.equal(root.requestDeadline, reliability.requestDeadline);
+      assert.equal(root.concurrencyLimit, reliability.concurrencyLimit);
       assert.throws(() => require.resolve('compression'), { code: 'MODULE_NOT_FOUND' });
       assert.throws(() => require.resolve('multer'), { code: 'MODULE_NOT_FOUND' });
     `;

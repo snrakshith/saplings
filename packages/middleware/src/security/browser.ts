@@ -1,6 +1,7 @@
 import type { Middleware, Request, Response } from '../core/contracts.js';
 import { HttpError } from '../core/errors.js';
 import { composeMiddleware } from '../core/compose.js';
+import { policyBudget, type PolicyBudgetOptions } from '../reliability/budget.js';
 import { getVerifiedPrincipal } from '../auth/principal.js';
 import { credentialCookie } from '../auth/authenticate.js';
 import { appendVary, headerToken, singletonHeader } from './headers.js';
@@ -20,7 +21,7 @@ function origins(values: readonly string[]) {
   return new Set(values);
 }
 const denied = () => new HttpError('CORS_DENIED', 'Origin or preflight not allowed', 403);
-export interface BrowserSecurityOptions {
+export interface BrowserSecurityOptions extends PolicyBudgetOptions {
   allowedOrigins: readonly string[];
   allowedMethods: readonly string[];
   allowedHeaders?: readonly string[];
@@ -35,6 +36,58 @@ function basicHeaders(): Middleware {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
+  };
+}
+
+/** Bounds callback-style policy hooks without treating promise resolution as authorization. */
+function securityStage(
+  middleware: Middleware,
+  options: PolicyBudgetOptions,
+  operation: string,
+): Middleware {
+  const run = policyBudget(options);
+  return async (req, res, next) => {
+    try {
+      const advance = await run(
+        req,
+        operation,
+        (signal) =>
+          new Promise<boolean>((resolve, reject) => {
+            let settled = false;
+            const finish = (proceed: boolean, error?: unknown) => {
+              if (settled) return;
+              settled = true;
+              res.removeListener('finish', ended);
+              res.removeListener('close', ended);
+              signal.removeEventListener('abort', cancelled);
+              if (error !== undefined) reject(error);
+              else resolve(proceed);
+            };
+            const ended = () => finish(false);
+            const cancelled = () => finish(false, signal.reason ?? new Error('Policy cancelled'));
+            res.once('finish', ended);
+            res.once('close', ended);
+            signal.addEventListener('abort', cancelled, { once: true });
+            if (signal.aborted) return cancelled();
+            if (res.writableEnded || res.destroyed) return ended();
+            try {
+              Promise.resolve(
+                middleware(req, res, (err) => (err == null ? finish(true) : finish(false, err))),
+              ).catch((err) => finish(false, err ?? new Error('Policy failed')));
+            } catch (err) {
+              finish(false, err ?? new Error('Policy failed'));
+            }
+          }),
+      );
+      if (advance && !res.writableEnded && !res.destroyed) next();
+    } catch (error) {
+      if (!res.writableEnded && !res.destroyed)
+        next(
+          error instanceof HttpError
+            ? error
+            : new HttpError('SECURITY_POLICY_UNAVAILABLE', 'Security policy unavailable', 503),
+        );
+    }
   };
 }
 
@@ -104,20 +157,20 @@ export function browserSecurity(options: BrowserSecurityOptions): Middleware {
   return composeMiddleware(
     noStore(),
     basicHeaders(),
-    ...(options.headers ? [options.headers] : []),
+    ...(options.headers ? [securityStage(options.headers, options, 'security-headers')] : []),
     apply,
-    ...(options.preflight ? [options.preflight] : []),
+    ...(options.preflight ? [securityStage(options.preflight, options, 'security-preflight')] : []),
     apply,
     completePreflight,
   );
 }
 
-export interface CsrfOptions {
+export interface CsrfOptions extends PolicyBudgetOptions {
   sessionCookieName: string;
   headerName?: string;
   trustedOrigins: readonly string[];
   /** Host Security/session-bound verifier. Missing or invalid token must return false. */
-  verify(req: Request, token: string): boolean | Promise<boolean>;
+  verify(req: Request, token: string, signal: AbortSignal): boolean | Promise<boolean>;
 }
 export function csrfProtection(options: CsrfOptions): Middleware {
   const allowed = origins(options.trustedOrigins);
@@ -131,6 +184,7 @@ export function csrfProtection(options: CsrfOptions): Middleware {
   )
     throw new TypeError('Invalid CSRF policy');
   const verify = options.verify;
+  const run = policyBudget(options);
   return async (req, res, next) => {
     try {
       if (!safe.has(req.method ?? '')) {
@@ -152,7 +206,7 @@ export function csrfProtection(options: CsrfOptions): Middleware {
             throw new HttpError('CSRF_DENIED', 'CSRF verification failed', 403);
           let verified: boolean;
           try {
-            verified = await verify(req, token);
+            verified = await run(req, 'csrf-verification', (signal) => verify(req, token, signal));
           } catch {
             throw new HttpError('CSRF_UNAVAILABLE', 'CSRF verification unavailable', 503);
           }
@@ -161,6 +215,7 @@ export function csrfProtection(options: CsrfOptions): Middleware {
         }
       }
     } catch (error) {
+      if (res.writableEnded || res.destroyed) return;
       return next(error);
     }
     next();

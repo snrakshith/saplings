@@ -1,6 +1,6 @@
 # Middleware architecture and integration
 
-MW01–MW03 separate the Node HTTP baseline into acyclic leaf modules. The SDK consumes middleware; middleware must not import the SDK, Security, UIKit, Observability or a provider driver at runtime. Inject host verification, policy, schema, cache and idempotency implementations.
+MW01–MW04 separate the Node HTTP baseline into acyclic leaf modules. The SDK consumes middleware; middleware must not import the SDK, Security, UIKit, Observability or a provider driver at runtime. Inject host verification, policy, schema, cache and idempotency implementations.
 
 ## Internal structure
 
@@ -12,7 +12,7 @@ MW01–MW03 separate the Node HTTP baseline into acyclic leaf modules. The SDK c
 | auth | Verified principal ledger, credential verifier ports, tenant/claim/resource policies and gateway assertion receiver |
 | parsing | Content type/framing guards, bounded raw capture, JSON/form parsers and typed validation |
 | security | Trusted HTTP ingress and browser/CSRF/header orchestration |
-| reliability | Cooperative deadline and idempotency store/handler |
+| reliability | Request deadline/cancellation, bounded provider budgets, atomic rate-window port, local admission queue, idempotency store/handler |
 | cache | Explicit anonymous public JSON cache and in-memory store |
 | response | Method/media negotiation, internal JSON writer and optional response compression |
 | upload | Optional bounded single-file multipart parser |
@@ -33,7 +33,7 @@ Root exports include all v0.18.0 functions plus composition and typed contracts.
 | @saplings/middleware/security | trustedIngress, getIngressContext, browserSecurity, csrfProtection, noStore |
 | @saplings/middleware/response | requireMethod, negotiateContentType, getNegotiatedContentType, compressionMiddleware |
 | @saplings/middleware/cache | MemoryCache, publicJsonCache |
-| @saplings/middleware/reliability | requestTimeout, MemoryIdempotencyStore, idempotentJson |
+| @saplings/middleware/reliability | requestTimeout, requestDeadline, getRequestDeadline, rateLimit, MemoryRateLimitStore, concurrencyLimit, policyBudget, PolicyBudgetError, MemoryIdempotencyStore, idempotentJson |
 | @saplings/middleware/express | compressionMiddleware, uploadSingle |
 
 The schema interface is structural and generic. `ValidatedData<typeof schemas>` derives the shape of parsed values and `Request<ValidatedData<typeof schemas>>` describes a typed consumer after validation. `req.validated` remains optional: a type parameter does not itself run validation. The 422 error envelope remains, but issue details are sanitized and paths redacted unless fields are explicitly allowlisted. Use validatedHandler to couple inference to successful runtime validation.
@@ -58,10 +58,17 @@ Authorization cannot appear without authentication. Stage names are bounded, uni
 
 A phase label is metadata, not a verifier. MW02–MW03 supply bounded capture, verified principal and policy middleware, strict ingress, validation and browser orchestration. For gateway/webhook modes inject the real verifier and a shared atomic replay store; for protected routes inject real authentication and authoritative resource decisions. For cookie sessions inject a session-bound CSRF verifier and explicit trusted origins. SAP may bridge request IDs via onContext; actual application migration is MW07. Still mount a terminal error handler after routes. Keep sensitive responses out of public cache and compression policies.
 
+## Resilience ownership and failure policy
+
+- Assign a request deadline near context initialization. The first deadline wins; nested timeout middleware does not expand or replace it. HTTP timeout returns 504 if headers are unsent, otherwise closes the response. Disconnect and incomplete input abort the signal; normal finish removes listeners/timers. Native IO must cooperate; a timeout cannot prove an external business mutation did not commit.
+- Apply public IP/route rate limits before expensive parsing or verification and tenant/principal limits after trusted identity. Use a stable route ID (not path/query values) and environment-specific namespace. Canonical ingress IPs and immutable verified identity produce hashed keys. The fixed-window port requires atomic increment and expiry semantics. SDK StoreRateState already implements it through transaction-capable stores; SQLite is a single-host reference and MongoStore requires replica-set transactions. Explicitly schedule StoreRateState pruning; use a shared backend for replicated production. MemoryRateLimitStore is bounded and local only.
+- Admission is a separate local HTTP load-shedding layer. Create a gate once, share it across the intended routes, and set a bounded queue and queue timeout. Per-tenant admission requires verified tenant. The oldest eligible queued request advances while saturated tenants do not block others. Async context is restored on admission; finish/close/error release only once. Admission bounds active HTTP responses, not background work ignoring aborts. Never claim it is a distributed semaphore.
+- Provider budgets wait at most the configured budget (default 5 seconds, 2 seconds for rate state), also honor request cancellation, propagate a cooperative AbortSignal to verifier/store callbacks and observe late rejections. Callback-style browser hooks must respect the request-level signal; the budget cannot interrupt an uncooperative hook. Auth, gateway, resource resolution, authorization, CSRF, and browser hooks fail closed; no retries on ambiguous mutations. Gateway invalid/replayed credentials retain 401; timed-out verifier returns 503. The sole configurable availability bypass is rate-store failure on explicitly public GET/HEAD without credentials; it is prohibited for tenant/principal and mutation routes. Observers receive only bounded operation/route labels, outcomes and durations, not credentials or identities.
+
 ## Baseline behavior retained
 
-Require trusted tenant+actor for authenticated middleware, preserve 401/403 distinction, async schema validation and 422 envelope (safe issue details), 415/413 guards, request logging with query excluded, 504 cooperative deadline, trusted HttpError mapping and masked unknown errors, public anonymous cache, actor+tenant bound idempotency, raw signed assertion failure behavior. Compression and bounded multipart lazily import optional peers; consumers must opt in and install them. MW04–MW06 and MW09 add durable shared limits, improved errors, cache and upload guarantees; no production-readiness claim follows from the structural pipeline alone.
+Require trusted tenant+actor for authenticated middleware, preserve 401/403 distinction, async schema validation and 422 envelope (safe issue details), 415/413 guards, request logging with query excluded, 504 cooperative deadline, trusted HttpError mapping and masked unknown errors, public anonymous cache, actor+tenant bound idempotency, raw signed assertion failure behavior. Compression and bounded multipart lazily import optional peers; consumers must opt in and install them. MW04 adds shared rate state and local admission; MW05–MW06 and MW09 add durable ingress, improved errors, cache and upload guarantees; no production-readiness claim follows from the structural pipeline alone.
 
 ## Verification
 
-Build and typecheck against emitted declarations, run the package suite in root Vitest, and test the npm package with no optional peers installed. Preserve the existing SDK/gateway/foundation/transport suites for whole-workspace qualification. See [MW01 closure evidence](./MW01-CLOSURE.md) and [MW02–MW03 closure evidence](./MW02-MW03-CLOSURE.md).
+Build and typecheck against emitted declarations, run the package suite in root Vitest, and test the npm package with no optional peers installed. Preserve the existing SDK/gateway/foundation/transport suites for whole-workspace qualification. See [MW01 closure evidence](./MW01-CLOSURE.md), [MW02–MW03 closure evidence](./MW02-MW03-CLOSURE.md), and [MW04 closure evidence](./MW04-CLOSURE.md).

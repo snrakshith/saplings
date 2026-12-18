@@ -1,5 +1,6 @@
 import type { Middleware, Request } from '../core/contracts.js';
 import { HttpError } from '../core/errors.js';
+import { policyBudget, type PolicyBudgetOptions } from '../reliability/budget.js';
 import { singletonHeader, headerToken } from '../security/headers.js';
 import {
   adoptVerifiedIdentity,
@@ -11,8 +12,9 @@ import {
 export type CredentialVerifier = (
   credential: string,
   req: Request,
+  signal: AbortSignal,
 ) => VerifiedIdentity | undefined | Promise<VerifiedIdentity | undefined>;
-export interface AuthenticationOptions {
+export interface AuthenticationOptions extends PolicyBudgetOptions {
   bearer?: CredentialVerifier;
   apiKey?: CredentialVerifier;
   service?: CredentialVerifier;
@@ -39,6 +41,7 @@ export function credentialCookie(req: Request, name: string): string | undefined
 
 const invalid = () => new HttpError('UNAUTHENTICATED', 'Invalid or missing credentials', 401);
 export function authenticate(options: AuthenticationOptions): Middleware {
+  const run = policyBudget(options);
   const max = options.maxCredentialBytes ?? 8192;
   if (!Number.isSafeInteger(max) || max < 1 || max > 16_384)
     throw new TypeError('Invalid credential limit');
@@ -98,7 +101,7 @@ export function authenticate(options: AuthenticationOptions): Middleware {
       if (!verify) throw invalid();
       let identity: VerifiedIdentity | undefined;
       try {
-        identity = await verify(candidate.value, req);
+        identity = await run(req, 'authenticate', (signal) => verify(candidate.value, req, signal));
       } catch {
         throw new HttpError(
           'AUTH_PROVIDER_UNAVAILABLE',
@@ -110,6 +113,7 @@ export function authenticate(options: AuthenticationOptions): Middleware {
       adoptVerifiedIdentity(req, identity, candidate.kind, correlation);
     } catch (error) {
       clearVerifiedPrincipal(req);
+      if (res.writableEnded || res.destroyed) return;
       return next(error);
     }
     next();

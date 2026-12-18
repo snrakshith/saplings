@@ -24,12 +24,12 @@ export function composeMiddleware<R extends Request = Request, S extends Respons
     let cursor = 0;
     let finished = false;
     const fail = (error: unknown) => {
-      if (finished) return;
+      if (finished || res.writableEnded || res.destroyed) return;
       finished = true;
       next(rejection(error));
     };
     const dispatch = () => {
-      if (finished || res.writableEnded || res.destroyed) return;
+      if (finished || res.writableEnded || res.destroyed || req.saplingSignal?.aborted) return;
       const middleware = middlewares[cursor++];
       if (!middleware) {
         finished = true;

@@ -18,8 +18,24 @@ export interface IngressContext {
   readonly trustedProxy: boolean;
 }
 const ingress = new WeakMap<Request, IngressContext>();
-const normalizeIP = (value: string) =>
-  value.startsWith('::ffff:') && isIP(value.slice(7)) === 4 ? value.slice(7) : value;
+// Canonicalize IPv6 and IPv4-mapped IPv6 so equivalent proxy addresses and
+// client identities cannot be split across different rate-limit keys.
+const normalizeIP = (value: string): string => {
+  if (isIP(value) === 4) return value;
+  if (isIP(value) !== 6 || value.includes('%')) return '';
+  try {
+    const canonical = new URL('http://[' + value + ']').hostname.slice(1, -1);
+    const mapped = /^::ffff:([a-f0-9]{1,4}):([a-f0-9]{1,4})$/.exec(canonical);
+    if (mapped) {
+      const first = Number.parseInt(mapped[1], 16),
+        last = Number.parseInt(mapped[2], 16);
+      return [first >> 8, first & 255, last >> 8, last & 255].join('.');
+    }
+    return canonical;
+  } catch {
+    return '';
+  }
+};
 const hostValid = (value: string) =>
   value.length <= 255 &&
   /^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?|\[[A-Fa-f0-9:]+\])(?::\d{1,5})?$/.test(value) &&
@@ -103,8 +119,9 @@ export function trustedIngress(options: IngressOptions): Middleware {
   const hosts = new Set(options.allowedHosts.map((host) => host.toLowerCase()));
   const proxies = new Set(
     (options.trustedProxies ?? []).map((ip) => {
-      if (!isIP(ip)) throw new TypeError('Invalid trusted proxy IP');
-      return normalizeIP(ip);
+      const normalized = normalizeIP(ip);
+      if (!normalized) throw new TypeError('Invalid trusted proxy IP');
+      return normalized;
     }),
   );
   const maxHeaderBytes = limit(options.maxHeaderBytes ?? 16_384, 131_072);
@@ -148,7 +165,7 @@ export function trustedIngress(options: IngressOptions): Middleware {
         const ip = singletonHeader(req, 'x-forwarded-for');
         const forwardedHost = singletonHeader(req, 'x-forwarded-host');
         const proto = singletonHeader(req, 'x-forwarded-proto');
-        if (!ip || !isIP(ip))
+        if (!ip || !normalizeIP(ip))
           throw new HttpError('INVALID_FORWARDED_IP', 'Single forwarded IP required', 400);
         clientIP = normalizeIP(ip);
         if (forwardedHost !== undefined) {

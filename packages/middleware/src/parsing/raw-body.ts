@@ -12,6 +12,7 @@ interface Capture {
   target: string;
 }
 const captures = new WeakMap<Request, Capture>();
+const capturing = new WeakSet<Request>();
 const MAX_BYTES = 32 * 1024 * 1024;
 export const validRawTarget = (target: unknown): target is string =>
   typeof target === 'string' &&
@@ -55,15 +56,20 @@ function closeUnread(req: Request, res: Response) {
     res.setHeader('Cache-Control', 'no-store');
   }
   // Send the error response before closing the connection; do not drain an unbounded upload.
-  res.once('finish', () => {
+  const closed = () => res.removeListener('finish', finish);
+  const finish = () => {
+    res.removeListener('close', closed);
     if (!req.destroyed && !req.readableEnded) req.destroy();
-  });
+  };
+  res.once('finish', finish);
+  res.once('close', closed);
 }
 function readBody(
   req: Request,
   max: number,
   expected: number | undefined,
   timeout: number,
+  signal?: AbortSignal,
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     let count = 0;
@@ -81,6 +87,7 @@ function readBody(
       req.removeListener('error', failure);
       req.removeListener('aborted', aborted);
       req.removeListener('close', close);
+      signal?.removeEventListener('abort', cancelled);
     };
     const fail = (error: unknown) => {
       if (settled) return;
@@ -118,6 +125,9 @@ function readBody(
     const close = () => {
       if (!req.readableEnded) aborted();
     };
+    const cancelled = () => fail(new HttpError('BODY_TIMEOUT', 'Request body cancelled', 408));
+    if (signal?.aborted) return cancelled();
+    signal?.addEventListener('abort', cancelled, { once: true });
     req.on('error', failure);
     req.once('aborted', aborted);
     req.once('close', close);
@@ -142,7 +152,7 @@ export function captureRawBody(options: RawBodyOptions): Middleware {
     throw new TypeError('Invalid raw body limits');
   return async (req, res, next) => {
     try {
-      if (captures.has(req))
+      if (captures.has(req) || capturing.has(req))
         throw new HttpError('BODY_ALREADY_CAPTURED', 'Request body already captured', 400);
       const method = req.method;
       const target = requestTarget(req);
@@ -158,12 +168,16 @@ export function captureRawBody(options: RawBodyOptions): Middleware {
         req.readableEncoding
       )
         throw new HttpError('BODY_ALREADY_CONSUMED', 'Raw request body unavailable', 400);
-      const bytes = await readBody(req, max, declared, timeout);
+      capturing.add(req);
+      const bytes = await readBody(req, max, declared, timeout, req.saplingSignal);
       captures.set(req, { bytes, method, target });
     } catch (error) {
-      closeUnread(req, res);
-      return next(error);
+      if (!res.writableEnded && !res.destroyed) {
+        closeUnread(req, res);
+        return next(error);
+      }
+      return;
     }
-    next();
+    if (!res.writableEnded && !res.destroyed) next();
   };
 }

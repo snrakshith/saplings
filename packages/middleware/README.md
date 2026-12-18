@@ -78,7 +78,7 @@ This example is a guard chain, not a complete route. Add bounded parsing, DTO va
 - `createMiddleware(config?)` constructs correlation/logging/deadline middleware from configuration. In-memory cache and idempotency stores are local process state; shared implementations are required for multiple replicas.
 - Compression and multipart upload remain lazy, optional Express integrations. Upload MIME must be verified by content in the application, not solely by declared MIME type; the content-length guard does not replace a bounded streaming parser.
 
-Read the [architecture and integration guide](./docs/ARCHITECTURE.md), [engineering roadmap](./docs/EXPANSION-ROADMAP.md) and [MW01 closure evidence](./docs/MW01-CLOSURE.md), and [MW02–MW03 closure evidence](./docs/MW02-MW03-CLOSURE.md).
+Read the [architecture and integration guide](./docs/ARCHITECTURE.md), [engineering roadmap](./docs/EXPANSION-ROADMAP.md), [MW01 closure evidence](./docs/MW01-CLOSURE.md), [MW02–MW03 closure evidence](./docs/MW02-MW03-CLOSURE.md), and [MW04 closure evidence](./docs/MW04-CLOSURE.md).
 
 ## Trusted identity and HTTP boundaries
 
@@ -132,6 +132,65 @@ Install centralized error middleware after the routes. Keep provider authenticat
 ## Verified gateway identity
 
 `requireGatewayAssertion({ verify })` integrates Harbor's issuer, audience, signature, request binding and expiry verification. Mount `captureRawBody` before the assertion middleware and parse only after verification. The original mounted request target and exact bounded bytes (including zero bytes for an empty request) are preserved. A custom `rawBody` callback, when used, must provide the exact wire bytes. Use a shared atomic nonce store (e.g. the Redis nonce adapter), never isolated per-process sets in production. Gateway authentication is separate from direct-credential routes. Only the verified tenant and subject are assigned; load roles and permissions separately. Missing or invalid assertions, replays and verifier errors fail closed.
+
+## Rate limits, cancellation and admission
+
+Inject the existing SDK shared rate state, backed by a transactional host store. For example, a protected route's rate limit and concurrency gate can be shared across all handlers with the same declared policy:
+
+```ts
+import { StoreRateState } from '@saplings/sdk';
+import {
+  requestContext,
+  requestDeadline,
+  trustedIngress,
+  authenticate,
+  rateLimit,
+  concurrencyLimit,
+  composeMiddleware,
+} from '@saplings/middleware';
+
+// store and verifyAccessToken are authoritative application-owned implementations.
+const rateState = new StoreRateState(store);
+const admit = concurrencyLimit({
+  maxConcurrent: 100,
+  maxPerTenant: 10,
+  maxQueued: 50,
+  queueTimeoutMs: 250,
+});
+
+const protectedPolicy = composeMiddleware(
+  requestContext(),
+  requestDeadline(5_000),
+  trustedIngress({ allowedHosts: ['api.example.com'] }),
+  rateLimit({
+    store: rateState,
+    namespace: 'production-api',
+    route: 'projects.update',
+    scope: 'ip',
+    maxRequests: 120,
+    windowMs: 60_000,
+  }),
+  authenticate({ bearer: verifyAccessToken, timeoutMs: 1_000 }),
+  rateLimit({
+    store: rateState,
+    namespace: 'production-api',
+    route: 'projects.update',
+    scope: 'tenant',
+    maxRequests: 60,
+    windowMs: 60_000,
+  }),
+  admit,
+);
+```
+
+Add request parsing, schema validation and resource authorization before the mutation handler; the example is a resilience/identity policy, not a complete protected route.
+
+- `rateLimit` supports route, verified ingress IP, verified principal and verified tenant scopes. It uses stable declared route labels, atomic fixed windows, HTTP 429, Retry-After, remaining limit headers and no-store. `MemoryRateLimitStore` is constrained local state for development; use SDK StoreRateState with a transactional shared production backend and run its expiry cleanup. SQLiteStore provides a durable single-host option; SQLite is not an HA cluster.
+- `requestDeadline` (also available as the existing `requestTimeout`) provides `req.saplingSignal` and `getRequestDeadline(req)`. Mount before slow work, pass the signal to downstream IO, and check it before committing. The first mounted deadline wins. It returns 504 on timeout, aborts on disconnect and cleans timers/listeners; it cannot undo a provider mutation.
+- `concurrencyLimit` bounds global and optional per-tenant active HTTP requests. Instantiate once per desired admission pool instead of once per request. It uses a bounded optional queue, fair eligible admission, 503 load shedding with Retry-After and exactly-once permit release. This is per-process transport admission, not a cluster-wide semaphore.
+- Auth, tenant/resource resolution, gateway verification, CSRF and injected browser policies accept bounded provider waits through `timeoutMs` and `onPolicyEvent`. Verifier and store callbacks can honor a supplied AbortSignal; callback-style browser hooks must respect the request-level signal. `policyBudget` provides the same pattern for custom security work. Fail closed on outages/timeouts; no automatic mutation retry. Only explicitly public unauthenticated GET/HEAD may opt into the rate-store `failureMode: 'public-read'` bypass; use the default closed policy for security-sensitive surfaces.
+
+Production limits must be selected against measured traffic and provider capacities. Configure transport-level timeouts and connection limits too; the package cannot interrupt CPU-blocking callbacks or force an uncooperative provider to stop.
 
 ## Development
 

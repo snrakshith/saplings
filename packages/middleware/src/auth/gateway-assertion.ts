@@ -1,5 +1,10 @@
 import type { Middleware, Request } from '../core/contracts.js';
 import { HttpError } from '../core/errors.js';
+import {
+  policyBudget,
+  PolicyBudgetError,
+  type PolicyBudgetOptions,
+} from '../reliability/budget.js';
 import { singletonHeader } from '../security/headers.js';
 import { getCapturedTarget, getRawBody, requestTarget } from '../parsing/raw-body.js';
 import { adoptVerifiedIdentity, clearVerifiedPrincipal } from './principal.js';
@@ -9,11 +14,12 @@ export interface VerifiedGatewayPrincipal {
   tenantId?: string;
 }
 
-export interface GatewayAssertionOptions {
+export interface GatewayAssertionOptions extends PolicyBudgetOptions {
   /** Inject Harbor's audience/issuer/expiry verifier using an atomic shared nonce store. */
   verify(
     token: string,
     request: { method: string; target: string; body?: Uint8Array },
+    signal: AbortSignal,
   ): Promise<VerifiedGatewayPrincipal>;
   /** Default: bytes captured by captureRawBody. A host callback must supply exact bounded wire bytes. */
   rawBody?(req: Request): Uint8Array | undefined;
@@ -22,6 +28,7 @@ export interface GatewayAssertionOptions {
 
 /** Mount after bounded raw-body capture and before application authorization. */
 export function requireGatewayAssertion(options: GatewayAssertionOptions): Middleware {
+  const run = policyBudget(options);
   const max = options.maxBodyBytes ?? 1_048_576;
   if (
     typeof options.verify !== 'function' ||
@@ -32,7 +39,7 @@ export function requireGatewayAssertion(options: GatewayAssertionOptions): Middl
     throw new TypeError('Invalid gateway assertion configuration');
   const verify = options.verify;
   const supplied = options.rawBody;
-  return async (req, _res, next) => {
+  return async (req, res, next) => {
     const correlation = req.sapling?.correlationId;
     clearVerifiedPrincipal(req);
     try {
@@ -55,7 +62,9 @@ export function requireGatewayAssertion(options: GatewayAssertionOptions): Middl
         singletonHeader(req, 'x-api-key') !== undefined
       )
         throw new Error('Missing or ambiguous signed gateway identity');
-      const principal = await verify(token, { method, target, body: Uint8Array.from(body) });
+      const principal = await run(req, 'gateway-assertion', (signal) =>
+        verify(token, { method, target, body: Uint8Array.from(body) }, signal),
+      );
       if (!principal.tenantId) throw new Error('Tenant principal required');
       adoptVerifiedIdentity(
         req,
@@ -63,9 +72,14 @@ export function requireGatewayAssertion(options: GatewayAssertionOptions): Middl
         'gateway',
         correlation,
       );
-    } catch {
+    } catch (error) {
       clearVerifiedPrincipal(req);
-      return next(new HttpError('UNAUTHENTICATED', 'Invalid gateway identity', 401));
+      if (res.writableEnded || res.destroyed) return;
+      return next(
+        error instanceof PolicyBudgetError
+          ? new HttpError('GATEWAY_VERIFIER_UNAVAILABLE', 'Gateway verifier unavailable', 503)
+          : new HttpError('UNAUTHENTICATED', 'Invalid gateway identity', 401),
+      );
     }
     next();
   };
