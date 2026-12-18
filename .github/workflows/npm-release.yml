@@ -1,6 +1,8 @@
 name: npm Release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       preview:
@@ -28,25 +30,36 @@ jobs:
         id: configuration
         env:
           PREVIEW: ${{ inputs.preview }}
+          RELEASE_ENABLED: ${{ vars.NPM_RELEASE_ENABLED }}
         run: |
           if [[ "$PREVIEW" == true ]]; then
             echo "Preview mode. This run will simulate versioning and check the package tarballs."
-          else
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$RELEASE_ENABLED" == true ]]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
             echo 'live=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Automatic npm releases are disabled. Set NPM_RELEASE_ENABLED=true or dispatch a live release on main.' >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - if: steps.configuration.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      - if: steps.configuration.outputs.enabled == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - if: steps.configuration.outputs.enabled == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - run: pnpm install --frozen-lockfile
-      - uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - if: steps.configuration.outputs.enabled == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.configuration.outputs.enabled == 'true'
+        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         id: changesets
       - name: Report Changesets mode
+        if: steps.configuration.outputs.enabled == 'true'
         env:
           MODE: ${{ steps.changesets.outputs.mode }}
         run: |

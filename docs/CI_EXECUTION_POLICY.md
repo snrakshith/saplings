@@ -2,9 +2,9 @@
 
 ## Automatic execution
 
-**Restored source policy (12 December 2026):** CI, Documentation Pages and DevSecOps trigger on pull requests targeting main. DevSecOps and Scheduled Quality use the Monday 04:30 UTC schedule with the shared fortnightly gate. Manual dispatch remains available; npm Release and Pages deployment remain manual-only on main. No push-triggered workflows are declared. Actual check execution must be confirmed on the PR.
+**Source policy (18 December 2026):** CI, Documentation Pages and DevSecOps trigger on pull requests targeting main. DevSecOps and Scheduled Quality use the Monday 04:30 UTC schedule with the shared fortnightly gate. Manual dispatch remains available; Pages deployment remains manual-only on main. npm Release is the sole push-triggered workflow, scoped to main and opt-in. Actual check execution must be confirmed on the PR.
 
-- All automatic change-triggered checks run only on pull requests targeting `main`. A PR may originate from `develop` or a feature branch, but its checks execute on the PR merge ref. No push-triggered workflows exist on `main`, `develop` or feature branches. PRs targeting `develop` do not run these checks.
+- All automatic change-triggered checks run only on pull requests targeting `main`. A PR may originate from `develop` or a feature branch, but its checks execute on the PR merge ref. No push-triggered validation workflows exist on `main`, `develop` or feature branches; the opt-in npm Release is the only push-triggered exception. PRs targeting `develop` do not run these checks.
 - CI, Documentation Pages (build and validation only), DevSecOps (SAST, supply chain and IaC), and Gitleaks within CI run on every PR targeting `main`, with no workflow path filters that could leave required checks pending.
 - The four required check contexts are `CI required`, `Documentation required`, `DevSecOps required` and `gitleaks`. The first three aggregate their mandatory jobs and fail when any dependency fails, is skipped or is cancelled. Gitleaks is a job within CI, not a separate workflow. Full browser/runtime security and scheduled quality are not PR gates.
 - The previously agreed fortnightly DevSecOps and Quality checks remain intentional exceptions to PR-only change-triggered execution. They run on default branch main at 10:00 IST (04:30 UTC) every other Monday, anchored to 7 December 2026. Both share the calendar gate. Extended quality remains opt-in via SAPLING_ENABLE_SCHEDULED_QUALITY. No automatic push or merge starts them.
@@ -14,7 +14,7 @@ The scheduled local loopback load job is independent of the extended quality opt
 ## Manual operations
 
 - Documentation Pages is deployed only through manual workflow dispatch on main, after a successful build. A merge no longer automatically publishes the site.
-- npm Release is manual-only on main. Preview defaults to true; explicitly select false for an authorized Changesets release. Release packaging and verification are unchanged.
+- npm Release creates/updates the Changesets version PR and publishes verified tarballs after its merge when `NPM_RELEASE_ENABLED=true`. Only pushes to main and explicit main dispatches can release. Preview defaults to true for manual dispatch; select false for a live release. The workflow validates the release plan and packages before publication, and performs public-registry template qualification afterward.
 - For a Starter image release, manually run CI on the current main commit first. DevSecOps manual promotion still requires all security jobs to pass, a successful manual CI run for the exact main SHA, environment approval and the current-main guard. Do not substitute older PR evidence for exact-commit release validation.
 - Manual CI, DevSecOps and Quality are restricted to main (PR validation remains allowed where configured). GitHub can accept a manual dispatch on another ref, but execution jobs skip. There is no automatic execution on develop.
 

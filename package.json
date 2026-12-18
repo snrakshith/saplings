@@ -81,7 +81,7 @@
     "test:consolidation": "vitest run --config vitest.config.mts tests/v017.test.mjs",
     "typecheck:platforms": "tsc --noEmit --strict --skipLibCheck --module NodeNext --target ES2022 tests/types/platforms.ts",
     "changeset": "changeset",
-    "release:version": "changeset version && pnpm install --lockfile-only",
+    "release:version": "changeset version && node scripts/release/sync-sap-package-snapshot.mjs && pnpm install --lockfile-only",
     "release:verify": "pnpm run build:all && pnpm test && node scripts/release/verify-npm-packages.mjs",
     "format": "prettier --write platforms/podium/templates packages scripts tests docs/sites/docs.json docs/sites/storybook .github package.json pnpm-workspace.yaml tsconfig.base.json sapling.config.ts 'vitest*.mts' types .prettierrc.json .oxlintrc.json",
     "format:check": "prettier --check platforms/podium/templates packages scripts tests docs/sites/docs.json docs/sites/storybook .github package.json pnpm-workspace.yaml tsconfig.base.json sapling.config.ts 'vitest*.mts' types .prettierrc.json .oxlintrc.json",
