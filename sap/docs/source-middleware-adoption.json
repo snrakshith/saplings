@@ -39,7 +39,7 @@
       "priorSha": "2847ecd13fe44570b35d42b14be619dbfd763512",
       "priorSize": 611,
       "baseSha": "2847ecd13fe44570b35d42b14be619dbfd763512",
-      "adaptedSha": "103b9f2c0dcaa67386ca1976cf43d7fd1b997dd3",
+      "adaptedSha": "1fd75354db798db281238e2ca7fa8b6a7eb8a54d",
       "adaptedSize": 846,
       "reason": "Standalone shared source build lifecycle"
     },
@@ -49,8 +49,8 @@
       "priorSha": "2fe152b78318719bf38aa012a246ae685b5c0771",
       "priorSize": 81267,
       "baseSha": "2fe152b78318719bf38aa012a246ae685b5c0771",
-      "adaptedSha": "3d02db230abdf0da91e609dc0e1b357c8d9e401a",
-      "adaptedSize": 82477,
+      "adaptedSha": "a0e5570555b91db3460d78cb0413f1ac23f2303e",
+      "adaptedSize": 83322,
       "reason": "Pin standalone build toolchain"
     },
     {

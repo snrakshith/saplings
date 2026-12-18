@@ -4,7 +4,7 @@ Baseline: main at 6ef5300967f35cb6d8b1b6b19c5cac6963d9c074. The roadmap preserve
 
 ## Delivery backlog — 12 batches / 60 independently verifiable tasks
 
-MW01–MW12 have implementation in this PR (60/60 tasks, 100% implementation coverage; all 35 P0, 20 P1 and 5 P2). The MW01–MW08 head aadf9d7 passed all five GitHub workflows. MW09–MW10 head b7380bf passed CI, SAP Qualification, documentation and lockfile verification; DevSecOps failed two test upload route admission findings, addressed in MW11–MW12. Fresh combined-head CI/DevSecOps qualification is pending. Implementation is distinct from release and live production qualification; see [MW11–MW12 closure evidence](./MW11-MW12-CLOSURE.md).
+MW01–MW12 have implementation in this PR (60/60 tasks, 100% implementation coverage; all 35 P0, 20 P1 and 5 P2). The MW01–MW08 head aadf9d7 passed all five GitHub workflows. MW09–MW10 head b7380bf passed CI, SAP Qualification, documentation and lockfile verification; DevSecOps failed two test upload route admission findings, addressed in MW11–MW12. First MW11–MW12 combined-head audit exposed a transitive IP parser advisory; the rate limiter and parser were aligned with SAP’s patched dependency versions. Fresh combined-head CI/DevSecOps qualification is pending. Implementation is distinct from release and live production qualification; see [MW11–MW12 closure evidence](./MW11-MW12-CLOSURE.md).
 
 | ID | Priority | Status | Task and acceptance criterion |
 |---|---|---|---|

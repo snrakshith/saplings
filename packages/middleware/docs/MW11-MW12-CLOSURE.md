@@ -1,6 +1,6 @@
 # MW11–MW12 consumer adoption and final expansion
 
-Baseline: PR #163 at b7380bf09bd72f967a39c434a8b9acd6fa399597 against main. Historical MW01–MW08 qualification at aadf9d7 was green. MW09–MW10 CI, SAP, docs and lockfile passed; DevSecOps reported missing rate admission at two raw upload test endpoints. This iteration mounts real, bounded express-rate-limit on both test routes and pins it as a root development dependency. Fresh remote DevSecOps is required.
+Baseline: PR #163 at b7380bf09bd72f967a39c434a8b9acd6fa399597 against main. Historical MW01–MW08 qualification at aadf9d7 was green. MW09–MW10 CI, SAP, docs and lockfile passed; DevSecOps reported missing rate admission at two raw upload test endpoints. This iteration mounts real, bounded express-rate-limit on both test routes and pins it as a root development dependency. Fresh remote DevSecOps is required. The first combined-head run then caught advisory 1130722 on the introduced limiter’s pinned IP parser. Align the root test limiter and all adopted standalone APIs with SAP’s reviewed express-rate-limit 8.7.6 and ip-address 10.7.7 locks (Martin resolves its existing unlocked npm workspace). No audit exception or security gate relaxation.
 
 ## MW11 adoption matrix
 

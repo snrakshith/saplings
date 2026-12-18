@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { withHttpFixture } from '../packages/testing/dist/http.js';
 
 const root = process.cwd();
@@ -24,6 +24,9 @@ test('MW11 standalone consumers build from shared source, use real request polic
     assert.match(read(workspace + '/' + entry), /app.use\(requestContext\(/);
     if (workspace !== 'martin/api') {
       const lock = JSON.parse(read(workspace + '/package-lock.json'));
+      assert.equal(pkg.dependencies['express-rate-limit'], '8.7.6');
+      assert.equal(lock.packages['node_modules/express-rate-limit'].version, '8.7.6');
+      assert.equal(lock.packages['node_modules/ip-address'].version, '10.7.7');
       for (const dependency of ['typescript', '@types/node']) {
         assert.equal(
           pkg.devDependencies[dependency],

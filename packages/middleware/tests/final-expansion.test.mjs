@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { createFetchHandler, fetchJson, readFetchJson } from '../dist/fetch/index.js';
 import { createSseTransport } from '../dist/stream/index.js';
 import {
