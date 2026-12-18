@@ -1,7 +1,10 @@
 # Releasing Sapling packages
 
 The reusable libraries under `packages/` publish publicly as `@saplings/*`.
-The root workspace (`saplings`), example apps, and demos are private. Package versions are
+The root workspace (`saplings`), templates, example apps, and demos are private.
+Only non-private `@saplings/*` workspace libraries directly under `packages/`
+with public publish access may be released. CI and the release workflow enforce
+this boundary before Changesets runs. Package versions are
 independent. The root version tracks the SDK repository's readiness evidence. A consolidation must
 never reset a released package name to a lower version: the release workflow checks
 source versions against the public registry's latest tags before planning.
@@ -16,7 +19,11 @@ source versions against the public registry's latest tags before planning.
 3. Review and merge the version PR. The workflow installs the frozen lockfile,
    builds and tests the workspace, verifies the compiled code and type
    declarations in the exact release tarballs, and publishes unpublished
-   versions to npm. GitHub tags and releases record what was published.
+   versions to npm. GitHub tags and releases record what was published. The
+   workflow verifies exact library versions against the public registry with a
+   bounded propagation retry. Generated-template installation, testing and builds
+   are independent SAP Qualification checks (local packs on PRs, public registry
+   on manual dispatch); they are not npm release jobs.
 
 Run **npm Release** manually on `main` with `preview` enabled (the default) to see the
 Changesets mode, apply pending version bumps in the runner, and download the

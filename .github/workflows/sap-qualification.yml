@@ -87,7 +87,7 @@ jobs:
         run: npm audit --audit-level=high --workspaces=false
 
   # Public registry qualification requires published packages. Keep it runnable
-  # explicitly and after npm publication; PRs qualify the source-built archives.
+  # explicitly via manual dispatch; PRs qualify the source-built archives.
   qualify-generated:
     if: github.event_name == 'workflow_dispatch'
     name: Public registry generated template (${{ matrix.category }})
@@ -151,4 +151,4 @@ jobs:
         if: always()
         run: |
           echo 'PR qualification uses source-built, digest-verified package archives.' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Public-registry availability is independently tested by SAP manual qualification and the post-publish npm release job; it is not claimed by this result.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Public-registry availability is independently tested by SAP manual qualification; it is not claimed by this result.' >> "$GITHUB_STEP_SUMMARY"

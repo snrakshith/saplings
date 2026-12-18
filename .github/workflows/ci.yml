@@ -52,6 +52,7 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-workflow-security.mjs
+      - run: node scripts/release/check-npm-release-scope.mjs
       - run: node scripts/release/sync-sap-package-snapshot.mjs --check
       - name: Validate queued Changesets release plan
         run: |
