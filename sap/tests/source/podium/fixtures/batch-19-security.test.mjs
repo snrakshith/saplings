@@ -16,16 +16,20 @@ import {
 } from '../../src/server/hosting-security.ts';
 const config = hostingConfig('https://console.example', ['127.0.0.1']);
 function fixture(headers = {}, method = 'GET', path = '/api/test', remote = '127.0.0.1') {
-  const req = {
+  const req = Object.assign(new EventEmitter(), {
     get: (k) => headers[k],
     method,
     path,
     app: { locals: { consoleOrigin: config.origin } },
     socket: { remoteAddress: remote },
-  };
+  });
   const res = new EventEmitter();
   res.headers = {};
   res.statusCode = 200;
+  res.setHeader = (key, value) => {
+    res.headers[key] = value;
+  };
+  res.getHeader = (key) => res.headers[key];
   res.set = (k, v) => {
     if (typeof k === 'object') Object.assign(res.headers, k);
     else res.headers[k] = v;
@@ -121,21 +125,23 @@ test('CSP and HSTS without wildcard CORS', () => {
   assert.equal(f.res.headers['Strict-Transport-Security'], 'max-age=31536000');
   assert.equal(f.res.headers['Access-Control-Allow-Origin'], undefined);
 });
-test('structured log excludes secrets and emits once', () => {
-  let lines = [];
+test('structured log excludes secrets and emits once', async () => {
+  const lines = [];
   const f = fixture({ authorization: 'Bearer secret' }, 'GET', '/api/path?token=secret');
-  assert.equal(
-    run(
-      requestLogs((l) => lines.push(JSON.parse(l))),
-      f,
-    ),
-    true,
-  );
+  // The shared middleware composer advances stages asynchronously. Wait for the
+  // actual next callback (and reject on errors) before simulating HTTP completion.
+  await new Promise((resolve, reject) => {
+    requestLogs((line) => lines.push(JSON.parse(line)))(f.req, f.res, (error) => {
+      if (error) reject(error);
+      else resolve();
+    });
+  });
   f.res.writableFinished = true;
   f.res.emit('finish');
   f.res.emit('close');
   assert.equal(lines.length, 1);
   assert.equal(lines[0].requestId, f.res.headers['X-Request-ID']);
+  assert.equal(lines[0].status, 200);
   assert.equal(JSON.stringify(lines).includes('secret'), false);
 });
 test('server deadlines and drain state', () => {

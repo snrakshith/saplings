@@ -24,6 +24,18 @@
       "adaptedSha": "bf2da30542bdf091a86e5ac887b884809bc6ef12",
       "adaptedSize": 11456,
       "reason": "Isolate independent browser identity test scenarios in new browser contexts, asserting unauthenticated status and successful navigation before login. All MFA, CSRF and authorization assertions remain. Preserve exact historical fixture in the snapshot and verify the identical adapted test at both destinations."
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/tests/fixtures/batch-19-security.test.mjs",
+      "destination": "sap/tests/source/podium/fixtures/batch-19-security.test.mjs",
+      "snapshotCommit": "034ee885096c0cca4bdf1be54424ade74e3a4c15",
+      "snapshotPath": "sap/reference/podium/tests/fixtures/batch-19-security.test.mjs",
+      "originalSha": "4358997c7ecc196c3facb2d1263cb7fc4a1a2ca4",
+      "originalSize": 4733,
+      "adaptedSha": "b36e3d9f67cc4e86af0bbd1ef16beac030ba408f",
+      "adaptedSize": 5180,
+      "reason": "Update the request-logging verification fixture to model Node HTTP EventEmitter/header methods and await the shared asynchronous middleware composer. Retain single-emission and secret-exclusion assertions and add successful status assertion. Preserve exact historical fixture bytes and pin the identical adapted verification input in both product and SAP mirror."
     }
   ]
 }
