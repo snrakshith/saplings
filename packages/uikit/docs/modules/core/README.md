@@ -39,3 +39,7 @@ Read the [integration guide](https://github.com/snrakshith/saplings/blob/main/do
 ## Theme studio tokens
 
 `createTheme` supports bounded font scaling, compact density and reading direction. `themeTokenSnapshot` exports a serializable theme contract, including typography and spacing. `toNativeTypography` accepts an optional theme. Previewing or exporting does not deploy a theme.
+
+## Icon geometry
+
+The [shared icon geometry guide](./icons/README.md) covers the 600 definitions, typed catalog and individual imports. The core token entry does not load the icon catalog.

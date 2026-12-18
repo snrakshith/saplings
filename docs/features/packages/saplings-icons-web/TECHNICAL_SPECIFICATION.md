@@ -27,7 +27,7 @@ Workspace package retained; full installed-workspace release gate open. Package-
     }
   },
   "dependencies": {
-    "@saplings/icons-core": "workspace:*"
+    "@saplings/uikit": "workspace:*"
   },
   "peerDependencies": {
     "react": "^18.3.0 || ^19.0.0"
@@ -36,7 +36,7 @@ Workspace package retained; full installed-workspace release gate open. Package-
 ```
 
 ## Configuration and dependencies
-Dependencies: @saplings/icons-core. Peer dependencies: react.
+Dependencies: @saplings/uikit. Peer dependencies: react.
 
 ## Execution, persistence and consistency
 Compile types and code, enforce package export map, verify dependency graph and clean consuming application; keep dev-only quality out of runtime.

@@ -15,7 +15,7 @@ import {
   Rect,
   type SvgProps,
 } from 'react-native-svg';
-import type { IconNode } from '@saplings/icons-core';
+import type { IconNode } from '@saplings/uikit/core/icons';
 
 export interface IconProps extends Omit<SvgProps, 'children'> {
   size?: number | string;

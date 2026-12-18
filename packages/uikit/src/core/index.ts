@@ -9,3 +9,4 @@ export * from './design-system.js';
 export * from './responsive.js';
 export * from './component-contracts.js';
 export * from './contrast.js';
+export type { IconNode } from './icons/types.js';

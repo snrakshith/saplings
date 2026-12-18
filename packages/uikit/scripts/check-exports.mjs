@@ -9,7 +9,11 @@ assert.equal(pkg.name, '@saplings/uikit');
 const root = await realpath(fileURLToPath(new URL('../', import.meta.url)));
 // Export-map values may only identify regular package metadata or emitted artifacts.
 // Reject traversal, URL schemes, percent encoding, query/fragment strings, and symlink escapes.
-async function readExport(target) {
+async function readExport(target, sampleIcon = false) {
+  if (sampleIcon && target === './dist/core/icons/definitions/*.d.ts')
+    target = './dist/core/icons/definitions/house.d.ts';
+  if (sampleIcon && target === './dist/core/icons/definitions/*.js')
+    target = './dist/core/icons/definitions/house.js';
   assert.equal(typeof target, 'string');
   assert.ok(
     target === './package.json' ||
@@ -26,13 +30,18 @@ async function readExport(target) {
 }
 let checked = 0;
 for (const [key, mapping] of Object.entries(pkg.exports)) {
+  const sampleIcon = key === './core/icons/*';
   assert.ok(
-    key === '.' || /^\.\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(key),
+    sampleIcon ||
+      key === '.' ||
+      /^\.\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/.test(key),
     'Invalid public subpath',
   );
-  const specifier = '@saplings/uikit' + (key === '.' ? '' : key.slice(1));
+  const specifier = sampleIcon
+    ? '@saplings/uikit/core/icons/house'
+    : '@saplings/uikit' + (key === '.' ? '' : key.slice(1));
   if (typeof mapping === 'string') {
-    await readExport(mapping);
+    await readExport(mapping, sampleIcon);
     continue;
   }
   const target = mapping.node ?? mapping;
@@ -45,14 +54,14 @@ for (const [key, mapping] of Object.entries(pkg.exports)) {
   // Qualify targets before the runtime import (including CJS conditional targets).
   const runtime =
     typeof target.import === 'string' ? target.import : (target.import?.default ?? target.default);
-  if (runtime) await readExport(runtime);
+  if (runtime) await readExport(runtime, sampleIcon);
   const types = target.types ?? target.import?.types;
-  if (types) await readExport(types);
+  if (types) await readExport(types, sampleIcon);
   if (target.require) {
     const cjs = typeof target.require === 'string' ? target.require : target.require.default;
-    if (cjs) await readExport(cjs);
+    if (cjs) await readExport(cjs, sampleIcon);
     if (typeof target.require === 'object' && target.require.types)
-      await readExport(target.require.types);
+      await readExport(target.require.types, sampleIcon);
   }
   const module = await import(specifier);
   assert.ok(Object.keys(module).length > 0, 'Empty public entry: ' + key);

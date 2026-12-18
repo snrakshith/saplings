@@ -20,6 +20,10 @@ For Node-only helpers use `@saplings/uikit/server`; for framework-free validatio
 
 The existing modules are available through `@saplings/uikit/client`, `/forms`, `/react`, `/i18n`, `/validations`, `/validations/native`, `/hooks/standard`, `/state/standard`, `/remote-config/browser`, and the Node-only `/remote-config`, `/storage`, `/support` (support is also browser-safe), `/server` and server utility entries. All implementations now live under one src tree and one package manifest. The former module documentation is retained in docs/modules. The storage entry requires the optional SDK peer. See [consolidation decisions](./docs/UIKIT_CONSOLIDATION.md).
 
+## Shared icon geometry
+
+UIKit core includes 600 Lucide-derived icon definitions for custom renderers and tooling. Use `@saplings/uikit/core/icons` for the catalog and `@saplings/uikit/core/icons/house` (or another icon slug) for individual geometry without loading the entire catalog. The existing web and native renderer packages continue to expose their components. See the [icon geometry guide](./docs/modules/core/icons/README.md) and [catalog](./docs/modules/core/icons/ICONS.md).
+
 ## Requirements
 - Node.js 22+
 - React 18.2+ for React hooks, state, query and the root entry; optional for standalone utilities and validation

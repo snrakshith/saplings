@@ -216,3 +216,7 @@ Build and pack @saplings/uikit from a clean frozen pnpm install; run import/type
 Use pnpm workspace builds and the matching 0.17.0 package versions. Retain the public contract, add type checks, execute relevant integration tests and collect release-source-bound evidence before promotion.
 
 [Product specification](PRODUCT_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)
+
+## Shared icon geometry
+
+The former shared icon workspace is now a UIKit core module. See the [module specifications and verification guide](../../../../packages/uikit/docs/modules/core/icons/README.md). Root catalog exports are `@saplings/uikit/core/icons`; individual definitions use `@saplings/uikit/core/icons/<slug>`.

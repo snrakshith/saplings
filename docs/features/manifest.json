@@ -15,10 +15,10 @@
     "harbor": 27,
     "kingsman": 45,
     "validation-compat": 1,
-    "packages": 24
+    "packages": 23
   },
-  "total": 857,
-  "documents": 2026,
+  "total": 856,
+  "documents": 2023,
   "features": [
     {
       "group": "saas",
@@ -15883,20 +15883,6 @@
       "owner": "Package maintainer",
       "priority": "P0/P1",
       "acceptance": "Build and pack @saplings/data-grid from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
-    },
-    {
-      "group": "packages",
-      "id": "saplings-icons-core",
-      "name": "@saplings/icons-core",
-      "directory": "docs/features/packages/saplings-icons-core",
-      "status": "Workspace package retained; full installed-workspace release gate open",
-      "source": [
-        "packages/icons-core/package.json",
-        "packages/icons-core/src"
-      ],
-      "owner": "Package maintainer",
-      "priority": "P0/P1",
-      "acceptance": "Build and pack @saplings/icons-core from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code."
     },
     {
       "group": "packages",
