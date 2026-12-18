@@ -1,6 +1,6 @@
 {
   "name": "@saplings/murphi-ui",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Murphi React web component system integrated with Sapling tokens",
   "type": "module",
   "sideEffects": false,

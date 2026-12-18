@@ -1,5 +1,11 @@
 # @saplings/testing
 
+## 0.4.0
+
+### Minor Changes
+
+- 13b02bd: Roll shared middleware into active consumer boundaries, add opt-in Fetch and SSE adapters and named policy profiles, reuse SDK realtime authority, and provide Node HTTP contract/fault/load fixtures. Close the earlier raw-upload test admission gap and document migration, source provenance and release qualification.
+
 ## 0.3.1
 
 ### Patch Changes

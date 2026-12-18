@@ -1,5 +1,20 @@
 # @saplings/adapters
 
+## 0.3.5
+
+### Patch Changes
+
+- Updated dependencies [b3dd13b]
+- Updated dependencies [5d75ead]
+- Updated dependencies [13b02bd]
+- Updated dependencies [13b02bd]
+- Updated dependencies [13b02bd]
+- Updated dependencies [b3dd13b]
+- Updated dependencies [b3dd13b]
+- Updated dependencies [1281854]
+  - @saplings/sdk@0.20.0
+  - @saplings/types@1.1.0
+
 ## 0.3.4
 
 ### Patch Changes

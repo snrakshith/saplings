@@ -1,5 +1,11 @@
 # @saplings/types
 
+## 1.1.0
+
+### Minor Changes
+
+- b3dd13b: Add reusable authorization-code and managed credential helpers, conflict-aware entitlement updates, flat translation catalog auditing, WCAG contrast calculations, a restricted canonical MCP tool runner and shared console management contracts. The developer console consumes these capabilities without duplicating domain logic.
+
 ## 1.0.0
 
 ### Major Changes

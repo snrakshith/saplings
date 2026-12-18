@@ -2,10 +2,10 @@
 export const packageSnapshot = [
   {
     "name": "@saplings/adapters",
-    "version": "0.3.4",
+    "version": "0.3.5",
     "dependencies": {
       "@saplings/types": "workspace:*",
-      "@saplings/sdk": "^0.19.4",
+      "@saplings/sdk": "^0.20.0",
       "@aws-sdk/client-s3": "^3.0.0",
       "@aws-sdk/client-sesv2": "^3.0.0",
       "@aws-sdk/client-sns": "^3.0.0",
@@ -21,7 +21,7 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/catalog",
-    "version": "0.18.0",
+    "version": "0.19.0",
     "dependencies": {}
   },
   {
@@ -33,14 +33,14 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/infra",
-    "version": "0.2.3",
+    "version": "0.2.4",
     "dependencies": {
       "@saplings/types": "workspace:*"
     }
   },
   {
     "name": "@saplings/middleware",
-    "version": "0.18.0",
+    "version": "0.19.0",
     "dependencies": {
       "compression": "^1.8.0",
       "multer": "^2.0.2"
@@ -48,7 +48,7 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/murph-appui",
-    "version": "0.18.3",
+    "version": "0.18.4",
     "dependencies": {
       "@saplings/uikit": "workspace:*",
       "react": "^19.3.0",
@@ -57,7 +57,7 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/murphi-ui",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "dependencies": {
       "@emotion/react": "^11.13.3",
       "@emotion/styled": "^11.13.0",
@@ -68,7 +68,7 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/observability",
-    "version": "0.3.3",
+    "version": "0.3.4",
     "dependencies": {
       "@saplings/types": "workspace:*",
       "@opentelemetry/api": "^1.10.0"
@@ -76,7 +76,7 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/quality",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "dependencies": {
       "@axe-core/playwright": "^4.14.1",
       "@saplings/observability": "workspace:*",
@@ -92,7 +92,7 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/sdk",
-    "version": "0.19.4",
+    "version": "0.20.0",
     "dependencies": {
       "@saplings/catalog": "workspace:*",
       "@saplings/middleware": "workspace:*",
@@ -108,7 +108,7 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/security",
-    "version": "0.17.6",
+    "version": "0.18.0",
     "dependencies": {
       "@saplings/types": "workspace:*",
       "@saplings/catalog": "workspace:*",
@@ -128,12 +128,12 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/types",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "dependencies": {}
   },
   {
     "name": "@saplings/uikit",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "dependencies": {
       "@saplings/types": "workspace:*",
       "intl-messageformat": "12.2.1",
@@ -147,7 +147,7 @@ export const packageSnapshot = [
   },
   {
     "name": "@saplings/utils",
-    "version": "0.19.3",
+    "version": "0.20.0",
     "dependencies": {
       "dijkstrajs": "1.0.2",
       "pngjs": "5.0.0",

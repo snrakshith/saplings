@@ -1,6 +1,6 @@
 {
   "name": "@saplings/uikit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Consolidated Saplings UI and application toolkit with React hooks, state, query, validation and shared utilities.",
   "type": "module",
   "sideEffects": false,
