@@ -18,6 +18,7 @@ import { RealtimeHub, LocalBroker, RedisBroker } from '@saplings/sdk/realtime';
 import {
   createMiddleware,
   requestContext,
+  requestRoute,
   getRequestContext,
   getVerifiedPrincipal,
   requireVerifiedAuth,
@@ -294,6 +295,7 @@ test('HTTP middleware validates body, logs status without query and masks intern
       compose(
         [
           ...createMiddleware({ requestLogging: true, log: (e) => events.push(e) }),
+          requestRoute('/path'),
           validate({ body: z.object({ email: z.string().email() }) }),
         ],
         req,

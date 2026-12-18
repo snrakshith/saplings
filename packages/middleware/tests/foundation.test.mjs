@@ -244,6 +244,7 @@ test('real HTTP: protected pipeline preserves validation, auth, logging and safe
         phase: 'context',
         middleware: composeMiddleware(
           ...createMiddleware({ requestLogging: true, log: (e) => events.push(e) }),
+          middleware.requestRoute('/test'),
         ),
       },
       {

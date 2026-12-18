@@ -78,7 +78,7 @@ This example is a guard chain, not a complete route. Add bounded parsing, DTO va
 - `createMiddleware(config?)` constructs correlation/logging/deadline middleware from configuration. In-memory cache and idempotency stores are local process state; shared implementations are required for multiple replicas.
 - Compression and multipart upload remain lazy, optional Express integrations. Upload MIME must be verified by content in the application, not solely by declared MIME type; the content-length guard does not replace a bounded streaming parser.
 
-Read the [architecture and integration guide](./docs/ARCHITECTURE.md), [engineering roadmap](./docs/EXPANSION-ROADMAP.md), [MW01 closure evidence](./docs/MW01-CLOSURE.md), [MW02–MW03 closure evidence](./docs/MW02-MW03-CLOSURE.md), and [MW04 closure evidence](./docs/MW04-CLOSURE.md).
+Read the [architecture and integration guide](./docs/ARCHITECTURE.md), [engineering roadmap](./docs/EXPANSION-ROADMAP.md), [MW01 closure evidence](./docs/MW01-CLOSURE.md), [MW02–MW03 closure evidence](./docs/MW02-MW03-CLOSURE.md), [MW04 closure evidence](./docs/MW04-CLOSURE.md), and [MW05–MW06 closure evidence and examples](./docs/MW05-MW06-CLOSURE.md).
 
 ## Trusted identity and HTTP boundaries
 

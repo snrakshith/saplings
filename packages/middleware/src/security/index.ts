@@ -11,3 +11,4 @@ export {
   type BrowserSecurityOptions,
   type CsrfOptions,
 } from './browser.js';
+export { singletonHeader } from './headers.js';

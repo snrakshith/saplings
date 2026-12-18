@@ -4,7 +4,7 @@ Baseline: main at 6ef5300967f35cb6d8b1b6b19c5cac6963d9c074. The roadmap preserve
 
 ## Delivery backlog — 12 batches / 60 independently verifiable tasks
 
-MW01–MW04 have implementation and focused verification in this PR (20/60 tasks, 33.3%; 20/35 P0). Full workspace CI remains a merge gate. MW05–MW12 are proposed (40 tasks). Existing baseline functions are not counted as completed development tasks. P0 = 35, P1 = 20, P2 = 5. Each batch closes only when implementation, real integration/targeted test evidence and docs are present.
+MW01–MW06 have implementation in this PR (30/60 tasks, 50%; 30/35 P0). Of these, 29 have focused verification and the MW06-05 Express 4 runtime qualification remains pending fresh SAP CI. Full workspace CI remains a merge gate. MW07–MW12 are proposed (30 tasks). Existing baseline functions are not counted as completed development tasks. P0 = 35, P1 = 20, P2 = 5. Each batch closes only when implementation, real integration/targeted test evidence and docs are present.
 
 | ID | Priority | Status | Task and acceptance criterion |
 |---|---|---|---|
@@ -28,16 +28,16 @@ MW01–MW04 have implementation and focused verification in this PR (20/60 tasks
 | MW04-03 | P0 | Implemented; CI pending | Add request timeout/deadline propagation, client disconnect cancellation; timers and listener cleanup under load. |
 | MW04-04 | P0 | Implemented; CI pending | Add request/tenant concurrency admission, bounded queues and load shedding; release permits exactly once on finish/close/error. |
 | MW04-05 | P0 | Implemented; CI pending | Explicit outage/timeouts policy, fail-closed auth/replay/security budgets, observable limits; no mutation auto-retry. |
-| MW05-01 | P0 | Proposed | Canonical request fingerprint with tenant/actor/route binding and strict key/size/operation limits. |
-| MW05-02 | P0 | Proposed | State machine for reservations, replay, conflicts, retention, ownership and ambiguous-result reconciliation; no silent pending theft. |
-| MW05-03 | P0 | Proposed | Reuse SDK TenantIdempotencyStore via injection; demonstrate two replicas and host transaction/reconciliation, including completion failure. |
-| MW05-04 | P0 | Proposed | Generic signed-webhook pipeline using bounded exact bytes, injected provider verifier and atomic replay/deduplication port; reject tampering/stale input. |
-| MW05-05 | P0 | Proposed | Wire one SAP signed event and one starter payment callback with domain/provider verification unchanged; duplicate event no duplicate business effect. |
-| MW06-01 | P0 | Proposed | Define canonical error/response contract with safe SDK/security/parser/upload error mappings; deliberate consumer wire-shape strategy. |
-| MW06-02 | P0 | Proposed | Standard not-found, method-not-allowed and async error terminal handlers; verify headers-sent and disconnect behavior. |
-| MW06-03 | P0 | Proposed | Request lifecycle hooks incl. aborted requests; bounded route labels, safe logging and redaction. |
-| MW06-04 | P0 | Proposed | Plug existing Observability HTTP instrumentation into pipeline; trace correlation, no double spans or IDs in metric labels. |
-| MW06-05 | P0 | Proposed | Build real HTTP contract suite and publish-ready error/response examples; native HTTP and Express 4/5 compatibility. |
+| MW05-01 | P0 | Implemented; CI pending | Canonical request fingerprint with tenant/actor/route binding and strict key/size/operation limits. |
+| MW05-02 | P0 | Implemented; CI pending | State machine for reservations, replay, conflicts, retention, ownership and ambiguous-result reconciliation; no silent pending theft. |
+| MW05-03 | P0 | Implemented; CI pending | Reuse SDK TenantIdempotencyStore via injection; demonstrate two replicas and host transaction/reconciliation, including completion failure. |
+| MW05-04 | P0 | Implemented; CI pending | Generic signed-webhook pipeline using bounded exact bytes, injected provider verifier and atomic replay/deduplication port; reject tampering/stale input. |
+| MW05-05 | P0 | Implemented; CI pending | Wire one SAP signed event and one starter payment callback with domain/provider verification unchanged; duplicate event no duplicate business effect. |
+| MW06-01 | P0 | Implemented; CI pending | Define canonical error/response contract with safe SDK/security/parser/upload error mappings; deliberate consumer wire-shape strategy. |
+| MW06-02 | P0 | Implemented; CI pending | Standard not-found, method-not-allowed and async error terminal handlers; verify headers-sent and disconnect behavior. |
+| MW06-03 | P0 | Implemented; CI pending | Request lifecycle hooks incl. aborted requests; bounded route labels, safe logging and redaction. |
+| MW06-04 | P0 | Implemented; CI pending | Plug existing Observability HTTP instrumentation into pipeline; trace correlation, no double spans or IDs in metric labels. |
+| MW06-05 | P0 | Implemented; qualification pending | Build real HTTP contract suite and publish-ready error/response examples; native HTTP and Express 4/5 compatibility. |
 | MW07-01 | P0 | Proposed | Confirm SAP npm/pnpm package delivery strategy with lockfiles/build order, don't introduce non-reproducible local paths. |
 | MW07-02 | P0 | Proposed | Adopt shared context/error/ingress/rate middleware in SAP preserving API contracts and gateway/public/auth route separation. |
 | MW07-03 | P0 | Proposed | Migrate SAP session and resource gates/validation/attachment parsing as appropriate; retain role/tenant repository authority. |

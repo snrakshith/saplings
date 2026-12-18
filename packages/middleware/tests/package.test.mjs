@@ -31,6 +31,7 @@ test('packed package: every exported declaration and runtime file exists; clean 
       'docs/MW01-CLOSURE.md',
       'docs/MW02-MW03-CLOSURE.md',
       'docs/MW04-CLOSURE.md',
+      'docs/MW05-MW06-CLOSURE.md',
     ])
       assert.ok(paths.has(path), 'missing package docs: ' + path);
     assert.ok([...paths].every((path) => !path.startsWith('src/') && !path.startsWith('tests/')));
@@ -74,6 +75,10 @@ test('packed package: every exported declaration and runtime file exists; clean 
       assert.equal(root.rateLimit, reliability.rateLimit);
       assert.equal(root.requestDeadline, reliability.requestDeadline);
       assert.equal(root.concurrencyLimit, reliability.concurrencyLimit);
+      assert.equal(root.durableIdempotentJson, reliability.durableIdempotentJson);
+      assert.equal(root.signedWebhook, reliability.signedWebhook);
+      assert.equal(typeof root.requestLifecycle,'function');
+      assert.equal(typeof root.sendSuccess,'function');
       assert.throws(() => require.resolve('compression'), { code: 'MODULE_NOT_FOUND' });
       assert.throws(() => require.resolve('multer'), { code: 'MODULE_NOT_FOUND' });
     `;

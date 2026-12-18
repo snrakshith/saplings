@@ -1,5 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
-import express, { Router, type Request } from 'express';
+import { Router, type Request } from 'express';
+import {
+  getVerifiedWebhook,
+  requireContentType,
+  signedWebhook,
+  singletonHeader,
+} from '@saplings/middleware';
 import type { ActorContext, JsonRecord } from '@saplings/sdk';
 import type { RealmUser } from '@saplings/sdk/kingsman';
 import { tenant } from '../../config/sapling.js';
@@ -199,22 +205,45 @@ export function providerRoutes(
 
 export function cashfreeRoutes(runtime: DurableRuntime, origin: URL): Router {
   const router = Router();
-  const webhook = runtime.providers.webhook;
-  if (!webhook) return router;
+  const { webhook, cashfree } = runtime.providers;
+  if (!webhook || !cashfree) return router;
+  const timestampHeader = (req: Parameters<typeof singletonHeader>[0]) =>
+    singletonHeader(req, 'x-webhook-timestamp') ?? '';
+  const signatureHeader = (req: Parameters<typeof singletonHeader>[0]) =>
+    singletonHeader(req, 'x-webhook-signature') ?? '';
   router.post(
     '/api/webhooks/cashfree',
-    express.raw({ type: 'application/json', limit: '256kb', inflate: false }),
-    async (req, res) => {
+    (req, res, next) => {
       if (req.get('host') !== origin.host) return res.sendStatus(404);
-      if (!Buffer.isBuffer(req.body)) throw new RequestError('Send a JSON webhook.', 415);
-      const timestamp = req.get('x-webhook-timestamp');
-      const signature = req.get('x-webhook-signature');
-      if (!timestamp || !signature) throw new RequestError('Invalid Cashfree signature.', 401);
+      next();
+    },
+    requireContentType('application/json'),
+    signedWebhook({
+      maxBytes: 256 * 1024,
+      // The SDK verifier still enforces the configured (possibly shorter) provider window.
+      maxAgeMs: 7 * 86400000,
+      maxFutureMs: 7 * 86400000,
+      timestamp: (req) =>
+        /^\d{13}$/.test(timestampHeader(req)) ? Number(timestampHeader(req)) : NaN,
+      verify: (bytes, req) =>
+        cashfree.verifyWebhook(bytes, timestampHeader(req), signatureHeader(req)),
+    }),
+    async (req, res) => {
+      const event = getVerifiedWebhook(req);
+      let rawBody: string;
+      try {
+        rawBody = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(event.bytes);
+        if (!Buffer.from(rawBody, 'utf8').equals(Buffer.from(event.bytes))) throw new Error();
+      } catch {
+        throw new RequestError('Send a JSON webhook.', 400);
+      }
+      // CashfreeWebhookAdapter re-verifies the provider signature and atomically owns
+      // the verified-payment receipt (or refund/subscription inbox) plus business capture. Do not add a second replay ledger.
       const result = await webhook.execute({
         ctx: { tenantId: tenant.id, actorId: 'starter-cashfree-webhook' },
         featureId: 'SAAS-050',
         action: 'reconcile',
-        input: { rawBody: req.body.toString('utf8'), timestamp, signature },
+        input: { rawBody, timestamp: timestampHeader(req), signature: signatureHeader(req) },
         options: {},
       });
       res.json(result);

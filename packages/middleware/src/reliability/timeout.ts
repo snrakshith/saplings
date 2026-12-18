@@ -63,9 +63,7 @@ export function requestDeadline(ms: number): Middleware {
         if (!req.complete) res.setHeader('Connection', 'close');
         json(res, 504, {
           error: { code: 'REQUEST_TIMEOUT', message: 'Request deadline exceeded' },
-          ...(res.getHeader('X-Request-ID')
-            ? { correlationId: String(res.getHeader('X-Request-ID')) }
-            : {}),
+          correlationId: String(res.getHeader('X-Request-ID') ?? ''),
         });
       }
     };

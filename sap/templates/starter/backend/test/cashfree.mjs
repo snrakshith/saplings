@@ -131,7 +131,7 @@ try {
   });
   const timestamp = String(Date.now());
   const signature = createHmac('sha256', secret).update(timestamp).update(webhook).digest('base64');
-  const callback = (proof) =>
+  const callback = (proof, payload = webhook, at = timestamp) =>
     new Promise((resolve, reject) => {
       const incoming = request(
         base + '/api/webhooks/cashfree',
@@ -140,8 +140,8 @@ try {
           headers: {
             host: origin.host,
             'content-type': 'application/json',
-            'content-length': Buffer.byteLength(webhook),
-            'x-webhook-timestamp': timestamp,
+            'content-length': Buffer.byteLength(payload),
+            'x-webhook-timestamp': at,
             'x-webhook-signature': proof,
           },
         },
@@ -155,15 +155,28 @@ try {
         },
       );
       incoming.on('error', reject);
-      incoming.end(webhook);
+      incoming.end(payload);
     });
   assert.equal((await callback('invalid')).status, 401);
+  assert.equal((await callback(signature, webhook + ' ')).status, 401);
+  const stale = String(Date.now() - 8 * 86400000);
+  assert.equal(
+    (
+      await callback(
+        createHmac('sha256', secret).update(stale).update(webhook).digest('base64'),
+        webhook,
+        stale,
+      )
+    ).status,
+    401,
+  );
   assert.equal((await (await callback(signature)).json()).processed, true);
   assert.equal((await (await callback(signature)).json()).duplicate, true);
   assert.equal(
     (await (await originalFetch(base + checkout + '/' + order.id)).json()).status,
     'captured',
   );
+  assert.equal((await store.list(principal.tenantId, 'verified-payments')).length, 1);
   console.log(
     'Verified checkout ownership, encrypted contact, idempotency, signed webhook, and upstream reconciliation against a Cashfree contract fixture.',
   );

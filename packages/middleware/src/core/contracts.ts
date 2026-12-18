@@ -63,6 +63,8 @@ export interface RequestLogEvent {
 export interface MiddlewareConfig {
   correlationId?: boolean;
   requestLogging?: boolean;
+  /** Inject existing Observability HTTP instrumentation. */
+  instrumentation?: Middleware;
   timeoutMs?: number;
   log?: (event: RequestLogEvent) => void;
   onError?: (error: unknown, correlationId?: string) => void;
