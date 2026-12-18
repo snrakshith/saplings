@@ -1,3 +1,4 @@
+import {requestContext,noStore} from '../generated/middleware/dist/index.js';
 import './env.js';
 import express from 'express';
 import helmet from 'helmet';
@@ -12,6 +13,8 @@ import {gateway} from './gateway.js';
 export function createApp(){
   const app=express();
   app.disable('x-powered-by');
+  app.use(requestContext());
+  app.use('/v1',noStore());
   app.use(helmet());
   const cloudCors=cors({origin:process.env.CONSOLE_ORIGIN||'http://localhost:5173'});
   const serviceCors=cors({origin:process.env.CORS_ORIGIN?.split(',')??false});

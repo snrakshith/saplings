@@ -1,4 +1,5 @@
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { composeMiddleware, requestContext, requestLifecycle } from '@saplings/middleware';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import type { Request, RequestHandler } from 'express';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
@@ -110,35 +111,21 @@ export function browserBoundary(): RequestHandler {
 }
 
 export function requestLogs(write: (line: string) => void): RequestHandler {
-  return (req, res, next) => {
-    const id = randomUUID();
-    const start = Date.now();
-    res.set('X-Request-ID', id);
-    const method = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].includes(req.method)
-      ? req.method
-      : 'OTHER';
-    let emitted = false;
-    const log = (completed: boolean) => {
-      if (emitted) return;
-      emitted = true;
-      try {
+  return composeMiddleware(
+    requestContext(),
+    requestLifecycle({
+      onComplete: (event) =>
         write(
           JSON.stringify({
             event: 'console.http',
-            requestId: id,
-            method,
-            status: completed ? res.statusCode : 499,
-            durationMs: Math.max(0, Date.now() - start),
+            requestId: event.correlationId,
+            method: event.method === '_OTHER' ? 'OTHER' : event.method,
+            status: event.status,
+            durationMs: Math.round(event.durationMs),
           }),
-        );
-      } catch {
-        /* logging cannot affect requests */
-      }
-    };
-    res.once('finish', () => log(true));
-    res.once('close', () => log(res.writableFinished));
-    next();
-  };
+        ),
+    }),
+  );
 }
 
 export function configureTimeouts(server: Server) {

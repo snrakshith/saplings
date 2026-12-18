@@ -80,3 +80,62 @@ test('gateway middleware trusts only verified identities and rejects replay and 
   delete missing.rawBody;
   assert.equal((await invoke(missing)).statusCode, 401);
 });
+
+test('two gateway middleware instances use the same atomic nonce namespace and fail closed on outage', async () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const sign = createPrincipalAssertionSigner({ issuer: 'gateway', key: privateKey });
+  const claimed = new Set();
+  let unavailable = false;
+  const redis = {
+    async set(key) {
+      if (unavailable) throw new Error('store unavailable');
+      if (claimed.has(key)) return null;
+      claimed.add(key);
+      return 'OK';
+    },
+  };
+  const instance = () =>
+    requireGatewayAssertion({
+      verify: createPrincipalAssertionVerifier({
+        issuer: 'gateway',
+        audience: 'orders',
+        key: publicKey,
+        claimNonce: createRedisNonceClaim(redis, 'gateway/orders'),
+      }),
+      rawBody: (req) => req.rawBody,
+    });
+  const a = instance();
+  const b = instance();
+  const body = Buffer.from('{"order":1}');
+  const token = () =>
+    sign({
+      subject: 'verified-user',
+      tenantId: 'tenant-a',
+      audience: 'orders',
+      method: 'POST',
+      target: '/orders?x=1',
+      body,
+    });
+  const invoke = async (middleware, assertion) => {
+    const req = {
+      method: 'POST',
+      url: '/mount-relative',
+      originalUrl: '/orders?x=1',
+      headers: { 'x-sapling-assertion': assertion },
+      rawBody: body,
+    };
+    let error;
+    await middleware(req, {}, (value) => {
+      error = value;
+    });
+    return { error, req };
+  };
+  const assertion = token();
+  const results = await Promise.all([invoke(a, assertion), invoke(b, assertion)]);
+  assert.equal(results.filter((result) => !result.error).length, 1);
+  assert.equal(results.find((result) => result.error).error.statusCode, 401);
+  unavailable = true;
+  const failed = await invoke(a, token());
+  assert.equal(failed.error.statusCode, 401);
+  assert.equal(failed.req.sapling, undefined);
+});

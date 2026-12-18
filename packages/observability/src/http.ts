@@ -13,6 +13,7 @@ export interface HttpInstrumentationOptions<Request extends IncomingMessage> {
   /** Only enable for a trusted ingress that sanitizes incoming trace headers. */
   trustIncomingTrace?: boolean;
 }
+const instrumentedRequests = new WeakSet<IncomingMessage>();
 const allowedMethods = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
 /** Framework-neutral Node HTTP instrumentation. Mount before routes; avoid duplicate HTTP auto-instrumentation. */
 export function createHttpInstrumentation<Request extends IncomingMessage>(
@@ -24,6 +25,8 @@ export function createHttpInstrumentation<Request extends IncomingMessage>(
   const requests = telemetry.meter.createCounter(`${prefix}.requests`);
   const excluded = new Set(options.excludeRoutes ?? []);
   return (req: Request, res: ServerResponse, next: () => void): void => {
+    if (instrumentedRequests.has(req)) return next();
+    instrumentedRequests.add(req);
     const rawMethod = req.method?.toUpperCase() ?? '';
     const method = allowedMethods.has(rawMethod) ? rawMethod : '_OTHER';
     const parent = options.trustIncomingTrace
@@ -35,8 +38,14 @@ export function createHttpInstrumentation<Request extends IncomingMessage>(
         const started = performance.now();
         if (span.isRecording() && !res.headersSent)
           res.setHeader('X-Trace-Id', span.spanContext().traceId);
-        res.once('close', () =>
-          context.with(scope, () => {
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          res.removeListener('finish', finish);
+          res.removeListener('close', finish);
+          res.removeListener('error', finish);
+          return context.with(scope, () => {
             try {
               let suppliedRoute: string | undefined;
               try {
@@ -65,22 +74,32 @@ export function createHttpInstrumentation<Request extends IncomingMessage>(
               duration.record(elapsed, attributes);
               const requestId = res.getHeader('X-Request-ID');
               if (!excluded.has(route))
-                void telemetry.log({
-                  level: status >= 500 ? 'error' : 'info',
-                  event: options.logEvent ?? 'http.completed',
-                  fields: {
-                    ...attributes,
-                    duration_ms: Math.round(elapsed * 1000),
-                    ...(typeof requestId === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(requestId)
-                      ? { request_id: requestId }
-                      : {}),
-                  },
-                });
+                void Promise.resolve(
+                  telemetry.log({
+                    level: status >= 500 ? 'error' : 'info',
+                    event: options.logEvent ?? 'http.completed',
+                    fields: {
+                      ...attributes,
+                      duration_ms: Math.round(elapsed * 1000),
+                      ...(typeof requestId === 'string' &&
+                      /^[A-Za-z0-9._:-]{1,128}$/.test(requestId)
+                        ? { request_id: requestId }
+                        : {}),
+                    },
+                  }),
+                ).catch(() => {});
+            } catch {
+              // Telemetry sinks must not alter or crash the HTTP response.
             } finally {
-              span.end();
+              try {
+                span.end();
+              } catch {}
             }
-          }),
-        );
+          });
+        };
+        res.once('finish', finish);
+        res.once('close', finish);
+        res.once('error', finish);
         next();
       }),
     );

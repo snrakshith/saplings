@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { get as httpGet } from 'node:http';
 import test from 'node:test';
 import { createApp } from '../server/app/create-app.ts';
 import { HttpError } from '../server/app/errors.ts';
@@ -48,6 +49,29 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
     ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
   });
   assert.equal((await request('/api/health', undefined, false)).status, 200);
+  // The preview ingress rejects caller identity and forwarding before any API auth/repository work.
+  for (const headers of [{ 'x-actor-id': 'forged' }, { 'x-forwarded-for': '127.0.0.1' }, { host: 'evil.invalid' }]) {
+    // Native HTTP preserves an explicit Host; fetch can replace it with the URL host.
+    const rejected = await new Promise((resolve, reject) => {
+      httpGet(origin + '/api/health', { headers }, response => {
+        let body = '';
+        response.setEncoding('utf8');
+        response.on('data', chunk => { body += chunk; });
+        response.on('end', () => resolve({ status: response.statusCode, headers: response.headers, body: JSON.parse(body) }));
+        response.on('error', reject);
+      }).on('error', reject);
+    });
+    assert.equal(rejected.status, 400, JSON.stringify(headers));
+    assert.deepEqual(rejected.body, { error: 'invalid_request', requestId: rejected.headers['x-request-id'] });
+  }
+  const malformed = await fetch(origin + '/api/siza/config', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: '{' });
+  assert.equal(malformed.status, 400);
+  assert.equal((await malformed.json()).error, 'invalid_request');
+  const unsafe = await fetch(origin + '/api/siza/config', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: '{"__proto__":{}}' });
+  assert.equal(unsafe.status, 400);
+  const oversized = await request('/api/siza/config', { data: 'x'.repeat(257 * 1024) });
+  assert.equal(oversized.status, 413);
+
   assert.equal((await request('/api/ready', undefined, false)).status, 200);
   ready = false;
   assert.equal((await request('/api/ready', undefined, false)).status, 503);
@@ -85,4 +109,22 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
   assert.equal((await (await request('/api/pulse/events?projectId=demo&environment=development')).json()).items.length, 1);
   assert.equal((await (await request('/api/pulse/events?projectId=other&environment=development')).json()).items.length, 0);
   assert.equal((await request('/api/pulse/events?projectId=demo&environment=invalid')).status, 400);
+  // Rejected ingress still consumes the independent coarse socket admission budget.
+  // Fresh app instance ensures previous API calls do not affect these assertions.
+  const edge = createApp(repos).listen(0, '127.0.0.1');
+  await once(edge, 'listening');
+  try {
+    const url = 'http://127.0.0.1:' + edge.address().port + '/api/health';
+    for (let i = 0; i < 20; i++) {
+      await Promise.all(Array.from({length:30}, async (_, offset) => {
+        const response = await fetch(url, {headers: {'x-actor-id': 'forged-' + (i*30+offset)}});
+        assert.equal(response.status,400);
+        await response.arrayBuffer();
+      }));
+    }
+    const limited = await fetch(url, {headers: {'x-actor-id': 'changed'}});
+    assert.equal(limited.status,429);
+    assert.equal((await limited.json()).error,'rate_limited');
+  } finally {edge.closeAllConnections(); await new Promise(resolve=>edge.close(resolve));}
+
 });

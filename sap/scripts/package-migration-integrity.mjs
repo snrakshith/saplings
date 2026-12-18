@@ -1,4 +1,5 @@
 /** Narrow, hash-pinned source adaptation for the greenfield SDK package consolidation. */
+import { previousMiddlewareAdoptionBytes } from './middleware-adoption-integrity.mjs';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -7,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = new URL('../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const manifest = JSON.parse(read('sap/docs/source-package-migration.json'));
+const pilots = JSON.parse(read('sap/docs/source-middleware-pilots.json'));
 const invariant = (condition, message) => { if (!condition) throw Error(message); };
 const hash = content => createHash('sha1').update('blob ' + content.length + '\0').update(content).digest('hex');
 const oldNames = ['harbor', 'kingsman', 'miner'];
@@ -26,6 +28,9 @@ const canonical = value => JSON.stringify(value, (_, item) =>
 
 export const packageMigrationRecords = manifest.records;
 const bySource = new Map(packageMigrationRecords.map(row => [row.source, row]));
+export const middlewarePilotRecords = pilots.records;
+const pilotSources = new Map(middlewarePilotRecords.map(row => [row.source,row]));
+const pilotDestinations = new Map(middlewarePilotRecords.map(row => [row.destination,row]));
 const byDestination = new Map(packageMigrationRecords.filter(row => row.destination).map(row => [row.destination, row]));
 invariant(manifest.schemaVersion === 1 && /^[0-9a-f]{40}$/.test(manifest.baseCommit), 'Invalid package migration manifest');
 invariant(bySource.size === packageMigrationRecords.length, 'Duplicate package migration source');
@@ -85,7 +90,44 @@ export function assertPackageImportRewrite(path, before, after) {
   invariant(rewritten !== before.toString('utf8') && normalized(rewritten) === normalized(after.toString('utf8')), 'Package migration changed more than import specifiers: ' + path);
 }
 
+// Separate functional review from import-only migrations. Preserve both the archived
+// original and the exact pre-pilot package rewrite; permit only the four reviewed
+// MW05/MW07 starter source/mirror pairs. No generic behavior rewrite exception.
+const allowedPilots = new Set([
+  'src/deployment/providers/routes.ts',
+  'test/cashfree.mjs',
+  'src/http/request-policy.ts',
+  'src/server.ts',
+].map(path => 'platforms/podium/templates/starter/backend/' + path));
+invariant(pilots.snapshotCommit === JSON.parse(read('sap/docs/source-baseline.json')).snapshotCommit, 'Middleware pilot snapshot must match SAP historical baseline');
+invariant(pilots.schemaVersion === 1 && /^[0-9a-f]{40}$/.test(pilots.baselineCommit) && /^[0-9a-f]{40}$/.test(pilots.snapshotCommit), 'Invalid middleware pilot manifest');
+invariant(pilotSources.size === middlewarePilotRecords.length && pilotDestinations.size === middlewarePilotRecords.length && pilotSources.size === allowedPilots.size, 'Duplicate or unexpected middleware pilot');
+const archivedBlob = (revision,path) => execFileSync('git',['show',revision+':'+path], {cwd:fileURLToPath(root),maxBuffer:10*1024*1024});
+const matches = (content,sha,size) => hash(content) === sha && content.length === size;
+function verifyMiddlewarePilot(entry,beforeSha,afterSha) {
+  invariant(entry.product === 'podium' && allowedPilots.has(entry.source) && entry.destination === entry.source.replace('platforms/podium/','sap/'), 'Unexpected middleware pilot path: '+entry.source);
+  invariant((beforeSha===entry.priorSha || beforeSha===entry.originalSha) && afterSha===entry.adaptedSha, 'Middleware pilot source hash mismatch: '+entry.source);
+  const original = archivedBlob(pilots.snapshotCommit,entry.source.replace('platforms/podium/','sap/reference/podium/'));
+  const prior = archivedBlob(pilots.baselineCommit,entry.source);
+  const priorMirror = archivedBlob(pilots.baselineCommit,entry.destination);
+  invariant(matches(original,entry.originalSha,entry.originalSize), 'Middleware pilot archived source mismatch: '+entry.source);
+  invariant(matches(prior,entry.priorSha,entry.priorSize) && prior.equals(priorMirror), 'Middleware pilot prior source/mirror mismatch: '+entry.source);
+  const migration = bySource.get(entry.source);
+  if (migration) {
+    invariant(migration.originalSha===entry.originalSha && migration.originalSize===entry.originalSize && migration.adaptedSha===entry.priorSha && migration.adaptedSize===entry.priorSize, 'Middleware pilot must preserve earlier package migration: '+entry.source);
+    invariant(archived(entry.source).equals(original), 'Earlier package migration original mismatch: '+entry.source);
+    assertPackageImportRewrite(entry.source,original,prior);
+  } else {
+    invariant(original.equals(prior), 'Unexpected unrecorded middleware pilot precursor: '+entry.source);
+  }
+  const current=read(entry.source);
+  invariant(matches(current,entry.adaptedSha,entry.adaptedSize) && current.equals(read(entry.destination)), 'Middleware pilot current source/mirror mismatch: '+entry.source);
+  return true;
+}
+
 export function verifyPackageMigrationSource(path, beforeSha, afterSha) {
+  const pilot = pilotSources.get(path);
+  if (pilot) return verifyMiddlewarePilot(pilot,beforeSha,afterSha);
   const entry = bySource.get(path);
   if (!entry) return false;
   invariant(entry.product === 'podium' && path.startsWith('platforms/podium/'), 'Unexpected migration product: ' + path);
@@ -96,7 +138,7 @@ export function verifyPackageMigrationSource(path, beforeSha, afterSha) {
     const prior = execFileSync('git', ['show', manifest.priorCommit + ':' + path], { cwd: fileURLToPath(root), maxBuffer: 10 * 1024 * 1024 });
     invariant(hash(prior) === entry.priorAdaptedSha && prior.length === entry.priorAdaptedSize, 'Prior migration source mismatch: ' + path);
   }
-  const original = archived(path), adapted = read(path);
+  const original = archived(path), adapted = previousMiddlewareAdoptionBytes(path,entry.adaptedSha) ?? read(path);
   invariant(hash(original) === entry.originalSha && original.length === entry.originalSize, 'Package migration original missing: ' + path);
   invariant(hash(adapted) === entry.adaptedSha && adapted.length === entry.adaptedSize, 'Package migration adapted source mismatch: ' + path);
   assertPackageImportRewrite(path, original, adapted);
@@ -104,6 +146,12 @@ export function verifyPackageMigrationSource(path, beforeSha, afterSha) {
 }
 
 export function verifyPackageMigrationDestination(product, row, content) {
+  const pilot = pilotDestinations.get(row.destination);
+  if (pilot) {
+    invariant(product===pilot.product && row.source===pilot.source && row.state==='template-payload' && row.sha===pilot.originalSha && row.size===pilot.originalSize, 'Middleware pilot source inventory mismatch: '+row.destination);
+    invariant(matches(content,pilot.adaptedSha,pilot.adaptedSize), 'Middleware pilot destination hash mismatch: '+row.destination);
+    return verifyMiddlewarePilot(pilot,pilot.originalSha,pilot.adaptedSha);
+  }
   const entry = byDestination.get(row.destination);
   if (!entry) return false;
   invariant(entry.product === product && entry.source === row.source && entry.originalSha === row.sha && entry.originalSize === row.size, 'Package migration source inventory mismatch: ' + row.destination);

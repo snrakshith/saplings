@@ -1,12 +1,13 @@
 import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import { MemoryRateLimitStore } from './generated/middleware/dist/index.js';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { modules } from '../../shared/modules.ts';
 import type { Repositories } from '../db/contracts.ts';
 import { asyncRoute, errorHandler } from './errors.ts';
-import { requestContext } from './middleware.ts';
+import { requestContext, ingress, sapRateLimit, boundedJson } from './middleware.ts';
 import {pulseSdkRouter} from '../modules/pulse/operations-router.ts';
 import {pigeonSdkRouter} from '../modules/pigeon/delivery-router.ts';
 import {sdkPublicRouter} from '../modules/siza/sdk-router.ts';
@@ -22,23 +23,26 @@ import type { OidcService } from '../identity/oidc.ts';
 export function createApp(repos: Repositories, dist?: string, oidc?: OidcService, harborUpstreams=HarborUpstreams.configured(process.env)) {
   const app = express();
   app.disable('x-powered-by');
+  const rateStore = new MemoryRateLimitStore();
   app.use(requestContext, helmet());
-  app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false,
+  // Independent coarse socket-level admission also covers malformed ingress before
+  // shared context is available; accepted traffic still uses tighter shared limits.
+  app.use(rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: false, legacyHeaders: false,
     handler: (_req, res) => res.status(429).json({ error: 'rate_limited', requestId: res.locals.requestId }) }));
+  app.use(ingress, sapRateLimit(rateStore, 'global', 300));
   app.get('/api/health', (_req, res) => res.set('Cache-Control', 'no-store').json({ status: 'alive' }));
   app.get('/api/ready', asyncRoute(async (_req, res) => {
     res.set('Cache-Control', 'no-store');
     try { await repos.ping(); res.json({ status: 'ready' }); }
     catch { res.status(503).json({ status: 'not_ready' }); }
   }));
-  app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false,
-    handler: (_req, res) => res.status(429).json({ error: 'rate_limited', requestId: res.locals.requestId }) }));
+  app.use('/api', sapRateLimit(rateStore, 'api', 120));
   // Gateway ingress uses bounded raw JSON parsing and a separate consumer auth boundary.
   app.use('/api/gateway/harbor',gatewayRouter(repos,harborUpstreams));
   app.use('/api/gateway/harbor',(_req,res)=>res.status(404).json({error:'gateway_route_not_found',requestId:res.locals.requestId}));
   // Authenticated direct attachments require a bounded base64 envelope above the default JSON ceiling.
-  app.post('/api/siza/support/tickets/:id/attachments/upload',sessionAuth(repos.identity),requirePermission('write'),express.json({limit:'360kb'}));
-  app.use('/api', express.json({ limit: '256kb' }));
+  app.post('/api/siza/support/tickets/:id/attachments/upload',sessionAuth(repos.identity),requirePermission('write'),boundedJson(360 * 1024));
+  app.use('/api', boundedJson(256 * 1024));
   app.use('/api/sdk/pulse',pulseSdkRouter(repos));
   app.use('/api/sdk/pigeon',pigeonSdkRouter(repos));
   app.use('/api/sdk/siza',sdkPublicRouter(repos));

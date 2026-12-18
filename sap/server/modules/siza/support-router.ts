@@ -1,3 +1,5 @@
+import type { Response } from 'express';
+import { validatedHandler, HttpError as MiddlewareError } from '../../app/generated/middleware/dist/index.js';
 import {businessCatalog} from '../../../shared/business.ts';
 import {Router} from 'express';import rules from './closure-rules.cjs';import {validName} from '../../../shared/validation.ts';import {principal,requirePermission} from '../../identity/router.ts';import {asyncRoute,HttpError} from '../../app/errors.ts';import type {Repositories} from '../../db/contracts.ts';
 export function supportRouter(repos:Repositories){
@@ -40,10 +42,23 @@ export function supportRouter(repos:Repositories){
   const {fileId,internal}=req.body??{};if(!validName(req.params.id)||!validName(fileId)||typeof internal!=='boolean')throw new HttpError(400,'invalid_attachment');
   const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const result=await repos.support.attach(actor,repos,req.params.id,fileId,internal);await repos.identity.record(actor,'siza.support.attachment',req.params.id);return result;}));
  }));
- router.post('/tickets/:id/attachments/upload',requirePermission('write'),asyncRoute(async(req,res)=>{
-  const {filename,mime,contentBase64,internal}=req.body??{};if(!validName(req.params.id)||typeof filename!=='string'||typeof mime!=='string'||typeof contentBase64!=='string'||typeof internal!=='boolean')throw new HttpError(400,'invalid_attachment');
-  const actor=principal(res);res.status(201).json(await repos.transaction(async()=>{const result=await repos.support.uploadAttachment(actor,repos,req.params.id,{filename,mime,contentBase64,internal});await repos.identity.record(actor,'siza.support.attachment',req.params.id);return result;}));
- }));
+ const upload = validatedHandler({
+  params: { async safeParseAsync(input: unknown) {
+   const id = (input as { id?: unknown } | undefined)?.id;
+   return validName(id) ? { success: true as const, data: { id } } : { success: false as const, error: { issues: [] } };
+  }},
+  body: { async safeParseAsync(input: unknown) {
+   const { filename, mime, contentBase64, internal } = (input ?? {}) as Record<string, unknown>;
+   return typeof filename === 'string' && typeof mime === 'string' && typeof contentBase64 === 'string' && typeof internal === 'boolean'
+    ? { success: true as const, data: { filename, mime, contentBase64, internal } }
+    : { success: false as const, error: { issues: [] } };
+  }},
+ }, async (req, response) => {
+  const res = response as Response, actor = principal(res), { id } = req.validated.params;
+  res.status(201).json(await repos.transaction(async()=>{const result=await repos.support.uploadAttachment(actor,repos,id,req.validated.body);await repos.identity.record(actor,'siza.support.attachment',id);return result;}));
+ });
+ router.post('/tickets/:id/attachments/upload',requirePermission('write'),(req,res,next)=>upload(req,res,error=>
+  next(error instanceof MiddlewareError && error.code === 'VALIDATION_ERROR' ? new HttpError(400,'invalid_attachment') : error)));
  router.get('/tickets/:id/attachments/:fileId',asyncRoute(async(req,res)=>{
   if(!validName(req.params.id)||!validName(req.params.fileId))throw new HttpError(400,'invalid_attachment');
   res.set('Cache-Control','no-store').json(await repos.support.attachment(principal(res),repos,req.params.id,req.params.fileId));

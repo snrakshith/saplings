@@ -7,13 +7,16 @@
     "start": "node src/siza.mjs",
     "start:platform": "nodemon src/server.js",
     "install:domains": "node scripts/install-domains.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "build:middleware": "node ../../../scripts/build-standalone-middleware.mjs",
+    "prestart": "npm run build:middleware",
+    "prestart:platform": "npm run build:middleware"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
     "express": "^4.19.0",
-    "express-rate-limit": "8.3.2",
+    "express-rate-limit": "8.7.6",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.0.0",
     "multer": "^2.0.2",
@@ -21,6 +24,8 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "nodemon": "^3.1.10"
+    "nodemon": "^3.1.10",
+    "typescript": "5.9.3",
+    "@types/node": "22.20.8"
   }
 }

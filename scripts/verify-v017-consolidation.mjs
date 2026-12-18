@@ -1,6 +1,5 @@
 /** Offline source consistency guard. Does NOT certify production, complete feature implementation or Vitest coverage. */
 import fs from 'node:fs';
-import path from 'node:path';
 const read = (p) => fs.readFileSync(p, 'utf8'),
   manifest = JSON.parse(read('package.json')),
   errors = [];
@@ -11,7 +10,6 @@ const pkgDirs = fs
   .readdirSync('packages')
   .filter((d) => d !== 'xlox-ui' && fs.existsSync(`packages/${d}/package.json`));
 req(manifest.version === '0.17.0', 'Unexpected version');
-req(pkgDirs.length >= 23, 'Expected consolidated workspace packages are missing');
 const names = pkgDirs.map((d) => JSON.parse(read(`packages/${d}/package.json`)));
 req(
   names.every((m) => m.name.startsWith('@saplings/')),
@@ -19,8 +17,37 @@ req(
 );
 const all = new Set(names.map((m) => m.name));
 req(all.size === pkgDirs.length, 'Duplicate package name');
-for (const n of ['@saplings/utils', '@saplings/security', '@saplings/sdk', '@saplings/quality'])
-  req(all.has(n), `Missing ${n}`);
+// Validate the actual durable package identities, not a historical count: legitimate
+// consolidation (such as search into utils) changes the number of workspaces.
+for (const name of [
+  'adapters',
+  'ai',
+  'catalog',
+  'charts',
+  'cli',
+  'data-grid',
+  'icons-native',
+  'icons-web',
+  'infra',
+  'mcp',
+  'middleware',
+  'murph-appui',
+  'murphi-ui',
+  'observability',
+  'plugins',
+  'quality',
+  'sdk',
+  'security',
+  'testing',
+  'types',
+  'uikit',
+  'utils',
+])
+  req(all.has('@saplings/' + name), 'Missing @saplings/' + name);
+req(
+  all.has('@saplings/icons-core') || fs.existsSync('packages/uikit/src/core/icons/types.ts'),
+  'Shared icons core missing',
+);
 for (const n of [
   '@saplings/ui-core',
   '@saplings/search',

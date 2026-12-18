@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { verifyMiddlewareAdoptionSource } from './middleware-adoption-integrity.mjs';
 import { verifyPackageMigrationSource } from './package-migration-integrity.mjs';
 
 const cwd = fileURLToPath(new URL('../../', import.meta.url));
@@ -59,7 +60,7 @@ for (const product of manifest.products) {
       const previousSha = value.split(' ')[2];
       const currentValue = currentRoot.get(path);
       const currentSha = currentValue?.split(' ')[2];
-      if (currentValue && verifyPackageMigrationSource(path, previousSha, currentSha)) {
+      if (currentValue && (verifyMiddlewareAdoptionSource(path, previousSha, currentSha) || verifyPackageMigrationSource(path, previousSha, currentSha))) {
         invariant(currentValue === value.replace(previousSha, currentSha), 'Package migration changed file mode or type: ' + path);
         continue;
       }

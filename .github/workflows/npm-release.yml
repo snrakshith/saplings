@@ -179,6 +179,8 @@ jobs:
           node-version: '26'
       - name: Install locked SAP dependencies
         run: npm ci --ignore-scripts --workspaces=false
+      - name: Build SAP shared middleware
+        run: npm run build:middleware
       - name: Install pinned pnpm
         run: npm install --global pnpm@10.11.0 --ignore-scripts
       - name: Verify actual public-registry archive installation, tests and build

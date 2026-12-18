@@ -1,3 +1,4 @@
+import { requestContext, noStore } from '../generated/middleware/dist/index.js';
 import rateLimit from 'express-rate-limit';
 import express from "express";
 import mongoose from "mongoose";
@@ -23,6 +24,8 @@ import {
 import { loadApiAccessConfig } from "./utils/configLoader.js";
 
 const app = express();
+app.use(requestContext());
+app.use('/api', noStore());
 app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 // Load configuration on startup

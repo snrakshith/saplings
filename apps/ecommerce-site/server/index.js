@@ -1,3 +1,4 @@
+const { requestContext, noStore } = require('./generated/middleware/dist/index.js');
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -8,6 +9,8 @@ const categoryRoutes = require('./routes/categories');
 dotenv.config();
 
 const app = express();
+app.use(requestContext());
+app.use('/api', noStore());
 const PORT = process.env.PORT || 5000;
 
 // Middleware

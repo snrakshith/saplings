@@ -1,3 +1,4 @@
+import { requestContext, noStore } from '../generated/middleware/dist/index.js';
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
@@ -6,6 +7,9 @@ import dcsRoutes from "./routes/dcsRoutes.js";
 import cmsRoutes from "./routes/cmsRoutes.js";
 
 const app = express();
+app.use(requestContext({trustedRequestId: req => process.env.SIZA_INTERNAL === '1' &&
+  ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ? req.headers['x-request-id'] : undefined}));
+app.use('/api', noStore());
 if (process.env.SIZA_INTERNAL === '1') app.set('trust proxy', 'loopback');
 
 // Add CORS middleware

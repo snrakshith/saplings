@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "3fcb7c21227de2b7927d614652c0b55ee2ffb7e1",
+  "snapshotCommit": "034ee885096c0cca4bdf1be54424ade74e3a4c15",
+  "records": [
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/deployment/providers/routes.ts",
+      "destination": "sap/templates/starter/backend/src/deployment/providers/routes.ts",
+      "originalSha": "1e172a202d7b3529341a3dd9db81196a288f967b",
+      "originalSize": 8731,
+      "priorSha": "4b913f8dc03ea8d15f0e25e508c2ca41cb56d0c9",
+      "priorSize": 8735,
+      "adaptedSha": "553afd7f2e14f9a7598c8c9c0d6ec871535d0488",
+      "adaptedSize": 9863,
+      "reason": "MW05-05: mount verified bounded raw callback ingress; retain provider verification and original SDK payment receipt."
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/test/cashfree.mjs",
+      "destination": "sap/templates/starter/backend/test/cashfree.mjs",
+      "originalSha": "9b21a5cdb02142f32a8694a715cdaeaf772659ac",
+      "originalSize": 6220,
+      "priorSha": "9b21a5cdb02142f32a8694a715cdaeaf772659ac",
+      "priorSize": 6220,
+      "adaptedSha": "2b282a394d3cb66ac4bdf62316a14c3bc348811a",
+      "adaptedSize": 6655,
+      "reason": "MW05-05: regress stale signatures, tampered exact bytes and duplicate payment receipt."
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/http/request-policy.ts",
+      "destination": "sap/templates/starter/backend/src/http/request-policy.ts",
+      "originalSha": "7bc8c5815777ebf1c927859f39635a6df34c3dc0",
+      "originalSize": 452,
+      "priorSha": "7bc8c5815777ebf1c927859f39635a6df34c3dc0",
+      "priorSize": 452,
+      "reason": "MW07-04: adopt shared request policy and observability composition while preserving raw provider and identity mounts.",
+      "adaptedSha": "b406b39d5805c2c9d529685f56e74aea56ffb2ed",
+      "adaptedSize": 2216
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/server.ts",
+      "destination": "sap/templates/starter/backend/src/server.ts",
+      "originalSha": "4701718baabc600b120932da38d37e8c53392528",
+      "originalSize": 12080,
+      "priorSha": "ab209f3ea6aed48ea5549c34b4553705ac6f096e",
+      "priorSize": 12084,
+      "reason": "MW07-04: adopt shared request policy and observability composition while preserving raw provider and identity mounts.",
+      "adaptedSha": "da300f06998163492d083cd39f44a73c3998c32b",
+      "adaptedSize": 12143
+    }
+  ]
+}
