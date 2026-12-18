@@ -2,7 +2,9 @@
 
 The reusable libraries under `packages/` publish publicly as `@saplings/*`.
 The root workspace (`saplings`), example apps, and demos are private. Package versions are
-independent. The root version tracks the SDK repository's readiness evidence.
+independent. The root version tracks the SDK repository's readiness evidence. A consolidation must
+never reset a released package name to a lower version: the release workflow checks
+source versions against the public registry's latest tags before planning.
 
 ## Prepare and review a release
 
@@ -46,6 +48,6 @@ Replace package dependencies and imports that use `@sapling/` with `@saplings/`.
 
 ## Inspect a published package
 
-Use the npm package's version selector to inspect `latest` (currently
-`0.17.1`). The older `0.0.0-stage` entries are placeholders. You can inspect
+Use the npm package's version selector or `npm view @saplings/middleware version`
+to inspect the current `latest` tag. The older `0.0.0-stage` entries are placeholders. You can inspect
 the released files with `npm pack @saplings/middleware@latest --dry-run`.

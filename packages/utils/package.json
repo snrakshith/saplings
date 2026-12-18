@@ -1,6 +1,6 @@
 {
   "name": "@saplings/utils",
-  "version": "0.1.0",
+  "version": "0.19.3",
   "description": "Standalone shared utility primitives with licensed upstream implementations.",
   "type": "module",
   "main": "./dist/index.js",
