@@ -1,9 +1,9 @@
-# quality-browser-runtime-react-saplingprofiler — SaplingProfiler (quality-browser-runtime/react)
+# quality-browser-runtime-react-saplingprofiler — SaplingProfiler (quality/src/browser/react)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable public implementation exported by quality-browser-runtime/react.ts.
+Reusable public implementation declared in packages/quality/src/browser/react.ts.
 
 **Primary consumer:** Observability / quality engineer.
 
@@ -25,7 +25,7 @@ Use SaplingProfiler through its public package entry point. The declaration in t
 Add a focused fixture for SaplingProfiler using its actual declaration, then assert success, edge/error cases and the applicable instrumentation acceptance requirements. Test real instrumented runtime on representative workload, verify start/stop and expected samples; compare overhead and redaction.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Source implementation exists; dedicated parity proof pending. This is a specification for the current and target behavior, not a production certification.

@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { SQLiteStore } from '../packages/adapters/src/database/sqlite.ts';
-import { AccessService } from '../packages/kingsman/src/saas-access.ts';
-import { IdentityService } from '../packages/kingsman/src/saas-api-keys.ts';
+import { AccessService } from '../packages/sdk/src/kingsman/saas-access.ts';
+import { IdentityService } from '../packages/sdk/src/kingsman/saas-api-keys.ts';
 const ctx = {
   tenantId: 'alpha',
   actorId: 'operator',

@@ -34,3 +34,6 @@ Runtime files and original license notices are copied from the following upstrea
 ## Layout and licensing
 
 All modules reside directly under `src/`. All upstream license notices (including type declaration licenses) are consolidated verbatim in the package-root `LICENSE`; no nested license files are distributed. Per-module UPSTREAM records retain the original source paths and blob IDs for provenance. Nested package.json files that define CommonJS boundaries are retained.
+
+- Chance: [upstream provenance](src/chance/UPSTREAM.md).
+- HTTP errors: [upstream provenance](src/http-errors/UPSTREAM.md).

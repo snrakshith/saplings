@@ -26,14 +26,14 @@
         "accounts"
       ],
       "sources": [
-        "packages/kingsman/src/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
         "packages/sdk/src/types.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -63,14 +63,14 @@
         "accounts"
       ],
       "sources": [
-        "packages/kingsman/src/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
         "packages/sdk/src/types.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -100,14 +100,14 @@
         "accounts"
       ],
       "sources": [
-        "packages/kingsman/src/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
         "packages/sdk/src/types.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -137,14 +137,14 @@
         "accounts"
       ],
       "sources": [
-        "packages/kingsman/src/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
         "packages/sdk/src/types.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -174,14 +174,14 @@
         "accounts"
       ],
       "sources": [
-        "packages/kingsman/src/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
         "packages/sdk/src/types.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -212,14 +212,14 @@
         "accounts"
       ],
       "sources": [
-        "packages/kingsman/src/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
         "packages/sdk/src/types.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -246,11 +246,11 @@
       "engineeringState": "baseline-reference",
       "domains": [],
       "sources": [
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -279,11 +279,11 @@
       "engineeringState": "baseline-reference",
       "domains": [],
       "sources": [
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -316,14 +316,14 @@
         "accounts"
       ],
       "sources": [
-        "packages/kingsman/src/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
         "packages/sdk/src/types.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -352,11 +352,11 @@
       "engineeringState": "baseline-reference",
       "domains": [],
       "sources": [
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -386,11 +386,11 @@
       "engineeringState": "baseline-reference",
       "domains": [],
       "sources": [
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -418,11 +418,11 @@
       "engineeringState": "baseline-reference",
       "domains": [],
       "sources": [
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -450,11 +450,11 @@
       "engineeringState": "baseline-reference",
       "domains": [],
       "sources": [
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -482,11 +482,11 @@
       "engineeringState": "baseline-reference",
       "domains": [],
       "sources": [
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -518,13 +518,13 @@
       ],
       "sources": [
         "packages/sdk/src/tenancy/resources.ts",
-        "packages/kingsman/src/saas-access.ts",
+        "packages/sdk/src/kingsman/saas-access.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -554,13 +554,13 @@
       ],
       "sources": [
         "packages/sdk/src/tenancy/resources.ts",
-        "packages/kingsman/src/saas-access.ts",
+        "packages/sdk/src/kingsman/saas-access.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -590,13 +590,13 @@
       ],
       "sources": [
         "packages/sdk/src/tenancy/resources.ts",
-        "packages/kingsman/src/saas-access.ts",
+        "packages/sdk/src/kingsman/saas-access.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -625,14 +625,14 @@
         "accounts"
       ],
       "sources": [
-        "packages/kingsman/src/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
         "packages/sdk/src/types.ts",
         "tests/v012.test.mjs",
-        "packages/sdk/src/identity/accounts.ts",
-        "packages/sdk/src/identity/identity.ts",
+        "packages/sdk/src/kingsman/saas-accounts.ts",
+        "packages/sdk/src/kingsman/saas-api-keys.ts",
         "packages/sdk/src/identity/federation.ts",
-        "packages/sdk/src/identity/totp.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/totp.ts",
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -664,7 +664,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -696,7 +696,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -728,7 +728,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -760,7 +760,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -792,7 +792,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -827,7 +827,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -861,13 +861,13 @@
       ],
       "sources": [
         "packages/sdk/src/tenancy/resources.ts",
-        "packages/kingsman/src/saas-access.ts",
+        "packages/sdk/src/kingsman/saas-access.ts",
         "tests/v012.test.mjs",
         "packages/sdk/src/tenancy/offboarding.ts",
         "packages/sdk/src/data/governance.ts",
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -901,13 +901,13 @@
       ],
       "sources": [
         "packages/sdk/src/tenancy/resources.ts",
-        "packages/kingsman/src/saas-access.ts",
+        "packages/sdk/src/kingsman/saas-access.ts",
         "tests/v012.test.mjs",
         "packages/sdk/src/tenancy/offboarding.ts",
         "packages/sdk/src/data/governance.ts",
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -941,13 +941,13 @@
       ],
       "sources": [
         "packages/sdk/src/tenancy/resources.ts",
-        "packages/kingsman/src/saas-access.ts",
+        "packages/sdk/src/kingsman/saas-access.ts",
         "tests/v012.test.mjs",
         "packages/sdk/src/tenancy/offboarding.ts",
         "packages/sdk/src/data/governance.ts",
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -981,13 +981,13 @@
       ],
       "sources": [
         "packages/sdk/src/tenancy/resources.ts",
-        "packages/kingsman/src/saas-access.ts",
+        "packages/sdk/src/kingsman/saas-access.ts",
         "tests/v012.test.mjs",
         "packages/sdk/src/tenancy/offboarding.ts",
         "packages/sdk/src/data/governance.ts",
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -1021,13 +1021,13 @@
       ],
       "sources": [
         "packages/sdk/src/tenancy/resources.ts",
-        "packages/kingsman/src/saas-access.ts",
+        "packages/sdk/src/kingsman/saas-access.ts",
         "tests/v012.test.mjs",
         "packages/sdk/src/tenancy/offboarding.ts",
         "packages/sdk/src/data/governance.ts",
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -1060,7 +1060,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -1092,7 +1092,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -1124,7 +1124,7 @@
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/tenancy/resources.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,
@@ -1155,13 +1155,13 @@
       ],
       "sources": [
         "packages/sdk/src/tenancy/resources.ts",
-        "packages/kingsman/src/saas-access.ts",
+        "packages/sdk/src/kingsman/saas-access.ts",
         "tests/v012.test.mjs",
         "packages/sdk/src/tenancy/offboarding.ts",
         "packages/sdk/src/data/governance.ts",
         "packages/sdk/src/data/domain-policy.ts",
         "packages/sdk/src/runtime/store.ts",
-        "packages/sdk/src/identity/access.ts"
+        "packages/sdk/src/kingsman/saas-access.ts"
       ],
       "testEvidence": "tests/v012.test.mjs",
       "liveAcceptanceVerified": false,

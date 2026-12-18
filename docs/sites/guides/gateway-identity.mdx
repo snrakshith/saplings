@@ -23,8 +23,8 @@ Kingsman issues identity tokens; Harbor verifies ingress credentials and routes 
 This fragment assumes an already constructed Kingsman identity instance and reviewed gateway configuration. The route's JWT plugin config supplies realmRef and audiences. The host must pin the actual permitted realm and audiences.
 
 ```ts
-import { Gateway, type GatewayDependencies } from '@saplings/harbor';
-import type { IdentityPlatform } from '@saplings/kingsman';
+import { Gateway, type GatewayDependencies } from '@saplings/sdk/harbor';
+import type { IdentityPlatform } from '@saplings/sdk/kingsman';
 
 function verifier(identity: IdentityPlatform, expectedRealmRef: string) {
   const verifyJwt: NonNullable<GatewayDependencies['verifyJwt']> =
@@ -51,7 +51,7 @@ This local, in-process example demonstrates the signer/verifier contract without
 import { generateKeyPairSync } from 'node:crypto';
 import {
   createPrincipalAssertionSigner, createPrincipalAssertionVerifier,
-} from '@saplings/harbor';
+} from '@saplings/sdk/harbor';
 
 const keys = generateKeyPairSync('ed25519');
 const claimed = new Set<string>(); // single-process demo only
@@ -95,4 +95,4 @@ Expect the subject then a replay rejection. The demo nonce set is deliberately n
 
 Rotate keys with a coordinated rollout, test restart behavior, and keep private authenticated service transport. Do not expose internal API endpoints directly to the public Internet. The signed assertion mechanism is opt-in; verify that every protected receiver actually requires it before removing legacy trust.
 
-See [Harbor](/packages/harbor), [Kingsman](/packages/kingsman), [adapters](/packages/adapters) and [SDK security](/sdk/security).
+See [Harbor](/packages/sdk#consolidated-modules), [Kingsman](/packages/sdk#consolidated-modules), [adapters](/packages/adapters) and [SDK security](/sdk/security).

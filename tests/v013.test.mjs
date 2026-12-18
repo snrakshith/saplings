@@ -15,7 +15,7 @@ import {
   MemoryRateLimitStore,
   loadGatewayConfig,
   validateGatewayConfig,
-} from '@saplings/harbor';
+} from '@saplings/sdk/harbor';
 import {
   IdentityPlatform,
   IdentityError,
@@ -23,7 +23,7 @@ import {
   createIdentityHttpHandler,
   loadRealmConfig,
   validateRealmConfig,
-} from '@saplings/kingsman';
+} from '@saplings/sdk/kingsman';
 import { createSapling } from '@saplings/sdk';
 const gatewayFixture = JSON.parse(
   readFileSync('platforms/podium/templates/starter/examples/platform/GatewayConfig.json', 'utf8'),

@@ -1,21 +1,21 @@
-# middleware-index-errorhandler — errorHandler (middleware/index)
+# middleware-index-errorhandler — errorHandler (middleware/src/index)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/middleware/src/index.ts:22`
+- `packages/middleware/src/index.ts:192`
 - `packages/middleware/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export function errorHandler(config:MiddlewareConfig={})
+export function errorHandler(config: MiddlewareConfig = {})
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/middleware export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Validate input before mutation, forward errors exactly once, handle timeout/cancellation and avoid duplicate responses; distributed idempotency needs durable store.

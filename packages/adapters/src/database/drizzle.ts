@@ -1,4 +1,4 @@
-import type { Event, Scope } from '@saplings/miner';
+import type { Event, Scope } from '@saplings/sdk/miner';
 import { eq, and, gt, asc, sql, or } from 'drizzle-orm';
 import { pgTable, text, jsonb, primaryKey, timestamp } from 'drizzle-orm/pg-core';
 import type { ResourceCursor, ResourceRecord, Store } from '@saplings/sdk';

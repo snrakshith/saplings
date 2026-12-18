@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { atomic, requireActiveTenant } from '../runtime/primitives.js';
 import { transactionalHttpOperation } from '../runtime/transactional-processing.js';
 import type { ActorContext, Store } from '../types.js';
-import { AccessService } from '../identity/access.js';
+import { AccessService } from '../kingsman/saas-access.js';
 import { AuditService } from '../audit/audit.js';
 import { SaplingError } from '../types.js';
 export interface Flag {

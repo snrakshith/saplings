@@ -7,7 +7,6 @@
     },
     "peerDependencies": {
       "@saplings/sdk": "^0.19.4",
-      "@saplings/miner": "^0.1.0",
       "@aws-sdk/client-s3": "^3.0.0",
       "@aws-sdk/client-sesv2": "^3.0.0",
       "@aws-sdk/client-sns": "^3.0.0",
@@ -25,32 +24,11 @@
     "source": "packages/ai"
   },
   {
-    "package": "@saplings/backend-quality",
-    "version": "0.18.9",
-    "dependencies": {
-      "@saplings/quality-core": "workspace:*",
-      "autocannon": "^8.0.0",
-      "@saplings/quality-node-diagnostics": "workspace:*",
-      "vitest": "5.0.0"
-    },
-    "peerDependencies": {
-      "@saplings/sdk": "workspace:*"
-    },
-    "source": "packages/backend-quality"
-  },
-  {
     "package": "@saplings/catalog",
     "version": "0.18.0",
     "dependencies": {},
     "peerDependencies": {},
     "source": "packages/catalog"
-  },
-  {
-    "package": "@saplings/chance",
-    "version": "0.1.0",
-    "dependencies": {},
-    "peerDependencies": {},
-    "source": "packages/chance"
   },
   {
     "package": "@saplings/charts",
@@ -65,14 +43,12 @@
     "package": "@saplings/cli",
     "version": "0.21.5",
     "dependencies": {
-      "@saplings/backend-quality": "workspace:*",
       "@saplings/catalog": "workspace:*",
-      "@saplings/frontend-quality": "workspace:*",
       "@saplings/mcp": "workspace:*",
-      "@saplings/quality-core": "workspace:*",
       "@saplings/sdk": "workspace:*",
       "@saplings/security": "workspace:*",
-      "playwright": "1.65.1"
+      "playwright": "1.65.1",
+      "@saplings/quality": "workspace:*"
     },
     "peerDependencies": {},
     "source": "packages/cli"
@@ -85,44 +61,6 @@
       "react": "^18.2.0 || ^19.0.0"
     },
     "source": "packages/data-grid"
-  },
-  {
-    "package": "@saplings/frontend-quality",
-    "version": "0.17.3",
-    "dependencies": {
-      "@saplings/quality-core": "workspace:*",
-      "playwright": "1.65.1",
-      "@axe-core/playwright": "^4.14.1",
-      "pixelmatch": "^8.0.0",
-      "pngjs": "^7.0.0",
-      "@saplings/quality-browser-runtime": "workspace:*"
-    },
-    "peerDependencies": {
-      "react": ">=18"
-    },
-    "source": "packages/frontend-quality"
-  },
-  {
-    "package": "@saplings/harbor",
-    "version": "0.18.0",
-    "dependencies": {
-      "yaml": "^2.8.1"
-    },
-    "peerDependencies": {},
-    "source": "packages/harbor"
-  },
-  {
-    "package": "@saplings/http-errors",
-    "version": "0.1.0",
-    "dependencies": {
-      "depd": "~2.0.0",
-      "inherits": "~2.0.4",
-      "setprototypeof": "~1.2.0",
-      "statuses": "~2.0.2",
-      "toidentifier": "~1.0.1"
-    },
-    "peerDependencies": {},
-    "source": "packages/http-errors"
   },
   {
     "package": "@saplings/icons-core",
@@ -165,13 +103,6 @@
     "source": "packages/infra"
   },
   {
-    "package": "@saplings/kingsman",
-    "version": "0.17.4",
-    "dependencies": {},
-    "peerDependencies": {},
-    "source": "packages/kingsman"
-  },
-  {
     "package": "@saplings/mcp",
     "version": "0.5.3",
     "dependencies": {
@@ -195,13 +126,6 @@
       "multer": "^2.0.2"
     },
     "source": "packages/middleware"
-  },
-  {
-    "package": "@saplings/miner",
-    "version": "0.1.0",
-    "dependencies": {},
-    "peerDependencies": {},
-    "source": "packages/miner"
   },
   {
     "package": "@saplings/murph-appui",
@@ -247,55 +171,36 @@
     "source": "packages/plugins"
   },
   {
-    "package": "@saplings/quality-browser-runtime",
-    "version": "0.18.0",
+    "package": "@saplings/quality",
+    "version": "0.1.0",
     "dependencies": {
+      "@axe-core/playwright": "^4.14.1",
+      "@saplings/observability": "workspace:*",
+      "autocannon": "^8.0.0",
+      "jiti": "^2.6.0",
+      "pixelmatch": "^8.0.0",
+      "playwright": "1.65.1",
+      "pngjs": "^7.0.0",
+      "vitest": "5.0.0",
       "web-vitals": "^6.2.3"
     },
     "peerDependencies": {
       "react": ">=18"
     },
-    "source": "packages/quality-browser-runtime"
-  },
-  {
-    "package": "@saplings/quality-contracts",
-    "version": "0.17.2",
-    "dependencies": {},
-    "peerDependencies": {},
-    "source": "packages/quality-contracts"
-  },
-  {
-    "package": "@saplings/quality-core",
-    "version": "0.17.2",
-    "dependencies": {
-      "jiti": "^2.6.0",
-      "@saplings/quality-contracts": "workspace:*"
-    },
-    "peerDependencies": {},
-    "source": "packages/quality-core"
-  },
-  {
-    "package": "@saplings/quality-node-diagnostics",
-    "version": "0.17.8",
-    "dependencies": {
-      "@saplings/observability": "workspace:*"
-    },
-    "peerDependencies": {},
-    "source": "packages/quality-node-diagnostics"
+    "source": "packages/quality"
   },
   {
     "package": "@saplings/sdk",
     "version": "0.19.4",
     "dependencies": {
       "@saplings/catalog": "workspace:*",
-      "@saplings/harbor": "workspace:*",
-      "@saplings/kingsman": "workspace:*",
       "@saplings/middleware": "workspace:*",
       "@saplings/observability": "workspace:*",
-      "@saplings/quality-contracts": "workspace:*",
       "@saplings/security": "workspace:*",
       "@saplings/types": "workspace:*",
-      "@saplings/uikit": "workspace:*"
+      "@saplings/uikit": "workspace:*",
+      "yaml": "^2.8.1",
+      "@saplings/quality": "workspace:*"
     },
     "peerDependencies": {
       "ws": "^8.23.1",
@@ -308,15 +213,7 @@
     "version": "0.17.6",
     "dependencies": {
       "@saplings/types": "workspace:*",
-      "@saplings/catalog": "workspace:*"
-    },
-    "peerDependencies": {},
-    "source": "packages/security"
-  },
-  {
-    "package": "@saplings/security-primitives",
-    "version": "0.1.0",
-    "dependencies": {
+      "@saplings/catalog": "workspace:*",
       "jws": "4.0.1",
       "lodash.includes": "4.3.0",
       "lodash.isboolean": "3.0.3",
@@ -331,7 +228,7 @@
       "vary": "1.1.2"
     },
     "peerDependencies": {},
-    "source": "packages/security-primitives"
+    "source": "packages/security"
   },
   {
     "package": "@saplings/testing",
@@ -369,7 +266,12 @@
     "version": "0.1.0",
     "dependencies": {
       "dijkstrajs": "1.0.2",
-      "pngjs": "5.0.0"
+      "pngjs": "5.0.0",
+      "depd": "~2.0.0",
+      "inherits": "~2.0.4",
+      "setprototypeof": "~1.2.0",
+      "statuses": "~2.0.2",
+      "toidentifier": "~1.0.1"
     },
     "peerDependencies": {},
     "source": "packages/utils"

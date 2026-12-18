@@ -20,11 +20,11 @@ if (
   throw Error('Inventory mismatch');
 const refs = {
   identity: [
-    'identity/accounts.ts',
-    'identity/identity.ts',
+    'kingsman/saas-accounts.ts',
+    'kingsman/saas-api-keys.ts',
     'identity/federation.ts',
-    'identity/totp.ts',
-    'identity/access.ts',
+    'kingsman/totp.ts',
+    'kingsman/saas-access.ts',
   ],
   tenancy: [
     'tenancy/offboarding.ts',
@@ -32,7 +32,7 @@ const refs = {
     'data/domain-policy.ts',
     'tenancy/resources.ts',
     'runtime/store.ts',
-    'identity/access.ts',
+    'kingsman/saas-access.ts',
   ],
   billing: [
     'billing/billing.ts',

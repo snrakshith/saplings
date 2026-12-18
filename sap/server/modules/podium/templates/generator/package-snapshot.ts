@@ -1,12 +1,17 @@
 // Source package manifests after consolidation; not installed or registry-verified evidence.
-export const packageSnapshot=[
+export const packageSnapshot = [
   {
     "name": "@saplings/adapters",
     "version": "0.3.4",
     "dependencies": {
       "@saplings/types": "workspace:*",
       "@saplings/sdk": "^0.19.4",
-      "@saplings/miner": "^0.1.0"
+      "@aws-sdk/client-s3": "^3.0.0",
+      "@aws-sdk/client-sesv2": "^3.0.0",
+      "@aws-sdk/client-sns": "^3.0.0",
+      "@aws-sdk/s3-request-presigner": "^3.0.0",
+      "drizzle-orm": "^0.45.2",
+      "pg": "^8.0.0"
     }
   },
   {
@@ -22,13 +27,8 @@ export const packageSnapshot=[
   {
     "name": "@saplings/data-grid",
     "version": "0.4.0",
-    "dependencies": {}
-  },
-  {
-    "name": "@saplings/harbor",
-    "version": "0.18.0",
     "dependencies": {
-      "yaml": "^2.8.1"
+      "react": "^18.2.0 || ^19.0.0"
     }
   },
   {
@@ -39,25 +39,20 @@ export const packageSnapshot=[
     }
   },
   {
-    "name": "@saplings/kingsman",
-    "version": "0.17.4",
-    "dependencies": {}
-  },
-  {
     "name": "@saplings/middleware",
     "version": "0.18.0",
-    "dependencies": {}
-  },
-  {
-    "name": "@saplings/miner",
-    "version": "0.1.0",
-    "dependencies": {}
+    "dependencies": {
+      "compression": "^1.8.0",
+      "multer": "^2.0.2"
+    }
   },
   {
     "name": "@saplings/murph-appui",
     "version": "0.18.3",
     "dependencies": {
-      "@saplings/uikit": "workspace:*"
+      "@saplings/uikit": "workspace:*",
+      "react": "^19.3.0",
+      "react-native": ">=0.88.0 <0.90.0"
     }
   },
   {
@@ -66,7 +61,9 @@ export const packageSnapshot=[
     "dependencies": {
       "@emotion/react": "^11.13.3",
       "@emotion/styled": "^11.13.0",
-      "@saplings/uikit": "workspace:*"
+      "@saplings/uikit": "workspace:*",
+      "react": "^18.3.0 || ^19.0.0",
+      "react-dom": "^18.3.0 || ^19.0.0"
     }
   },
   {
@@ -78,22 +75,19 @@ export const packageSnapshot=[
     }
   },
   {
-    "name": "@saplings/quality-browser-runtime",
-    "version": "0.18.0",
+    "name": "@saplings/quality",
+    "version": "0.1.0",
     "dependencies": {
-      "web-vitals": "^6.2.3"
-    }
-  },
-  {
-    "name": "@saplings/quality-contracts",
-    "version": "0.17.2",
-    "dependencies": {}
-  },
-  {
-    "name": "@saplings/quality-node-diagnostics",
-    "version": "0.17.8",
-    "dependencies": {
-      "@saplings/observability": "workspace:*"
+      "@axe-core/playwright": "^4.14.1",
+      "@saplings/observability": "workspace:*",
+      "autocannon": "^8.0.0",
+      "jiti": "^2.6.0",
+      "pixelmatch": "^8.0.0",
+      "playwright": "1.65.1",
+      "pngjs": "^7.0.0",
+      "vitest": "5.0.0",
+      "web-vitals": "^6.2.3",
+      "react": ">=18"
     }
   },
   {
@@ -101,14 +95,15 @@ export const packageSnapshot=[
     "version": "0.19.4",
     "dependencies": {
       "@saplings/catalog": "workspace:*",
-      "@saplings/harbor": "workspace:*",
-      "@saplings/kingsman": "workspace:*",
       "@saplings/middleware": "workspace:*",
       "@saplings/observability": "workspace:*",
-      "@saplings/quality-contracts": "workspace:*",
       "@saplings/security": "workspace:*",
       "@saplings/types": "workspace:*",
-      "@saplings/uikit": "workspace:*"
+      "@saplings/uikit": "workspace:*",
+      "yaml": "^2.8.1",
+      "@saplings/quality": "workspace:*",
+      "ws": "^8.23.1",
+      "socket.io": "^4.0.0"
     }
   },
   {
@@ -116,7 +111,19 @@ export const packageSnapshot=[
     "version": "0.17.6",
     "dependencies": {
       "@saplings/types": "workspace:*",
-      "@saplings/catalog": "workspace:*"
+      "@saplings/catalog": "workspace:*",
+      "jws": "4.0.1",
+      "lodash.includes": "4.3.0",
+      "lodash.isboolean": "3.0.3",
+      "lodash.isinteger": "4.0.4",
+      "lodash.isnumber": "3.0.3",
+      "lodash.isplainobject": "4.0.6",
+      "lodash.isstring": "4.0.1",
+      "lodash.once": "4.1.1",
+      "ms": "2.1.3",
+      "object-assign": "4.1.1",
+      "semver": "7.8.6",
+      "vary": "1.1.2"
     }
   },
   {
@@ -132,7 +139,10 @@ export const packageSnapshot=[
       "intl-messageformat": "12.2.1",
       "zod": "4.6.7",
       "@saplings/utils": "workspace:*",
-      "@saplings/sdk": "workspace:^"
+      "react": "^18.2.0 || ^19.0.0",
+      "@saplings/sdk": "workspace:^",
+      "graphql": "^16.11.0",
+      "sharp": "^0.35.6"
     }
   },
   {
@@ -140,7 +150,12 @@ export const packageSnapshot=[
     "version": "0.1.0",
     "dependencies": {
       "dijkstrajs": "1.0.2",
-      "pngjs": "5.0.0"
+      "pngjs": "5.0.0",
+      "depd": "~2.0.0",
+      "inherits": "~2.0.4",
+      "setprototypeof": "~1.2.0",
+      "statuses": "~2.0.2",
+      "toidentifier": "~1.0.1"
     }
   }
 ] as const;

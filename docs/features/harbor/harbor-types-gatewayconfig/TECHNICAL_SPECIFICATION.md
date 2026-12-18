@@ -1,21 +1,35 @@
-# harbor-types-gatewayconfig — GatewayConfig (harbor/types)
+# harbor-types-gatewayconfig — GatewayConfig (sdk/src/harbor/types)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/types.ts:9`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/types.ts:68`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface GatewayConfig {apiVersion:'gateway.sapling.dev/v1alpha1';kind:'GatewayConfig';metadata:{name:string;workspace?:string;environment?:string};spec:{secretStoreRefs?:string[];certificates?:{name:string;cert:string;key:string;snis?:string[]}[];upstreams:Upstream[];services:GatewayServiceConfig[];plugins?:PluginConfig[];consumers?:GatewayConsumer[];consumerGroups?:{name:string;plugins?:PluginConfig[]}[];observability?:Record<string,unknown>}}
+export interface GatewayConfig {
+  apiVersion: 'gateway.sapling.dev/v1alpha1';
+  kind: 'GatewayConfig';
+  metadata: { name: string; workspace?: string; environment?: string };
+  spec: {
+    secretStoreRefs?: string[];
+    certificates?: { name: string; cert: string; key: string; snis?: string[] }[];
+    upstreams: Upstream[];
+    services: GatewayServiceConfig[];
+    plugins?: PluginConfig[];
+    consumers?: GatewayConsumer[];
+    consumerGroups?: { name: string; plugins?: PluginConfig[] }[];
+    observability?: Record<string, unknown>;
+  };
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

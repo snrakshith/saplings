@@ -1,9 +1,9 @@
-# quality-browser-runtime-index-startfrontendobservability — startFrontendObservability (quality-browser-runtime/index)
+# quality-browser-runtime-index-startfrontendobservability — startFrontendObservability (quality/src/browser/index)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable public implementation exported by quality-browser-runtime/index.ts.
+Reusable public implementation declared in packages/quality/src/browser/index.ts.
 
 **Primary consumer:** Observability / quality engineer.
 
@@ -25,7 +25,7 @@ Use startFrontendObservability through its public package entry point. The decla
 Add a focused fixture for startFrontendObservability using its actual declaration, then assert success, edge/error cases and the applicable instrumentation acceptance requirements. Test real instrumented runtime on representative workload, verify start/stop and expected samples; compare overhead and redaction.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Source implementation exists; dedicated parity proof pending. This is a specification for the current and target behavior, not a production certification.

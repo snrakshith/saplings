@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { ResourceService } from '../packages/sdk/dist/index.js';
-import { MemoryRateLimitStore } from '../packages/harbor/dist/index.js';
+import { MemoryRateLimitStore } from '../packages/sdk/dist/harbor/index.js';
 
 test('bounded resource pages apply record authorization before offset and limit', async () => {
   const rows = ['denied', 'skip', 'result'].map((id) => ({ id, createdAt: '2026-01-01' }));

@@ -1,25 +1,29 @@
-# harbor-state-gatewaytransactionalbanstore — GatewayTransactionalBanStore (harbor/state)
+# harbor-state-gatewaytransactionalbanstore — GatewayTransactionalBanStore (sdk/src/harbor/state)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/state.ts:31`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/state.ts:55`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
 export class GatewayTransactionalBanStore implements GatewayBanStore {
-constructor(private store:GatewayStateStore,private now:()=>number=Date.now,private namespace='sapling-gateway-control')
-async isBanned(ip:string)
-async ban(ip:string,ttlMs:number)
+constructor(
+    private store: GatewayStateStore,
+    private now: () => number = Date.now,
+    private namespace = 'sapling-gateway-control',
+  )
+async isBanned(ip: string)
+async ban(ip: string, ttlMs: number)
 }
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Route matching then ordered plugin policy, bounded buffering, stable target choice, safe retries, health/circuit recovery and explicit shutdown.

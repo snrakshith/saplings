@@ -1,21 +1,24 @@
-# middleware-index-cachestore — CacheStore (middleware/index)
+# middleware-index-cachestore — CacheStore (middleware/src/index)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/middleware/src/index.ts:24`
+- `packages/middleware/src/index.ts:229`
 - `packages/middleware/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface CacheStore {get(key:string):Promise<{expiresAt:number;body:unknown}|undefined>;set(key:string,value:{expiresAt:number;body:unknown}):Promise<void>}
+export interface CacheStore {
+  get(key: string): Promise<{ expiresAt: number; body: unknown } | undefined>;
+  set(key: string, value: { expiresAt: number; body: unknown }): Promise<void>;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/middleware export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

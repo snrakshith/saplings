@@ -531,7 +531,7 @@ R5 — console/src/web/app/OperatorGrants.tsx (60–185); console/src/server/rou
 R6 — console/src/web/app/CustomerPortal.tsx (94–276); CustomerAccounts.tsx (74–138);
 console/src/server/routes/customer.ts (56–239).
 R7 — console/src/web/app/AccessPreview.tsx (35–107); ConsoleAudit.tsx (38–67).
-R8 — packages/kingsman/src/saas-accounts.ts (64–239), saas-membership.ts (4–23); saas-api-keys.ts (path only);
+R8 — packages/sdk/src/kingsman/saas-accounts.ts (64–239), saas-membership.ts (4–23); saas-api-keys.ts (path only);
 packages/authorization/src/index.ts (2–3).
 R9 — console/src/web/tenants/KingsmanRuntimeAdmin.tsx (74–240); console/src/server/routes/runtime-tenant.ts (69–
 163); identity-provisioning.ts (targeted inspection).

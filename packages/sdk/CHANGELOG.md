@@ -74,9 +74,9 @@
 - Updated dependencies [4abba0b]
 - Updated dependencies [4abba0b]
   - @saplings/middleware@0.18.0
-  - @saplings/harbor@0.18.0
+  - @saplings/sdk/harbor@0.18.0
   - @saplings/realtime@0.17.4
-  - @saplings/kingsman@0.17.4
+  - @saplings/sdk/kingsman@0.17.4
 
 ## 0.17.5
 
@@ -91,8 +91,8 @@
 
 - 98f90ee: Harden required MFA, trusted proxy identity, SDK authorization, SSE backpressure, and native email validation, login attempt limits, concurrent config reads, and memoization of failing requests.
 - Updated dependencies [98f90ee]
-  - @saplings/kingsman@0.17.3
-  - @saplings/harbor@0.17.3
+  - @saplings/sdk/kingsman@0.17.3
+  - @saplings/sdk/harbor@0.17.3
   - @saplings/realtime@0.17.3
 
 ## 0.17.3
@@ -113,8 +113,8 @@
   Use the single sapling executable for catalog, scan, doctor, and quality commands. Install @saplings/cli and replace sapling-quality with sapling quality. Replace sapling-quality-legacy with sapling quality legacy.
 - Updated dependencies [886be53]
   - @saplings/catalog@0.17.2
-  - @saplings/harbor@0.17.2
-  - @saplings/kingsman@0.17.2
+  - @saplings/sdk/harbor@0.17.2
+  - @saplings/sdk/kingsman@0.17.2
   - @saplings/middleware@0.17.2
   - @saplings/quality-contracts@0.17.2
   - @saplings/realtime@0.17.2
@@ -127,8 +127,8 @@
 - cf8fe00: Prepare the reusable Sapling packages for their first release under the `@saplings` npm scope. Include package license notices and publish installable tarballs with resolved internal dependencies.
 - Updated dependencies [cf8fe00]
   - @saplings/catalog@0.17.1
-  - @saplings/harbor@0.17.1
-  - @saplings/kingsman@0.17.1
+  - @saplings/sdk/harbor@0.17.1
+  - @saplings/sdk/kingsman@0.17.1
   - @saplings/middleware@0.17.1
   - @saplings/quality-contracts@0.17.1
   - @saplings/realtime@0.17.1

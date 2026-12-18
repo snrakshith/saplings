@@ -1,6 +1,6 @@
 # Product Requirements Document — Frontend Quality
 
-**Product:** `@saplings/frontend-quality` | **Primary targets:** React, TypeScript, browser applications
+**Product:** `@saplings/quality/frontend` | **Primary targets:** React, TypeScript, browser applications
 
 ## 1. Background
 

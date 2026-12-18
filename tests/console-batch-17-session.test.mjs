@@ -6,7 +6,7 @@ import {
   memoryBrowserState,
   sqliteBrowserState,
 } from '../platforms/podium/src/server/browser-state.ts';
-import { authorizationCodeClient } from '../packages/kingsman/src/authorization-code-client.ts';
+import { authorizationCodeClient } from '../packages/sdk/src/kingsman/authorization-code-client.ts';
 const entry = {
   token: 'access-private',
   refreshToken: 'refresh-private',

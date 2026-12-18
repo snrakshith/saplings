@@ -62,6 +62,10 @@ Day.js includes all upstream plugin and locale sources at the pinned revision. Q
 
 Each library lives directly under `src/`. The package-root LICENSE retains all original upstream copyright and license notices. Module-specific provenance remains in UPSTREAM.md files. Subpath exports are unchanged.
 
+## Seeded data generation and HTTP errors
+
+Import `Chance` or `createHttpError` from the root, or use the CommonJS/ESM-compatible subpaths `@saplings/utils/chance` and `@saplings/utils/http-errors`. Each module retains its original implementation, declarations, README and upstream license under `src/`.
+
 ## Search
 
 Use `@saplings/utils/search` for local ranked search, facets, provider contracts, memory indexing and the SQLite FTS5 adapter. The root also exposes a `search` namespace. SQLite adapters accept a database injected by the server; they do not import a Node driver. The timing functions live in the same package and remain shared with UIKit.

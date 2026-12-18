@@ -1,4 +1,8 @@
-import { loadGatewayConfig, type GatewayConfig, type GatewayDependencies } from '@saplings/harbor';
+import {
+  loadGatewayConfig,
+  type GatewayConfig,
+  type GatewayDependencies,
+} from '@saplings/sdk/harbor';
 import { project, tenant } from './project.ts';
 
 export const sdkCatalogPath = '/api/starter/catalog';

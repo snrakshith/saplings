@@ -34,30 +34,12 @@ importers:
       '@saplings/adapters':
         specifier: workspace:*
         version: link:packages/adapters
-      '@saplings/backend-quality':
-        specifier: workspace:*
-        version: link:packages/backend-quality
       '@saplings/catalog':
         specifier: workspace:*
         version: link:packages/catalog
-      '@saplings/chance':
-        specifier: workspace:*
-        version: link:packages/chance
       '@saplings/cli':
         specifier: workspace:*
         version: link:packages/cli
-      '@saplings/frontend-quality':
-        specifier: workspace:*
-        version: link:packages/frontend-quality
-      '@saplings/harbor':
-        specifier: workspace:*
-        version: link:packages/harbor
-      '@saplings/http-errors':
-        specifier: workspace:*
-        version: link:packages/http-errors
-      '@saplings/kingsman':
-        specifier: workspace:*
-        version: link:packages/kingsman
       '@saplings/middleware':
         specifier: workspace:*
         version: link:packages/middleware
@@ -70,27 +52,15 @@ importers:
       '@saplings/observability':
         specifier: workspace:*
         version: link:packages/observability
-      '@saplings/quality-browser-runtime':
+      '@saplings/quality':
         specifier: workspace:*
-        version: link:packages/quality-browser-runtime
-      '@saplings/quality-contracts':
-        specifier: workspace:*
-        version: link:packages/quality-contracts
-      '@saplings/quality-core':
-        specifier: workspace:*
-        version: link:packages/quality-core
-      '@saplings/quality-node-diagnostics':
-        specifier: workspace:*
-        version: link:packages/quality-node-diagnostics
+        version: link:packages/quality
       '@saplings/sdk':
         specifier: workspace:*
         version: link:packages/sdk
       '@saplings/security':
         specifier: workspace:*
         version: link:packages/security
-      '@saplings/security-primitives':
-        specifier: workspace:*
-        version: link:packages/security-primitives
       '@saplings/types':
         specifier: workspace:*
         version: link:packages/types
@@ -257,9 +227,6 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: ^3.0.0
         version: 3.1186.0
-      '@saplings/miner':
-        specifier: workspace:*
-        version: link:../miner
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -278,34 +245,7 @@ importers:
 
   packages/ai: {}
 
-  packages/backend-quality:
-    dependencies:
-      '@saplings/quality-core':
-        specifier: workspace:*
-        version: link:../quality-core
-      '@saplings/quality-node-diagnostics':
-        specifier: workspace:*
-        version: link:../quality-node-diagnostics
-      '@saplings/sdk':
-        specifier: workspace:*
-        version: link:../sdk
-      autocannon:
-        specifier: ^8.0.0
-        version: 8.0.0
-      vitest:
-        specifier: 5.0.0
-        version: 5.0.0(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/coverage-v8@5.0.0)(vite@7.3.8(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
-    devDependencies:
-      '@types/autocannon':
-        specifier: ^7.12.7
-        version: 7.12.7
-      '@types/node':
-        specifier: ^26.0.0
-        version: 26.6.11
-
   packages/catalog: {}
-
-  packages/chance: {}
 
   packages/charts:
     devDependencies:
@@ -318,21 +258,15 @@ importers:
 
   packages/cli:
     dependencies:
-      '@saplings/backend-quality':
-        specifier: workspace:*
-        version: link:../backend-quality
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../catalog
-      '@saplings/frontend-quality':
-        specifier: workspace:*
-        version: link:../frontend-quality
       '@saplings/mcp':
         specifier: workspace:*
         version: link:../mcp
-      '@saplings/quality-core':
+      '@saplings/quality':
         specifier: workspace:*
-        version: link:../quality-core
+        version: link:../quality
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../sdk
@@ -351,71 +285,6 @@ importers:
       react:
         specifier: ^19.2.0
         version: 19.3.1
-
-  packages/frontend-quality:
-    dependencies:
-      '@axe-core/playwright':
-        specifier: ^4.14.1
-        version: 4.14.1(playwright-core@1.65.1)
-      '@saplings/quality-browser-runtime':
-        specifier: workspace:*
-        version: link:../quality-browser-runtime
-      '@saplings/quality-core':
-        specifier: workspace:*
-        version: link:../quality-core
-      pixelmatch:
-        specifier: ^8.0.0
-        version: 8.0.0
-      playwright:
-        specifier: 1.65.1
-        version: 1.65.1
-      pngjs:
-        specifier: ^7.0.0
-        version: 7.0.0
-      react:
-        specifier: '>=18'
-        version: 19.3.1
-    devDependencies:
-      '@types/pixelmatch':
-        specifier: ^5.2.6
-        version: 5.2.6
-      '@types/pngjs':
-        specifier: ^6.0.5
-        version: 6.0.5
-      '@types/react':
-        specifier: ^19.2.0
-        version: 19.3.3
-
-  packages/harbor:
-    dependencies:
-      yaml:
-        specifier: ^2.8.1
-        version: 2.9.1
-    devDependencies:
-      '@types/node':
-        specifier: ^26.0.0
-        version: 26.6.11
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-
-  packages/http-errors:
-    dependencies:
-      depd:
-        specifier: ~2.0.0
-        version: 2.0.0
-      inherits:
-        specifier: ~2.0.4
-        version: 2.0.4
-      setprototypeof:
-        specifier: ~1.2.0
-        version: 1.2.0
-      statuses:
-        specifier: ~2.0.2
-        version: 2.0.2
-      toidentifier:
-        specifier: ~1.0.1
-        version: 1.0.1
 
   packages/icons-core: {}
 
@@ -457,15 +326,6 @@ importers:
         specifier: workspace:*
         version: link:../types
 
-  packages/kingsman:
-    devDependencies:
-      '@types/node':
-        specifier: ^26.0.0
-        version: 26.6.11
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
-
   packages/mcp:
     dependencies:
       '@modelcontextprotocol/express':
@@ -505,8 +365,6 @@ importers:
       multer:
         specifier: ^2.0.2
         version: 2.5.0
-
-  packages/miner: {}
 
   packages/murph-appui:
     dependencies:
@@ -573,65 +431,81 @@ importers:
 
   packages/plugins: {}
 
-  packages/quality-browser-runtime:
+  packages/quality:
     dependencies:
+      '@axe-core/playwright':
+        specifier: ^4.14.1
+        version: 4.14.1(playwright-core@1.65.1)
+      '@saplings/observability':
+        specifier: workspace:*
+        version: link:../observability
+      autocannon:
+        specifier: ^8.0.0
+        version: 8.0.0
+      jiti:
+        specifier: ^2.6.0
+        version: 2.7.0
+      pixelmatch:
+        specifier: ^8.0.0
+        version: 8.0.0
+      playwright:
+        specifier: 1.65.1
+        version: 1.65.1
+      pngjs:
+        specifier: ^7.0.0
+        version: 7.0.0
       react:
         specifier: '>=18'
         version: 19.3.1
+      vitest:
+        specifier: 5.0.0
+        version: 5.0.0(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/coverage-v8@5.0.0)(vite@7.3.8(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
       web-vitals:
         specifier: ^6.2.3
         version: 6.2.3
     devDependencies:
+      '@types/autocannon':
+        specifier: ^7.12.7
+        version: 7.12.7
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.11
+      '@types/pixelmatch':
+        specifier: ^5.2.6
+        version: 5.2.6
+      '@types/pngjs':
+        specifier: ^6.0.5
+        version: 6.0.5
       '@types/react':
-        specifier: ^19.2.0
+        specifier: ^19.3.0
         version: 19.3.3
-
-  packages/quality-contracts: {}
-
-  packages/quality-core:
-    dependencies:
-      '@saplings/quality-contracts':
-        specifier: workspace:*
-        version: link:../quality-contracts
-      jiti:
-        specifier: ^2.6.0
-        version: 2.7.0
-
-  packages/quality-node-diagnostics:
-    dependencies:
-      '@saplings/observability':
-        specifier: workspace:*
-        version: link:../observability
 
   packages/sdk:
     dependencies:
-      '@saplings/uikit':
-        specifier: workspace:*
-        version: link:../uikit
       '@saplings/catalog':
         specifier: workspace:*
         version: link:../catalog
-      '@saplings/harbor':
-        specifier: workspace:*
-        version: link:../harbor
-      '@saplings/kingsman':
-        specifier: workspace:*
-        version: link:../kingsman
       '@saplings/middleware':
         specifier: workspace:*
         version: link:../middleware
       '@saplings/observability':
         specifier: workspace:*
         version: link:../observability
-      '@saplings/quality-contracts':
+      '@saplings/quality':
         specifier: workspace:*
-        version: link:../quality-contracts
+        version: link:../quality
       '@saplings/security':
         specifier: workspace:*
         version: link:../security
       '@saplings/types':
         specifier: workspace:*
         version: link:../types
+      '@saplings/uikit':
+        specifier: workspace:*
+        version: link:../uikit
+      yaml:
+        specifier: ^2.8.1
+        version: 2.9.1
     devDependencies:
       socket.io:
         specifier: ^4.0.0
@@ -648,9 +522,6 @@ importers:
       '@saplings/types':
         specifier: workspace:*
         version: link:../types
-
-  packages/security-primitives:
-    dependencies:
       jws:
         specifier: 4.0.1
         version: 4.0.1
@@ -689,6 +560,8 @@ importers:
         version: 1.1.2
 
   packages/testing: {}
+
+  packages/types: {}
 
   packages/uikit:
     dependencies:
@@ -736,16 +609,29 @@ importers:
         specifier: 5.0.0
         version: 5.0.0(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/coverage-v8@5.0.0)(vite@7.3.8(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
 
-  packages/types: {}
-
   packages/utils:
     dependencies:
+      depd:
+        specifier: ~2.0.0
+        version: 2.0.0
       dijkstrajs:
         specifier: 1.0.2
         version: 1.0.2
+      inherits:
+        specifier: ~2.0.4
+        version: 2.0.4
       pngjs:
         specifier: 5.0.0
         version: 5.0.0
+      setprototypeof:
+        specifier: ~1.2.0
+        version: 1.2.0
+      statuses:
+        specifier: ~2.0.2
+        version: 2.0.2
+      toidentifier:
+        specifier: ~1.0.1
+        version: 1.0.1
 
   platforms/podium:
     dependencies:
@@ -764,15 +650,9 @@ importers:
       '@saplings/charts':
         specifier: workspace:*
         version: link:../../packages/charts
-      '@saplings/harbor':
-        specifier: workspace:*
-        version: link:../../packages/harbor
       '@saplings/infra':
         specifier: workspace:*
         version: link:../../packages/infra
-      '@saplings/kingsman':
-        specifier: workspace:*
-        version: link:../../packages/kingsman
       '@saplings/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
@@ -785,9 +665,9 @@ importers:
       '@saplings/plugins':
         specifier: workspace:*
         version: link:../../packages/plugins
-      '@saplings/quality-contracts':
+      '@saplings/quality':
         specifier: workspace:*
-        version: link:../../packages/quality-contracts
+        version: link:../../packages/quality
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -873,24 +753,15 @@ importers:
       '@saplings/ai':
         specifier: workspace:*
         version: link:../../../../../packages/ai
-      '@saplings/harbor':
-        specifier: workspace:*
-        version: link:../../../../../packages/harbor
-      '@saplings/kingsman':
-        specifier: workspace:*
-        version: link:../../../../../packages/kingsman
       '@saplings/middleware':
         specifier: workspace:*
         version: link:../../../../../packages/middleware
-      '@saplings/miner':
-        specifier: workspace:*
-        version: link:../../../../../packages/miner
       '@saplings/observability':
         specifier: workspace:*
         version: link:../../../../../packages/observability
-      '@saplings/quality-node-diagnostics':
+      '@saplings/quality':
         specifier: workspace:*
-        version: link:../../../../../packages/quality-node-diagnostics
+        version: link:../../../../../packages/quality
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../../../../../packages/sdk
@@ -943,15 +814,15 @@ importers:
       '@saplings/data-grid':
         specifier: workspace:*
         version: link:../../../../../packages/data-grid
-      '@saplings/miner':
-        specifier: workspace:*
-        version: link:../../../../../packages/miner
       '@saplings/murphi-ui':
         specifier: workspace:*
         version: link:../../../../../packages/murphi-ui
-      '@saplings/quality-browser-runtime':
+      '@saplings/quality':
         specifier: workspace:*
-        version: link:../../../../../packages/quality-browser-runtime
+        version: link:../../../../../packages/quality
+      '@saplings/sdk':
+        specifier: workspace:*
+        version: link:../../../../../packages/sdk
       '@saplings/uikit':
         specifier: workspace:*
         version: link:../../../../../packages/uikit

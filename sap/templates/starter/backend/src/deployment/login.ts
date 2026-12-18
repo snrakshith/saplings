@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { IdentityError, type IdentityPlatform } from '@saplings/kingsman';
+import { IdentityError, type IdentityPlatform } from '@saplings/sdk/kingsman';
 import { tenant } from '../config/sapling.js';
 import { RequestError, type ServiceLogin } from '../services/auth.js';
 const rolePermissions: Readonly<Record<string, readonly string[]>> = {

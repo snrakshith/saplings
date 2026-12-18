@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import Chance from '@saplings/chance';
-import createError from '@saplings/http-errors';
+import Chance from '@saplings/utils/chance';
+import createError from '@saplings/utils/http-errors';
 
 // Vitest transforms ESM imports for coverage, whereas createRequire uses Node's
 // native module cache. Check both entry points together in a native process.
@@ -53,7 +53,7 @@ describe('Saplings HTTP errors', () => {
   });
 
   it('uses the same implementation for CommonJS and ESM', () => {
-    assertNativeIdentity('@saplings/http-errors');
+    assertNativeIdentity('@saplings/utils/http-errors');
   });
 });
 
@@ -81,6 +81,6 @@ describe('Saplings Chance', () => {
 
   it('supports custom random generators and CommonJS', () => {
     expect(new Chance(() => 0.5).random()).toBe(0.5);
-    assertNativeIdentity('@saplings/chance');
+    assertNativeIdentity('@saplings/utils/chance');
   });
 });

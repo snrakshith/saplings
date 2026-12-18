@@ -7,7 +7,7 @@ import {
   type IdentityDependencies,
   type IdentityStore,
   type RealmConfig,
-} from '@saplings/kingsman';
+} from '@saplings/sdk/kingsman';
 import { InMemoryStore } from '@saplings/sdk';
 import { createResendOrganizationInvitationDelivery } from '@saplings/adapters/notifications/resend';
 

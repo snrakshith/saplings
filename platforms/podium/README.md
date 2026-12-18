@@ -87,8 +87,8 @@ The flag and analytics previews run the real SDK with a temporary store and a sy
 ## Load the exported files in an SDK application
 
 ```ts
-import { loadRealmConfig, type IdentityDependencies } from '@saplings/kingsman';
-import { loadGatewayConfig, type GatewayDependencies } from '@saplings/harbor';
+import { loadRealmConfig, type IdentityDependencies } from '@saplings/sdk/kingsman';
+import { loadGatewayConfig, type GatewayDependencies } from '@saplings/sdk/harbor';
 import { createSapling, defineSaplingConfig } from '@saplings/sdk';
 
 export async function setupSaplings(

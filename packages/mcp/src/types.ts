@@ -5,6 +5,7 @@ export interface PackageEntry {
   exports: string[];
   dependencies: Record<string, string>;
   readme: string;
+  moduleGuides?: Record<string, string>;
   declarations?: string | null;
   declarationSnapshot?: { files: GeneratedFile[]; incomplete: boolean };
 }

@@ -13,7 +13,7 @@ Install the package in an empty Node project using the [repository-supported Nod
 mkdir harbor-demo
 cd harbor-demo
 npm init -y
-npm install @saplings/harbor
+npm install @saplings/sdk
 ```
 
 ## 1. Create the upstream
@@ -67,7 +67,7 @@ Save as `gateway.json`. The read route is exact and permits only GET. The rate w
 Save as `gateway.mjs`.
 
 ```js
-import { Gateway, loadGatewayConfig } from '@saplings/harbor';
+import { Gateway, loadGatewayConfig } from '@saplings/sdk/harbor';
 const config = await loadGatewayConfig('./gateway.json');
 const gateway = new Gateway(config, {
   allowedUpstreamHosts: ['127.0.0.1:3001'],
@@ -117,6 +117,6 @@ Do not put arbitrary upstream URLs in public request payloads. Keep allowedUpstr
 | CIRCUIT_OPEN | Circuit is open | Upstream errors and recovery window |
 | TLS_REQUIRED | No verified HTTPS ingress | Listener and trusted proxy configuration |
 
-Production is not this local demo with the environment string changed. Add verified TLS, shared limits, real verifiers, secret resolution, private upstream networking and operational evidence. For signed service identity, follow [Harbor and Kingsman integration](/guides/gateway-identity). See the [Harbor reference](/packages/harbor) for dependency contracts and the [deployment guide](/sdk/deployment) for release gates.
+Production is not this local demo with the environment string changed. Add verified TLS, shared limits, real verifiers, secret resolution, private upstream networking and operational evidence. For signed service identity, follow [Harbor and Kingsman integration](/guides/gateway-identity). See the [Harbor reference](/packages/sdk#consolidated-modules) for dependency contracts and the [deployment guide](/sdk/deployment) for release gates.
 
 Stop both local processes with Ctrl+C.

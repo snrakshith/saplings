@@ -9,8 +9,8 @@ export type {
   CustomerSession,
 } from '@saplings/types/console';
 
-import type { GatewayConfig } from '@saplings/harbor';
-import type { RealmConfig } from '@saplings/kingsman';
+import type { GatewayConfig } from '@saplings/sdk/harbor';
+import type { RealmConfig } from '@saplings/sdk/kingsman';
 
 export interface ConfigPair {
   kingsman: RealmConfig;

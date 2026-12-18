@@ -12,7 +12,7 @@ release blockers and evidence; the tasks below do not close those gates.
 
 The assessed baseline contained 28 publishable packages, including
 `@saplings/adapters`, `@saplings/hooks`, `@saplings/observability`,
-`@saplings/miner`, `@saplings/remote-config`, and `@saplings/realtime`.
+`@saplings/sdk/miner`, `@saplings/remote-config`, and `@saplings/realtime`.
 The utility package already exposes a bounded JSON HTTP client, and the
 Starter already uses React Query, routing, error boundaries and session
 handling. These are starting points, not complete replacements for a typed

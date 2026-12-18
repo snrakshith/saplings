@@ -43,8 +43,8 @@ Shared acceptance: disabled features, unauthorized actors, unknown operations an
 
 Historical v0.15 hardening: SDK root refactor did not certify any feature. See [readiness assessment](../../technical-specifications/PRODUCTION_READINESS_015.md); feature-specific integrations still need proof.
 
-- **identityPlatform** (SAAS-005, SAAS-006, SAAS-007, SAAS-009, SAAS-011, SAAS-013, SAAS-014, SAAS-015, SAAS-018): The **separate** `@saplings/kingsman` now has confidential client introspection/revocation, refresh replay session invalidation, constrained client-credentials scopes, MFA replay fencing and remember-me expiry fixes. This does **not** automatically upgrade the old SaaS identity route or complete federation/WebAuthn; integrate and test the realm explicitly (`tests/v015.test.mjs`).
-- **gateway** (SAAS-052, SAAS-055, SAAS-059, SAAS-060, SAAS-066, SAAS-067, SAAS-131, SAAS-133): The **separate** `@saplings/harbor` now has distributed transactional rate/ban store adapters, API-key authentication, optional bot challenge driver and actual verified TLS-proxy ingress checks. This does **not** automatically protect application routes: configure the gateway/plugins, durable storage, upstream scopes and driver integrations (`tests/v015.test.mjs`).
+- **identityPlatform** (SAAS-005, SAAS-006, SAAS-007, SAAS-009, SAAS-011, SAAS-013, SAAS-014, SAAS-015, SAAS-018): The SDK module `@saplings/sdk/kingsman` now has confidential client introspection/revocation, refresh replay session invalidation, constrained client-credentials scopes, MFA replay fencing and remember-me expiry fixes. This does **not** automatically upgrade the old SaaS identity route or complete federation/WebAuthn; integrate and test the realm explicitly (`tests/v015.test.mjs`).
+- **gateway** (SAAS-052, SAAS-055, SAAS-059, SAAS-060, SAAS-066, SAAS-067, SAAS-131, SAAS-133): The SDK module `@saplings/sdk/harbor` now has distributed transactional rate/ban store adapters, API-key authentication, optional bot challenge driver and actual verified TLS-proxy ingress checks. This does **not** automatically protect application routes: configure the gateway/plugins, durable storage, upstream scopes and driver integrations (`tests/v015.test.mjs`).
 - **export** (SAAS-061, SAAS-064, SAAS-089, SAAS-090, SAAS-099, SAAS-129, SAAS-130): The direct SDK `exportTenantData` now uses scoped domain policies, explicit collection allowlists, cursor pagination, field projection and a 5,000-row bounded synchronous limit. Production fails closed without policies and a paged store. Other exports and imported resource routes still need their own acceptance tests (`tests/v015.test.mjs`).
 
 Source audit: [machine-readable findings](../../technical-specifications/saas-gap-audit.json) and [audit matrix](../../technical-specifications/SAAS_182_GAP_AUDIT.md). Ownership mapping: [package ownership](../../architecture/FEATURE_OWNERSHIP_V017.md).
@@ -65,24 +65,24 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 
 | ID | Feature | Implementation owner | State |
 |---|---|---|---|
-| [SAAS-001](#saas-001) | User registration | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-002](#saas-002) | Passwordless authentication | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-003](#saas-003) | Email verification | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-004](#saas-004) | Password reset | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-005](#saas-005) | Login and logout | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-006](#saas-006) | Session management | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-007](#saas-007) | JWT validation | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-008](#saas-008) | API key lifecycle | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-009](#saas-009) | MFA and step-up auth | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-010](#saas-010) | SSO and SAML | @saplings/kingsman | partial/provider-needed |
-| [SAAS-011](#saas-011) | OAuth2 and OIDC | @saplings/kingsman | partial/provider-needed |
-| [SAAS-012](#saas-012) | Social login | @saplings/kingsman | partial/provider-needed |
-| [SAAS-013](#saas-013) | Device trust | @saplings/kingsman | partial/provider-needed |
-| [SAAS-014](#saas-014) | Service accounts | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-015](#saas-015) | Role-based authorization | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-016](#saas-016) | Attribute-based authorization | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-017](#saas-017) | Permission policies | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-018](#saas-018) | Account lockout | @saplings/kingsman | implemented-delegate; live validation pending |
+| [SAAS-001](#saas-001) | User registration | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-002](#saas-002) | Passwordless authentication | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-003](#saas-003) | Email verification | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-004](#saas-004) | Password reset | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-005](#saas-005) | Login and logout | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-006](#saas-006) | Session management | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-007](#saas-007) | JWT validation | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-008](#saas-008) | API key lifecycle | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-009](#saas-009) | MFA and step-up auth | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-010](#saas-010) | SSO and SAML | @saplings/sdk/kingsman | partial/provider-needed |
+| [SAAS-011](#saas-011) | OAuth2 and OIDC | @saplings/sdk/kingsman | partial/provider-needed |
+| [SAAS-012](#saas-012) | Social login | @saplings/sdk/kingsman | partial/provider-needed |
+| [SAAS-013](#saas-013) | Device trust | @saplings/sdk/kingsman | partial/provider-needed |
+| [SAAS-014](#saas-014) | Service accounts | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-015](#saas-015) | Role-based authorization | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-016](#saas-016) | Attribute-based authorization | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-017](#saas-017) | Permission policies | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-018](#saas-018) | Account lockout | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
 
 ### SAAS-001
 
@@ -91,10 +91,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `register`.
 - **P0 requirement:** Enforce normalized email uniqueness under concurrent registration; password policy, breached-password check and verification requirement must be configurable.
 - **Acceptance (P1):** Register same email with mixed case concurrently; exactly one account, no password in result, generic duplicate response.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** cross-cutting-and-domain-hardening; accounts; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:258`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-accounts.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:258`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-002
@@ -104,10 +104,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `issue`, `consume`.
 - **P0 requirement:** Bind passwordless challenge to tenant, account, purpose and redirect; rate-limit issue and consumption, delivery with redacted token logs.
 - **Acceptance (P1):** Consume expired, replayed, wrong-tenant and wrong-purpose challenges; only one valid session.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; accounts; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:261`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-accounts.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:261`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-003
@@ -117,10 +117,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `issue`, `consume`.
 - **P0 requirement:** Require authenticated email-change workflow and invalidate previous challenges when email changes; verify delivery and expiry.
 - **Acceptance (P1):** Verify email twice and with a reset token; no unintended account verification.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; accounts; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:265`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-accounts.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:265`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-004
@@ -130,10 +130,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `issue`, `consume`.
 - **P0 requirement:** Make reset token consumption and credential rotation atomic; revoke sessions/API refresh tokens and invalidate previous resets.
 - **Acceptance (P1):** Race two reset attempts; old credentials and sessions no longer work; prevent enumeration.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** cross-cutting-and-domain-hardening; accounts; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:269`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-accounts.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:269`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-005
@@ -143,10 +143,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `login`, `logout`.
 - **P0 requirement:** Add MFA-aware session cookie/refresh integration, revocation propagation and brute-force protection at edge.
 - **Acceptance (P1):** Login with wrong password, locked account and MFA; logout revokes session on every replica.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; accounts; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:273`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-accounts.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:273`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-006
@@ -156,10 +156,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `verify`, `list`, `revoke`.
 - **P0 requirement:** Index session expiry, rotate refresh credentials, support per-device and all-device revocation, enforce inactivity.
 - **Acceptance (P1):** Expired/revoked session rejected on every replica; no other user's session listed.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; accounts; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:277`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-accounts.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:277`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-007
@@ -169,10 +169,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** JWT verification delegated to configured authentication adapter. Registered actions: `verify`.
 - **P0 requirement:** Pin allowed algorithms, issuer and audience, JWKS cache/rotation and outage policy; reject malformed claims and clock skew.
 - **Acceptance (P1):** Reject wrong issuer/audience, unsigned, expired, rotated and tenant-mismatched tokens.
-- **Implementation:** @saplings/kingsman — Kingsman realm verifier or explicit external adapter. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman realm verifier or explicit external adapter. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior.
 
 ### SAAS-008
@@ -182,10 +182,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `create`, `list`, `revoke`.
 - **P0 requirement:** Hash keys at rest, enforce scope subsets and expiry, rotate with overlap and owner-specific revocation.
 - **Acceptance (P1):** Plain key returned once; expired/revoked keys cannot authenticate; cross-tenant listing denied.
-- **Implementation:** @saplings/kingsman — Kingsman API-key service. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman API-key service. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:306`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:306`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-009
@@ -195,10 +195,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** TOTP with encrypted factor, replay prevention and MFA-gated local sessions; external federation MFA separate. Registered actions: `enroll`, `confirm`, `challenge`, `verify`, `revoke`.
 - **P0 requirement:** Add recovery codes, safe factor recovery and step-up per operation; support clock drift within policy, encrypted secret rotation.
 - **Acceptance (P1):** Replay same TOTP concurrently; reject unenrolled/revoked factor and stale step-up.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; accounts; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-accounts.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior.
 
 ### SAAS-010
@@ -208,10 +208,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** SAML federation identity provider. Registered actions: `start`, `callback`, `metadata`.
 - **P0 requirement:** Configure enterprise SAML broker, metadata signing, assertion audience, IdP certificate rollover and account linking.
 - **Acceptance (P1):** Validate signed assertion and relay state; reject replay, wrong issuer, wrong tenant and stale metadata.
-- **Implementation:** @saplings/kingsman — provider-required (NOT moved as working code). partial/provider-needed. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — provider-required (NOT moved as working code). partial/provider-needed. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** OidcFederationAdapter (SAML broker); must configure a real capability adapter; provider registration is not execution.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:328`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:328`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Configure named provider, verify permissions, success, failure, replay/idempotency, tenant isolation and reconciliation against sandbox.
 
 ### SAAS-011
@@ -221,10 +221,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** OAuth2/OIDC provider. Registered actions: `authorize`, `callback`, `refresh`, `revoke`.
 - **P0 requirement:** Complete OIDC provider onboarding, refresh token rotation and logout/revocation against configured identity provider.
 - **Acceptance (P1):** Exercise PKCE/state/nonce and refresh rotation; reject mismatched issuer and token reuse.
-- **Implementation:** @saplings/kingsman — provider-required (NOT moved as working code). partial/provider-needed. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — provider-required (NOT moved as working code). partial/provider-needed. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** OidcFederationAdapter; must configure a real capability adapter; provider registration is not execution.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:329`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:329`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Configure named provider, verify permissions, success, failure, replay/idempotency, tenant isolation and reconciliation against sandbox.
 
 ### SAAS-012
@@ -234,10 +234,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Social identity provider. Registered actions: `start`, `callback`.
 - **P0 requirement:** Implement provider-specific account linking with explicit verified email consent; handle duplicate accounts and provider revocation.
 - **Acceptance (P1):** Two identities with same unverified email cannot link; unlink preserves account recovery.
-- **Implementation:** @saplings/kingsman — provider-required (NOT moved as working code). partial/provider-needed. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — provider-required (NOT moved as working code). partial/provider-needed. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** OidcFederationAdapter (social broker); must configure a real capability adapter; provider registration is not execution.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:330`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:330`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Configure named provider, verify permissions, success, failure, replay/idempotency, tenant isolation and reconciliation against sandbox.
 
 ### SAAS-013
@@ -247,10 +247,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Device records only; hardware attestation requires provider. Registered actions: `register`, `revoke`.
 - **P0 requirement:** Add cryptographic device attestation/possession, token binding, expiry and lost-device revocation.
 - **Acceptance (P1):** Unattested device remains pending; copied device ID fails trust decision.
-- **Implementation:** @saplings/kingsman — SDK device record (hardware attestation missing). partial/provider-needed. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — SDK device record (hardware attestation missing). partial/provider-needed. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior.
 
 ### SAAS-014
@@ -260,10 +260,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `create`, `revoke`.
 - **P0 requirement:** Introduce workload identity credential issuance/rotation and restrict service account grants to purpose and environment.
 - **Acceptance (P1):** Revoke service credential; verify old token cannot access tenant or broader scope.
-- **Implementation:** @saplings/kingsman — Kingsman API-key service. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman API-key service. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:352`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:352`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-015
@@ -273,10 +273,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `setRole`, `check`, `assign`.
 - **P0 requirement:** Make role assignment and resource checks consistent across direct service and capability APIs; protect privilege escalation.
 - **Acceptance (P1):** Non-admin cannot grant wildcard or elevate own role; role changes affect current sessions.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; access; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:357`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/kingsman/src/saas-access.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:357`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/tenancy/resources.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-016
@@ -286,10 +286,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Rules registered in trusted application code; policy authoring external. Registered actions: `check`.
 - **P0 requirement:** Define typed attribute schema, source freshness, policy version and fail-closed evaluation; cache invalidation for changes.
 - **Acceptance (P1):** Missing/stale attributes deny; policy update invalidates old decision; cross-tenant ABAC denied.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; access; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/kingsman/src/saas-access.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/tenancy/resources.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior.
 
 ### SAAS-017
@@ -299,10 +299,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Rules registered in trusted application code; policy authoring external. Registered actions: `check`.
 - **P0 requirement:** Add versioned policy documents, decision explanations and deny precedence with change approval and audit.
 - **Acceptance (P1):** Conflicting allow/deny and malformed policies evaluated deterministically; default deny.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; access; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/kingsman/src/saas-access.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/tenancy/resources.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior.
 
 ### SAAS-018
@@ -312,10 +312,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `login`.
 - **P0 requirement:** Use distributed per-account/IP controls with bounded cooldown and recovery path; prevent denial of service via lockouts.
 - **Acceptance (P1):** Concurrent failed attempts enforce threshold; legitimate unlock does not reset unrelated accounts.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; accounts; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:371`, `packages/sdk/src/identity/accounts.ts`, `packages/sdk/src/identity/identity.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/identity/totp.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-accounts.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:371`, `packages/sdk/src/kingsman/saas-accounts.ts`, `packages/sdk/src/kingsman/saas-api-keys.ts`, `packages/sdk/src/identity/federation.ts`, `packages/sdk/src/kingsman/totp.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `packages/sdk/src/types.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ## tenancy
@@ -345,10 +345,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 | [SAAS-027](#saas-027) | Projects | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-028](#saas-028) | Teams | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-029](#saas-029) | Membership management | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
-| [SAAS-030](#saas-030) | User invitations | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-031](#saas-031) | Organization switching | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-032](#saas-032) | Custom roles | @saplings/kingsman | implemented-delegate; live validation pending |
-| [SAAS-033](#saas-033) | Impersonation controls | @saplings/kingsman | implemented-delegate; live validation pending |
+| [SAAS-030](#saas-030) | User invitations | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-031](#saas-031) | Organization switching | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-032](#saas-032) | Custom roles | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
+| [SAAS-033](#saas-033) | Impersonation controls | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
 
 ### SAAS-019
 
@@ -360,7 +360,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK hybrid binding. existing-implementation; feature-specific acceptance pending. Kingsman identity and Harbor routing consume the SaaS tenant provisioning record
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior.
 
 ### SAAS-020
@@ -373,7 +373,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK local binding. existing-implementation; feature-specific acceptance pending. Harbor verifies ingress; SDK derives current tenant context; Kingsman owns identity
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:391`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:391`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-021
@@ -386,7 +386,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK hybrid binding. existing-implementation; feature-specific acceptance pending. SDK RLS and field/row policy remain authoritative, not Harbor
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior.
 
 ### SAAS-022
@@ -399,7 +399,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK local binding. existing-implementation; feature-specific acceptance pending. SDK propagates trusted async context; Harbor establishes edge request context
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:391`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:391`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-023
@@ -412,7 +412,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK hybrid binding. existing-implementation; feature-specific acceptance pending. SDK physical residency; Harbor only routes configured upstreams
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior.
 
 ### SAAS-024
@@ -425,7 +425,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK hybrid binding. existing-implementation; feature-specific acceptance pending. No ownership relocation; application/provider contracts and production evidence remain required.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior.
 
 ### SAAS-025
@@ -438,7 +438,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK local binding. existing-implementation; feature-specific acceptance pending. SDK owns organizations; Kingsman manages identity org membership
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** cross-cutting-and-domain-hardening; access; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:421`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-access.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:421`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-026
@@ -451,7 +451,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK local binding. existing-implementation; feature-specific acceptance pending. SDK owns workspaces; Kingsman verifies memberships
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** cross-cutting-and-domain-hardening; access; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:422`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-access.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:422`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-027
@@ -464,7 +464,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK local binding. existing-implementation; feature-specific acceptance pending. SDK owns projects; Kingsman verifies memberships
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** cross-cutting-and-domain-hardening; access; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:423`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-access.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:423`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-028
@@ -477,7 +477,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK local binding. existing-implementation; feature-specific acceptance pending. SDK owns teams; Kingsman verifies memberships
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** cross-cutting-and-domain-hardening; access; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:424`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-access.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:424`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-029
@@ -490,7 +490,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Implementation:** @saplings/sdk — SDK local binding. existing-implementation; feature-specific acceptance pending. SDK owns business memberships; Kingsman validates identity membership proof
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** cross-cutting-and-domain-hardening; access; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:425`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-access.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:425`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-030
@@ -500,10 +500,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `invite`, `accept`.
 - **P0 requirement:** Store invitation token hashed with expiry and intended email; validate acceptance and single-use transaction.
 - **Acceptance (P1):** Wrong identity, expired and reused invitation rejected; concurrent accept one membership.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:426`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:426`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-031
@@ -513,10 +513,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `switch`.
 - **P0 requirement:** Revalidate membership and role on switch, issue tenant-bound context and invalidate cached grants.
 - **Acceptance (P1):** Switch to unrelated org denied; old tenant token cannot read new tenant data.
-- **Implementation:** @saplings/kingsman — KingsmanMembership on existing SDK membership rows. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — KingsmanMembership on existing SDK membership rows. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:433`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:433`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-032
@@ -526,10 +526,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `set`.
 - **P0 requirement:** Version custom role grants; enforce permission subset and dependent assignment updates.
 - **Acceptance (P1):** Unprivileged actor cannot create role with broader scopes; deletion of in-use role controlled.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts:434`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts:434`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`.
 - **Verification:** `tests/v012.test.mjs`; Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable.
 
 ### SAAS-033
@@ -539,10 +539,10 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Restricted local support sessions with recent MFA and audit; application must use verified context and preserve impersonator ID. Registered actions: `start`, `stop`.
 - **P0 requirement:** Require reason, recent MFA, independent approval for sensitive scopes, short lifetime and audit.
 - **Acceptance (P1):** Impersonation cannot mutate billing or impersonate nested users; stop invalidates token.
-- **Implementation:** @saplings/kingsman — Kingsman-owned scoped impersonation service. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman-owned scoped impersonation service. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; access; 12 historical open checklist items; production-ready: no.
-- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/identity/access.ts`, `packages/kingsman/src/saas-access.ts`, `tests/v012.test.mjs`.
+- **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/tenancy/offboarding.ts`, `packages/sdk/src/data/governance.ts`, `packages/sdk/src/data/domain-policy.ts`, `packages/sdk/src/tenancy/resources.ts`, `packages/sdk/src/runtime/store.ts`, `packages/sdk/src/kingsman/saas-access.ts`, `tests/v012.test.mjs`.
 - **Verification:** `tests/v012.test.mjs`; Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior.
 
 ## billing
@@ -820,19 +820,19 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 | [SAAS-052](#saas-052) | Runtime threat defender | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-053](#saas-053) | Secrets management | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-054](#saas-054) | Encryption at rest | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
-| [SAAS-055](#saas-055) | Encryption in transit | @saplings/harbor | implemented-delegate; live validation pending |
-| [SAAS-056](#saas-056) | HTTP security headers | @saplings/harbor | partial/shared enforcement |
-| [SAAS-057](#saas-057) | CORS policy | @saplings/harbor | partial/shared enforcement |
+| [SAAS-055](#saas-055) | Encryption in transit | @saplings/sdk/harbor | implemented-delegate; live validation pending |
+| [SAAS-056](#saas-056) | HTTP security headers | @saplings/sdk/harbor | partial/shared enforcement |
+| [SAAS-057](#saas-057) | CORS policy | @saplings/sdk/harbor | partial/shared enforcement |
 | [SAAS-058](#saas-058) | CSRF controls | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
-| [SAAS-059](#saas-059) | Rate limiting | @saplings/harbor | partial/shared enforcement |
-| [SAAS-060](#saas-060) | Abuse detection | @saplings/harbor | partial/shared enforcement |
+| [SAAS-059](#saas-059) | Rate limiting | @saplings/sdk/harbor | partial/shared enforcement |
+| [SAAS-060](#saas-060) | Abuse detection | @saplings/sdk/harbor | partial/shared enforcement |
 | [SAAS-061](#saas-061) | Data retention | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-062](#saas-062) | Data deletion | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-063](#saas-063) | Consent management | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-064](#saas-064) | Privacy export | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-065](#saas-065) | Audit trail | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
-| [SAAS-066](#saas-066) | IP allowlists | @saplings/harbor | partial/shared enforcement |
-| [SAAS-067](#saas-067) | IP denylists | @saplings/harbor | partial/shared enforcement |
+| [SAAS-066](#saas-066) | IP allowlists | @saplings/sdk/harbor | partial/shared enforcement |
+| [SAAS-067](#saas-067) | IP denylists | @saplings/sdk/harbor | partial/shared enforcement |
 | [SAAS-068](#saas-068) | Security incident alerts | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-069](#saas-069) | Vulnerability management | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-070](#saas-070) | Compliance evidence | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
@@ -896,7 +896,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Fixed HTTPS verification and configured certificate control; certificate control plane adapter required for configuration. Registered actions: `verify`, `configure`.
 - **P0 requirement:** Enforce TLS end-to-end, verified proxy identity, certificate renewal and internal mTLS where needed.
 - **Acceptance (P1):** Expired/invalid cert, spoofed forwarded headers and plaintext internal connection rejected.
-- **Implementation:** @saplings/harbor — GatewayTlsPolicy behind SDK Operations TLS facade. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — GatewayTlsPolicy behind SDK Operations TLS facade. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/platform/operations.ts`, `packages/sdk/src/audit/audit.ts`, `packages/sdk/src/data/data.ts`, `packages/sdk/src/security/security-state.ts`.
@@ -909,7 +909,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Enforced by configured runtime middleware; do not expose policy to clients. Registered actions: `policy`.
 - **P0 requirement:** Use route-appropriate CSP/HSTS/permissions policy and prevent header overrides at proxy/app.
 - **Acceptance (P1):** Test actual HTTPS responses, redirects and errors; verify headers and no conflicting values.
-- **Implementation:** @saplings/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/platform/operations.ts`, `packages/sdk/src/audit/audit.ts`, `packages/sdk/src/data/data.ts`, `packages/sdk/src/security/security-state.ts`.
@@ -922,7 +922,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Enforced by configured runtime middleware; do not expose policy to clients. Registered actions: `policy`.
 - **P0 requirement:** Validate exact origin, credentials, methods and preflight caching; avoid wildcard authenticated access.
 - **Acceptance (P1):** Untrusted origin/preflight denied; allowed origin gets correct Vary and headers.
-- **Implementation:** @saplings/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/platform/operations.ts`, `packages/sdk/src/audit/audit.ts`, `packages/sdk/src/data/data.ts`, `packages/sdk/src/security/security-state.ts`.
@@ -948,7 +948,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Enforced by configured runtime middleware; do not expose policy to clients. Registered actions: `policy`.
 - **P0 requirement:** Tune route/actor/tenant/global budgets with shared state, trusted proxy and retry headers.
 - **Acceptance (P1):** Burst across replicas enforces limits; dependency outage fails closed; reset tested.
-- **Implementation:** @saplings/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/platform/operations.ts`, `packages/sdk/src/audit/audit.ts`, `packages/sdk/src/data/data.ts`, `packages/sdk/src/security/security-state.ts`.
@@ -961,7 +961,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Enforced by configured runtime middleware; do not expose policy to clients. Registered actions: `policy`.
 - **P0 requirement:** Model abuse per route (signup, login, checkout), device/IP reputation and behavioral signals; add review feedback.
 - **Acceptance (P1):** Normal high-volume tenant allowed under policy; abusive fixture blocked without broad false positives.
-- **Implementation:** @saplings/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/platform/operations.ts`, `packages/sdk/src/audit/audit.ts`, `packages/sdk/src/data/data.ts`, `packages/sdk/src/security/security-state.ts`.
@@ -1039,7 +1039,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Enforced by configured runtime middleware; do not expose policy to clients. Registered actions: `policy`.
 - **P0 requirement:** Support CIDR, trusted proxies and route/tenant policies; no reliance on client forwarding header.
 - **Acceptance (P1):** Allowlisted source works through verified proxy; spoofed header and IPv6 boundaries tested.
-- **Implementation:** @saplings/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/platform/operations.ts`, `packages/sdk/src/audit/audit.ts`, `packages/sdk/src/data/data.ts`, `packages/sdk/src/security/security-state.ts`.
@@ -1052,7 +1052,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Enforced by configured runtime middleware; do not expose policy to clients. Registered actions: `policy`.
 - **P0 requirement:** Support CIDR, expiry, provenance and safe emergency removal for deny rules.
 - **Acceptance (P1):** Denied source blocked; expired entry and allow/deny precedence deterministic.
-- **Implementation:** @saplings/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — Harbor edge plugin and SDK defender policy view. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; configure provider, worker or application policy as applicable.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts`, `packages/sdk/src/platform/operations.ts`, `packages/sdk/src/audit/audit.ts`, `packages/sdk/src/data/data.ts`, `packages/sdk/src/security/security-state.ts`.
@@ -1923,21 +1923,21 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 
 | ID | Feature | Implementation owner | State |
 |---|---|---|---|
-| [SAAS-124](#saas-124) | REST API patterns | @saplings/harbor | implemented-delegate; live validation pending |
+| [SAAS-124](#saas-124) | REST API patterns | @saplings/sdk/harbor | implemented-delegate; live validation pending |
 | [SAAS-125](#saas-125) | GraphQL APIs | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-126](#saas-126) | OpenAPI specification | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-127](#saas-127) | SDK clients | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
-| [SAAS-128](#saas-128) | API versioning | @saplings/harbor | implemented-delegate; live validation pending |
+| [SAAS-128](#saas-128) | API versioning | @saplings/sdk/harbor | implemented-delegate; live validation pending |
 | [SAAS-129](#saas-129) | API pagination | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-130](#saas-130) | API filtering | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
-| [SAAS-131](#saas-131) | API rate-limit headers | @saplings/harbor | implemented-delegate; live validation pending |
+| [SAAS-131](#saas-131) | API rate-limit headers | @saplings/sdk/harbor | implemented-delegate; live validation pending |
 | [SAAS-132](#saas-132) | Developer portal | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
-| [SAAS-133](#saas-133) | API key scopes | @saplings/harbor | partial/shared enforcement |
+| [SAAS-133](#saas-133) | API key scopes | @saplings/sdk/harbor | partial/shared enforcement |
 | [SAAS-134](#saas-134) | Webhook signing | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-135](#saas-135) | Webhook delivery | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-136](#saas-136) | Event bus | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
-| [SAAS-137](#saas-137) | Correlation IDs | @saplings/harbor | implemented-delegate; live validation pending |
-| [SAAS-138](#saas-138) | Error envelope | @saplings/harbor | implemented-delegate; live validation pending |
+| [SAAS-137](#saas-137) | Correlation IDs | @saplings/sdk/harbor | implemented-delegate; live validation pending |
+| [SAAS-138](#saas-138) | Error envelope | @saplings/sdk/harbor | implemented-delegate; live validation pending |
 
 ### SAAS-124
 
@@ -1946,7 +1946,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `envelope`.
 - **P0 requirement:** Define stable REST envelope, status codes and versioned DTO/error contracts; avoid exception leakage.
 - **Acceptance (P1):** Contract tests compare success/errors to OpenAPI; internal exception sanitized.
-- **Implementation:** @saplings/harbor — GatewayHttpPolicies SDK binding. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — GatewayHttpPolicies SDK binding. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts:921`.
@@ -1998,7 +1998,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `resolve`.
 - **P0 requirement:** Define supported versions, deprecation headers, routing and compatibility migration strategy.
 - **Acceptance (P1):** Unknown version fails explicitly; legacy supported route retains contract.
-- **Implementation:** @saplings/harbor — GatewayHttpPolicies SDK binding. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — GatewayHttpPolicies SDK binding. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts:943`.
@@ -2037,7 +2037,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `headers`.
 - **P0 requirement:** Align limit/reset/retry headers with shared limiter and gateway; expose only needed quota info.
 - **Acceptance (P1):** 429 carries correct retry time; multiple replicas return consistent headers.
-- **Implementation:** @saplings/harbor — GatewayHttpPolicies SDK binding. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — GatewayHttpPolicies SDK binding. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts:976`.
@@ -2063,7 +2063,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `check`.
 - **P0 requirement:** Enforce API key scopes at each endpoint and worker; revoke cached grants and prevent wildcard elevation.
 - **Acceptance (P1):** Key with read scope cannot mutate; revoked key rejected across replicas.
-- **Implementation:** @saplings/harbor — Kingsman AccessService authorization consumed at HTTP boundary. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — Kingsman AccessService authorization consumed at HTTP boundary. partial/shared enforcement. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts:978`.
@@ -2115,7 +2115,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `get`.
 - **P0 requirement:** Generate/validate correlation IDs, propagate through jobs and external calls; redact untrusted values.
 - **Acceptance (P1):** Concurrent requests retain distinct IDs; invalid/oversized header replaced.
-- **Implementation:** @saplings/harbor — GatewayHttpPolicies SDK binding. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — GatewayHttpPolicies SDK binding. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts:1013`.
@@ -2128,7 +2128,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `envelope`.
 - **P0 requirement:** Define stable machine codes, HTTP mapping and validation issues; hide internal stack and secrets.
 - **Acceptance (P1):** Known failure maps correct status; unexpected exception sanitized with correlation ID.
-- **Implementation:** @saplings/harbor — GatewayHttpPolicies SDK binding. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
+- **Implementation:** @saplings/sdk/harbor — GatewayHttpPolicies SDK binding. implemented-delegate; live validation pending. Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; shared controls only; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts:1014`.
@@ -2638,7 +2638,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 | [SAAS-174](#saas-174) | Approval history | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-175](#saas-175) | Shared resources | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-176](#saas-176) | Contacts and accounts | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
-| [SAAS-177](#saas-177) | User directories | @saplings/kingsman | implemented-delegate; live validation pending |
+| [SAAS-177](#saas-177) | User directories | @saplings/sdk/kingsman | implemented-delegate; live validation pending |
 | [SAAS-178](#saas-178) | Helpdesk tickets | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-179](#saas-179) | Feedback collection | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
 | [SAAS-180](#saas-180) | Admin console | @saplings/sdk | existing-implementation; feature-specific acceptance pending |
@@ -2730,7 +2730,7 @@ Source audit: [machine-readable findings](../../technical-specifications/saas-ga
 - **Product:** Reference implementation; production validation and app-specific authorization pending. Registered actions: `list`.
 - **P0 requirement:** Limit directory attributes to role and tenant; pagination and search privacy.
 - **Acceptance (P1):** Other tenant not listed; private fields redacted; deleted user removed.
-- **Implementation:** @saplings/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
+- **Implementation:** @saplings/sdk/kingsman — Kingsman legacy account/role/MFA lifecycle. implemented-delegate; live validation pending. No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.
 - **Configuration:** SDK reference path; transactional/persistent infrastructure where state is written.
 - **Engineering audit:** baseline-reference; business; 12 historical open checklist items; production-ready: no.
 - **Sources:** `packages/sdk/src/capabilities/registry.ts:1156`, `packages/sdk/src/workflows/business-workflows.ts`, `packages/sdk/src/capabilities/registry.ts`, `tests/v012.test.mjs`.

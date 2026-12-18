@@ -6,9 +6,9 @@ Release: 0.17.0 · Technical specification
 Suite registered; engine-specific production validation incomplete. Original source retained or adapted; live validation pending or configuration dependent. See original IMPLEMENTATION_MATRIX.md for current assertion coverage.
 
 ## Source of truth
-- `packages/backend-quality/src/index.ts`
-- `packages/backend-quality/src/toxiproxy.ts`
-- `packages/quality-core/src`
+- `packages/quality/src/backend/index.ts`
+- `packages/quality/src/backend/toxiproxy.ts`
+- `packages/quality/src/core`
 - `docs/quality/IMPLEMENTATION_MATRIX.md`
 
 ## Public contract / current implementation

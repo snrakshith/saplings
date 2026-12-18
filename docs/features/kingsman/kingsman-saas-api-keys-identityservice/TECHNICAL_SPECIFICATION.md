@@ -1,27 +1,49 @@
-# kingsman-saas-api-keys-identityservice — IdentityService (kingsman/saas-api-keys)
+# kingsman-saas-api-keys-identityservice — IdentityService (sdk/src/kingsman/saas-api-keys)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/saas-api-keys.ts:7`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/saas-api-keys.ts:34`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
 export class IdentityService {
-constructor(private store:Store,private access:AccessService,private audit:AuditPort,private defaultTtlDays:number)
-async createApiKey(ctx:ActorContext,input:{name:string;scopes:string[];ttlDays?:number})
-async verifyApiKey(tenantId:string,key:string):Promise<{id:string;scopes:string[]}|undefined>
-async revokeApiKey(ctx:ActorContext,id:string)
-async listKeys(ctx:ActorContext)
+constructor(
+    private store: Store,
+    private access: AccessService,
+    private audit: AuditPort,
+    private defaultTtlDays: number,
+  )
+async createServiceAccount(
+    ctx: ActorContext,
+    input: { name: string; scopes: string[]; ttlDays: number },
+  )
+async rotateServiceAccount(
+    ctx: ActorContext,
+    id: string,
+    input: { revision: number; scopes: string[]; ttlDays: number },
+  )
+async revokeServiceAccount(ctx: ActorContext, id: string, revision: number)
+async listServiceAccounts(ctx: ActorContext)
+async createApiKey(
+    ctx: ActorContext,
+    input: { name: string; scopes: string[]; ttlDays?: number },
+  )
+async verifyApiKey(
+    tenantId: string,
+    key: string,
+  ): Promise<{ id: string; scopes: string[]; serviceAccountId?: string } | undefined>
+async revokeApiKey(ctx: ActorContext, id: string)
+async listKeys(ctx: ActorContext)
 }
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Realm-scoped atomic credential/session/action/token transactions, stable production RSA and Argon2id provider, rotating refresh and bounded crypto/HTTP execution.

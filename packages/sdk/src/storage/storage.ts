@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import type { StorageAdapter, ActorContext } from '../types.js';
 import { SaplingError } from '../types.js';
-import { AccessService } from '../identity/access.js';
+import { AccessService } from '../kingsman/saas-access.js';
 import { AuditService } from '../audit/audit.js';
 interface Version {
   version: string;

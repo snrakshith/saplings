@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { MemoryIdentityStore } from '../packages/kingsman/src/store.ts';
+import { MemoryIdentityStore } from '../packages/sdk/src/kingsman/store.ts';
 import {
   activeProjectBindings,
   projectBindingOperation,
-} from '../packages/kingsman/src/organization-project-bindings.ts';
+} from '../packages/sdk/src/kingsman/organization-project-bindings.ts';
 
 test('native project bindings are revision fenced, environment constrained, and cannot move to a foreign organization', async () => {
   const store = new MemoryIdentityStore(),

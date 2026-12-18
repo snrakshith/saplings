@@ -11,7 +11,7 @@ const pkgDirs = fs
   .readdirSync('packages')
   .filter((d) => d !== 'xlox-ui' && fs.existsSync(`packages/${d}/package.json`));
 req(manifest.version === '0.17.0', 'Unexpected version');
-req(pkgDirs.length >= 26, 'Expected consolidated workspace packages are missing');
+req(pkgDirs.length >= 23, 'Expected consolidated workspace packages are missing');
 const names = pkgDirs.map((d) => JSON.parse(read(`packages/${d}/package.json`)));
 req(
   names.every((m) => m.name.startsWith('@saplings/')),
@@ -19,7 +19,7 @@ req(
 );
 const all = new Set(names.map((m) => m.name));
 req(all.size === pkgDirs.length, 'Duplicate package name');
-for (const n of ['@saplings/harbor', '@saplings/kingsman', '@saplings/sdk'])
+for (const n of ['@saplings/utils', '@saplings/security', '@saplings/sdk', '@saplings/quality'])
   req(all.has(n), `Missing ${n}`);
 for (const n of [
   '@saplings/ui-core',
@@ -58,18 +58,53 @@ for (const m of names)
         version === 'workspace:*',
         'Not a pnpm workspace dependency ' + m.name + ':' + dependency,
       );
-req(
-  !Object.keys(JSON.parse(read('packages/kingsman/package.json')).dependencies ?? {}).includes(
-    '@saplings/sdk',
-  ),
-  'Kingsman depends on full SDK (cycle)',
-);
-req(
-  !Object.keys(JSON.parse(read('packages/harbor/package.json')).dependencies ?? {}).includes(
-    '@saplings/sdk',
-  ),
-  'Harbor depends on full SDK (cycle)',
-);
+const retired = [
+  'ui-core',
+  'search',
+  'chance',
+  'http-errors',
+  'security-primitives',
+  'kingsman',
+  'harbor',
+  'miner',
+  'backend-quality',
+  'frontend-quality',
+  'quality-core',
+  'quality-contracts',
+  'quality-browser-runtime',
+  'quality-node-diagnostics',
+];
+for (const name of retired) {
+  req(
+    !fs.existsSync(`packages/${name}/package.json`) && !fs.existsSync(`packages/${name}/src`),
+    'Retired workspace still exists: ' + name,
+  );
+  for (const pkg of [...names, manifest])
+    for (const section of [
+      'dependencies',
+      'devDependencies',
+      'peerDependencies',
+      'optionalDependencies',
+    ])
+      req(
+        !Object.hasOwn(pkg[section] ?? {}, '@saplings/' + name),
+        'Retired dependency: ' + pkg.name + ':' + name,
+      );
+}
+for (const [name, subpaths] of Object.entries({
+  utils: ['chance', 'http-errors', 'search', 'search/timing'],
+  uikit: ['core'],
+  security: ['bcrypt', 'cors', 'jwt', 'helmet', 'dompurify', 'primitives'],
+  sdk: ['harbor', 'kingsman', 'miner', 'miner/browser'],
+  quality: ['core', 'backend', 'frontend', 'browser', 'react', 'node-diagnostics'],
+})) {
+  const exports = JSON.parse(read(`packages/${name}/package.json`)).exports;
+  for (const subpath of subpaths)
+    req(
+      Object.hasOwn(exports, './' + subpath),
+      'Missing consolidated export: ' + name + '/' + subpath,
+    );
+}
 const expected = {
   access: 'saas-access',
   identity: 'saas-api-keys',
@@ -79,16 +114,11 @@ const expected = {
 };
 for (const [old, owned] of Object.entries(expected)) {
   const shim = `packages/sdk/src/identity/${old}.ts`,
-    src = `packages/kingsman/src/${owned}.ts`;
-  req(fs.existsSync(shim) && fs.existsSync(src), 'Missing migrated IAM module ' + old);
-  if (old !== 'totp')
-    req(
-      read(shim).includes('@saplings/kingsman') && read(shim).length < 300,
-      'SDK has a competing ' + old + ' implementation',
-    );
+    src = `packages/sdk/src/kingsman/${owned}.ts`;
+  req(!fs.existsSync(shim) && fs.existsSync(src), 'IAM must use authoritative source: ' + old);
 }
 for (const f of ['saas-http.ts', 'index.ts', 'types.ts'])
-  req(fs.existsSync(`packages/harbor/src/${f}`), 'Missing Harbor module ' + f);
+  req(fs.existsSync(`packages/sdk/src/harbor/${f}`), 'Missing Harbor module ' + f);
 req(!fs.existsSync('packages/sdk/src/expanded'), 'Old expanded SDK folder reintroduced');
 req(
   /readonly harbor\?\s*:\s*Gateway/.test(read('packages/sdk/src/index.ts')) &&
@@ -101,7 +131,7 @@ req(
   'Real capability delegates absent',
 );
 req(
-  read('packages/harbor/src/index.ts').includes('requiredScopes'),
+  read('packages/sdk/src/harbor/index.ts').includes('requiredScopes'),
   'Harbor API key scope enforcement absent',
 );
 req(
@@ -119,8 +149,8 @@ req(ids.size === 182, 'Duplicate SaaS IDs');
 for (let i = 1; i <= 182; i++)
   req(ids.has(`SAAS-${String(i).padStart(3, '0')}`), `Missing SaaS ID ${i}`);
 req(
-  ownership.counts['@saplings/kingsman'] === 23 &&
-    ownership.counts['@saplings/harbor'] === 13 &&
+  ownership.counts['@saplings/sdk/kingsman'] === 23 &&
+    ownership.counts['@saplings/sdk/harbor'] === 13 &&
     ownership.counts['@saplings/sdk'] === 146,
   'Ownership count inconsistent',
 );

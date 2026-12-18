@@ -18,8 +18,8 @@ import {
   Accounts as OwnedAccounts,
   ImpersonationService as OwnedImpersonation,
   KingsmanMembership,
-} from '@saplings/kingsman';
-import { Gateway, GatewayHttpPolicies as OwnedHttp, GatewayTlsPolicy } from '@saplings/harbor';
+} from '@saplings/sdk/kingsman';
+import { Gateway, GatewayHttpPolicies as OwnedHttp, GatewayTlsPolicy } from '@saplings/sdk/harbor';
 import { createProjectAuthorizer } from '../platforms/podium/templates/starter/scaffolds/project-management/backend/authorization.mjs';
 import { createBrowserSession } from '../platforms/podium/templates/starter/scaffolds/project-management/backend/browser-session.mjs';
 const ctx = { tenantId: 'school-a', actorId: 'owner', permissions: ['*'] },
@@ -609,9 +609,9 @@ export const cases = [
         assert.deepEqual(entry.actions, f.actions);
       }
       assert.deepEqual(inventory.counts, {
-        '@saplings/kingsman': 23,
+        '@saplings/sdk/kingsman': 23,
         '@saplings/sdk': 146,
-        '@saplings/harbor': 13,
+        '@saplings/sdk/harbor': 13,
       });
     },
   },

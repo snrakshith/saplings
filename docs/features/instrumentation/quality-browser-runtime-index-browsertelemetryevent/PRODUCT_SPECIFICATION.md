@@ -1,9 +1,9 @@
-# quality-browser-runtime-index-browsertelemetryevent — BrowserTelemetryEvent (quality-browser-runtime/index)
+# quality-browser-runtime-index-browsertelemetryevent — BrowserTelemetryEvent (quality/src/browser/index)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable type-level contract exported by quality-browser-runtime/index.ts.
+Reusable type-level contract declared in packages/quality/src/browser/index.ts.
 
 **Primary consumer:** Observability / quality engineer.
 
@@ -25,7 +25,7 @@ Use BrowserTelemetryEvent through its public package entry point. The declaratio
 Typecheck valid and invalid uses of BrowserTelemetryEvent; verify declaration resolution and assignability in an actual consuming package.
 
 ## Scope and non-goals
-Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Status
 Exported type contract. This is a specification for the current and target behavior, not a production certification.

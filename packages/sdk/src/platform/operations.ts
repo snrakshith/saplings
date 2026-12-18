@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { GatewayTlsPolicy } from '@saplings/harbor';
+import { GatewayTlsPolicy } from '../harbor/index.js';
 import { resolveTxt } from 'node:dns/promises';
 import type { SaplingSDK } from '../index.js';
 import type { ActorContext, FeatureAdapter, JsonRecord, Store } from '../types.js';

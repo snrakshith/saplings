@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { trackRequest } from '../hosting-security.js';
-import { validateRedirectUris } from '@saplings/kingsman';
+import { validateRedirectUris } from '@saplings/sdk/kingsman';
 import { isEnvironment } from '../../environments.js';
 import { currentOperator } from '../middleware/access.js';
 import { environmentAllowed } from '../middleware/operator-policy.js';

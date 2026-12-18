@@ -8,8 +8,8 @@ import {
   productRetention,
   createProductAnalytics,
   registerProductSchemas,
-} from '../packages/miner/src/product-analytics.ts';
-import { createEngine } from '../packages/miner/src/engine.ts';
+} from '../packages/sdk/src/miner/product-analytics.ts';
+import { createEngine } from '../packages/sdk/src/miner/engine.ts';
 import { utcWindow } from '../platforms/podium/src/web/services/product-window.mjs';
 const day = 86400000,
   start = Date.parse('2026-12-01'),

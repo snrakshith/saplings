@@ -1,21 +1,28 @@
-# harbor-config-bytes — bytes (harbor/config)
+# harbor-config-bytes — bytes (sdk/src/harbor/config)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/config.ts:5`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/config.ts:25`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-bytes=(v:unknown,defaultBytes:number,max=16*1024*1024)=>{if(v===undefined)return defaultBytes;const m=typeof v==='string'?/^([1-9]\d{0,7})(b|kb|mb)$/i.exec(v):null;if(!m)throw new GatewayError('INVALID_BYTES','Invalid byte limit');const n=Number(m[1])*({b:1,kb:1024,mb:1048576}[m[2].toLowerCase() as 'b'|'kb'|'mb']);if(n>max)throw new GatewayError('INVALID_BYTES','Limit too high');return n;}
+bytes = (v: unknown, defaultBytes: number, max = 16 * 1024 * 1024) => {
+  if (v === undefined) return defaultBytes;
+  const m = typeof v === 'string' ? /^([1-9]\d{0,7})(b|kb|mb)$/i.exec(v) : null;
+  if (!m) throw new GatewayError('INVALID_BYTES', 'Invalid byte limit');
+  const n = Number(m[1]) * { b: 1, kb: 1024, mb: 1048576 }[m[2].toLowerCase() as 'b' | 'kb' | 'mb'];
+  if (n > max) throw new GatewayError('INVALID_BYTES', 'Limit too high');
+  return n;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Route matching then ordered plugin policy, bounded buffering, stable target choice, safe retries, health/circuit recovery and explicit shutdown.

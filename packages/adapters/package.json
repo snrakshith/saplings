@@ -183,7 +183,6 @@
   "devDependencies": {
     "@types/node": "^26.0.0",
     "@saplings/sdk": "workspace:*",
-    "@saplings/miner": "workspace:*",
     "@aws-sdk/client-s3": "^3.0.0",
     "@aws-sdk/client-sesv2": "^3.0.0",
     "@aws-sdk/client-sns": "^3.0.0",
@@ -204,7 +203,6 @@
   },
   "peerDependencies": {
     "@saplings/sdk": "^0.19.4",
-    "@saplings/miner": "^0.1.0",
     "@aws-sdk/client-s3": "^3.0.0",
     "@aws-sdk/client-sesv2": "^3.0.0",
     "@aws-sdk/client-sns": "^3.0.0",
@@ -214,9 +212,6 @@
   },
   "peerDependenciesMeta": {
     "@saplings/sdk": {
-      "optional": true
-    },
-    "@saplings/miner": {
       "optional": true
     },
     "@aws-sdk/client-s3": {

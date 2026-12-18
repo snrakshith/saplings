@@ -12,8 +12,10 @@ import {
   dayjs,
   nanoid,
   QRCode,
+  Chance,
+  createHttpError,
 } from '@saplings/utils';
-import { bcrypt, cors, jwt, helmet, DOMPurify } from '@saplings/security-primitives';
+import { bcrypt, cors, jwt, helmet, DOMPurify } from '@saplings/security';
 
 const slug: string = slugify('Hello world');
 const amount: number = currency(0.1).add(0.2).value;
@@ -34,7 +36,11 @@ const middleware = cors({ origin: 'https://example.com' });
 const token: string = jwt.sign({ sub: 'user' }, 'test-key', { algorithm: 'HS256' });
 const headers = helmet();
 const safe: string = DOMPurify.sanitize('<b>test</b>');
+const generated: number = new Chance(42).integer({ min: 1, max: 2 });
+const errorStatus: number = createHttpError(404).status;
 void [
+  generated,
+  errorStatus,
   slug,
   amount,
   decimal,

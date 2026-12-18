@@ -1,21 +1,29 @@
-# harbor-types-gatewayconsumer — GatewayConsumer (harbor/types)
+# harbor-types-gatewayconsumer — GatewayConsumer (sdk/src/harbor/types)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/harbor/src/types.ts:8`
-- `packages/harbor/package.json`
+- `packages/sdk/src/harbor/types.ts:59`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface GatewayConsumer {username:string;customId?:string;clientId?:string;realmRef?:string;groups?:string[];credentials?:{keyAuth?:{key:string;expiresAt?:string}[]};plugins?:PluginConfig[]}
+export interface GatewayConsumer {
+  username: string;
+  customId?: string;
+  clientId?: string;
+  realmRef?: string;
+  groups?: string[];
+  credentials?: { keyAuth?: { key: string; expiresAt?: string }[] };
+  plugins?: PluginConfig[];
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

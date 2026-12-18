@@ -34,7 +34,7 @@ export interface PaymentConfig {
 }
 export type ServiceConfig = {
   supportSla?: import('./platform/support-operations.js').SupportPolicy;
-  accountPasswordPolicy?: import('./identity/accounts.js').AccountPasswordPolicy;
+  accountPasswordPolicy?: import('./kingsman/saas-accounts.js').AccountPasswordPolicy;
   providerWorkflows?: Record<
     string,
     import('./workflows/provider-workflow.js').ProviderWorkflowDefinition
@@ -60,23 +60,23 @@ export type ServiceConfig = {
 export interface PlatformConfig {
   /** Kong-inspired gateway configuration and infrastructure adapters. */
   harbor?: {
-    config: import('@saplings/harbor').GatewayConfig;
-    dependencies?: import('@saplings/harbor').GatewayDependencies;
+    config: import('./harbor/index.js').GatewayConfig;
+    dependencies?: import('./harbor/index.js').GatewayDependencies;
   };
   /** Keycloak-inspired realm config. Production requires stable keys, a real store, Argon2id and transport integration. */
   kingsman?: {
-    config: import('@saplings/kingsman').RealmConfig;
-    dependencies?: import('@saplings/kingsman').IdentityDependencies;
+    config: import('./kingsman/index.js').RealmConfig;
+    dependencies?: import('./kingsman/index.js').IdentityDependencies;
   };
   /** @deprecated Use harbor; both names cannot be set. */
   gateway?: {
-    config: import('@saplings/harbor').GatewayConfig;
-    dependencies?: import('@saplings/harbor').GatewayDependencies;
+    config: import('./harbor/index.js').GatewayConfig;
+    dependencies?: import('./harbor/index.js').GatewayDependencies;
   };
   /** @deprecated Use kingsman; both names cannot be set. */
   identity?: {
-    config: import('@saplings/kingsman').RealmConfig;
-    dependencies?: import('@saplings/kingsman').IdentityDependencies;
+    config: import('./kingsman/index.js').RealmConfig;
+    dependencies?: import('./kingsman/index.js').IdentityDependencies;
   };
 }
 export interface SaplingConfig {
@@ -85,8 +85,7 @@ export interface SaplingConfig {
   realtime?: import('./realtime/index.js').RealtimeConfig;
   middleware?: import('@saplings/middleware').MiddlewareConfig;
   quality?:
-    | import('./quality/quality-config.js').BackendQualityConfig
-    | import('@saplings/quality-contracts').QualityConfig;
+    import('@saplings/quality').BackendQualityConfig | import('@saplings/quality').QualityConfig;
   /** Service-specific configuration. */
   services?: ServiceConfig;
   /** @deprecated Use services instead. Cannot be combined with services. */
@@ -172,4 +171,4 @@ export interface ResolvedConfig extends SaplingConfig {
   workflows: { enabled: boolean; maxAttempts: number };
   observability: { enabled: boolean };
 }
-export { SaasIdentityError as SaplingError } from '@saplings/kingsman';
+export { SaasIdentityError as SaplingError } from './kingsman/index.js';

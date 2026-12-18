@@ -1,10 +1,10 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { MemoryIdentityStore } from '../packages/kingsman/src/store.ts';
+import { MemoryIdentityStore } from '../packages/sdk/src/kingsman/store.ts';
 import {
   organizationTeamOperation,
   removeOrganizationTeamMember,
-} from '../packages/kingsman/src/organization-teams.ts';
+} from '../packages/sdk/src/kingsman/organization-teams.ts';
 
 test('native organization team bindings and custom roles are scope checked and revision fenced', async () => {
   const store = new MemoryIdentityStore();

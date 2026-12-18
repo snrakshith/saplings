@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { IdentityPlatform, type RealmUser } from '@saplings/kingsman';
+import { IdentityPlatform, type RealmUser } from '@saplings/sdk/kingsman';
 import { openDurableRuntime } from './runtime.js';
 import { starterRoles } from '../config/kingsman.js';
 import { durableSettings, required } from './settings.js';

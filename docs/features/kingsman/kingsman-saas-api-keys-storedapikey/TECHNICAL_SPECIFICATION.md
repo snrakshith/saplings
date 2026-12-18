@@ -1,21 +1,30 @@
-# kingsman-saas-api-keys-storedapikey — StoredApiKey (kingsman/saas-api-keys)
+# kingsman-saas-api-keys-storedapikey — StoredApiKey (sdk/src/kingsman/saas-api-keys)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/saas-api-keys.ts:6`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/saas-api-keys.ts:15`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface StoredApiKey {id:string;name:string;digest:string;scopes:string[];expiresAt:string;revoked:boolean;createdAt:string}
+export interface StoredApiKey {
+  id: string;
+  name: string;
+  digest: string;
+  scopes: string[];
+  expiresAt: string;
+  revoked: boolean;
+  createdAt: string;
+  serviceAccountId?: string;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

@@ -2,7 +2,7 @@
 
 SaaS features share one consolidated handbook; other dossiers retain product, technical and gap documents. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.
 
-**868 dossiers / 2059 feature documents.**
+**857 dossiers / 2026 feature documents.**
 
 [Package migration history](../architecture/PACKAGE_MIGRATION_HISTORY.md) records original package-level acceptance and links to historical Git revisions. Migrated records have current-source declaration snapshots, not full AST signatures or runtime proof.
 
@@ -622,10 +622,10 @@ SaaS features share one consolidated handbook; other dossiers retain product, te
 
 | ID / name | Product | Technical | Gaps |
 |---|---|---|---|
-| quality-browser-runtime-index-browsertelemetryevent — BrowserTelemetryEvent (quality-browser-runtime/index) | [Product](instrumentation/quality-browser-runtime-index-browsertelemetryevent/PRODUCT_SPECIFICATION.md) | [Technical](instrumentation/quality-browser-runtime-index-browsertelemetryevent/TECHNICAL_SPECIFICATION.md) | [Gaps](instrumentation/quality-browser-runtime-index-browsertelemetryevent/GAPS_AND_IMPROVEMENTS.md) |
-| quality-browser-runtime-index-startfrontendobservability — startFrontendObservability (quality-browser-runtime/index) | [Product](instrumentation/quality-browser-runtime-index-startfrontendobservability/PRODUCT_SPECIFICATION.md) | [Technical](instrumentation/quality-browser-runtime-index-startfrontendobservability/TECHNICAL_SPECIFICATION.md) | [Gaps](instrumentation/quality-browser-runtime-index-startfrontendobservability/GAPS_AND_IMPROVEMENTS.md) |
-| quality-browser-runtime-react-rendersample — RenderSample (quality-browser-runtime/react) | [Product](instrumentation/quality-browser-runtime-react-rendersample/PRODUCT_SPECIFICATION.md) | [Technical](instrumentation/quality-browser-runtime-react-rendersample/TECHNICAL_SPECIFICATION.md) | [Gaps](instrumentation/quality-browser-runtime-react-rendersample/GAPS_AND_IMPROVEMENTS.md) |
-| quality-browser-runtime-react-saplingprofiler — SaplingProfiler (quality-browser-runtime/react) | [Product](instrumentation/quality-browser-runtime-react-saplingprofiler/PRODUCT_SPECIFICATION.md) | [Technical](instrumentation/quality-browser-runtime-react-saplingprofiler/TECHNICAL_SPECIFICATION.md) | [Gaps](instrumentation/quality-browser-runtime-react-saplingprofiler/GAPS_AND_IMPROVEMENTS.md) |
+| quality-browser-runtime-index-browsertelemetryevent — BrowserTelemetryEvent (quality/src/browser/index) | [Product](instrumentation/quality-browser-runtime-index-browsertelemetryevent/PRODUCT_SPECIFICATION.md) | [Technical](instrumentation/quality-browser-runtime-index-browsertelemetryevent/TECHNICAL_SPECIFICATION.md) | [Gaps](instrumentation/quality-browser-runtime-index-browsertelemetryevent/GAPS_AND_IMPROVEMENTS.md) |
+| quality-browser-runtime-index-startfrontendobservability — startFrontendObservability (quality/src/browser/index) | [Product](instrumentation/quality-browser-runtime-index-startfrontendobservability/PRODUCT_SPECIFICATION.md) | [Technical](instrumentation/quality-browser-runtime-index-startfrontendobservability/TECHNICAL_SPECIFICATION.md) | [Gaps](instrumentation/quality-browser-runtime-index-startfrontendobservability/GAPS_AND_IMPROVEMENTS.md) |
+| quality-browser-runtime-react-rendersample — RenderSample (quality/src/browser/react) | [Product](instrumentation/quality-browser-runtime-react-rendersample/PRODUCT_SPECIFICATION.md) | [Technical](instrumentation/quality-browser-runtime-react-rendersample/TECHNICAL_SPECIFICATION.md) | [Gaps](instrumentation/quality-browser-runtime-react-rendersample/GAPS_AND_IMPROVEMENTS.md) |
+| quality-browser-runtime-react-saplingprofiler — SaplingProfiler (quality/src/browser/react) | [Product](instrumentation/quality-browser-runtime-react-saplingprofiler/PRODUCT_SPECIFICATION.md) | [Technical](instrumentation/quality-browser-runtime-react-saplingprofiler/TECHNICAL_SPECIFICATION.md) | [Gaps](instrumentation/quality-browser-runtime-react-saplingprofiler/GAPS_AND_IMPROVEMENTS.md) |
 
 ## providers (6)
 
@@ -726,42 +726,31 @@ SaaS features share one consolidated handbook; other dossiers retain product, te
 |---|---|---|---|
 | zod-compat — Upstream Zod compatibility | [Product](validation-compat/zod-compat/PRODUCT_SPECIFICATION.md) | [Technical](validation-compat/zod-compat/TECHNICAL_SPECIFICATION.md) | [Gaps](validation-compat/zod-compat/GAPS_AND_IMPROVEMENTS.md) |
 
-## packages (35)
+## packages (24)
 
 | ID / name | Product | Technical | Gaps |
 |---|---|---|---|
 | saplings-adapters — @saplings/adapters | [Product](packages/saplings-adapters/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-adapters/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-adapters/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-ai — @saplings/ai | [Product](packages/saplings-ai/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-ai/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-ai/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-backend-quality — @saplings/backend-quality | [Product](packages/saplings-backend-quality/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-backend-quality/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-backend-quality/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-catalog — @saplings/catalog | [Product](packages/saplings-catalog/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-catalog/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-catalog/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-charts — @saplings/charts | [Product](packages/saplings-charts/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-charts/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-charts/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-cli — @saplings/cli | [Product](packages/saplings-cli/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-cli/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-cli/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-data-grid — @saplings/data-grid | [Product](packages/saplings-data-grid/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-data-grid/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-data-grid/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-frontend-quality — @saplings/frontend-quality | [Product](packages/saplings-frontend-quality/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-frontend-quality/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-frontend-quality/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-harbor — @saplings/harbor | [Product](packages/saplings-harbor/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-harbor/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-harbor/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-icons-core — @saplings/icons-core | [Product](packages/saplings-icons-core/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-icons-core/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-icons-core/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-icons-native — @saplings/icons-native | [Product](packages/saplings-icons-native/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-icons-native/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-icons-native/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-icons-web — @saplings/icons-web | [Product](packages/saplings-icons-web/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-icons-web/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-icons-web/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-infra — @saplings/infra | [Product](packages/saplings-infra/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-infra/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-infra/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-kingsman — @saplings/kingsman | [Product](packages/saplings-kingsman/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-kingsman/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-kingsman/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-mcp — @saplings/mcp | [Product](packages/saplings-mcp/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-mcp/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-mcp/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-middleware — @saplings/middleware | [Product](packages/saplings-middleware/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-middleware/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-middleware/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-miner — @saplings/miner | [Product](packages/saplings-miner/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-miner/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-miner/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-murph-appui — @saplings/murph-appui | [Product](packages/saplings-murph-appui/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-murph-appui/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-murph-appui/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-murphi-ui — @saplings/murphi-ui | [Product](packages/saplings-murphi-ui/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-murphi-ui/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-murphi-ui/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-observability — @saplings/observability | [Product](packages/saplings-observability/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-observability/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-observability/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-plugins — @saplings/plugins | [Product](packages/saplings-plugins/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-plugins/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-plugins/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-quality-browser-runtime — @saplings/quality-browser-runtime | [Product](packages/saplings-quality-browser-runtime/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-quality-browser-runtime/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-quality-browser-runtime/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-quality-contracts — @saplings/quality-contracts | [Product](packages/saplings-quality-contracts/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-quality-contracts/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-quality-contracts/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-quality-core — @saplings/quality-core | [Product](packages/saplings-quality-core/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-quality-core/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-quality-core/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-quality-node-diagnostics — @saplings/quality-node-diagnostics | [Product](packages/saplings-quality-node-diagnostics/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-quality-node-diagnostics/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-quality-node-diagnostics/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-sdk — @saplings/sdk | [Product](packages/saplings-sdk/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-sdk/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-sdk/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-security — @saplings/security | [Product](packages/saplings-security/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-security/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-security/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-testing — @saplings/testing | [Product](packages/saplings-testing/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-testing/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-testing/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-types — @saplings/types | [Product](packages/saplings-types/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-types/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-types/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-uikit — @saplings/uikit | [Product](packages/saplings-uikit/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-uikit/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-uikit/GAPS_AND_IMPROVEMENTS.md) |
 | xlox-ui — xlox-ui | [Product](packages/xlox-ui/PRODUCT_SPECIFICATION.md) | [Technical](packages/xlox-ui/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/xlox-ui/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-chance — @saplings/chance | [Product](packages/saplings-chance/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-chance/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-chance/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-http-errors — @saplings/http-errors | [Product](packages/saplings-http-errors/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-http-errors/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-http-errors/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-security-primitives — @saplings/security-primitives | [Product](packages/saplings-security-primitives/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-security-primitives/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-security-primitives/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-utils — @saplings/utils | [Product](packages/saplings-utils/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-utils/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-utils/GAPS_AND_IMPROVEMENTS.md) |
+| saplings-quality — @saplings/quality | [Product](packages/saplings-quality/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-quality/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-quality/GAPS_AND_IMPROVEMENTS.md) |

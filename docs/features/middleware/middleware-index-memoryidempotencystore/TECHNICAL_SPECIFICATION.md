@@ -1,25 +1,30 @@
-# middleware-index-memoryidempotencystore — MemoryIdempotencyStore (middleware/index)
+# middleware-index-memoryidempotencystore — MemoryIdempotencyStore (middleware/src/index)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/middleware/src/index.ts:30`
+- `packages/middleware/src/index.ts:296`
 - `packages/middleware/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export class MemoryIdempotencyStore implements IdempotencyStore{
-constructor(private maxEntries=10000)
-async claim(k:string,fingerprint:string):Promise<{state:'new'|'pending'|'conflict'}|{state:'complete';result:IdempotencyResult}>
-async complete(k:string,result:IdempotencyResult)
+export class MemoryIdempotencyStore implements IdempotencyStore {
+constructor(private maxEntries = 10000)
+async claim(
+    k: string,
+    fingerprint: string,
+  ): Promise<
+    { state: 'new' | 'pending' | 'conflict' } | { state: 'complete'; result: IdempotencyResult }
+  >
+async complete(k: string, result: IdempotencyResult)
 }
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/middleware export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Validate input before mutation, forward errors exactly once, handle timeout/cancellation and avoid duplicate responses; distributed idempotency needs durable store.

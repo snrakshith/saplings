@@ -40,7 +40,7 @@ The Console's access credential is distinct from the application's operator cred
 | Trust and ingress | kingsman, harbor, security, middleware | Identity, routing, request security and authorization integration |
 | Infrastructure boundaries | adapters, utils, realtime, remote-config, miner | Provider interfaces, Node-only integration helpers, messaging and configuration/analytics |
 | Extended toolkit | search, documents, offline, ai, collaboration, plugins | Independent application capabilities with explicit host integration |
-| Verification | testing, observability, quality-contracts, quality-core, backend-quality, frontend-quality, quality-browser-runtime, quality-node-diagnostics | Test contracts, instrumentation, quality runners and evidence |
+| Verification | testing, observability, quality | Test contracts, instrumentation, quality runners and evidence |
 
 The [package inventory](https://github.com/snrakshith/saplings/blob/main/docs/technical-specifications/package-inventory.json) is authoritative for the exact current package list and dependency metadata. The table is a logical grouping, not a literal import graph; consult manifests before introducing dependencies. Browser-safe entry points must not import Node-only providers or quality engines.
 

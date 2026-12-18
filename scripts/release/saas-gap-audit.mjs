@@ -24,7 +24,7 @@ const targets = {
     summary:
       'Configurable password strength/breach policy, normalized/atomic registration, reset challenge consumption and session invalidation.',
     files: [
-      'packages/kingsman/src/saas-accounts.ts',
+      'packages/sdk/src/kingsman/saas-accounts.ts',
       'packages/sdk/src/types.ts',
       'tests/v012.test.mjs',
     ],
@@ -36,7 +36,7 @@ const targets = {
       'Authorization checks and system-field immutability for resource mutations, role and impersonation boundaries.',
     files: [
       'packages/sdk/src/tenancy/resources.ts',
-      'packages/kingsman/src/saas-access.ts',
+      'packages/sdk/src/kingsman/saas-access.ts',
       'tests/v012.test.mjs',
     ],
     newIds: [25, 26, 27, 28, 29],

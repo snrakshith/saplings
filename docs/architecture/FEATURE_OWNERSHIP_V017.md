@@ -1,6 +1,6 @@
 # v0.17.0 — 182-feature ownership and package migration
 
-**Harbor and Kingsman are reusable packages, not separate deployed platforms.** All original catalog IDs/actions remain in the SDK facade. The owner field identifies implementation authority, not automatic completion.
+**Harbor and Kingsman are reusable SDK modules, not separate deployed platforms.** All original catalog IDs/actions remain in the SDK facade. The owner field identifies implementation authority, not automatic completion.
 
 - Kingsman: 23 entries (account, key, role, MFA, invitations, tenant membership, impersonation); 10–13 still have provider/hardware-specific gaps.
 - Harbor: 13 entries (ingress TLS, headers/CORS/rate/IP policy, API contracts, correlation). Some are shared edge/SDK policy, not fully moved code.
@@ -16,24 +16,24 @@
 
 | SaaS ID | Feature | Owner | Current implementation | Verification gap |
 |---|---|---|---|---|
-| SAAS-001 | User registration | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-002 | Passwordless authentication | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-003 | Email verification | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-004 | Password reset | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-005 | Login and logout | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-006 | Session management | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-007 | JWT validation | @saplings/kingsman | Kingsman realm verifier or explicit external adapter | implemented-delegate; live validation pending |
-| SAAS-008 | API key lifecycle | @saplings/kingsman | Kingsman API-key service | implemented-delegate; live validation pending |
-| SAAS-009 | MFA and step-up auth | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-010 | SSO and SAML | @saplings/kingsman | provider-required (NOT moved as working code) | partial/provider-needed |
-| SAAS-011 | OAuth2 and OIDC | @saplings/kingsman | provider-required (NOT moved as working code) | partial/provider-needed |
-| SAAS-012 | Social login | @saplings/kingsman | provider-required (NOT moved as working code) | partial/provider-needed |
-| SAAS-013 | Device trust | @saplings/kingsman | SDK device record (hardware attestation missing) | partial/provider-needed |
-| SAAS-014 | Service accounts | @saplings/kingsman | Kingsman API-key service | implemented-delegate; live validation pending |
-| SAAS-015 | Role-based authorization | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-016 | Attribute-based authorization | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-017 | Permission policies | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-018 | Account lockout | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-001 | User registration | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-002 | Passwordless authentication | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-003 | Email verification | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-004 | Password reset | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-005 | Login and logout | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-006 | Session management | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-007 | JWT validation | @saplings/sdk/kingsman | Kingsman realm verifier or explicit external adapter | implemented-delegate; live validation pending |
+| SAAS-008 | API key lifecycle | @saplings/sdk/kingsman | Kingsman API-key service | implemented-delegate; live validation pending |
+| SAAS-009 | MFA and step-up auth | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-010 | SSO and SAML | @saplings/sdk/kingsman | provider-required (NOT moved as working code) | partial/provider-needed |
+| SAAS-011 | OAuth2 and OIDC | @saplings/sdk/kingsman | provider-required (NOT moved as working code) | partial/provider-needed |
+| SAAS-012 | Social login | @saplings/sdk/kingsman | provider-required (NOT moved as working code) | partial/provider-needed |
+| SAAS-013 | Device trust | @saplings/sdk/kingsman | SDK device record (hardware attestation missing) | partial/provider-needed |
+| SAAS-014 | Service accounts | @saplings/sdk/kingsman | Kingsman API-key service | implemented-delegate; live validation pending |
+| SAAS-015 | Role-based authorization | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-016 | Attribute-based authorization | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-017 | Permission policies | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-018 | Account lockout | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
 | SAAS-019 | Tenant provisioning | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-020 | Tenant identification | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-021 | Tenant isolation | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
@@ -45,10 +45,10 @@
 | SAAS-027 | Projects | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-028 | Teams | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-029 | Membership management | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
-| SAAS-030 | User invitations | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-031 | Organization switching | @saplings/kingsman | KingsmanMembership on existing SDK membership rows | implemented-delegate; live validation pending |
-| SAAS-032 | Custom roles | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
-| SAAS-033 | Impersonation controls | @saplings/kingsman | Kingsman-owned scoped impersonation service | implemented-delegate; live validation pending |
+| SAAS-030 | User invitations | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-031 | Organization switching | @saplings/sdk/kingsman | KingsmanMembership on existing SDK membership rows | implemented-delegate; live validation pending |
+| SAAS-032 | Custom roles | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-033 | Impersonation controls | @saplings/sdk/kingsman | Kingsman-owned scoped impersonation service | implemented-delegate; live validation pending |
 | SAAS-034 | Plans and tiers | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-035 | Subscriptions | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-036 | Subscription lifecycle | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
@@ -70,19 +70,19 @@
 | SAAS-052 | Runtime threat defender | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-053 | Secrets management | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-054 | Encryption at rest | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
-| SAAS-055 | Encryption in transit | @saplings/harbor | GatewayTlsPolicy behind SDK Operations TLS facade | implemented-delegate; live validation pending |
-| SAAS-056 | HTTP security headers | @saplings/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
-| SAAS-057 | CORS policy | @saplings/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
+| SAAS-055 | Encryption in transit | @saplings/sdk/harbor | GatewayTlsPolicy behind SDK Operations TLS facade | implemented-delegate; live validation pending |
+| SAAS-056 | HTTP security headers | @saplings/sdk/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
+| SAAS-057 | CORS policy | @saplings/sdk/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
 | SAAS-058 | CSRF controls | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
-| SAAS-059 | Rate limiting | @saplings/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
-| SAAS-060 | Abuse detection | @saplings/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
+| SAAS-059 | Rate limiting | @saplings/sdk/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
+| SAAS-060 | Abuse detection | @saplings/sdk/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
 | SAAS-061 | Data retention | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-062 | Data deletion | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-063 | Consent management | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-064 | Privacy export | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-065 | Audit trail | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
-| SAAS-066 | IP allowlists | @saplings/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
-| SAAS-067 | IP denylists | @saplings/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
+| SAAS-066 | IP allowlists | @saplings/sdk/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
+| SAAS-067 | IP denylists | @saplings/sdk/harbor | Harbor edge plugin and SDK defender policy view | partial/shared enforcement |
 | SAAS-068 | Security incident alerts | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-069 | Vulnerability management | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-070 | Compliance evidence | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
@@ -139,21 +139,21 @@
 | SAAS-121 | Webhook triggers | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-122 | Idempotency | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-123 | Outbox pattern | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
-| SAAS-124 | REST API patterns | @saplings/harbor | GatewayHttpPolicies SDK binding | implemented-delegate; live validation pending |
+| SAAS-124 | REST API patterns | @saplings/sdk/harbor | GatewayHttpPolicies SDK binding | implemented-delegate; live validation pending |
 | SAAS-125 | GraphQL APIs | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-126 | OpenAPI specification | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-127 | SDK clients | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
-| SAAS-128 | API versioning | @saplings/harbor | GatewayHttpPolicies SDK binding | implemented-delegate; live validation pending |
+| SAAS-128 | API versioning | @saplings/sdk/harbor | GatewayHttpPolicies SDK binding | implemented-delegate; live validation pending |
 | SAAS-129 | API pagination | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-130 | API filtering | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
-| SAAS-131 | API rate-limit headers | @saplings/harbor | GatewayHttpPolicies SDK binding | implemented-delegate; live validation pending |
+| SAAS-131 | API rate-limit headers | @saplings/sdk/harbor | GatewayHttpPolicies SDK binding | implemented-delegate; live validation pending |
 | SAAS-132 | Developer portal | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
-| SAAS-133 | API key scopes | @saplings/harbor | Kingsman AccessService authorization consumed at HTTP boundary | partial/shared enforcement |
+| SAAS-133 | API key scopes | @saplings/sdk/harbor | Kingsman AccessService authorization consumed at HTTP boundary | partial/shared enforcement |
 | SAAS-134 | Webhook signing | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-135 | Webhook delivery | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-136 | Event bus | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |
-| SAAS-137 | Correlation IDs | @saplings/harbor | GatewayHttpPolicies SDK binding | implemented-delegate; live validation pending |
-| SAAS-138 | Error envelope | @saplings/harbor | GatewayHttpPolicies SDK binding | implemented-delegate; live validation pending |
+| SAAS-137 | Correlation IDs | @saplings/sdk/harbor | GatewayHttpPolicies SDK binding | implemented-delegate; live validation pending |
+| SAAS-138 | Error envelope | @saplings/sdk/harbor | GatewayHttpPolicies SDK binding | implemented-delegate; live validation pending |
 | SAAS-139 | Feature flags | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-140 | Percentage rollouts | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-141 | A/B experiments | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
@@ -192,7 +192,7 @@
 | SAAS-174 | Approval history | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-175 | Shared resources | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-176 | Contacts and accounts | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
-| SAAS-177 | User directories | @saplings/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
+| SAAS-177 | User directories | @saplings/sdk/kingsman | Kingsman legacy account/role/MFA lifecycle | implemented-delegate; live validation pending |
 | SAAS-178 | Helpdesk tickets | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-179 | Feedback collection | @saplings/sdk | SDK local binding | existing-implementation; feature-specific acceptance pending |
 | SAAS-180 | Admin console | @saplings/sdk | SDK hybrid binding | existing-implementation; feature-specific acceptance pending |

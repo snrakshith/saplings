@@ -15,11 +15,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -41,11 +41,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -67,11 +67,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -93,11 +93,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -119,11 +119,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -146,11 +146,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -171,11 +171,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior."
@@ -198,11 +198,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -227,11 +227,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior."
@@ -254,11 +254,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Configure named provider, verify permissions, success, failure, replay/idempotency, tenant isolation and reconciliation against sandbox."
@@ -282,11 +282,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Configure named provider, verify permissions, success, failure, replay/idempotency, tenant isolation and reconciliation against sandbox."
@@ -308,11 +308,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Configure named provider, verify permissions, success, failure, replay/idempotency, tenant isolation and reconciliation against sandbox."
@@ -334,11 +334,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior."
@@ -360,11 +360,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -387,11 +387,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -412,11 +412,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior."
@@ -437,11 +437,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior."
@@ -462,11 +462,11 @@
     ],
     "source": "packages/sdk/src/capabilities/registry.ts",
     "relatedSources": [
-      "packages/sdk/src/identity/accounts.ts",
-      "packages/sdk/src/identity/identity.ts",
+      "packages/sdk/src/kingsman/saas-accounts.ts",
+      "packages/sdk/src/kingsman/saas-api-keys.ts",
       "packages/sdk/src/identity/federation.ts",
-      "packages/sdk/src/identity/totp.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/totp.ts",
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -492,7 +492,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior."
@@ -518,7 +518,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -544,7 +544,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior."
@@ -570,7 +570,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -596,7 +596,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior."
@@ -625,7 +625,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior."
@@ -655,7 +655,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -685,7 +685,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -715,7 +715,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -745,7 +745,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -775,7 +775,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -802,7 +802,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -828,7 +828,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -854,7 +854,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute all registered actions (or exported typed utility), test input boundaries, error paths, authorization, tenant isolation and persistence/concurrency where applicable."
@@ -881,7 +881,7 @@
       "packages/sdk/src/data/domain-policy.ts",
       "packages/sdk/src/tenancy/resources.ts",
       "packages/sdk/src/runtime/store.ts",
-      "packages/sdk/src/identity/access.ts"
+      "packages/sdk/src/kingsman/saas-access.ts"
     ],
     "verification": "Catalog registration checked; feature-specific end-to-end proof not established.",
     "acceptance": "Execute registered operations and configured dependency paths; verify failure, concurrency, tenant isolation, app authorization and deployment behavior."

@@ -257,7 +257,7 @@ test('live PostgreSQL: offboarding fences resource access and durable job admiss
 
 test('live PostgreSQL: approvals and indexed Miner queries preserve tenant boundaries', async () => {
   const { createRemoteConfig } = await import('@saplings/uikit/remote-config');
-  const { createMiner } = await import('../../packages/miner/dist/index.js');
+  const { createMiner } = await import('../../packages/sdk/dist/miner/index.js');
   const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
   const store = new DrizzleStore(drizzle(pool));
   const scope = { projectId: 'integration', environment: 'production', tenantId: randomUUID() };
@@ -524,7 +524,7 @@ test('live PostgreSQL: generated project runtime persists data across restarts a
 
 test('live PostgreSQL: Miner replicas share scope data, cache mutation fences and scheduled occurrence fencing', async () => {
   if (!process.env.TEST_DATABASE_URL) throw Error('TEST_DATABASE_URL required; use disposable DB');
-  const { createMiner } = await import('../../packages/miner/dist/index.js');
+  const { createMiner } = await import('../../packages/sdk/dist/miner/index.js');
   const pools = [
     new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL }),
     new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL }),

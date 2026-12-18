@@ -1,7 +1,7 @@
 import { FeatureOverview } from '../components/FeatureOverview.js';
 import { useState } from 'react';
 import { Button } from '@saplings/murphi-ui';
-import type { GatewayConfig } from '@saplings/harbor';
+import type { GatewayConfig } from '@saplings/sdk/harbor';
 import { RouteEditor } from './RouteEditor.js';
 import { RouteList } from './RouteList.js';
 import type { RouteSelection } from './route-draft.js';

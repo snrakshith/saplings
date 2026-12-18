@@ -1,48 +1,114 @@
-# kingsman-index-identityplatform — IdentityPlatform (kingsman/index)
+# kingsman-index-identityplatform — IdentityPlatform (sdk/src/kingsman/index)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/index.ts:17`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/index.ts:155`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
 export class IdentityPlatform {
-readonly config:RealmConfig;
-readonly store:IdentityStore;
-constructor(config:RealmConfig,readonly deps:IdentityDependencies={})
+readonly config: RealmConfig;
+readonly store: IdentityStore;
+readonly runtimeAdmin: KingsmanRuntimeAdmin;
+constructor(
+    config: RealmConfig,
+    readonly deps: IdentityDependencies = {},
+  )
 get realm()
 get issuer()
 get capabilities()
-async registerUser(input:{username:string;email:string;password:string;attributes?:Record<string,unknown>})
-async verifyEmail(token:string)
-async requestPasswordReset(email:string)
-async resetPassword(token:string,password:string)
-async configureTotp(userId:string,secret:string)
-async authenticatePassword(input:{login:string;password:string;otp?:string;rememberMe?:boolean})
-async sessionUser(sessionToken:string)
-async revokeSession(token:string)
-async authorizeCode(input:{sessionId:string;clientId:string;redirectUri:string;codeChallenge:string;scope?:string;nonce?:string;state:string})
+async registerUser(input: {
+    username: string;
+    email: string;
+    password: string;
+    attributes?: Record<string, unknown>;
+  })
+async provisionInvitedUser(input: {
+    code: string;
+    username: string;
+    password: string;
+    emailProof: string;
+  })
+async verifyEmail(token: string)
+async requestPasswordReset(email: string)
+async resetPassword(token: string, password: string)
+async currentUserRoles(userId: string)
+async configureTotp(userId: string, secret: string)
+async authenticatePassword(input: {
+    login: string;
+    password: string;
+    otp?: string;
+    rememberMe?: boolean;
+  })
+async sessionUser(sessionToken: string)
+async revokeSession(token: string)
+async authorizeCode(input: {
+    sessionId: string;
+    clientId: string;
+    redirectUri: string;
+    codeChallenge: string;
+    scope?: string;
+    nonce?: string;
+    state: string;
+  })
 jwks()
 discovery()
-async exchangeCode(input:{clientId:string;clientSecret?:string;code:string;redirectUri:string;codeVerifier:string})
-async refresh(input:{clientId:string;clientSecret?:string;refreshToken:string})
-async clientCredentials(input:{clientId:string;clientSecret:string;scope?:string})
-async verifyAccessToken(token:string,options:{audiences?:string[];clockSkewMs?:number}={})
-async createOrganization(ownerSession:string,name:string)
-async inviteOrganization(ownerSession:string,orgId:string,email:string)
-async acceptInvitation(session:string,code:string)
-async revokeToken(input:{clientId:string;clientSecret?:string;token:string})
-async introspectToken(input:{clientId:string;clientSecret?:string;token:string}):Promise<Record<string,unknown>>
+async exchangeCode(input: {
+    clientId: string;
+    clientSecret?: string;
+    code: string;
+    redirectUri: string;
+    codeVerifier: string;
+  })
+async refresh(input: { clientId: string; clientSecret?: string; refreshToken: string })
+async clientCredentials(input: { clientId: string; clientSecret: string; scope?: string })
+async verifyAccessToken(
+    token: string,
+    options: { audiences?: string[]; clockSkewMs?: number } = {},
+  )
+async listMySessions(sessionToken: string, after?: string)
+async revokeMySession(sessionToken: string, sessionId: string)
+async listMyOrganizations(sessionToken: string, after?: string)
+async createOrganization(ownerSession: string, name: string)
+async listOrganizationMembers(
+    sessionToken: string,
+    orgId: string,
+    after?: string,
+    search?: string,
+  )
+async inviteOrganization(ownerSession: string, orgId: string, email: string)
+async flushOrganizationInvitationDelivery()
+async listOrganizationInvitations(sessionToken: string, orgId: string, after?: string)
+async revokeOrganizationInvitation(sessionToken: string, orgId: string, invitationId: string)
+async platformOrganizationOperation(input: {
+    clientId: string;
+    clientSecret?: string;
+    token: string;
+    organizationId: string;
+    operation: Record<string, unknown>;
+    /** Server-derived grant ceiling from the trusted confidential console host. */
+    allowedProjects?: string[];
+    /** Trusted host audit correlation only; never used to authorize a request. */
+    requestId?: string;
+  })
+async acceptInvitation(session: string, code: string)
+async revokeToken(input: { clientId: string; clientSecret?: string; token: string })
+async revokeClientSession(input: { clientId: string; clientSecret?: string; token: string })
+async introspectToken(input: {
+    clientId: string;
+    clientSecret?: string;
+    token: string;
+  }): Promise<Record<string, unknown>>
 }
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Realm-scoped atomic credential/session/action/token transactions, stable production RSA and Argon2id provider, rotating refresh and bounded crypto/HTTP execution.

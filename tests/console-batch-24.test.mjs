@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'vitest';
 import { createReferralClaims } from '../packages/sdk/src/growth/index.ts';
-import { createMiner } from '../packages/miner/src/index.ts';
+import { createMiner } from '../packages/sdk/src/miner/index.ts';
 import { createRemoteConfig } from '../packages/uikit/src/remote-config/index.ts';
 import { seedCampaignAnalytics } from '../platforms/podium/tests/fixtures/campaign-analytics.mjs';
 

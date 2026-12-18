@@ -17,16 +17,7 @@
     {
       "id": "project-management",
       "description": "Connected React and Node multi-tenant development reference.",
-      "packages": [
-        "uikit",
-        "data-grid",
-        "charts",
-        "sdk",
-        "kingsman",
-        "harbor",
-        "adapters",
-        "observability"
-      ],
+      "packages": ["uikit", "data-grid", "charts", "sdk", "adapters", "observability"],
       "sources": ["react", "node", "project-management"],
       "files": [
         "backend/project-api.mjs",

@@ -18,8 +18,8 @@ packages/uikit/docs/
 # Independent npm project; formatting is owned by its own package scripts.
 packages/xlox-ui/
 # Preserve licensed upstream runtime and declaration source verbatim.
-packages/chance/src/vendor/
-packages/http-errors/src/vendor/
+packages/utils/src/chance/
+packages/utils/src/http-errors/
 packages/utils/src/slugify/
 packages/utils/src/currency/
 packages/utils/src/decimal/
@@ -30,8 +30,8 @@ packages/utils/src/marked/
 packages/utils/src/rrule/
 packages/utils/src/qrcode/
 packages/utils/src/dayjs/
-packages/security-primitives/src/bcrypt/
-packages/security-primitives/src/cors/
-packages/security-primitives/src/dompurify/
-packages/security-primitives/src/jwt/
-packages/security-primitives/src/helmet/
+packages/security/src/bcrypt/
+packages/security/src/cors/
+packages/security/src/dompurify/
+packages/security/src/jwt/
+packages/security/src/helmet/

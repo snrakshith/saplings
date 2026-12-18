@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { ActorContext, Store, JsonRecord, ResourceRecord } from '../types.js';
 import { SaplingError } from '../types.js';
 import { AuditService } from '../audit/audit.js';
-import { AccessService } from '../identity/access.js';
+import { AccessService } from '../kingsman/saas-access.js';
 import { transactionalHttpOperation } from '../runtime/transactional-processing.js';
 export class ResourceService {
   constructor(

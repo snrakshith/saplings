@@ -112,7 +112,7 @@ export class QualityPolicyRegistry {
   }
 }
 
-import type { RunReport, SuiteId } from '@saplings/quality-contracts';
+import type { RunReport, SuiteId } from '@saplings/quality';
 /** Trusted runner report ingestion. Missing/skipped metrics do not become passing observations. */
 export async function ingestQualityReport(
   registry: QualityPolicyRegistry,

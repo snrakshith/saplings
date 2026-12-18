@@ -10,7 +10,7 @@ export function securityTools(catalog: Catalog): ToolDefinition[] {
       inputSchema: schema(),
       run: () => ({
         files: catalog.template('kingsman'),
-        guide: catalog.get('@saplings/kingsman').readme,
+        guide: catalog.moduleGuide('kingsman'),
         notes: [
           'Development example only; replace sample values and configure durable identity providers.',
         ],
@@ -22,7 +22,7 @@ export function securityTools(catalog: Catalog): ToolDefinition[] {
       inputSchema: schema(),
       run: () => ({
         files: catalog.template('harbor'),
-        guide: catalog.get('@saplings/harbor').readme,
+        guide: catalog.moduleGuide('harbor'),
         notes: ['Configure TLS, shared rate limits, upstream allowlists and verified identity.'],
       }),
     },

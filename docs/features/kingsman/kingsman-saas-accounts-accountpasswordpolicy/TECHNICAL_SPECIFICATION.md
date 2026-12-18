@@ -1,21 +1,28 @@
-# kingsman-saas-accounts-accountpasswordpolicy — AccountPasswordPolicy (kingsman/saas-accounts)
+# kingsman-saas-accounts-accountpasswordpolicy — AccountPasswordPolicy (sdk/src/kingsman/saas-accounts)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Exported type contract. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/saas-accounts.ts:11`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/saas-accounts.ts:27`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export interface AccountPasswordPolicy {minLength?:number;requireUppercase?:boolean;requireLowercase?:boolean;requireDigit?:boolean;requireSymbol?:boolean;breached?:(password:string)=>Promise<boolean>|boolean;}
+export interface AccountPasswordPolicy {
+  minLength?: number;
+  requireUppercase?: boolean;
+  requireLowercase?: boolean;
+  requireDigit?: boolean;
+  requireSymbol?: boolean;
+  breached?: (password: string) => Promise<boolean> | boolean;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Type-only contract: no runtime side effect by itself; verify implementing code observes the declared shape.

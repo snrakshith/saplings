@@ -91,6 +91,18 @@ Workspace package retained; full installed-workspace release gate open. Package-
       "types": "./dist/dayjs/locale/*.d.ts",
       "default": "./dist/dayjs/locale/*.js"
     },
+    "./chance": {
+      "types": "./dist/chance/index.d.cts",
+      "import": "./dist/chance/index.cjs",
+      "require": "./dist/chance/index.cjs",
+      "default": "./dist/chance/index.cjs"
+    },
+    "./http-errors": {
+      "types": "./dist/http-errors/index.d.cts",
+      "import": "./dist/http-errors/index.cjs",
+      "require": "./dist/http-errors/index.cjs",
+      "default": "./dist/http-errors/index.cjs"
+    },
     "./search": {
       "types": "./dist/search/index.d.ts",
       "import": "./dist/search/index.js"
@@ -102,13 +114,18 @@ Workspace package retained; full installed-workspace release gate open. Package-
   },
   "dependencies": {
     "dijkstrajs": "1.0.2",
-    "pngjs": "5.0.0"
+    "pngjs": "5.0.0",
+    "depd": "~2.0.0",
+    "inherits": "~2.0.4",
+    "setprototypeof": "~1.2.0",
+    "statuses": "~2.0.2",
+    "toidentifier": "~1.0.1"
   }
 }
 ```
 
 ## Configuration and dependencies
-Dependencies: dijkstrajs, pngjs. Peer dependencies: none.
+Dependencies: dijkstrajs, pngjs, depd, inherits, setprototypeof, statuses, toidentifier. Peer dependencies: none.
 
 ## Execution, persistence and consistency
 Compile types and code, enforce package export map, verify dependency graph and clean consuming application; keep dev-only quality out of runtime.

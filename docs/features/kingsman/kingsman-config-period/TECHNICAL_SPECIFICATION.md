@@ -1,21 +1,32 @@
-# kingsman-config-period — period (kingsman/config)
+# kingsman-config-period — period (sdk/src/kingsman/config)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/kingsman/src/config.ts:3`
-- `packages/kingsman/package.json`
+- `packages/sdk/src/kingsman/config.ts:13`
+- `packages/sdk/package.json`
 
 ## Public contract / current implementation
 ```typescript
-period=(v:unknown,defaultMs:number,maxMs=365*86400000)=>{if(v===undefined)return defaultMs;if(typeof v!=='string'||!/^[1-9]\d{0,7}(?:ms|s|m|h|d)$/.test(v))throw new IdentityError('INVALID_DURATION','Invalid duration');const unit=v.match(/(ms|s|m|h|d)$/)![1],m=Number(v.slice(0,-unit.length))*({ms:1,s:1000,m:60000,h:3600000,d:86400000}[unit as 'ms'|'s'|'m'|'h'|'d']);if(!Number.isSafeInteger(m)||m>maxMs)throw new IdentityError('INVALID_DURATION','Duration out of bounds');return m;}
+period = (v: unknown, defaultMs: number, maxMs = 365 * 86400000) => {
+  if (v === undefined) return defaultMs;
+  if (typeof v !== 'string' || !/^[1-9]\d{0,7}(?:ms|s|m|h|d)$/.test(v))
+    throw new IdentityError('INVALID_DURATION', 'Invalid duration');
+  const unit = v.match(/(ms|s|m|h|d)$/)![1],
+    m =
+      Number(v.slice(0, -unit.length)) *
+      { ms: 1, s: 1000, m: 60000, h: 3600000, d: 86400000 }[unit as 'ms' | 's' | 'm' | 'h' | 'd'];
+  if (!Number.isSafeInteger(m) || m > maxMs)
+    throw new IdentityError('INVALID_DURATION', 'Duration out of bounds');
+  return m;
+}
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/sdk export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Realm-scoped atomic credential/session/action/token transactions, stable production RSA and Argon2id provider, rotating refresh and bounded crypto/HTTP execution.

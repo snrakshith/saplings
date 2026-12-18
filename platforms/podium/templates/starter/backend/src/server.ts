@@ -1,5 +1,5 @@
 import express from 'express';
-import { createIdentityHttpHandler } from '@saplings/kingsman';
+import { createIdentityHttpHandler } from '@saplings/sdk/kingsman';
 import { InMemoryStore, StoreRateState } from '@saplings/sdk';
 
 import { activityRoutes } from './features/activity.js';

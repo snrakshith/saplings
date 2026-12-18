@@ -1,21 +1,25 @@
-# quality-browser-runtime-react-saplingprofiler — SaplingProfiler (quality-browser-runtime/react)
+# quality-browser-runtime-react-saplingprofiler — SaplingProfiler (quality/src/browser/react)
 
 Release: 0.17.0 · Technical specification
 
 ## Implementation status
-Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established. 
+Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/quality-browser-runtime/src/react.ts:5`
-- `packages/quality-browser-runtime/package.json`
+- `packages/quality/src/browser/react.ts:16`
+- `packages/quality/package.json`
 
 ## Public contract / current implementation
 ```typescript
-export function SaplingProfiler(props:{id:string;children:ReactNode;onSample?:(sample:RenderSample)=>void})
+export function SaplingProfiler(props: {
+  id: string;
+  children: ReactNode;
+  onSample?: (sample: RenderSample) => void;
+})
 ```
 
 ## Configuration and dependencies
-Use the matching package export/subpath and required peer/optional runtime dependencies from package.json. 
+Use the matching @saplings/quality export/subpath and required peer/optional runtime dependencies from package.json.
 
 ## Execution, persistence and consistency
 Bound sampling and resource usage, stop collectors and clear timers; correlate with source and workload.

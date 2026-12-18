@@ -1,4 +1,4 @@
-import { defineQualityConfig } from '@saplings/quality-core';
+import { defineQualityConfig } from '@saplings/quality/core';
 export default defineQualityConfig({
   name: 'frontend-only',
   environment: 'local',

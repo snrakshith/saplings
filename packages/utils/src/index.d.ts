@@ -12,4 +12,7 @@ export { default as dayjs } from './dayjs/index.js';
 export { nanoid, customAlphabet, customRandom, random, urlAlphabet } from '@saplings/utils/nanoid';
 export { default as QRCode, default as qrcode } from '@saplings/utils/qrcode';
 
+export { default as Chance, default as chance } from './chance/index.cjs';
+export { default as createHttpError, default as createError } from './http-errors/index.cjs';
+
 export * as search from './search/index.js';

@@ -1,12 +1,12 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { MemoryIdentityStore } from '../packages/kingsman/src/store.ts';
+import { MemoryIdentityStore } from '../packages/sdk/src/kingsman/store.ts';
 import {
   enqueueInvitationDelivery,
   flushInvitationDeliveries,
   startOrganizationInvitationWorker,
-} from '../packages/kingsman/src/organization-invitation-delivery.ts';
+} from '../packages/sdk/src/kingsman/organization-invitation-delivery.ts';
 
 test('invitation delivery is encrypted, retryable, deduplicated and removed on revocation', async () => {
   const store = new MemoryIdentityStore();

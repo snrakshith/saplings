@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { IdentityPlatform, MemoryIdentityStore } from '../packages/kingsman/dist/index.js';
+import { IdentityPlatform, MemoryIdentityStore } from '../packages/sdk/dist/kingsman/index.js';
 const config = {
   apiVersion: 'identity.sapling.dev/v1alpha1',
   kind: 'RealmConfig',

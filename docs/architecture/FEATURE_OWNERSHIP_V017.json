@@ -2,30 +2,30 @@
   "version": "0.17.0",
   "total": 182,
   "counts": {
-    "@saplings/kingsman": 23,
+    "@saplings/sdk/kingsman": 23,
     "@saplings/sdk": 146,
-    "@saplings/harbor": 13
+    "@saplings/sdk/harbor": 13
   },
   "features": [
     {
       "id": "SAAS-001",
       "name": "User registration",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
       "actions": [
         "register"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-002",
       "name": "Passwordless authentication",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -33,14 +33,14 @@
         "issue",
         "consume"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-003",
       "name": "Email verification",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -48,14 +48,14 @@
         "issue",
         "consume"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-004",
       "name": "Password reset",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -63,14 +63,14 @@
         "issue",
         "consume"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-005",
       "name": "Login and logout",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -78,14 +78,14 @@
         "login",
         "logout"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-006",
       "name": "Session management",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -94,28 +94,28 @@
         "list",
         "revoke"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-007",
       "name": "JWT validation",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman realm verifier or explicit external adapter",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
       "actions": [
         "verify"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-008",
       "name": "API key lifecycle",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman API-key service",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -124,14 +124,14 @@
         "list",
         "revoke"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-009",
       "name": "MFA and step-up auth",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -142,14 +142,14 @@
         "verify",
         "revoke"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-010",
       "name": "SSO and SAML",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "provider-required (NOT moved as working code)",
       "completeness": "partial/provider-needed",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -158,14 +158,14 @@
         "callback",
         "metadata"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-011",
       "name": "OAuth2 and OIDC",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "provider-required (NOT moved as working code)",
       "completeness": "partial/provider-needed",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -175,14 +175,14 @@
         "refresh",
         "revoke"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-012",
       "name": "Social login",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "provider-required (NOT moved as working code)",
       "completeness": "partial/provider-needed",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -190,14 +190,14 @@
         "start",
         "callback"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-013",
       "name": "Device trust",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "SDK device record (hardware attestation missing)",
       "completeness": "partial/provider-needed",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -205,14 +205,14 @@
         "register",
         "revoke"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-014",
       "name": "Service accounts",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman API-key service",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -220,14 +220,14 @@
         "create",
         "revoke"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-015",
       "name": "Role-based authorization",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -236,49 +236,49 @@
         "check",
         "assign"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-016",
       "name": "Attribute-based authorization",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
       "actions": [
         "check"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-017",
       "name": "Permission policies",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
       "actions": [
         "check"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-018",
       "name": "Account lockout",
       "category": "Identity & access",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
       "actions": [
         "login"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
@@ -462,7 +462,7 @@
       "id": "SAAS-030",
       "name": "User invitations",
       "category": "Tenancy & organization",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -470,42 +470,42 @@
         "invite",
         "accept"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-031",
       "name": "Organization switching",
       "category": "Tenancy & organization",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "KingsmanMembership on existing SDK membership rows",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
       "actions": [
         "switch"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-032",
       "name": "Custom roles",
       "category": "Tenancy & organization",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
       "actions": [
         "set"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-033",
       "name": "Impersonation controls",
       "category": "Tenancy & organization",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman-owned scoped impersonation service",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
@@ -513,7 +513,7 @@
         "start",
         "stop"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
@@ -835,7 +835,7 @@
       "id": "SAAS-055",
       "name": "Encryption in transit",
       "category": "Security & governance",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "GatewayTlsPolicy behind SDK Operations TLS facade",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
@@ -843,35 +843,35 @@
         "verify",
         "configure"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-056",
       "name": "HTTP security headers",
       "category": "Security & governance",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "Harbor edge plugin and SDK defender policy view",
       "completeness": "partial/shared enforcement",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "policy"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-057",
       "name": "CORS policy",
       "category": "Security & governance",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "Harbor edge plugin and SDK defender policy view",
       "completeness": "partial/shared enforcement",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "policy"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
@@ -892,28 +892,28 @@
       "id": "SAAS-059",
       "name": "Rate limiting",
       "category": "Security & governance",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "Harbor edge plugin and SDK defender policy view",
       "completeness": "partial/shared enforcement",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "policy"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-060",
       "name": "Abuse detection",
       "category": "Security & governance",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "Harbor edge plugin and SDK defender policy view",
       "completeness": "partial/shared enforcement",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "policy"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
@@ -992,28 +992,28 @@
       "id": "SAAS-066",
       "name": "IP allowlists",
       "category": "Security & governance",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "Harbor edge plugin and SDK defender policy view",
       "completeness": "partial/shared enforcement",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "policy"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-067",
       "name": "IP denylists",
       "category": "Security & governance",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "Harbor edge plugin and SDK defender policy view",
       "completeness": "partial/shared enforcement",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "policy"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
@@ -1847,14 +1847,14 @@
       "id": "SAAS-124",
       "name": "REST API patterns",
       "category": "APIs & developer tools",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "GatewayHttpPolicies SDK binding",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "envelope"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
@@ -1904,14 +1904,14 @@
       "id": "SAAS-128",
       "name": "API versioning",
       "category": "APIs & developer tools",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "GatewayHttpPolicies SDK binding",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "resolve"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
@@ -1946,14 +1946,14 @@
       "id": "SAAS-131",
       "name": "API rate-limit headers",
       "category": "APIs & developer tools",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "GatewayHttpPolicies SDK binding",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "headers"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
@@ -1978,14 +1978,14 @@
       "id": "SAAS-133",
       "name": "API key scopes",
       "category": "APIs & developer tools",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "Kingsman AccessService authorization consumed at HTTP boundary",
       "completeness": "partial/shared enforcement",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "check"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
@@ -2035,28 +2035,28 @@
       "id": "SAAS-137",
       "name": "Correlation IDs",
       "category": "APIs & developer tools",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "GatewayHttpPolicies SDK binding",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "get"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
       "id": "SAAS-138",
       "name": "Error envelope",
       "category": "APIs & developer tools",
-      "owner": "@saplings/harbor",
+      "owner": "@saplings/sdk/harbor",
       "implementation": "GatewayHttpPolicies SDK binding",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "Harbor authenticates/limits ingress; SDK does not drop application-level RBAC, CSRF, business quotas or authorization.",
       "actions": [
         "envelope"
       ],
-      "source": "packages/harbor/src",
+      "source": "packages/sdk/src/harbor",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {
@@ -2660,14 +2660,14 @@
       "id": "SAAS-177",
       "name": "User directories",
       "category": "Business & collaboration",
-      "owner": "@saplings/kingsman",
+      "owner": "@saplings/sdk/kingsman",
       "implementation": "Kingsman legacy account/role/MFA lifecycle",
       "completeness": "implemented-delegate; live validation pending",
       "notes": "No migration of existing user or session records. Old SDK public classes remain compatibility re-exports.",
       "actions": [
         "list"
       ],
-      "source": "packages/kingsman/src",
+      "source": "packages/sdk/src/kingsman",
       "legacyActionBinding": "packages/sdk/src/capabilities/registry.ts"
     },
     {

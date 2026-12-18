@@ -8,7 +8,7 @@ Maintain @saplings/utils as an independently consumable workspace package in the
 **Primary consumer:** SDK/platform maintainer.
 
 ## Functional contract
-Package entry points: ., ./slugify, ./currency, ./decimal, ./camelcase, ./nanoid, ./nanoid/non-secure, ./lodash, ./marked, ./rrule, ./qrcode, ./qrcode/browser, ./qrcode/to-sjis, ./dayjs, ./dayjs/plugin/*, ./dayjs/locale/*, ./search, ./search/timing.
+Package entry points: ., ./slugify, ./currency, ./decimal, ./camelcase, ./nanoid, ./nanoid/non-secure, ./lodash, ./marked, ./rrule, ./qrcode, ./qrcode/browser, ./qrcode/to-sjis, ./dayjs, ./dayjs/plugin/*, ./dayjs/locale/*, ./chance, ./http-errors, ./search, ./search/timing.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
