@@ -54,3 +54,50 @@ test('starter actual request policy handles scoped CORS, request ID and leaves c
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('local Vite same-origin loopback proxy accepts ephemeral Host but not arbitrary cross-origin or durable requests', async () => {
+  const { request: rawRequest } = await import('node:http');
+  async function verify(origin, probes) {
+    const app = express();
+    app.use(...requestPolicy(origin));
+    app.post('/', (_req, res) => res.status(204).end());
+    app.use(errorHandler());
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    try {
+      for (const [host, presented, expected] of probes) {
+        const result = await new Promise((resolve, reject) => {
+          const req = rawRequest(
+            {
+              host: '127.0.0.1',
+              port: server.address().port,
+              path: '/',
+              method: 'POST',
+              headers: { host, origin: presented },
+            },
+            (res) => {
+              res.resume();
+              res.once('end', () => resolve(res.statusCode));
+              res.once('error', reject);
+            },
+          );
+          req.once('error', reject);
+          req.end();
+        });
+        assert.equal(result, expected, presented + ' -> ' + host);
+      }
+    } finally {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  }
+  await verify(undefined, [
+    ['127.0.0.1:43123', 'http://127.0.0.1:43123', 204],
+    ['127.0.0.1:43123', 'http://127.0.0.1:43124', 403],
+    ['evil.example.test', 'http://evil.example.test', 403],
+  ]);
+  await verify(new URL('https://console.example.test'), [
+    ['127.0.0.1:43123', 'http://127.0.0.1:43123', 403],
+    ['console.example.test', 'https://console.example.test', 204],
+  ]);
+});

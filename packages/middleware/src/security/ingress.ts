@@ -7,6 +7,8 @@ export interface IngressOptions {
   allowedHosts: readonly string[];
   /** Exact socket peer addresses; an allowed proxy must overwrite forwarding headers. */
   trustedProxies?: readonly string[];
+  /** Explicit direct-host compatibility: erase named untrusted hints, never use them as identity or IP. */
+  discardUntrustedHeaders?: readonly string[];
   maxHeaderBytes?: number;
   maxHeaders?: number;
   maxBodyBytes?: number;
@@ -124,6 +126,17 @@ export function trustedIngress(options: IngressOptions): Middleware {
       return normalized;
     }),
   );
+  const discarded = new Set(options.discardUntrustedHeaders ?? []);
+  if (
+    discarded.size &&
+    (proxies.size ||
+      [...discarded].some(
+        (name) => !unsafeIdentity.includes(name) && !forwardedNames.includes(name),
+      ))
+  )
+    throw new TypeError(
+      'Only untrusted identity/forwarding hints may be discarded on a direct boundary',
+    );
   const maxHeaderBytes = limit(options.maxHeaderBytes ?? 16_384, 131_072);
   const maxHeaders = limit(options.maxHeaders ?? 100, 1000);
   const maxBody = limit(options.maxBodyBytes ?? 1_048_576, 32 * 1024 * 1024);
@@ -137,6 +150,19 @@ export function trustedIngress(options: IngressOptions): Middleware {
       )
         throw new HttpError('HEADERS_TOO_LARGE', 'Request headers too large', 431);
       for (const name of sensitiveSingletons) singletonHeader(req, name);
+      // Count and validate original headers before erasing hints. Duplicate/ambiguous
+      // values still fail; downstream must not see either representation of these hints.
+      for (const name of discarded) {
+        if (singletonHeader(req, name) === undefined) continue;
+        // Node populates headersDistinct lazily using its original raw-pair count.
+        // Materialize both parsed views before removing pairs.
+        const distinct = req.headersDistinct;
+        delete req.headers[name];
+        delete distinct[name];
+        for (let i = req.rawHeaders.length - 2; i >= 0; i -= 2)
+          if (req.rawHeaders[i].toLowerCase() === name) req.rawHeaders.splice(i, 2);
+      }
+
       for (const name of unsafeIdentity)
         if (singletonHeader(req, name) !== undefined)
           throw new HttpError('UNTRUSTED_IDENTITY_HEADER', 'Untrusted identity header', 400);

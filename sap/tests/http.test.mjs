@@ -50,7 +50,7 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
   });
   assert.equal((await request('/api/health', undefined, false)).status, 200);
   // The preview ingress rejects caller identity and forwarding before any API auth/repository work.
-  for (const headers of [{ 'x-tenant-id': 'forged' }, { 'x-forwarded-for': '127.0.0.1' }, { host: 'evil.invalid' }]) {
+  for (const headers of [{ 'x-actor-id': 'forged' }, { 'x-forwarded-for': '127.0.0.1' }, { host: 'evil.invalid' }]) {
     // Native HTTP preserves an explicit Host; fetch can replace it with the URL host.
     const rejected = await new Promise((resolve, reject) => {
       httpGet(origin + '/api/health', { headers }, response => {

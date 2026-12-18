@@ -136,7 +136,7 @@ test('SAP native adapters share ingress, JSON limits and preserve the legacy err
   try {
     const forged = await fetch(base + '/ordinary', {
       method: 'POST',
-      headers: { 'x-tenant-id': 'forged' },
+      headers: { 'x-actor-id': 'forged' },
     });
     assert.equal(forged.status, 400);
     assert.deepEqual(await forged.json(), {

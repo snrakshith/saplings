@@ -269,3 +269,46 @@ test('quota admission delegates atomic event identity; retry reuses debit key an
     },
   );
 });
+
+test('explicit direct ingress discards only named legacy hints after singleton validation', async () => {
+  const app = express();
+  app.use(m.requestContext(), (req, res, next) => {
+    const host = '127.0.0.1:' + req.socket.localPort;
+    return m.trustedIngress({
+      allowedHosts: [host],
+      discardUntrustedHeaders: ['x-tenant-id', 'x-forwarded-for'],
+    })(req, res, next);
+  });
+  app.get('/', (req, res) =>
+    res.json({ ip: m.getIngressContext(req).clientIP, headers: req.headers, raw: req.rawHeaders }),
+  );
+  app.use(m.errorHandler());
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const url = 'http://127.0.0.1:' + server.address().port;
+  try {
+    const response = await fetch(url, {
+      headers: { 'x-tenant-id': 'forged', 'x-forwarded-for': '8.8.8.8' },
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.ip, '127.0.0.1');
+    assert.equal(result.headers['x-tenant-id'], undefined);
+    assert.equal(result.headers['x-forwarded-for'], undefined);
+    assert.ok(!result.raw.includes('forged') && !result.raw.includes('8.8.8.8'));
+    assert.equal((await fetch(url, { headers: { 'x-actor-id': 'forged' } })).status, 400);
+    assert.throws(() =>
+      m.trustedIngress({
+        allowedHosts: ['127.0.0.1'],
+        trustedProxies: ['127.0.0.1'],
+        discardUntrustedHeaders: ['x-forwarded-for'],
+      }),
+    );
+    assert.throws(() =>
+      m.trustedIngress({ allowedHosts: ['127.0.0.1'], discardUntrustedHeaders: ['authorization'] }),
+    );
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

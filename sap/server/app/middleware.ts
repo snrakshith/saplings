@@ -12,9 +12,12 @@ export const requestContext: RequestHandler = sharedContext({
 export const ingress: RequestHandler = (req, res, next) => {
   const port = req.socket.localPort;
   const base = ['localhost', '127.0.0.1', '[::1]'];
+  const gateway = /^\/api\/gateway\/harbor(?:\/|$)/i.test(req.path);
   return trustedIngress({
     allowedHosts: [...base, ...base.map(host => host + ':' + port)],
     maxBodyBytes: 360 * 1024,
+    // Preserve the prior ignored-hint contracts without ever trusting identity or proxy headers.
+    discardUntrustedHeaders: gateway ? ['x-forwarded-for'] : ['x-tenant-id'],
   })(req, res, next);
 };
 export function sapRateLimit(store: MemoryRateLimitStore, route: string, limit: number): RequestHandler {
