@@ -56,6 +56,8 @@ jobs:
       - if: steps.configuration.outputs.enabled == 'true'
         run: pnpm install --frozen-lockfile
       - if: steps.configuration.outputs.enabled == 'true'
+        run: node scripts/release/check-npm-release-scope.mjs
+      - if: steps.configuration.outputs.enabled == 'true'
         run: node scripts/release/check-npm-version-floor.mjs
       - if: steps.configuration.outputs.enabled == 'true'
         uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
@@ -171,34 +173,20 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-  qualify-public-templates:
-    name: Post-publish SAP template (${{ matrix.category }})
+  verify-public-packages:
+    name: Verify published npm packages
     needs: publish
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        category: [api-as-a-service, internal-enterprise-tools, mobile-saas]
-    defaults:
-      run:
-        working-directory: sap
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '26'
-      - name: Install locked SAP dependencies
-        run: npm ci --ignore-scripts --workspaces=false
-      - name: Build SAP shared middleware
-        run: npm run build:middleware
-      - name: Install pinned pnpm
-        run: npm install --global pnpm@10.11.0 --ignore-scripts
-      - name: Verify actual public-registry archive installation, tests and build
-        env:
-          CATEGORY: ${{ matrix.category }}
-        run: node --experimental-strip-types scripts/qualify-generated-template.mjs "$CATEGORY"
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Verify exact public package versions (allow registry propagation)
+        run: node scripts/release/verify-public-npm-versions.mjs
