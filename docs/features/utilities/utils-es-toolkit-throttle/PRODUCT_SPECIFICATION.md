@@ -1,9 +1,9 @@
-# utils-es-toolkit-throttle — throttle (uikit/src/utils/es-toolkit)
+# utils-es-toolkit-throttle — throttle (utils/src/search/timing)
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Reusable public implementation declared in packages/uikit/src/utils/es-toolkit.ts.
+Reusable public implementation declared in packages/utils/src/search/timing.ts.
 
 **Primary consumer:** Frontend or backend TypeScript developer.
 

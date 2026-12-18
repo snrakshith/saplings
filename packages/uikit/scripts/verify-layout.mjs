@@ -7,6 +7,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const modules = [
   'client',
+  'core',
   'forms',
   'hooks',
   'i18n',
@@ -24,11 +25,15 @@ for (const name of modules) {
   assert.ok(!existsSync(join(root, name, 'package.json')), 'Nested manifest: ' + name);
 }
 assert.ok(!existsSync(join(root, 'validations', 'package.json')));
+const retired = new Set([
+  ...modules.filter((name) => !['core', 'utils'].includes(name)),
+  'ui-core',
+  'validations',
+]);
 for (const name of ['dependencies', 'devDependencies', 'optionalDependencies']) {
   for (const dependency of Object.keys(manifest[name] ?? {})) {
     assert.ok(
-      !modules.includes(dependency.replace(/^@saplings\//, '')) &&
-        dependency !== '@saplings/validations',
+      !dependency.startsWith('@saplings/') || !retired.has(dependency.slice('@saplings/'.length)),
       'Old module dependency: ' + dependency,
     );
   }
@@ -42,7 +47,7 @@ function walk(directory) {
       const content = readFileSync(path, 'utf8');
       assert.doesNotMatch(
         content,
-        /['"]@saplings\/(?:client|forms|hooks|i18n|react|remote-config|state|storage|support|utils|validations)(?:\/|['"])/,
+        /['"]@saplings\/(?:ui-core|client|forms|hooks|i18n|react|remote-config|state|storage|support|validations)(?:\/|['"])/,
         path,
       );
     }
@@ -50,5 +55,5 @@ function walk(directory) {
 }
 walk(join(root, 'src'));
 console.log(
-  'Verified one UI kit manifest, eleven source feature folders and no legacy internal workspace imports.',
+  'Verified one UI kit manifest, twelve source feature folders and no legacy internal workspace imports.',
 );

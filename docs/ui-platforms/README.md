@@ -12,4 +12,4 @@ Web usage: `import {MurphiThemeProvider,Button} from '@saplings/murphi-ui'`.
 
 Native usage: `import {MurphAppThemeProvider,Button} from '@saplings/murph-appui'`.
 
-The shared package `@saplings/ui-core` exports the palette, theme and responsive helpers. React Native uses actual RN primitives, **not React DOM/Emotion**. Native device execution and fully installed React19/RN0.88 conformance are not verified by the local source check.
+The shared package `@saplings/uikit/core` exports the palette, theme and responsive helpers. React Native uses actual RN primitives, **not React DOM/Emotion**. Native device execution and fully installed React19/RN0.88 conformance are not verified by the local source check.

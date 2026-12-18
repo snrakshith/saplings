@@ -5,7 +5,7 @@ import {
   type ColorMode,
   type DesignOverrides,
   type MurphUITheme,
-} from '@saplings/ui-core';
+} from '@saplings/uikit/core';
 export interface MurphiThemeContext {
   theme: MurphUITheme;
   mode: ColorMode;

@@ -64,9 +64,6 @@ importers:
       '@saplings/types':
         specifier: workspace:*
         version: link:packages/types
-      '@saplings/ui-core':
-        specifier: workspace:*
-        version: link:packages/ui-core
       '@saplings/uikit':
         specifier: workspace:*
         version: link:packages/uikit
@@ -178,9 +175,9 @@ importers:
       '@saplings/murphi-ui':
         specifier: workspace:*
         version: link:../../../packages/murphi-ui
-      '@saplings/ui-core':
+      '@saplings/uikit':
         specifier: workspace:*
-        version: link:../../../packages/ui-core
+        version: link:../../../packages/uikit
       '@storybook/addon-docs':
         specifier: 10.6.9
         version: 10.6.9(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(storybook@10.6.9(@types/react@19.3.3)(prettier@3.10.1)(react@19.3.1))
@@ -371,9 +368,9 @@ importers:
 
   packages/murph-appui:
     dependencies:
-      '@saplings/ui-core':
+      '@saplings/uikit':
         specifier: workspace:*
-        version: link:../ui-core
+        version: link:../uikit
     devDependencies:
       '@types/react':
         specifier: ^19.3.0
@@ -393,9 +390,9 @@ importers:
       '@emotion/styled':
         specifier: ^11.13.0
         version: 11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)
-      '@saplings/ui-core':
+      '@saplings/uikit':
         specifier: workspace:*
-        version: link:../ui-core
+        version: link:../uikit
     devDependencies:
       '@types/react':
         specifier: ^19.2.0
@@ -517,12 +514,6 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
 
-  packages/search:
-    dependencies:
-      '@saplings/uikit':
-        specifier: workspace:*
-        version: link:../uikit
-
   packages/security:
     dependencies:
       '@saplings/catalog':
@@ -572,12 +563,6 @@ importers:
 
   packages/types: {}
 
-  packages/ui-core:
-    dependencies:
-      '@saplings/types':
-        specifier: workspace:*
-        version: link:../types
-
   packages/uikit:
     dependencies:
       '@saplings/sdk':
@@ -586,6 +571,9 @@ importers:
       '@saplings/types':
         specifier: workspace:*
         version: link:../types
+      '@saplings/utils':
+        specifier: workspace:*
+        version: link:../utils
       intl-messageformat:
         specifier: 12.2.1
         version: 12.2.1
@@ -596,21 +584,21 @@ importers:
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.11
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.3)
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.3)
       graphql:
         specifier: ^16.11.0
         version: 16.15.0
-      react-dom:
-        specifier: ^19.3.0
-        version: 19.3.1(react@19.3.1)
       react:
         specifier: ^19.3.0
         version: 19.3.1
+      react-dom:
+        specifier: ^19.3.0
+        version: 19.3.1(react@19.3.1)
       sharp:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@26.6.11)
@@ -623,18 +611,18 @@ importers:
 
   packages/utils:
     dependencies:
-      dijkstrajs:
-        specifier: 1.0.2
-        version: 1.0.2
-      pngjs:
-        specifier: 5.0.0
-        version: 5.0.0
       depd:
         specifier: ~2.0.0
         version: 2.0.0
+      dijkstrajs:
+        specifier: 1.0.2
+        version: 1.0.2
       inherits:
         specifier: ~2.0.4
         version: 2.0.4
+      pngjs:
+        specifier: 5.0.0
+        version: 5.0.0
       setprototypeof:
         specifier: ~1.2.0
         version: 1.2.0
@@ -683,21 +671,18 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@saplings/search':
-        specifier: workspace:*
-        version: link:../../packages/search
       '@saplings/security':
         specifier: workspace:*
         version: link:../../packages/security
       '@saplings/types':
         specifier: workspace:*
         version: link:../../packages/types
-      '@saplings/ui-core':
-        specifier: workspace:*
-        version: link:../../packages/ui-core
       '@saplings/uikit':
         specifier: workspace:*
         version: link:../../packages/uikit
+      '@saplings/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
       express:
         specifier: ^5.1.0
         version: 5.3.0
@@ -780,9 +765,6 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../../../../../packages/sdk
-      '@saplings/search':
-        specifier: workspace:*
-        version: link:../../../../../packages/search
       '@saplings/security':
         specifier: workspace:*
         version: link:../../../../../packages/security
@@ -792,6 +774,9 @@ importers:
       '@saplings/uikit':
         specifier: workspace:*
         version: link:../../../../../packages/uikit
+      '@saplings/utils':
+        specifier: workspace:*
+        version: link:../../../../../packages/utils
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)
@@ -838,9 +823,6 @@ importers:
       '@saplings/sdk':
         specifier: workspace:*
         version: link:../../../../../packages/sdk
-      '@saplings/ui-core':
-        specifier: workspace:*
-        version: link:../../../../../packages/ui-core
       '@saplings/uikit':
         specifier: workspace:*
         version: link:../../../../../packages/uikit

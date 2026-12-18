@@ -17,6 +17,14 @@ export function declarationSource(record) {
       entry: '@saplings/types/utility',
     };
   }
+  if (['utils-es-toolkit-debounce', 'utils-es-toolkit-throttle'].includes(record.id)) {
+    return {
+      path: 'packages/utils/src/search/timing.ts',
+      symbol,
+      reexport: 'packages/uikit/src/utils/es-toolkit.ts',
+      entry: '@saplings/utils/search/timing',
+    };
+  }
   if (original.startsWith('packages/uikit/src/hooks/') && movedHookTypes.has(symbol)) {
     return {
       path: 'packages/types/src/hooks.ts',
@@ -41,7 +49,7 @@ export function declarationSource(record) {
   return { path: original, symbol, entry };
 }
 
-export function reconcileRecord(record, version, read, baseline) {
+export function reconcileRecord(record, version, read, _baseline) {
   const loc = declarationSource(record);
   const source = read(loc.path);
   const owner = loc.path.split('/').slice(0, 2).join('/');
@@ -99,9 +107,11 @@ export function reconcileRecord(record, version, read, baseline) {
     sources = [loc.path + ':' + line, owner + '/package.json'];
     if (loc.reexport) {
       const forwarding = read(loc.reexport);
-      const expected = loc.path.endsWith('/utility.ts')
-        ? '@saplings/types/utility'
-        : '@saplings/types/hooks';
+      const expected = loc.path.endsWith('/timing.ts')
+        ? '@saplings/utils/search/timing'
+        : loc.path.endsWith('/utility.ts')
+          ? '@saplings/types/utility'
+          : '@saplings/types/hooks';
       if (
         !forwarding.includes(expected) ||
         (!forwarding.includes(loc.symbol) && !forwarding.includes('export type *'))
@@ -129,16 +139,14 @@ export function reconcileRecord(record, version, read, baseline) {
       })
       .join('\n\n');
     contract =
-      'Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/' +
-      baseline +
-      '/' +
+      'Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at `' +
       loc.path +
-      '#L' +
+      ':' +
       line +
-      ').\n\n' +
+      '`.\n\n' +
       fence(excerpt) +
       (loc.reexport
-        ? '\n\nThe original UIkit entry point re-exports the shared type; its authoritative declaration now lives in @saplings/types.'
+        ? '\n\nThe UIKit entry point re-exports the shared declaration from ' + loc.entry + '.'
         : '');
     behavior =
       record.id === 'sse-transport'

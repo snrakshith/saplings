@@ -15,7 +15,7 @@ import type {
   MurphUITheme as UiTheme,
   ComponentSize as UiSize,
   ResponsiveValue as UiResponsive,
-} from '@saplings/ui-core';
+} from '@saplings/uikit/core';
 import type {
   AsyncState as HookState,
   StorageCodec as HookCodec,

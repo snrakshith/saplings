@@ -10,6 +10,7 @@ const manifest = JSON.parse(read('sap/docs/source-package-migration.json'));
 const invariant = (condition, message) => { if (!condition) throw Error(message); };
 const hash = content => createHash('sha1').update('blob ' + content.length + '\0').update(content).digest('hex');
 const oldNames = ['harbor', 'kingsman', 'miner'];
+const uiModules = { 'ui-core': 'uikit/core', search: 'utils/search' };
 const qualityModules = {
   'backend-quality': 'quality/backend',
   'frontend-quality': 'quality/frontend',
@@ -51,13 +52,13 @@ export function assertPackageImportRewrite(path, before, after) {
     for (const section of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
       const dependencies = expected[section];
       if (!dependencies) continue;
-      for (const name of [...oldNames, ...Object.keys(qualityModules)]) {
+      for (const name of [...oldNames, ...Object.keys(qualityModules), ...Object.keys(uiModules)]) {
         const old = '@saplings/' + name;
         if (!(old in dependencies)) continue;
         const version = dependencies[old];
         invariant(version === 'workspace:*', 'Unexpected migrated dependency range: ' + path + ':' + old);
         delete dependencies[old];
-        dependencies[oldNames.includes(name) ? '@saplings/sdk' : '@saplings/quality'] ??= version;
+        dependencies[oldNames.includes(name) ? '@saplings/sdk' : uiModules[name] ? '@saplings/' + uiModules[name].split('/')[0] : '@saplings/quality'] ??= version;
       }
     }
     invariant(canonical(expected) === canonical(JSON.parse(after.toString('utf8'))), 'Package migration changed unrelated manifest fields: ' + path);
@@ -72,7 +73,9 @@ export function assertPackageImportRewrite(path, before, after) {
       ({'browser':'@saplings/quality/browser','react':'@saplings/quality/react','register':'@saplings/quality/frontend'})[match.split('/').at(-1)])
     .replace(/@saplings\/(backend-quality|frontend-quality|quality-core|quality-contracts|quality-browser-runtime|quality-node-diagnostics)(?![\w-])/g,
       (_, name) => '@saplings/' + qualityModules[name])
-    .replace(/packages\/backend-quality\/(assets|examples|docker|helm)\//g, 'packages/quality/$1/');
+    .replace(/packages\/backend-quality\/(assets|examples|docker|helm)\//g, 'packages/quality/$1/')
+    .replace(/@saplings\/(ui-core|search)(?![\w-])/g, (_, name) => '@saplings/' + uiModules[name])
+    .replace(/packages\/(ui-core|search)\/(src|dist)\//g, (_, name, dir) => { const [owner, module] = uiModules[name].split('/'); return 'packages/' + owner + '/' + dir + '/' + module + '/'; });
   // The consolidated root build already compiles the browser runtime.
   if (path.endsWith('/Dockerfile.web'))
     rewritten = rewritten.replace(' && pnpm exec tsc -p packages/quality-browser-runtime', '');
@@ -86,7 +89,13 @@ export function verifyPackageMigrationSource(path, beforeSha, afterSha) {
   const entry = bySource.get(path);
   if (!entry) return false;
   invariant(entry.product === 'podium' && path.startsWith('platforms/podium/'), 'Unexpected migration product: ' + path);
-  invariant(beforeSha === entry.originalSha && afterSha === entry.adaptedSha, 'Package migration source hash mismatch: ' + path);
+  invariant((beforeSha === entry.originalSha || (entry.priorAdaptedSha && beforeSha === entry.priorAdaptedSha)) && afterSha === entry.adaptedSha, 'Package migration source hash mismatch: ' + path);
+  // Overlapping reviewed files were already adapted on main. Pin and verify that exact intermediate tree.
+  if (entry.priorAdaptedSha) {
+    invariant(/^[0-9a-f]{40}$/.test(manifest.priorCommit), 'Missing prior migration commit');
+    const prior = execFileSync('git', ['show', manifest.priorCommit + ':' + path], { cwd: fileURLToPath(root), maxBuffer: 10 * 1024 * 1024 });
+    invariant(hash(prior) === entry.priorAdaptedSha && prior.length === entry.priorAdaptedSize, 'Prior migration source mismatch: ' + path);
+  }
   const original = archived(path), adapted = read(path);
   invariant(hash(original) === entry.originalSha && original.length === entry.originalSize, 'Package migration original missing: ' + path);
   invariant(hash(adapted) === entry.adaptedSha && adapted.length === entry.adaptedSize, 'Package migration adapted source mismatch: ' + path);

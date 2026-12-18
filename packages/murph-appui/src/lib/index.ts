@@ -3,4 +3,4 @@ export {
   spacingPx,
   resolveResponsive,
   currentBreakpoint,
-} from '@saplings/ui-core';
+} from '@saplings/uikit/core';

@@ -1,4 +1,4 @@
-import { search } from '@saplings/search';
+import { search } from '@saplings/utils/search';
 
 import type { CatalogEntry } from './catalog-types.js';
 /** The catalog is public metadata, not a tenant data search endpoint. */

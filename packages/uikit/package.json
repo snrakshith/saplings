@@ -766,7 +766,11 @@
       "types": "./dist/validation/compat/locales/yo.d.cts",
       "default": "./dist/validation/compat/locales/yo.cjs"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    }
   },
   "files": [
     "dist",
@@ -832,6 +836,7 @@
   "dependencies": {
     "@saplings/types": "workspace:*",
     "intl-messageformat": "12.2.1",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@saplings/utils": "workspace:*"
   }
 }

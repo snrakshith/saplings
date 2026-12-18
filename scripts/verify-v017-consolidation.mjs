@@ -11,7 +11,7 @@ const pkgDirs = fs
   .readdirSync('packages')
   .filter((d) => d !== 'xlox-ui' && fs.existsSync(`packages/${d}/package.json`));
 req(manifest.version === '0.17.0', 'Unexpected version');
-req(pkgDirs.length >= 25, 'Expected consolidated workspace packages are missing');
+req(pkgDirs.length >= 23, 'Expected consolidated workspace packages are missing');
 const names = pkgDirs.map((d) => JSON.parse(read(`packages/${d}/package.json`)));
 req(
   names.every((m) => m.name.startsWith('@saplings/')),
@@ -22,6 +22,8 @@ req(all.size === pkgDirs.length, 'Duplicate package name');
 for (const n of ['@saplings/utils', '@saplings/security', '@saplings/sdk', '@saplings/quality'])
   req(all.has(n), `Missing ${n}`);
 for (const n of [
+  '@saplings/ui-core',
+  '@saplings/search',
   '@sapling/gateway',
   '@sapling/identity-platform',
   '@saplings/gateway',
@@ -29,6 +31,19 @@ for (const n of [
   '@saplings/quality-cli',
 ])
   req(!all.has(n), 'Old package name is still published: ' + n);
+for (const [owner, module] of [
+  ['uikit', 'core'],
+  ['utils', 'search'],
+]) {
+  req(
+    Object.hasOwn(JSON.parse(read(`packages/${owner}/package.json`)).exports, './' + module),
+    'Missing migrated subpath: ' + owner + '/' + module,
+  );
+}
+req(
+  !Object.hasOwn(JSON.parse(read('packages/utils/package.json')).dependencies, '@saplings/uikit'),
+  'Utils must not depend on UIKit',
+);
 req(
   names
     .filter((m) => m.bin)
@@ -44,6 +59,8 @@ for (const m of names)
         'Not a pnpm workspace dependency ' + m.name + ':' + dependency,
       );
 const retired = [
+  'ui-core',
+  'search',
   'chance',
   'http-errors',
   'security-primitives',
@@ -58,7 +75,10 @@ const retired = [
   'quality-node-diagnostics',
 ];
 for (const name of retired) {
-  req(!fs.existsSync(`packages/${name}`), 'Retired workspace still exists: ' + name);
+  req(
+    !fs.existsSync(`packages/${name}/package.json`) && !fs.existsSync(`packages/${name}/src`),
+    'Retired workspace still exists: ' + name,
+  );
   for (const pkg of [...names, manifest])
     for (const section of [
       'dependencies',
@@ -72,7 +92,8 @@ for (const name of retired) {
       );
 }
 for (const [name, subpaths] of Object.entries({
-  utils: ['chance', 'http-errors'],
+  utils: ['chance', 'http-errors', 'search', 'search/timing'],
+  uikit: ['core'],
   security: ['bcrypt', 'cors', 'jwt', 'helmet', 'dompurify', 'primitives'],
   sdk: ['harbor', 'kingsman', 'miner', 'miner/browser'],
   quality: ['core', 'backend', 'frontend', 'browser', 'react', 'node-diagnostics'],

@@ -17,7 +17,7 @@ import helmet from '@saplings/security/helmet';
 import DOMPurify from '@saplings/security/dompurify';
 
 describe('consolidated package entry points', () => {
-  it('exposes all twelve utility library families', async () => {
+  it('exposes all thirteen utility library families', async () => {
     for (const name of [
       'slugify',
       'currency',
@@ -40,6 +40,7 @@ describe('consolidated package entry points', () => {
     expect(utils.nanoid).toBe(nanoid);
     expect(utils.QRCode).toBe(QRCode);
     expect(utils.qrcode).toBe(QRCode);
+    expect(typeof utils.search.search).toBe('function');
     expect(await utils.QRCode.toString('root export', { type: 'svg' })).toContain('<svg');
   });
 
@@ -68,6 +69,7 @@ describe('consolidated package entry points', () => {
         'nanoid',
         'qrcode',
         'rrule',
+        'search',
         'slugify',
       ],
       security: ['bcrypt', 'cors', 'dompurify', 'helmet', 'jwt'],

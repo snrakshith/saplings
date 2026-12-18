@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useTheme } from '@saplings/murphi-ui';
-import { cssVariables } from '@saplings/ui-core';
+import { cssVariables } from '@saplings/uikit/core';
 import { Header } from './Header.js';
 import { Sidebar } from './Sidebar.js';
 import { Footer } from './Footer.js';

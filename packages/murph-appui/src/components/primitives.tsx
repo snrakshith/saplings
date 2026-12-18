@@ -13,7 +13,7 @@ import {
   spacingPx,
   toNativeTypography,
   type ThemeTypography,
-} from '@saplings/ui-core';
+} from '@saplings/uikit/core';
 import { useAppTheme } from '../core/theme.js';
 export type TextVariant = Exclude<keyof ThemeTypography, 'fontFamily'>;
 export interface BoxProps extends ViewProps {

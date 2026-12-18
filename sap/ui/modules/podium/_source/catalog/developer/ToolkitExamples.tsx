@@ -4,7 +4,7 @@ import { useCounter, useAsync } from '@saplings/uikit/hooks/standard';
 import { createStore } from '@saplings/uikit/state/standard';
 import { createFormController } from '@saplings/uikit/forms';
 import { z } from '@saplings/uikit/validations/native';
-import { createTheme, toNativeTypography, controlMetrics } from '@saplings/ui-core';
+import { createTheme, toNativeTypography, controlMetrics } from '@saplings/uikit/core';
 
 const schema = z
   .object({

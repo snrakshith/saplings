@@ -5,7 +5,7 @@ import {
   spacingPx,
   type ColorMode,
   type Density,
-} from '@saplings/ui-core';
+} from '@saplings/uikit/core';
 
 export function storyTheme(globals: Record<string, unknown>): {
   mode: ColorMode;

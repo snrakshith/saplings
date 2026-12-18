@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { createTheme, getSemanticColors, spacingPx } from '@saplings/ui-core';
+import { createTheme, getSemanticColors, spacingPx } from '@saplings/uikit/core';
 import { storyTheme } from '../../.storybook/story-theme.tsx';
 
 export interface CatalogIcon {

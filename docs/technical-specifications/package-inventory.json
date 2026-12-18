@@ -131,7 +131,7 @@
     "package": "@saplings/murph-appui",
     "version": "0.18.3",
     "dependencies": {
-      "@saplings/ui-core": "workspace:*"
+      "@saplings/uikit": "workspace:*"
     },
     "peerDependencies": {
       "react": "^19.3.0",
@@ -143,9 +143,9 @@
     "package": "@saplings/murphi-ui",
     "version": "1.0.0",
     "dependencies": {
-      "@saplings/ui-core": "workspace:*",
       "@emotion/react": "^11.13.3",
-      "@emotion/styled": "^11.13.0"
+      "@emotion/styled": "^11.13.0",
+      "@saplings/uikit": "workspace:*"
     },
     "peerDependencies": {
       "react": "^18.3.0 || ^19.0.0",
@@ -209,15 +209,6 @@
     "source": "packages/sdk"
   },
   {
-    "package": "@saplings/search",
-    "version": "0.3.4",
-    "dependencies": {
-      "@saplings/uikit": "workspace:*"
-    },
-    "peerDependencies": {},
-    "source": "packages/search"
-  },
-  {
     "package": "@saplings/security",
     "version": "0.17.6",
     "dependencies": {
@@ -254,21 +245,13 @@
     "source": "packages/types"
   },
   {
-    "package": "@saplings/ui-core",
-    "version": "1.0.0",
-    "dependencies": {
-      "@saplings/types": "workspace:*"
-    },
-    "peerDependencies": {},
-    "source": "packages/ui-core"
-  },
-  {
     "package": "@saplings/uikit",
     "version": "0.2.0",
     "dependencies": {
       "@saplings/types": "workspace:*",
       "intl-messageformat": "12.2.1",
-      "zod": "4.6.7"
+      "zod": "4.6.7",
+      "@saplings/utils": "workspace:*"
     },
     "peerDependencies": {
       "react": "^18.2.0 || ^19.0.0",

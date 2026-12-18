@@ -6,11 +6,11 @@ Release: 0.17.0 · Technical specification
 Source implementation exists; dedicated parity proof pending. Source declaration retained; individual exhaustive production/conformance verification not established.
 
 ## Source of truth
-- `packages/uikit/src/utils/es-toolkit.ts:355`
+- `packages/uikit/src/utils/es-toolkit.ts:320`
 - `packages/uikit/package.json`
 
 ## Public contract / current implementation
-Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at [the pinned source](https://github.com/snrakshith/saplings/blob/cd47b5bd28615021e9ad36a823842ae289bccc11/packages/uikit/src/utils/es-toolkit.ts#L355).
+Exact declaration excerpt from the current source (bounded excerpt, not a complete signature or runtime proof). Read the full implementation at `packages/uikit/src/utils/es-toolkit.ts:320`.
 
 ```typescript
 export const once = <A extends unknown[], R>(fn: (...args: A) => R): ((...args: A) => R) => {

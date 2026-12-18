@@ -1,7 +1,7 @@
 import { createElement, useState } from 'react';
 import registry from 'virtual:saplings-console-icons';
 import { Alert, Button, Checkbox, Input, MurphiThemeProvider, Switch } from '@saplings/murphi-ui';
-import { createTheme, themeTokenSnapshot, textContrast } from '@saplings/ui-core';
+import { createTheme, themeTokenSnapshot, textContrast } from '@saplings/uikit/core';
 import type { ColorMode, Density } from '@saplings/types/ui';
 import { download } from '../../api.js';
 

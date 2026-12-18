@@ -19,7 +19,7 @@ const dist = new URL('../dist/', import.meta.url);
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
-const sourceOnly = new Set(['marked', 'rrule', 'dayjs']);
+const sourceOnly = new Set(['marked', 'rrule', 'dayjs', 'search']);
 for (const { name } of readdirSync(src, { withFileTypes: true }).filter((entry) =>
   entry.isDirectory(),
 )) {
@@ -75,6 +75,16 @@ compile('rrule', 'index.ts', [
   '--moduleResolution',
   'node',
   '--noImplicitAny',
+]);
+
+compile('search', 'index.ts', [
+  '--module',
+  'NodeNext',
+  '--moduleResolution',
+  'NodeNext',
+  '--strict',
+  '--types',
+  'node',
 ]);
 
 // Preserve upstream Day.js source in git; compile each module into one CommonJS

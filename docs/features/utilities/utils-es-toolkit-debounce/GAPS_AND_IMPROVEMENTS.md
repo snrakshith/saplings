@@ -1,4 +1,4 @@
-# utils-es-toolkit-debounce — debounce (uikit/src/utils/es-toolkit)
+# utils-es-toolkit-debounce — debounce (utils/src/search/timing)
 
 Release: 0.17.0 · Engineering backlog · **OPEN until evidence proves closure**
 
@@ -21,7 +21,7 @@ Source declaration retained; individual exhaustive production/conformance verifi
 - [ ] Run against a representative staging environment when browser, DB, broker, external provider or engine behavior is required; retain redacted evidence and reviewed source hash.
 
 ## P2 — operability and release
-- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Use the matching @saplings/uikit/utils/es-toolkit export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
+- [ ] Document exact configuration, permissions, dependencies, recovery and upgrade/rollback steps. Use the matching @saplings/utils/search/timing export/subpath and required peer/optional runtime dependencies from package.json. Verify exact public export availability for the declared symbol.
 - [ ] Define and approve relevant SLO/limits and alert owner with a representative workload; verify resource ceilings, error rates and recovery before production.
 - [ ] Obtain code owner review and required independent security/operations approval. No feature is approved merely because its ID exists.
 

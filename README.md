@@ -90,11 +90,11 @@ All package names use the `@saplings/` npm scope. Each link opens installation, 
 
 ### Application toolkit
 
-[uikit](packages/uikit/README.md) · [client](packages/uikit/docs/modules/client/README.md) · [react](packages/uikit/docs/modules/react/README.md) · [hooks](packages/uikit/docs/modules/hooks/README.md) · [forms](packages/uikit/docs/modules/forms/README.md) · [state](packages/uikit/docs/modules/state/README.md) · [validations](packages/uikit/docs/modules/validations/README.md) · [utils](packages/uikit/docs/modules/utils/README.md) · [i18n](packages/uikit/docs/modules/i18n/README.md) · [data-grid](packages/data-grid/README.md) · [charts](packages/charts/README.md) · [search](packages/search/README.md) · [documents](packages/sdk/docs/domains/documents/README.md) · [offline](packages/sdk/docs/domains/offline/README.md) · [ai](packages/ai/README.md) · [collaboration](packages/sdk/docs/domains/collaboration/README.md) · [plugins](packages/plugins/README.md)
+[uikit](packages/uikit/README.md) · [client](packages/uikit/docs/modules/client/README.md) · [react](packages/uikit/docs/modules/react/README.md) · [hooks](packages/uikit/docs/modules/hooks/README.md) · [forms](packages/uikit/docs/modules/forms/README.md) · [state](packages/uikit/docs/modules/state/README.md) · [validations](packages/uikit/docs/modules/validations/README.md) · [utils](packages/uikit/docs/modules/utils/README.md) · [i18n](packages/uikit/docs/modules/i18n/README.md) · [data-grid](packages/data-grid/README.md) · [charts](packages/charts/README.md) · [search](packages/utils/docs/search/README.md) · [documents](packages/sdk/docs/domains/documents/README.md) · [offline](packages/sdk/docs/domains/offline/README.md) · [ai](packages/ai/README.md) · [collaboration](packages/sdk/docs/domains/collaboration/README.md) · [plugins](packages/plugins/README.md)
 
 ### UI foundations
 
-[ui-core](packages/ui-core/README.md) · [murphi-ui](packages/murphi-ui/README.md) · [murph-appui](packages/murph-appui/README.md) · [icons-core](packages/icons-core/README.md) · [icons-web](packages/icons-web/README.md) · [icons-native](packages/icons-native/README.md)
+[ui-core](packages/uikit/docs/modules/core/README.md) · [murphi-ui](packages/murphi-ui/README.md) · [murph-appui](packages/murph-appui/README.md) · [icons-core](packages/icons-core/README.md) · [icons-web](packages/icons-web/README.md) · [icons-native](packages/icons-native/README.md)
 
 ## Develop the repository
 

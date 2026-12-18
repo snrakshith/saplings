@@ -11,7 +11,7 @@ import {
 test('package migration permits only the pinned imports and workspace dependency changes', () => {
   const root = new URL('../../', import.meta.url);
   const original = JSON.parse(readFileSync(new URL('sap/docs/podium-source-import.json', root))).files;
-  assert.equal(packageMigrationRecords.length, 51);
+  assert.equal(packageMigrationRecords.length, 60);
   for (const row of packageMigrationRecords) {
     assert.equal(verifyPackageMigrationSource(row.source, row.originalSha, row.adaptedSha), true);
     if (row.destination) {

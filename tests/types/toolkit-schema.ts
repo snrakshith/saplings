@@ -16,7 +16,11 @@ import type { Store, PersistOptions } from '../../packages/uikit/dist/state/inde
 import type { Message, Messages } from '../../packages/uikit/dist/i18n/index.js';
 import type { Column, DataGridProps, GridProvider } from '../../packages/data-grid/dist/index.js';
 import type { Point, BarDatum } from '../../packages/charts/dist/index.js';
-import type { SearchOptions, Facet, SearchProvider } from '../../packages/search/dist/index.js';
+import type {
+  SearchOptions,
+  Facet,
+  SearchProvider,
+} from '../../packages/utils/dist/search/index.js';
 
 export type PublicContracts = [
   Endpoint<string, string>,
@@ -44,7 +48,7 @@ export type PublicContracts = [
 ];
 
 import type { DatabaseSync } from 'node:sqlite';
-import { createSqliteSearch, type SearchScope } from '../../packages/search/dist/index.js';
+import { createSqliteSearch, type SearchScope } from '../../packages/utils/dist/search/index.js';
 import { createCookieSessionAdapter } from '../../packages/uikit/dist/react/index.js';
 import {
   createStarterSessionClient,

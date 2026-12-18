@@ -102,6 +102,14 @@ Workspace package retained; full installed-workspace release gate open. Package-
       "import": "./dist/http-errors/index.cjs",
       "require": "./dist/http-errors/index.cjs",
       "default": "./dist/http-errors/index.cjs"
+    },
+    "./search": {
+      "types": "./dist/search/index.d.ts",
+      "import": "./dist/search/index.js"
+    },
+    "./search/timing": {
+      "types": "./dist/search/timing.d.ts",
+      "import": "./dist/search/timing.js"
     }
   },
   "dependencies": {

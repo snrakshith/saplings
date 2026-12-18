@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { createPluginRegistry } from '@saplings/plugins';
-import { createSqliteSearch } from '@saplings/search';
+import { createSqliteSearch } from '@saplings/utils/search';
 import { InputError, object } from './input.js';
 import type { AdapterGovernance } from './adapters/adapter-governance.js';
 

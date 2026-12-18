@@ -2,16 +2,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 const version = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
-const packageNames = ['ui-core', 'murphi-ui', 'murph-appui'];
+const packageNames = ['uikit', 'murphi-ui', 'murph-appui'];
 const manifest = packageNames.map((n) =>
   JSON.parse(fs.readFileSync(`packages/${n}/package.json`, 'utf8')),
 );
-const expected = ['@saplings/ui-core', '@saplings/murphi-ui', '@saplings/murph-appui'];
+const expected = ['@saplings/uikit', '@saplings/murphi-ui', '@saplings/murph-appui'];
+if (fs.existsSync('packages/ui-core') || !manifest[0].exports['./core'])
+  throw Error('Expected UI core within UIKit');
 if (manifest.some((m, i) => m.name !== expected[i])) throw Error('UI package name mismatch');
 for (const p of packageNames) {
   for (const child of ['src/core', 'src/components', 'src/lib', 'src/icons', 'src/stories']) {
     // Token-core is platform-independent and intentionally has no rendering component folder.
-    if (p === 'ui-core') continue;
+    if (p === 'uikit') continue;
     if (!fs.existsSync(`packages/${p}/${child}`))
       throw Error(`Missing UI package directory ${p}/${child}`);
   }
@@ -43,9 +45,9 @@ if (
 )
   throw Error('Unexpected component inventory/parity drift');
 const pure = fs
-  .readdirSync('packages/ui-core/src')
+  .readdirSync('packages/uikit/src/core')
   .filter((f) => f.endsWith('.ts'))
-  .map((f) => fs.readFileSync(`packages/ui-core/src/${f}`, 'utf8'))
+  .map((f) => fs.readFileSync(`packages/uikit/src/core/${f}`, 'utf8'))
   .join('\n');
 if (
   /from\s+['"](?:react|react-native|react-dom|@emotion\/)/.test(pure) ||

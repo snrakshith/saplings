@@ -1,26 +1,17 @@
----
-title: "@saplings/search"
-description: "An in-memory, field-selectable search helper for small local datasets."
----
+# @saplings/utils/search
 
-## Operational diagrams
-
-### Search implementation choices
-
-![Search implementation choices](/assets/architecture/search-search-provider.svg)
-
-Select the provider for the dataset size; server authorization is not optional.
+An in-memory, field-selectable search helper for small local datasets.
 
 ## Install
 
 ```bash
-npm install @saplings/search
+npm install @saplings/utils
 ```
 
 ## Quick start
 
 ```ts
-import { search } from '@saplings/search';
+import { search } from '@saplings/utils/search';
 
 const results = search([{ title: 'First project' }], 'first', {
   fields: (item) => [item.title],
@@ -40,7 +31,7 @@ Run the workspace build and `pnpm test` after making changes. Confirm applicatio
 ## Facets and input scheduling
 
 ```ts
-import { filterFacets, facetCounts, debounce, throttle } from '@saplings/search';
+import { filterFacets, facetCounts, debounce, throttle } from '@saplings/utils/search';
 
 const items = [{ tags: ['blue', 'small'] }, { tags: ['red'] }];
 const filtered = filterFacets(items, [{ field: (item) => item.tags, selected: ['blue'] }]);
@@ -52,7 +43,7 @@ const onScroll = throttle(() => console.log('scroll'), 100);
 ```
 
 Facets use OR within one field and AND across facets. Counts deduplicate each
-item's values. Debounce and throttle reuse `@saplings/utils/es-toolkit`.
+item's values. Debounce and throttle reuse `@saplings/utils/search/timing`.
 These helpers operate on already-authorized local data; they do not provide a
 server index, durable pagination or tenant filtering.
 
@@ -78,7 +69,7 @@ production.
 
 ```ts
 import { DatabaseSync } from 'node:sqlite';
-import { createSqliteSearch, type SearchScope } from '@saplings/search';
+import { createSqliteSearch, type SearchScope } from '@saplings/utils/search';
 const db = new DatabaseSync('catalog.sqlite');
 const index = createSqliteSearch(db, (principal: SearchScope) => principal, String);
 index.upsert({ tenantId: 'acme', id: 'guide', text: 'Getting started', item: 'Guide',

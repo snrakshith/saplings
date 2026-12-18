@@ -1,4 +1,4 @@
-import type { ColorMode } from '@saplings/ui-core';
+import type { ColorMode } from '@saplings/uikit/core';
 
 const key = 'saplings-starter.appearance';
 

@@ -93,13 +93,22 @@
       "import": "./dist/http-errors/index.cjs",
       "require": "./dist/http-errors/index.cjs",
       "default": "./dist/http-errors/index.cjs"
+    },
+    "./search": {
+      "types": "./dist/search/index.d.ts",
+      "import": "./dist/search/index.js"
+    },
+    "./search/timing": {
+      "types": "./dist/search/timing.d.ts",
+      "import": "./dist/search/timing.js"
     }
   },
   "files": [
     "dist",
     "README.md",
     "LICENSE",
-    "UPSTREAM.md"
+    "UPSTREAM.md",
+    "docs"
   ],
   "engines": {
     "node": ">=22"
