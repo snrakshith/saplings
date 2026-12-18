@@ -80,3 +80,40 @@ void [
   compression,
   upload,
 ];
+
+import {
+  authenticate,
+  requestContext,
+  getRequestContext,
+  getVerifiedPrincipal,
+  requireTenantMatch,
+  validatedHandler,
+  trustedIngress,
+  csrfProtection,
+  captureRawBody,
+  parseJsonBody,
+  negotiateContentType,
+} from '@saplings/middleware';
+const typedRoute: Middleware = validatedHandler(schemas, (req, _res, next) => {
+  const name: string = req.validated.body.name;
+  // @ts-expect-error handler receives transformed, typed schema output, not any.
+  const wrong: number = req.validated.body.name;
+  void [name, wrong, getVerifiedPrincipal(req), getRequestContext(req)];
+  next();
+});
+const verifiedRoute: Middleware[] = [
+  requestContext({ onContext: (context) => void context.requestId }),
+  trustedIngress({ allowedHosts: ['api.example.test'] }),
+  captureRawBody({ maxBytes: 1024 }),
+  authenticate({ bearer: async () => ({ tenantId: 'tenant-a', userId: 'actor' }) }),
+  csrfProtection({
+    sessionCookieName: 'sid',
+    trustedOrigins: ['https://ui.example.test'],
+    verify: () => true,
+  }),
+  parseJsonBody(),
+  requireTenantMatch(() => 'tenant-a'),
+  negotiateContentType('application/json'),
+  typedRoute,
+];
+void verifiedRoute;

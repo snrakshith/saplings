@@ -81,24 +81,66 @@ This example is a guard chain, not a complete route. Add bounded parsing, DTO va
 
 ## API and integration
 
-- All previous root exports remain available. Focused entrypoints are `/core`, `/auth`, `/parsing`, `/cache`, `/reliability`, and `/express`.
+- All previous root exports remain available. Focused entrypoints are `/core`, `/context`, `/auth`, `/security`, `/parsing`, `/response`, `/cache`, `/reliability`, and `/express`.
 - `AsyncSchema<T>`, `ValidatedData<S>`, `Request<T>`, `PrincipalContext`, `Middleware<R, S>` and `ErrorMiddleware<R, S>` define structural TypeScript contracts without requiring a framework or validation engine.
 - `validate(schemas)` calls `safeParseAsync` and places validated values in `req.validated`. Install your error middleware after the routes.
 - `createMiddleware(config?)` constructs correlation/logging/deadline middleware from configuration. In-memory cache and idempotency stores are local process state; shared implementations are required for multiple replicas.
 - Compression and multipart upload remain lazy, optional Express integrations. Upload MIME must be verified by content in the application, not solely by declared MIME type; the content-length guard does not replace a bounded streaming parser.
 
-Read the [architecture and integration guide](https://github.com/snrakshith/saplings/blob/main/packages/middleware/docs/ARCHITECTURE.md), [engineering roadmap](https://github.com/snrakshith/saplings/blob/main/packages/middleware/docs/EXPANSION-ROADMAP.md) and [MW01 closure evidence](https://github.com/snrakshith/saplings/blob/main/packages/middleware/docs/MW01-CLOSURE.md).
+Read the [architecture and integration guide](https://github.com/snrakshith/saplings/blob/main/packages/middleware/docs/ARCHITECTURE.md), [engineering roadmap](https://github.com/snrakshith/saplings/blob/main/packages/middleware/docs/EXPANSION-ROADMAP.md) and [MW01 closure evidence](https://github.com/snrakshith/saplings/blob/main/packages/middleware/docs/MW01-CLOSURE.md), and [MW02–MW03 closure evidence](https://github.com/snrakshith/saplings/blob/main/packages/middleware/docs/MW02-MW03-CLOSURE.md).
+
+## Trusted identity and HTTP boundaries
+
+Mount one bounded, ordered chain per protected JSON route. The verifier and policy callbacks below are application-owned functions, not implementations supplied by this package.
+
+```ts
+import {
+  composeMiddleware,
+  requestContext,
+  noStore,
+  trustedIngress,
+  requireMethod,
+  captureRawBody,
+  authenticate,
+  requireActiveTenant,
+  parseJsonBody,
+  validate,
+  requireVerifiedPermissions,
+  authorizeResource,
+} from '@saplings/middleware';
+import { z } from '@saplings/uikit/validations/native';
+
+const updateProject = composeMiddleware(
+  requestContext(),
+  noStore(),
+  trustedIngress({ allowedHosts: ['api.example.com'], maxBodyBytes: 65_536 }),
+  requireMethod('PATCH'),
+  captureRawBody({ maxBytes: 65_536, timeoutMs: 5_000 }),
+  authenticate({ bearer: verifyAccessToken }),
+  requireActiveTenant(isTenantActive),
+  parseJsonBody(),
+  validate(
+    { body: z.object({ name: z.string().min(1).max(80) }) },
+    { publicFieldNames: ['name'] },
+  ),
+  requireVerifiedPermissions('projects:write'),
+  authorizeResource(findProjectForPrincipal, mayUpdateProject),
+);
+```
+
+- `requestContext` assigns a bounded ID and provides async-local metadata via `getRequestContext()`; the optional `onContext` hook bridges to host-local metadata. Neither metadata nor client identity headers are authority.
+- `authenticate` supports injected bearer, API-key, service and cookie session verifiers. Ambiguous credentials, invalid identities and reserved tenant namespaces are rejected. Provider exceptions fail closed. Strict guards use the immutable verified principal, not mutable `req.sapling`. The SDK registers its verified identity via `adoptVerifiedIdentity`; legacy guards remain available for trusted host pipelines.
+- `trustedIngress` expects exact allowed hosts and, if configured, exact trusted socket peer addresses. A trusted proxy must overwrite forwarding headers with a single client address, host and protocol. Do not trust arbitrary forwarding chains; network controls must restrict proxy access.
+- `captureRawBody` must mount before other stream parsers. It limits actual streamed bytes and capture duration, preserves original URL/method and returns defensive copies. `parseJsonBody` and `parseFormBody` accept strict UTF-8, bounded structures and reject unsafe keys. Use route-specific limits; compressed request bodies are not supported.
+- `validatedHandler` couples a typed handler to successful schema validation. Validation errors retain the 422 envelope but expose only safe issue codes, generic messages and explicitly allowlisted field names. Use validated values, not raw request input.
+- `browserSecurity` applies no-store and security headers, exact origin/method/header allowances and preflight termination. Inject existing Security/Defender preflight and Helmet-style header policies with aligned configuration. Apply `csrfProtection` after authentication and before mutations when a session cookie is present; inject a session-bound token verifier. Bearer-only requests do not require a CSRF token.
+- `negotiateContentType` selects an allowed response media type and sets Vary; use `getNegotiatedContentType` when writing the response. `requireMethod` emits 405 with Allow. Mount no-store before early rejections.
+
+Install centralized error middleware after the routes. Keep provider authentication, tenant state and resource ownership checks in the authoritative host or SDK; do not implement a duplicate policy engine in the middleware package.
 
 ## Verified gateway identity
 
-`requireGatewayAssertion({ verify, rawBody })` integrates the Harbor assertion verifier before authorization. Capture the exact bounded request bytes, including an empty byte array for empty requests. Mount before route authorization and supply a shared atomic nonce store to the verifier. Only the verified tenant and subject are assigned; load roles and permissions separately. Missing or invalid assertions and verifier errors fail closed.
-
-## Compose a protected route
-
-1. Apply correlation IDs and bounded parsing at the edge. When using Harbor signed assertions, preserve exact bytes before parsing and verify the assertion before loading permissions.
-2. Mount `requireAuth` only after trusted identity middleware, then perform schema validation and resource authorization. Use `req.validated` instead of the original untrusted input.
-3. Keep raw callback bytes for signed webhooks; install centralized error mapping after routes. Do not return tokens, stack traces or provider secrets in HTTP errors.
-4. Exercise malformed bodies, missing context, wrong tenant, invalid assertion, replay, oversized requests and cross-replica idempotency. In-memory stores are only local fixtures.
+`requireGatewayAssertion({ verify })` integrates Harbor's issuer, audience, signature, request binding and expiry verification. Mount `captureRawBody` before the assertion middleware and parse only after verification. The original mounted request target and exact bounded bytes (including zero bytes for an empty request) are preserved. A custom `rawBody` callback, when used, must provide the exact wire bytes. Use a shared atomic nonce store (e.g. the Redis nonce adapter), never isolated per-process sets in production. Gateway authentication is separate from direct-credential routes. Only the verified tenant and subject are assigned; load roles and permissions separately. Missing or invalid assertions, replays and verifier errors fail closed.
 
 ## Development
 

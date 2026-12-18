@@ -17,6 +17,11 @@ import { z, ValidationError } from '@saplings/uikit/validations/native';
 import { RealtimeHub, LocalBroker, RedisBroker } from '@saplings/sdk/realtime';
 import {
   createMiddleware,
+  requestContext,
+  getRequestContext,
+  getVerifiedPrincipal,
+  requireVerifiedAuth,
+  browserSecurity,
   validate,
   errorHandler,
   requireAuth,
@@ -408,4 +413,74 @@ test('SDK config integrates middleware/realtime with secure defaults', async () 
       }),
     /shared broker/,
   );
+});
+
+test('SDK verified identity bridges the strict middleware ledger and request context', async () => {
+  const sdk = createSapling(
+    defineSaplingConfig({
+      app: { id: 'test', environment: 'test' },
+      security: { defender: { enabled: false } },
+      hooks: {
+        resolveRequestContext: (req) =>
+          req.headers.authorization === 'Bearer fixture'
+            ? { tenantId: 'tenant-a', actorId: 'actor-a', permissions: ['write'] }
+            : undefined,
+      },
+    }),
+  );
+  await local(
+    (req, res) =>
+      compose([requestContext(), sdk.middleware(), requireVerifiedAuth()], req, res, () =>
+        res.end(
+          JSON.stringify({
+            principal: getVerifiedPrincipal(req),
+            context: getRequestContext(req),
+            legacy: req.sapling.correlationId,
+          }),
+        ),
+      ),
+    async (base) => {
+      const result = await fetch(base, { headers: { authorization: 'Bearer fixture' } });
+      assert.equal(result.status, 200);
+      const { principal, context, legacy } = await result.json();
+      assert.equal(principal.userId, 'actor-a');
+      assert.equal(principal.tenantId, 'tenant-a');
+      assert.deepEqual(principal.permissions, ['write']);
+      assert.equal(context.actorId, 'actor-a');
+      assert.equal(legacy, result.headers.get('x-request-id'));
+      assert.equal(context.requestId, legacy);
+      assert.equal((await fetch(base)).status, 401);
+    },
+  );
+  await sdk.closeRealtime();
+});
+
+test('browser policy composes with actual SDK Defender preflight', async () => {
+  const sdk = createSapling(
+    defineSaplingConfig({
+      app: { id: 'test', environment: 'test' },
+      security: { defender: { enabled: false, policy: { denyIPs: ['127.0.0.1'] } } },
+    }),
+  );
+  await local(
+    (req, res) =>
+      compose(
+        [
+          browserSecurity({
+            allowedOrigins: ['https://ui.example.test'],
+            allowedMethods: ['GET'],
+            preflight: sdk.defender.preflight(),
+          }),
+        ],
+        req,
+        res,
+        () => res.end('not allowed'),
+      ),
+    async (base) => {
+      const result = await fetch(base);
+      assert.equal(result.status, 403);
+      assert.equal(result.headers.get('cache-control'), 'no-store');
+    },
+  );
+  await sdk.closeRealtime();
 });

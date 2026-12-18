@@ -1,5 +1,8 @@
 import type { Middleware, Request } from '../core/contracts.js';
 import { HttpError } from '../core/errors.js';
+import { singletonHeader } from '../security/headers.js';
+import { getCapturedTarget, getRawBody, requestTarget } from '../parsing/raw-body.js';
+import { adoptVerifiedIdentity, clearVerifiedPrincipal } from './principal.js';
 
 export interface VerifiedGatewayPrincipal {
   subject: string;
@@ -7,44 +10,62 @@ export interface VerifiedGatewayPrincipal {
 }
 
 export interface GatewayAssertionOptions {
+  /** Inject Harbor's audience/issuer/expiry verifier using an atomic shared nonce store. */
   verify(
     token: string,
     request: { method: string; target: string; body?: Uint8Array },
   ): Promise<VerifiedGatewayPrincipal>;
-  /** Supply the exact captured wire bytes, including empty bytes for an empty body. */
-  rawBody(req: Request): Uint8Array | undefined;
+  /** Default: bytes captured by captureRawBody. A host callback must supply exact bounded wire bytes. */
+  rawBody?(req: Request): Uint8Array | undefined;
+  maxBodyBytes?: number;
 }
 
 /** Mount after bounded raw-body capture and before application authorization. */
 export function requireGatewayAssertion(options: GatewayAssertionOptions): Middleware {
+  const max = options.maxBodyBytes ?? 1_048_576;
+  if (
+    typeof options.verify !== 'function' ||
+    !Number.isSafeInteger(max) ||
+    max < 1 ||
+    max > 32 * 1024 * 1024
+  )
+    throw new TypeError('Invalid gateway assertion configuration');
+  const verify = options.verify;
+  const supplied = options.rawBody;
   return async (req, _res, next) => {
-    const previous = req.sapling;
-    req.sapling = undefined;
+    const correlation = req.sapling?.correlationId;
+    clearVerifiedPrincipal(req);
     try {
-      const token = req.headers['x-sapling-assertion'];
-      const body = options.rawBody(req);
+      const token = singletonHeader(req, 'x-sapling-assertion');
+      const captured = getRawBody(req);
+      const body = supplied ? supplied(req) : captured;
+      const snapshot = getCapturedTarget(req);
+      const method = snapshot?.method ?? req.method;
+      const target = snapshot?.target ?? requestTarget(req);
       if (
-        typeof token !== 'string' ||
         !token ||
-        !req.method ||
-        !req.url ||
-        !(body instanceof Uint8Array)
+        token.length > 16_384 ||
+        !method ||
+        !/^[A-Z]{1,20}$/.test(method) ||
+        !target ||
+        !(body instanceof Uint8Array) ||
+        body.byteLength > max ||
+        (captured && !captured.equals(Buffer.from(body))) ||
+        singletonHeader(req, 'authorization') !== undefined ||
+        singletonHeader(req, 'x-api-key') !== undefined
       )
-        throw new Error('Missing signed gateway identity or raw request bytes');
-      const principal = await options.verify(token, {
-        method: req.method,
-        target: req.url,
-        body,
-      });
-      if (!principal.subject || !principal.tenantId) throw new Error('Tenant principal required');
-      req.sapling = {
-        userId: principal.subject,
-        tenantId: principal.tenantId,
-        correlationId: previous?.correlationId,
-      };
+        throw new Error('Missing or ambiguous signed gateway identity');
+      const principal = await verify(token, { method, target, body: Uint8Array.from(body) });
+      if (!principal.tenantId) throw new Error('Tenant principal required');
+      adoptVerifiedIdentity(
+        req,
+        { userId: principal.subject, tenantId: principal.tenantId },
+        'gateway',
+        correlation,
+      );
     } catch {
-      next(new HttpError('UNAUTHENTICATED', 'Invalid gateway identity', 401));
-      return;
+      clearVerifiedPrincipal(req);
+      return next(new HttpError('UNAUTHENTICATED', 'Invalid gateway identity', 401));
     }
     next();
   };

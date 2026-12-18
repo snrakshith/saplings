@@ -9,7 +9,12 @@ import {
   GatewayHttpPolicies,
 } from './harbor/index.js';
 import { IdentityPlatform } from './kingsman/index.js';
-import { createMiddleware, errorHandler } from '@saplings/middleware';
+import {
+  adoptVerifiedIdentity,
+  clearVerifiedPrincipal,
+  createMiddleware,
+  errorHandler,
+} from '@saplings/middleware';
 import { randomUUID } from 'node:crypto';
 export * from './platform/providers.js';
 export * from './billing/recurring.js';
@@ -406,17 +411,21 @@ export class SaplingSDK {
         }
         if (context?.tenantId.startsWith('__sapling_'))
           throw new SaplingError('INVALID_TENANT', 'Reserved tenant namespace', 403);
-        delete req.sapling;
+        clearVerifiedPrincipal(req);
         if (context) await requireActiveTenant(this.store, context.tenantId);
         if (context)
-          req.sapling = {
-            impersonatorId: context.impersonatorId,
-            tenantId: context.tenantId,
-            userId: context.actorId,
-            correlationId: context.correlationId ?? randomUUID(),
-            roles: context.roles,
-            permissions: context.permissions,
-          };
+          adoptVerifiedIdentity(
+            req,
+            {
+              impersonatorId: context.impersonatorId,
+              tenantId: context.tenantId,
+              userId: context.actorId,
+              roles: context.roles,
+              permissions: context.permissions,
+            },
+            'host',
+            context.correlationId ?? randomUUID(),
+          );
         // Analyze unauthenticated requests too: otherwise login probing never reaches the defender.
         await this.defender.middleware()(req, res, (err) => {
           if (err) {
@@ -444,6 +453,7 @@ export class SaplingSDK {
           next();
         });
       } catch (e) {
+        clearVerifiedPrincipal(req);
         next(e);
       }
     };

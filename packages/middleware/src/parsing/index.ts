@@ -7,3 +7,5 @@ export type {
   ValidationSchemas,
   ValidationTarget,
 } from '../core/contracts.js';
+export { captureRawBody, getRawBody, getCapturedTarget, type RawBodyOptions } from './raw-body.js';
+export * from './body.js';

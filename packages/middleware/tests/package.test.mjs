@@ -29,6 +29,7 @@ test('packed package: every exported declaration and runtime file exists; clean 
       'CHANGELOG.md',
       'docs/ARCHITECTURE.md',
       'docs/MW01-CLOSURE.md',
+      'docs/MW02-MW03-CLOSURE.md',
     ])
       assert.ok(paths.has(path), 'missing package docs: ' + path);
     assert.ok([...paths].every((path) => !path.startsWith('src/') && !path.startsWith('tests/')));

@@ -26,7 +26,7 @@ export function errorHandler(config: MiddlewareConfig = {}): ErrorMiddleware {
     const candidate =
       e?.code === 'LIMIT_FILE_SIZE'
         ? 413
-        : e?.code?.startsWith('LIMIT_')
+        : typeof e?.code === 'string' && e.code.startsWith('LIMIT_')
           ? 400
           : (e?.statusCode ?? e?.status ?? 500);
     const status =

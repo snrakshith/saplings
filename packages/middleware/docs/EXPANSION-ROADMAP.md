@@ -1,10 +1,10 @@
 # Middleware expansion tracker
 
-Baseline: main at 6ef5300967f35cb6d8b1b6b19c5cac6963d9c074. The roadmap preserves the existing middleware package and expands through twelve batches. See [MW01 closure evidence](./MW01-CLOSURE.md).
+Baseline: main at 6ef5300967f35cb6d8b1b6b19c5cac6963d9c074. The roadmap preserves the existing middleware package and expands through twelve batches. See [MW01 closure evidence](./MW01-CLOSURE.md) and [MW02–MW03 closure evidence](./MW02-MW03-CLOSURE.md).
 
 ## Delivery backlog — 12 batches / 60 independently verifiable tasks
 
-MW01 has implementation and focused verification in this PR; full workspace CI remains a merge gate. MW02–MW12 are proposed (55 tasks). Existing baseline functions are not counted as completed development tasks. P0 = 35, P1 = 20, P2 = 5. Each batch closes only when implementation, real integration/targeted test evidence and docs are present.
+MW01–MW03 have implementation and focused verification in this PR (15/60 tasks, 25%; 15/35 P0). Full workspace CI remains a merge gate. MW04–MW12 are proposed (45 tasks). Existing baseline functions are not counted as completed development tasks. P0 = 35, P1 = 20, P2 = 5. Each batch closes only when implementation, real integration/targeted test evidence and docs are present.
 
 | ID | Priority | Status | Task and acceptance criterion |
 |---|---|---|---|
@@ -13,16 +13,16 @@ MW01 has implementation and focused verification in this PR; full workspace CI r
 | MW01-03 | P0 | Implemented; CI pending | Define typed Node request/response and principal/schema/error contracts; strict TS compile with representative consumers. |
 | MW01-04 | P0 | Implemented; CI pending | Implement deterministic composition/profile validation and async error propagation; reject unsafe order/missing required dependencies. |
 | MW01-05 | P0 | Implemented; CI pending | Establish root/selected subpath exports, optional peer policy, npm pack/import tests; fix retired validation example and historical docs pointers. |
-| MW02-01 | P0 | Proposed | Create normalized request ID/context bridge for SDK, SAP and ALS metadata; IDs consistent in early failures, success and audit. |
-| MW02-02 | P0 | Proposed | Inject bearer, session and service/API-key verifier contracts; verify scheme, bound input, reject ambiguous credentials and outages appropriately. |
-| MW02-03 | P0 | Proposed | Resolve tenant from trusted identity, active-tenant callback, reserved namespace rejection, strict tenant/resource match; cross-tenant tests. |
-| MW02-04 | P0 | Proposed | Generic role/permission/scope/resource guard factories; delegate policy and data invariants to SDK/host, default-deny. |
-| MW02-05 | P0 | Proposed | Harden gateway assertion consumer/route mounting, raw target/bytes and shared nonce; forged identity, replays and verifier outages rejected. |
-| MW03-01 | P0 | Proposed | Trusted host/proxy/client IP and framing enforcement; reject ambiguous headers and unsafe forwarded identity. |
-| MW03-02 | P0 | Proposed | Bounded raw body capture + JSON/form parsing adapters; chunked, malformed, oversize and encoding tests; no double stream consumption. |
-| MW03-03 | P0 | Proposed | Typed validation and safe issue mapping for params/query/body/headers; preserve transforms and validated-only values. |
-| MW03-04 | P0 | Proposed | Reusable CORS/CSRF/security headers orchestration via Security; distinguish cookie flows and bearer flows; strict trusted origin tests. |
-| MW03-05 | P0 | Proposed | Content negotiation/method/size policy, early no-store for sensitive/error routes; prove rejection before handler. |
+| MW02-01 | P0 | Implemented; CI pending | Create normalized request ID/context bridge for SDK, SAP and ALS metadata; IDs consistent in early failures, success and audit. |
+| MW02-02 | P0 | Implemented; CI pending | Inject bearer, session and service/API-key verifier contracts; verify scheme, bound input, reject ambiguous credentials and outages appropriately. |
+| MW02-03 | P0 | Implemented; CI pending | Resolve tenant from trusted identity, active-tenant callback, reserved namespace rejection, strict tenant/resource match; cross-tenant tests. |
+| MW02-04 | P0 | Implemented; CI pending | Generic role/permission/scope/resource guard factories; delegate policy and data invariants to SDK/host, default-deny. |
+| MW02-05 | P0 | Implemented; CI pending | Harden gateway assertion consumer/route mounting, raw target/bytes and shared nonce; forged identity, replays and verifier outages rejected. |
+| MW03-01 | P0 | Implemented; CI pending | Trusted host/proxy/client IP and framing enforcement; reject ambiguous headers and unsafe forwarded identity. |
+| MW03-02 | P0 | Implemented; CI pending | Bounded raw body capture + JSON/form parsing adapters; chunked, malformed, oversize and encoding tests; no double stream consumption. |
+| MW03-03 | P0 | Implemented; CI pending | Typed validation and safe issue mapping for params/query/body/headers; preserve transforms and validated-only values. |
+| MW03-04 | P0 | Implemented; CI pending | Reusable CORS/CSRF/security headers orchestration via Security; distinguish cookie flows and bearer flows; strict trusted origin tests. |
+| MW03-05 | P0 | Implemented; CI pending | Content negotiation/method/size policy, early no-store for sensitive/error routes; prove rejection before handler. |
 | MW04-01 | P0 | Proposed | Define atomic rate-store contract and middleware with anonymous IP/verified principal/tenant/route keys, Retry-After and bounded parameters. |
 | MW04-02 | P0 | Proposed | Integrate SDK/adapter shared rate implementation and Mongo or SQLite host-backed contract; concurrent two-instance test; memory local only. |
 | MW04-03 | P0 | Proposed | Add request timeout/deadline propagation, client disconnect cancellation; timers and listener cleanup under load. |

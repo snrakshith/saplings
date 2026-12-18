@@ -32,6 +32,18 @@
     "./express": {
       "types": "./dist/express/index.d.ts",
       "default": "./dist/express/index.js"
+    },
+    "./context": {
+      "types": "./dist/context/index.d.ts",
+      "default": "./dist/context/index.js"
+    },
+    "./security": {
+      "types": "./dist/security/index.d.ts",
+      "default": "./dist/security/index.js"
+    },
+    "./response": {
+      "types": "./dist/response/index.d.ts",
+      "default": "./dist/response/index.js"
     }
   },
   "files": [
