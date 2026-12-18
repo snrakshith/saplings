@@ -2,7 +2,7 @@
 
 SaaS features share one consolidated handbook; other dossiers retain product, technical and gap documents. A generated dossier is not implementation completion. Review owner, acceptance and source references before closing a task.
 
-**857 dossiers / 2026 feature documents.**
+**856 dossiers / 2023 feature documents.**
 
 [Package migration history](../architecture/PACKAGE_MIGRATION_HISTORY.md) records original package-level acceptance and links to historical Git revisions. Migrated records have current-source declaration snapshots, not full AST signatures or runtime proof.
 
@@ -726,7 +726,7 @@ SaaS features share one consolidated handbook; other dossiers retain product, te
 |---|---|---|---|
 | zod-compat — Upstream Zod compatibility | [Product](validation-compat/zod-compat/PRODUCT_SPECIFICATION.md) | [Technical](validation-compat/zod-compat/TECHNICAL_SPECIFICATION.md) | [Gaps](validation-compat/zod-compat/GAPS_AND_IMPROVEMENTS.md) |
 
-## packages (24)
+## packages (23)
 
 | ID / name | Product | Technical | Gaps |
 |---|---|---|---|
@@ -736,7 +736,6 @@ SaaS features share one consolidated handbook; other dossiers retain product, te
 | saplings-charts — @saplings/charts | [Product](packages/saplings-charts/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-charts/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-charts/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-cli — @saplings/cli | [Product](packages/saplings-cli/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-cli/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-cli/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-data-grid — @saplings/data-grid | [Product](packages/saplings-data-grid/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-data-grid/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-data-grid/GAPS_AND_IMPROVEMENTS.md) |
-| saplings-icons-core — @saplings/icons-core | [Product](packages/saplings-icons-core/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-icons-core/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-icons-core/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-icons-native — @saplings/icons-native | [Product](packages/saplings-icons-native/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-icons-native/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-icons-native/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-icons-web — @saplings/icons-web | [Product](packages/saplings-icons-web/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-icons-web/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-icons-web/GAPS_AND_IMPROVEMENTS.md) |
 | saplings-infra — @saplings/infra | [Product](packages/saplings-infra/PRODUCT_SPECIFICATION.md) | [Technical](packages/saplings-infra/TECHNICAL_SPECIFICATION.md) | [Gaps](packages/saplings-infra/GAPS_AND_IMPROVEMENTS.md) |

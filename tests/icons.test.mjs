@@ -1,5 +1,6 @@
 import { test, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -17,9 +18,10 @@ vi.mock('../packages/icons-native/node_modules/react-native-svg', () => {
   };
 });
 
-test('all 600 shared definitions have matching web and native components', async () => {
-  const definitions = JSON.parse(readFileSync('packages/icons-core/src/icons.json'));
-  const [web, native] = await Promise.all([
+test('all 600 UIKit definitions retain their geometry and matching web and native components', async () => {
+  const definitions = JSON.parse(readFileSync('packages/uikit/src/core/icons/icons.json'));
+  const [geometry, web, native] = await Promise.all([
+    import('@saplings/uikit/core/icons'),
     import('../packages/icons-web/dist/index.js'),
     import('../packages/icons-native/dist/index.js'),
   ]);
@@ -31,10 +33,21 @@ test('all 600 shared definitions have matching web and native components', async
       .map((part) => part[0].toUpperCase() + part.slice(1))
       .join('');
     if (/^\d/.test(component)) component = `Icon${component}`;
+    expect(geometry[component], name).toEqual(nodes);
     expect(web[component], name).toBeDefined();
     expect(native[component], name).toBeDefined();
     expect(nodes.length, name).toBeGreaterThan(0);
   }
+});
+
+test('UIKit owns the icon catalog and publishes individual geometry entry points', async () => {
+  expect(existsSync(join('packages', 'icons-core'))).toBe(false);
+  const manifest = JSON.parse(readFileSync('packages/uikit/package.json'));
+  expect(manifest.exports['./core/icons/*'].import).toBe('./dist/core/icons/definitions/*.js');
+  const { House } = await import('@saplings/uikit/core/icons');
+  const { default: house } = await import('@saplings/uikit/core/icons/house');
+  expect(house).toBe(House);
+  expect(existsSync('packages/uikit/docs/modules/core/icons/LUCIDE-LICENSE')).toBe(true);
 });
 
 test('web icons render their geometry, forwarded styling and accessible labels', async () => {
@@ -66,7 +79,7 @@ test('native components use matching geometry and accessibility props', async ()
 
 test('storybook catalog covers all web and native icon names and import paths', async () => {
   const { iconMetadata } = await import('../docs/sites/storybook/stories/shared/IconGallery.tsx');
-  const definitions = JSON.parse(readFileSync('packages/icons-core/src/icons.json'));
+  const definitions = JSON.parse(readFileSync('packages/uikit/src/core/icons/icons.json'));
   for (const platform of ['web', 'native']) {
     const icons = await import(`../packages/icons-${platform}/dist/index.js`);
     const catalog = iconMetadata(icons);

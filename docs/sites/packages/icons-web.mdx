@@ -21,7 +21,7 @@ Icons default to 24px, `currentColor`, a 2px stroke, and decorative
 `aria-hidden`. Give a meaningful standalone icon `aria-label`, `aria-labelledby`,
 or `title`. Icons inside a labeled button should usually stay decorative.
 Standard SVG props and refs are forwarded. See the
-[complete icon list](https://github.com/snrakshith/saplings/blob/main/packages/icons-core/ICONS.md). Individual subpath imports avoid
+[complete icon list](https://github.com/snrakshith/saplings/blob/main/packages/uikit/docs/modules/core/icons/ICONS.md). Individual subpath imports avoid
 loading the full barrel in tools without tree shaking.
 
 The artwork is from Lucide 1.84.0. Its ISC license and Feather attribution are in

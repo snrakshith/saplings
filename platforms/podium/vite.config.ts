@@ -34,10 +34,13 @@ export default defineConfig({
       async load(id) {
         if (id === '\0virtual:saplings-console-icons') {
           const source = JSON.parse(
-            readFileSync(new URL('../../packages/icons-core/src/icons.json', import.meta.url), 'utf8'),
+            readFileSync(
+              new URL('../../packages/uikit/src/core/icons/icons.json', import.meta.url),
+              'utf8',
+            ),
           );
           const manifest = JSON.parse(
-            readFileSync(new URL('../../packages/icons-core/package.json', import.meta.url), 'utf8'),
+            readFileSync(new URL('../../packages/uikit/package.json', import.meta.url), 'utf8'),
           );
           const names = [
             'check',

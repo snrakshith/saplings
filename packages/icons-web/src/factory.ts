@@ -5,7 +5,7 @@ import {
   type RefAttributes,
   type SVGProps,
 } from 'react';
-import type { IconNode } from '@saplings/icons-core';
+import type { IconNode } from '@saplings/uikit/core/icons';
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {
   size?: number | string;

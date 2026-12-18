@@ -106,7 +106,7 @@
       {
         "group": "UI and shared utilities",
         "pages": [
-          "packages/icons-core",
+          "uikit/icons",
           "packages/icons-web",
           "packages/icons-native",
           "uikit/hooks",

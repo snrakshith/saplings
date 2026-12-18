@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Consolidate shared icon geometry, types, build tooling and documentation into the UIKit core icons module.
+
 ## 0.2.0 — unified toolkit
 - Integrate all original foundation-validation and es-toolkit-expanded modules into one distributable package.
 - Preserve React entry points; add validation, utility subpaths and an isolated Node-only server entry.

@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 let checked = 0;
 for (const [key, mapping] of Object.entries(pkg.exports)) {
-  const specifier = pkg.name + (key === '.' ? '' : key.slice(1));
+  const specifier = pkg.name + (key === '.' ? '' : key.slice(1).replace('*', 'house'));
   if (typeof mapping === 'string') {
     await readFile(new URL('../' + mapping, import.meta.url));
     continue;
@@ -20,7 +20,7 @@ for (const [key, mapping] of Object.entries(pkg.exports)) {
   const module = await import(specifier);
   assert.ok(Object.keys(module).length > 0, 'Empty public entry: ' + key);
   const types = target.types ?? target.import?.types;
-  if (types) await readFile(new URL('../' + types, import.meta.url));
+  if (types) await readFile(new URL('../' + types.replace('*', 'house'), import.meta.url));
   if (target.require && typeof target.require === 'object') {
     assert.ok(require(specifier), 'Missing CJS export: ' + key);
     if (target.require.types)

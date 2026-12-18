@@ -15,6 +15,7 @@ The unified facade `@saplings/uikit` exposes the application toolkit with all fo
 | `/utils/permissions` | RBAC/ABAC evaluator | Browser/Node; enforce on server |
 | `/utils/storage` | Browser storage/cookies and memory store | Browser or memory-only Node |
 | `/utils/types` | Type-level utilities, Result/Option | Browser/Node |
+| `/core/icons`, `/core/icons/<slug>` | Shared Lucide-derived geometry ([guide](modules/core/icons/README.md)) | Browser/Node/native; no renderer dependency |
 | `/server` | Crypto, files, streams, HTTP, compression | Node only |
 
 The root export retains `hooks`, `state`, `query` and adds `utils`, `validation`. Import individual subpaths to avoid loading React on backend applications. Server code uses a Node export condition and is never imported by browser/shared barrels. Names that overlap remain separate rather than silently overriding implementations.
