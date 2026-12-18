@@ -74,7 +74,7 @@
     "test:coverage": "vitest run --config vitest.config.mts --coverage",
     "test:coverage:integration": "vitest run --config vitest.integration.config.mts --coverage",
     "test:unit": "vitest run --config vitest.config.mts",
-    "test:types": "pnpm run typecheck:shared && pnpm run typecheck:sdk && pnpm run typecheck:hooks && pnpm run typecheck:toolkit",
+    "test:types": "pnpm run typecheck:shared && pnpm run typecheck:sdk && pnpm run typecheck:hooks && pnpm run typecheck:toolkit && pnpm --filter @saplings/middleware run test:types",
     "test:vitest:verify": "node scripts/verify-vitest-migration.mjs",
     "ownership:refresh": "node scripts/release/feature-ownership.mjs && node scripts/annotate-v017-ownership.mjs",
     "consolidation:verify": "node scripts/verify-v017-consolidation.mjs && node scripts/verify-consolidation-runtime.mjs",

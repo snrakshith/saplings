@@ -8,6 +8,7 @@ export default defineConfig({
       'tests/*.test.mjs',
       'platforms/podium/tests/fixtures/*.test.mjs',
       'packages/mcp/tests/*.test.mjs',
+      'packages/middleware/tests/*.test.mjs',
       'packages/observability/tests/*.test.mjs',
     ],
     exclude: ['**/node_modules/**', '**/dist/**', '**/coverage/**'],

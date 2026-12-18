@@ -1,4 +1,5 @@
-import { HttpError, type Middleware, type Request } from './index.js';
+import type { Middleware, Request } from '../core/contracts.js';
+import { HttpError } from '../core/errors.js';
 
 export interface VerifiedGatewayPrincipal {
   subject: string;

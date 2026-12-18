@@ -1,0 +1,82 @@
+import {
+  type AsyncSchema,
+  type AuthenticatedPrincipal,
+  type ErrorEnvelope,
+  type ErrorMiddleware,
+  type Middleware,
+  type MiddlewareConfig,
+  type Request,
+  type Response,
+  type ValidatedData,
+  type ValidationSchemas,
+  type IdempotencyStore,
+  composeMiddleware,
+  createMiddleware,
+  createMiddlewarePipeline,
+  errorHandler,
+  validate,
+} from '@saplings/middleware';
+import { HttpError } from '@saplings/middleware/core';
+import { requireAuth, type GatewayAssertionOptions } from '@saplings/middleware/auth';
+import { MemoryCache, type CacheStore } from '@saplings/middleware/cache';
+import { type SchemaOutput } from '@saplings/middleware/parsing';
+import { MemoryIdempotencyStore } from '@saplings/middleware/reliability';
+import { compressionMiddleware, uploadSingle } from '@saplings/middleware/express';
+
+const schema: AsyncSchema<{ name: string }> = {
+  async safeParseAsync() {
+    return { success: true, data: { name: 'demo' } };
+  },
+};
+const schemas = { body: schema } satisfies ValidationSchemas;
+type Parsed = ValidatedData<typeof schemas>;
+type Output = SchemaOutput<typeof schema>;
+const value: Output = { name: 'demo' };
+const typedHandler: Middleware<Request<Parsed>, Response> = (req, _res, next) => {
+  const name: string | undefined = req.validated?.body.name;
+  void name;
+  // @ts-expect-error schema output must not be widened to unknown/any.
+  const wrong: number | undefined = req.validated?.body.name;
+  void wrong;
+  next();
+};
+const chain: Middleware<Request<Parsed>> = composeMiddleware<Request<Parsed>>(typedHandler);
+const config: MiddlewareConfig = { requestLogging: true, log: (event) => void event.correlationId };
+const generic: Middleware[] = [...createMiddleware(config), requireAuth(), validate(schemas)];
+const policy: Middleware = createMiddlewarePipeline({
+  mode: 'protected',
+  steps: [
+    { name: 'authentication', phase: 'authentication', middleware: generic[1] },
+    { name: 'validate', phase: 'validation', middleware: generic[2] },
+    { name: 'authorization', phase: 'authorization', middleware: requireAuth() },
+  ],
+});
+const principal: AuthenticatedPrincipal = { tenantId: 'tenant', userId: 'actor' };
+const cache: CacheStore = new MemoryCache();
+const idempotency: IdempotencyStore = new MemoryIdempotencyStore();
+const handle: ErrorMiddleware = errorHandler(config);
+const envelope: ErrorEnvelope = { error: { code: 'ERROR', message: 'Error' }, correlationId: 'id' };
+const assertion: GatewayAssertionOptions = {
+  verify: async () => ({ subject: 'actor' }),
+  rawBody: () => new Uint8Array(),
+};
+const error: HttpError = new HttpError('CODE', 'Message');
+const compression: Promise<Middleware> = compressionMiddleware();
+const upload: Promise<Middleware> = uploadSingle('file', {
+  maxBytes: 1024,
+  allowedMimeTypes: ['text/plain'],
+});
+void [
+  value,
+  chain,
+  policy,
+  principal,
+  cache,
+  idempotency,
+  handle,
+  envelope,
+  assertion,
+  error,
+  compression,
+  upload,
+];
