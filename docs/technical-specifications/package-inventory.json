@@ -63,17 +63,10 @@
     "source": "packages/data-grid"
   },
   {
-    "package": "@saplings/icons-core",
-    "version": "0.2.0",
-    "dependencies": {},
-    "peerDependencies": {},
-    "source": "packages/icons-core"
-  },
-  {
     "package": "@saplings/icons-native",
     "version": "0.2.0",
     "dependencies": {
-      "@saplings/icons-core": "workspace:*"
+      "@saplings/uikit": "workspace:*"
     },
     "peerDependencies": {
       "react": "^18.3.0 || ^19.0.0",
@@ -86,7 +79,7 @@
     "package": "@saplings/icons-web",
     "version": "0.2.0",
     "dependencies": {
-      "@saplings/icons-core": "workspace:*"
+      "@saplings/uikit": "workspace:*"
     },
     "peerDependencies": {
       "react": "^18.3.0 || ^19.0.0"

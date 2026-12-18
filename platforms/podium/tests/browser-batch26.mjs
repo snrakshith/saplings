@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { createRemoteConfig } from '../../packages/remote-config/dist/index.js';
-import { InMemoryStore } from '../../packages/sdk/dist/index.js';
+import { createRemoteConfig } from '@saplings/uikit/remote-config';
+import { InMemoryStore } from '@saplings/sdk';
 
 const scope = { projectId: 'app', tenantId: 'alpha', environment: 'production' };
 const author = { ...scope, actorId: 'author', permissions: ['config:read', 'config:edit'] };

@@ -1,14 +1,14 @@
-# saplings-icons-core — @saplings/icons-core
+# UIKit core icons — @saplings/uikit/core/icons
 
 Release: 0.17.0 · Product specification
 
 ## Purpose and users
-Maintain @saplings/icons-core as an independently consumable workspace package in the unified platform.
+Maintain @saplings/uikit/core/icons as a renderer-independent module in the unified platform.
 
 **Primary consumer:** SDK/platform maintainer.
 
 ## Functional contract
-Package entry points: ., ./icons/*.
+UIKit entry points: ./core/icons, ./core/icons/*.
 
 ## Product requirements
 - Expose documented operations only; return an explicit failure rather than silently reporting success when unavailable.
@@ -22,12 +22,12 @@ Package entry points: ., ./icons/*.
 4. Owner reviews evidence and uses the documented recovery path when a prerequisite or operation fails.
 
 ## Acceptance
-Build and pack @saplings/icons-core from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
+Build and pack @saplings/uikit from a clean frozen pnpm install; run import/type checks for supported entry points and a consumer integration test. Verify no production bundle accidentally includes dev engines or incompatible browser/Node code.
 
 ## Scope and non-goals
 Package-level compilation or registration is not per-feature functional completeness; see feature dossiers and release blockers.
 
 ## Status
-Workspace package retained; full installed-workspace release gate open. This is a specification for the current and target behavior, not a production certification.
+UIKit module consolidated; full installed-workspace release gate open. This is a specification for the current and target behavior, not a production certification.
 
 [Technical specification](TECHNICAL_SPECIFICATION.md) · [Gaps & improvements](GAPS_AND_IMPROVEMENTS.md)

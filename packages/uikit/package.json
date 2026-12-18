@@ -770,6 +770,16 @@
     "./core": {
       "types": "./dist/core/index.d.ts",
       "import": "./dist/core/index.js"
+    },
+    "./core/icons": {
+      "types": "./dist/core/icons/index.d.ts",
+      "import": "./dist/core/icons/index.js",
+      "default": "./dist/core/icons/index.js"
+    },
+    "./core/icons/*": {
+      "types": "./dist/core/icons/definitions/*.d.ts",
+      "import": "./dist/core/icons/definitions/*.js",
+      "default": "./dist/core/icons/definitions/*.js"
     }
   },
   "files": [
@@ -781,7 +791,8 @@
     "docs/modules"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.validation.json && tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "build": "tsc -p tsconfig.validation.json && tsc -p tsconfig.json && node scripts/copy-assets.mjs && node scripts/generate-icons.mjs",
+    "build:icons": "tsc --target ES2022 --module NodeNext --moduleResolution NodeNext --declaration --strict --skipLibCheck --outDir dist/core/icons src/core/icons/types.ts && node scripts/generate-icons.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.validation.json",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -809,7 +820,7 @@
   "engines": {
     "node": ">=22"
   },
-  "license": "MIT",
+  "license": "MIT AND ISC",
   "peerDependenciesMeta": {
     "react": {
       "optional": true

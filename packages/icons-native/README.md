@@ -21,7 +21,7 @@ Icons use a 24 × 24 viewBox, a default size of 24, `currentColor`, and a stroke
 width of 2. Unlabeled icons are decorative by default. Supply `title` or
 `accessibilityLabel` for a meaningful standalone icon; the underlying Svg props
 and ref are forwarded. Set `color` explicitly if your environment does not
-inherit `currentColor`. See the [complete icon list](https://github.com/snrakshith/saplings/blob/main/packages/icons-core/ICONS.md).
+inherit `currentColor`. See the [complete icon list](https://github.com/snrakshith/saplings/blob/main/packages/uikit/docs/modules/core/icons/ICONS.md).
 
 The artwork is from Lucide 1.84.0. Its ISC license and Feather attribution are in
 [LUCIDE-LICENSE](./LUCIDE-LICENSE). Test icon rendering and accessibility on real

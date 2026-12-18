@@ -182,9 +182,9 @@ for (const name of packageNames) {
       ')',
     '',
   );
-  if (name.startsWith('icons-'))
+  if (name === 'uikit' || name.startsWith('icons-'))
     lines.push(
-      '[Full icon catalog](https://github.com/snrakshith/saplings/blob/main/packages/icons-core/ICONS.md)',
+      '[Full icon catalog](https://github.com/snrakshith/saplings/blob/main/packages/uikit/docs/modules/core/icons/ICONS.md)',
       '',
     );
   const route = 'reference/packages/' + name;

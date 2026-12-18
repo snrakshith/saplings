@@ -94,7 +94,7 @@ All package names use the `@saplings/` npm scope. Each link opens installation, 
 
 ### UI foundations
 
-[ui-core](packages/uikit/docs/modules/core/README.md) · [murphi-ui](packages/murphi-ui/README.md) · [murph-appui](packages/murph-appui/README.md) · [icons-core](packages/icons-core/README.md) · [icons-web](packages/icons-web/README.md) · [icons-native](packages/icons-native/README.md)
+[UIKit core](packages/uikit/docs/modules/core/README.md) · [murphi-ui](packages/murphi-ui/README.md) · [murph-appui](packages/murph-appui/README.md) · [UIKit icon geometry](packages/uikit/docs/modules/core/icons/README.md) · [icons-web](packages/icons-web/README.md) · [icons-native](packages/icons-native/README.md)
 
 ## Develop the repository
 

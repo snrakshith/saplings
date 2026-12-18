@@ -286,13 +286,11 @@ importers:
         specifier: ^19.2.0
         version: 19.3.1
 
-  packages/icons-core: {}
-
   packages/icons-native:
     dependencies:
-      '@saplings/icons-core':
+      '@saplings/uikit':
         specifier: workspace:*
-        version: link:../icons-core
+        version: link:../uikit
       react-native:
         specifier: '>=0.76'
         version: 0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1)
@@ -309,9 +307,9 @@ importers:
 
   packages/icons-web:
     dependencies:
-      '@saplings/icons-core':
+      '@saplings/uikit':
         specifier: workspace:*
-        version: link:../icons-core
+        version: link:../uikit
     devDependencies:
       '@types/react':
         specifier: ^19.2.0

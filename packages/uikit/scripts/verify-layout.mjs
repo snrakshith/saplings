@@ -28,6 +28,7 @@ assert.ok(!existsSync(join(root, 'validations', 'package.json')));
 const retired = new Set([
   ...modules.filter((name) => !['core', 'utils'].includes(name)),
   'ui-core',
+  'icons-core',
   'validations',
 ]);
 for (const name of ['dependencies', 'devDependencies', 'optionalDependencies']) {
@@ -47,7 +48,7 @@ function walk(directory) {
       const content = readFileSync(path, 'utf8');
       assert.doesNotMatch(
         content,
-        /['"]@saplings\/(?:ui-core|client|forms|hooks|i18n|react|remote-config|state|storage|support|validations)(?:\/|['"])/,
+        /['"]@saplings\/(?:ui-core|icons-core|client|forms|hooks|i18n|react|remote-config|state|storage|support|validations)(?:\/|['"])/,
         path,
       );
     }
