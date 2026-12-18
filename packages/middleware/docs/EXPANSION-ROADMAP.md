@@ -4,7 +4,7 @@ Baseline: main at 6ef5300967f35cb6d8b1b6b19c5cac6963d9c074. The roadmap preserve
 
 ## Delivery backlog — 12 batches / 60 independently verifiable tasks
 
-MW01–MW08 have implementation in this PR (40/60 tasks, 66.7%; all 35 P0 implementation items and 5/20 P1 items). MW07-05 remains qualification pending until the full locked SAP, starter, generated template and workspace checks pass; The previous MW01–MW06 head (5555b76) passed all five GitHub workflows including SAP Qualification; the combined head requires fresh CI. The 20 remaining tasks (MW09–MW12) are proposed. Existing baseline functionality is not counted. P0 = 35, P1 = 20, P2 = 5. Implementation coverage is not production readiness; see [MW07–MW08 closure evidence](./MW07-MW08-CLOSURE.md).
+MW01–MW10 have implementation in this PR (50/60 tasks, 83.3%; all 35 P0 and 15/20 P1 implementation items). The MW01–MW08 head aadf9d7 passed all five GitHub workflows (CI, DevSecOps, SAP Qualification, documentation, consolidation lockfile), closing the earlier MW07-05 qualification pending status. MW09–MW10 are locally verified; fresh combined-head CI is required. The 10 remaining tasks (MW11–MW12) are proposed. Existing baseline functionality is not counted. P0 = 35, P1 = 20, P2 = 5. Implementation coverage is not production readiness; see [MW07–MW08 closure evidence](./MW07-MW08-CLOSURE.md) and [MW09–MW10 closure evidence](./MW09-MW10-CLOSURE.md).
 
 | ID | Priority | Status | Task and acceptance criterion |
 |---|---|---|---|
@@ -38,26 +38,26 @@ MW01–MW08 have implementation in this PR (40/60 tasks, 66.7%; all 35 P0 implem
 | MW06-03 | P0 | Implemented | Request lifecycle hooks incl. aborted requests; bounded route labels, safe logging and redaction. |
 | MW06-04 | P0 | Implemented | Plug existing Observability HTTP instrumentation into pipeline; trace correlation, no double spans or IDs in metric labels. |
 | MW06-05 | P0 | Implemented | Build real HTTP contract suite and publish-ready error/response examples; native HTTP and Express 4/5 compatibility. |
-| MW07-01 | P0 | Implemented; CI pending | Confirm SAP npm/pnpm package delivery strategy with lockfiles/build order, don't introduce non-reproducible local paths. |
-| MW07-02 | P0 | Implemented; CI pending | Adopt shared context/error/ingress/rate middleware in SAP preserving API contracts and gateway/public/auth route separation. |
-| MW07-03 | P0 | Implemented; CI pending | Migrate SAP session and resource gates/validation/attachment parsing as appropriate; retain role/tenant repository authority. |
-| MW07-04 | P0 | Implemented; CI pending | Upgrade Podium starter request-policy and SDK composition; handle raw callbacks and mirrored template generation without drift. |
-| MW07-05 | P0 | Implemented; qualification pending | Run baseline and pilot end-to-end tests, publish/package smoke, typecheck/build and relevant CI; delete replaced generic duplicates only after parity. |
-| MW08-01 | P1 | Implemented; CI pending | Route-level API version selector/deprecation/sunset headers using Harbor/contract metadata. |
-| MW08-02 | P1 | Implemented; CI pending | Typed cursor/page input and response metadata; delegate data-layer cursor validation and ownership. |
-| MW08-03 | P1 | Implemented; CI pending | SDK entitlements/plan and feature-flag guard adapters; consistent denied/disabled responses without overriding domain checks. |
-| MW08-04 | P1 | Implemented; CI pending | Tenant plan/quota and metering hook ports with atomic authoritative debit delegated to SDK; avoid charging duplicate requests. |
-| MW08-05 | P1 | Implemented; CI pending | Locale/request negotiation and declarative route manifest/OpenAPI metadata; test drift without creating another registry. |
-| MW09-01 | P1 | Proposed | Public cache namespace, vary and cache-control behavior; isolate routes/authority/version/locale; personalized and tenant-bound default no-store. |
-| MW09-02 | P1 | Proposed | RedisCache integration, store outage policy and bounded cache keys/TTL/bytes; conditional GET/ETag correctness. |
-| MW09-03 | P1 | Proposed | Explicit compression policy for safe responses; SSE/stream/sensitive/callback exclusion and missing optional-peer errors. |
-| MW09-04 | P1 | Proposed | Generic upload policies for single/multi/stream uploads, file sniffing and aggregate/field sizes, cleanup on cancellation. |
-| MW09-05 | P1 | Proposed | Storage/quarantine/scan hooks and streamed download policy; test real multipart I/O, content mismatch and no orphaned temp data. |
-| MW10-01 | P1 | Proposed | Audit intent/outcome hook contracts for mutating operations; fail closed where audit required before action, preserve domain audit owner. |
-| MW10-02 | P1 | Proposed | Reuse Observability metrics/tracing/redaction standards and test low-cardinality route labels and failures. |
-| MW10-03 | P1 | Proposed | Health/liveness/readiness factories with bounded probe deadlines and safe public summaries. |
-| MW10-04 | P1 | Proposed | Draining/in-flight admission, readiness false on shutdown, request finish/abort cleanup; host owns server close. |
-| MW10-05 | P1 | Proposed | Add operational runbook, redacted diagnostics and configurable alert/metric recommendations; provider outage and slow consumer exercises. |
+| MW07-01 | P0 | Implemented | Confirm SAP npm/pnpm package delivery strategy with lockfiles/build order, don't introduce non-reproducible local paths. |
+| MW07-02 | P0 | Implemented | Adopt shared context/error/ingress/rate middleware in SAP preserving API contracts and gateway/public/auth route separation. |
+| MW07-03 | P0 | Implemented | Migrate SAP session and resource gates/validation/attachment parsing as appropriate; retain role/tenant repository authority. |
+| MW07-04 | P0 | Implemented | Upgrade Podium starter request-policy and SDK composition; handle raw callbacks and mirrored template generation without drift. |
+| MW07-05 | P0 | Implemented | Run baseline and pilot end-to-end tests, publish/package smoke, typecheck/build and relevant CI; delete replaced generic duplicates only after parity. |
+| MW08-01 | P1 | Implemented | Route-level API version selector/deprecation/sunset headers using Harbor/contract metadata. |
+| MW08-02 | P1 | Implemented | Typed cursor/page input and response metadata; delegate data-layer cursor validation and ownership. |
+| MW08-03 | P1 | Implemented | SDK entitlements/plan and feature-flag guard adapters; consistent denied/disabled responses without overriding domain checks. |
+| MW08-04 | P1 | Implemented | Tenant plan/quota and metering hook ports with atomic authoritative debit delegated to SDK; avoid charging duplicate requests. |
+| MW08-05 | P1 | Implemented | Locale/request negotiation and declarative route manifest/OpenAPI metadata; test drift without creating another registry. |
+| MW09-01 | P1 | Implemented; CI pending | Public cache namespace, vary and cache-control behavior; isolate routes/authority/version/locale; personalized and tenant-bound default no-store. |
+| MW09-02 | P1 | Implemented; CI pending | RedisCache integration, store outage policy and bounded cache keys/TTL/bytes; conditional GET/ETag correctness. |
+| MW09-03 | P1 | Implemented; CI pending | Explicit compression policy for safe responses; SSE/stream/sensitive/callback exclusion and missing optional-peer errors. |
+| MW09-04 | P1 | Implemented; CI pending | Generic upload policies for single/multi/stream uploads, file sniffing and aggregate/field sizes, cleanup on cancellation. |
+| MW09-05 | P1 | Implemented; CI pending | Storage/quarantine/scan hooks and streamed download policy; test real multipart I/O, content mismatch and no orphaned temp data. |
+| MW10-01 | P1 | Implemented; CI pending | Audit intent/outcome hook contracts for mutating operations; fail closed where audit required before action, preserve domain audit owner. |
+| MW10-02 | P1 | Implemented; CI pending | Reuse Observability metrics/tracing/redaction standards and test low-cardinality route labels and failures. |
+| MW10-03 | P1 | Implemented; CI pending | Health/liveness/readiness factories with bounded probe deadlines and safe public summaries. |
+| MW10-04 | P1 | Implemented; CI pending | Draining/in-flight admission, readiness false on shutdown, request finish/abort cleanup; host owns server close. |
+| MW10-05 | P1 | Implemented; CI pending | Add operational runbook, redacted diagnostics and configurable alert/metric recommendations; provider outage and slow consumer exercises. |
 | MW11-01 | P1 | Proposed | Adopt generic middleware in active Podium console; preserve trusted ingress, operator/customer separation, approvals/audit and SQLite state. |
 | MW11-02 | P1 | Proposed | Adopt Martin control-plane and service profiles; keep their different origin and auth boundaries; migration tests. |
 | MW11-03 | P1 | Proposed | Migrate active Siza domains/K12 generic middleware or document why archive/standalone excluded; preserve application-owned rules. |

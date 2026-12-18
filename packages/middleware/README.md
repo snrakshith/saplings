@@ -72,13 +72,13 @@ This example is a guard chain, not a complete route. Add bounded parsing, DTO va
 
 ## API and integration
 
-- All previous root exports remain available. Focused entrypoints are `/core`, `/context`, `/auth`, `/security`, `/parsing`, `/response`, `/cache`, `/reliability`, and `/express`.
+- All previous root exports remain available. Focused entrypoints are `/core`, `/context`, `/auth`, `/security`, `/parsing`, `/response`, `/cache`, `/reliability`, `/express`, `/api`, `/upload`, and `/operations`.
 - `AsyncSchema<T>`, `ValidatedData<S>`, `Request<T>`, `PrincipalContext`, `Middleware<R, S>` and `ErrorMiddleware<R, S>` define structural TypeScript contracts without requiring a framework or validation engine.
 - `validate(schemas)` calls `safeParseAsync` and places validated values in `req.validated`. Install your error middleware after the routes.
 - `createMiddleware(config?)` constructs correlation/logging/deadline middleware from configuration. In-memory cache and idempotency stores are local process state; shared implementations are required for multiple replicas.
-- Compression and multipart upload remain lazy, optional Express integrations. Upload MIME must be verified by content in the application, not solely by declared MIME type; the content-length guard does not replace a bounded streaming parser.
+- Compression and multipart upload remain lazy, optional Express integrations. Multipart upload now checks declared MIME against content signatures and bounds the whole wire body; use a host full-file scanner before storing or publishing untrusted files. The streaming upload adapter requires an inspection hook.
 
-Read the [architecture and integration guide](./docs/ARCHITECTURE.md), [engineering roadmap](./docs/EXPANSION-ROADMAP.md), [MW01 closure evidence](./docs/MW01-CLOSURE.md), [MW02–MW03 closure evidence](./docs/MW02-MW03-CLOSURE.md), [MW04 closure evidence](./docs/MW04-CLOSURE.md), [MW05–MW06 closure evidence and examples](./docs/MW05-MW06-CLOSURE.md), and [MW07–MW08 consumer and API policy guide](./docs/MW07-MW08-CLOSURE.md).
+Read the [architecture and integration guide](./docs/ARCHITECTURE.md), [engineering roadmap](./docs/EXPANSION-ROADMAP.md), [MW01 closure evidence](./docs/MW01-CLOSURE.md), [MW02–MW03 closure evidence](./docs/MW02-MW03-CLOSURE.md), [MW04 closure evidence](./docs/MW04-CLOSURE.md), [MW05–MW06 closure evidence and examples](./docs/MW05-MW06-CLOSURE.md), [MW07–MW08 consumer and API policy guide](./docs/MW07-MW08-CLOSURE.md), and [MW09–MW10 operational guide](./docs/MW09-MW10-CLOSURE.md).
 
 ## Trusted identity and HTTP boundaries
 
@@ -223,3 +223,15 @@ app.get('/records', selectApiVersion(contracts, '1.0.0'), verifiedSession, pageI
 ```
 
 Commercial guards consume verified identity and existing SDK billing/flag services. Metering is explicit billable admission with an SDK-owned atomic idempotency receipt; it does not replace business-operation idempotency or charge on every response. See the closure guide for ordering, sandbox delivery, limitations and regression coverage.
+
+## Public caching, upload and download policies
+
+- `cachedPublicJson` scopes a stable public representation by deployment namespace, route, trusted authority, full original target, API version, locale and declared header variants. The default sends no-store; opt into public Cache-Control only on an exclusively public representation with trusted ingress. Never put authenticated or tenant data in a public cache. The existing `RedisCache` from Adapters implements the store contract. See the operational guide for expiry, conditional GET, outage handling and edge cache requirements.
+- `compressionMiddleware({ publicRoutes: [...] })` selects declared routes; explicitly apply `disableCompression` to streaming, webhook or sensitive responses. Credentials, Set-Cookie, no-store/private/no-transform, range, attachments and SSE also prevent compression.
+- `multipartUpload`, `uploadSingle` and `uploadMultiple` enforce bounded file, total, field and wire limits and MIME checks, with optional inspection callbacks. They buffer the bounded wire body and files; use `streamUpload` for large raw uploads with private temporary quarantine and mandatory scan before host-owned durable storage. `streamedDownload` serves a host-authorized attachment, not inline content, using stream backpressure and exact length checks. Never pass untrusted paths to a storage provider.
+
+## Operational middleware
+
+`auditMutation` records an authoritative intent through an injected audit sink before mutation and supplies a single transport outcome; required intents fail closed. The domain owns business commit evidence. `createHealthChecks` exposes safe liveness/readiness and bounded dependency probes. `createDrainController` stops new admission, reports in-flight requests and supports a bounded wait; the server owner closes its listeners and stores. `createPolicyTelemetry` maps existing policy-budget events into the Observability meter via an explicit bounded operation allowlist. Reuse `instrumentRequest` and Observability HTTP instrumentation for route metrics and tracing.
+
+The [operational runbook](./docs/MW09-MW10-CLOSURE.md) contains examples, failure policy, cleanup requirements, diagnostics and rollout checks.

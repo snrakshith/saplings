@@ -195,3 +195,48 @@ const apiPolicy: Middleware[] = [
   },
 ];
 void [routeContract, apiPolicy];
+
+import { cachedPublicJson, type PublicCacheOptions } from '@saplings/middleware/cache';
+import { uploadMultiple, streamUpload, type QuarantinedUpload } from '@saplings/middleware/upload';
+import { streamedDownload } from '@saplings/middleware/response';
+import {
+  auditMutation,
+  createHealthChecks,
+  createDrainController,
+  createPolicyTelemetry,
+  type AuditIntent,
+} from '@saplings/middleware/operations';
+import { Readable } from 'node:stream';
+const publicPolicy: PublicCacheOptions = { namespace: 'api', route: 'items.list', ttlMs: 1000 };
+const publicRead: Middleware = cachedPublicJson(cache, publicPolicy, async () => ({ items: [] }));
+const uploadMany: Promise<Middleware> = uploadMultiple('files', {
+  maxBytes: 1024,
+  maxFiles: 2,
+  allowedMimeTypes: ['text/plain'],
+});
+const uploadRaw: Middleware = streamUpload(
+  {
+    maxBytes: 1024,
+    allowedMimeTypes: ['text/plain'],
+    scan: async (file: QuarantinedUpload) => file.size > 0,
+  },
+  async (file) => ({ size: file.size }),
+);
+const download: Middleware = streamedDownload(
+  () => ({ filename: 'report.txt', size: 1, open: () => Readable.from([Buffer.from('1')]) }),
+  { maxBytes: 1024 },
+);
+const drain = createDrainController();
+const health = createHealthChecks({
+  isReady: drain.isReady,
+  probes: [{ name: 'db', check: async () => true }],
+});
+const observer = createPolicyTelemetry(
+  { createCounter: () => ({ add() {} }), createHistogram: () => ({ record() {} }) },
+  ['audit.intent'],
+);
+const audit: Middleware = auditMutation(
+  { intent: (e: AuditIntent) => void e.eventId, outcome: (e) => void e.status },
+  { operation: 'project.create', onPolicyEvent: observer },
+);
+void [publicRead, uploadMany, uploadRaw, download, health, audit];

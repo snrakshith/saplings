@@ -13,9 +13,10 @@ MW01–MW04 separate the Node HTTP baseline into acyclic leaf modules. The SDK c
 | parsing | Content type/framing guards, bounded raw capture, JSON/form parsers and typed validation |
 | security | Trusted HTTP ingress and browser/CSRF/header orchestration |
 | reliability | Request deadline/cancellation, bounded provider budgets, atomic rate-window port, local admission queue, idempotency store/handler |
-| cache | Explicit anonymous public JSON cache and in-memory store |
+| cache | Namespaced anonymous JSON cache, conditional GET, store port and in-memory store |
 | response | Method/media negotiation, internal JSON writer and optional response compression |
-| upload | Optional bounded single-file multipart parser |
+| upload | Bounded multipart, signature inspection, private stream quarantine and host storage hook |
+| operations | Pre-action audit intent, transport outcome, health, drain and policy metrics |
 | express | Optional transport-specific factory exports |
 
 The root and documented subpaths re-export the same implementation objects; they are not parallel implementations. Leaf files import explicit siblings (never the root barrel). The JSON response writer remains internal. No provider dependency or lockfile change is required.
@@ -31,10 +32,12 @@ Root exports include all v0.18.0 functions plus composition and typed contracts.
 | @saplings/middleware/auth | Legacy guards; authenticate, adoptVerifiedIdentity, getVerifiedPrincipal, requireVerifiedAuth, tenant/role/permission/scope/resource guards, requireGatewayAssertion |
 | @saplings/middleware/parsing | validate, validatedHandler, requireContentType, limitContentLength, captureRawBody, getRawBody, getCapturedTarget, parseJsonBody, parseFormBody |
 | @saplings/middleware/security | trustedIngress, getIngressContext, browserSecurity, csrfProtection, noStore |
-| @saplings/middleware/response | requireMethod, negotiateContentType, getNegotiatedContentType, compressionMiddleware |
-| @saplings/middleware/cache | MemoryCache, publicJsonCache |
+| @saplings/middleware/response | requireMethod, negotiateContentType, getNegotiatedContentType, compressionMiddleware, disableCompression, streamedDownload |
+| @saplings/middleware/cache | MemoryCache, publicJsonCache, cachedPublicJson |
 | @saplings/middleware/reliability | requestTimeout, requestDeadline, getRequestDeadline, rateLimit, MemoryRateLimitStore, concurrencyLimit, policyBudget, PolicyBudgetError, MemoryIdempotencyStore, idempotentJson |
-| @saplings/middleware/express | compressionMiddleware, uploadSingle |
+| @saplings/middleware/express | compressionMiddleware, disableCompression, uploadSingle, uploadMultiple, multipartUpload, streamUpload |
+| @saplings/middleware/upload | multipartUpload, uploadSingle, uploadMultiple, getUploads, sniffUploadMime, streamUpload |
+| @saplings/middleware/operations | auditMutation, createHealthChecks, createDrainController, createPolicyTelemetry |
 
 The schema interface is structural and generic. `ValidatedData<typeof schemas>` derives the shape of parsed values and `Request<ValidatedData<typeof schemas>>` describes a typed consumer after validation. `req.validated` remains optional: a type parameter does not itself run validation. The 422 error envelope remains, but issue details are sanitized and paths redacted unless fields are explicitly allowlisted. Use validatedHandler to couple inference to successful runtime validation.
 
@@ -72,3 +75,8 @@ Require trusted tenant+actor for authenticated middleware, preserve 401/403 dist
 ## Verification
 
 Build and typecheck against emitted declarations, run the package suite in root Vitest, and test the npm package with no optional peers installed. Preserve the existing SDK/gateway/foundation/transport suites for whole-workspace qualification. See [MW01 closure evidence](./MW01-CLOSURE.md), [MW02–MW03 closure evidence](./MW02-MW03-CLOSURE.md), [MW04 closure evidence](./MW04-CLOSURE.md), and [MW05–MW06 closure evidence](./MW05-MW06-CLOSURE.md).
+
+
+## Cache, upload and operational ownership
+
+MW09 isolates explicitly public representations across authority, route, version, locale and Vary dimensions; the existing RedisCache adapter supplies shared storage. Sensitive traffic never uses public caching, and compression must respect route classification and response metadata. Bounded multipart is memory-backed; raw streamed upload uses private temporary quarantine, signature inspection, an injected scanner, and host-owned durable storage and compensation. Download metadata and stream opening remain authorized host functions. MW10 transports audit intent and outcome without replacing domain audit receipts, reuses Observability metric instruments, and separates health/dependency status from per-process draining. See [MW09–MW10 runbook](./MW09-MW10-CLOSURE.md) for limits and fault exercises.

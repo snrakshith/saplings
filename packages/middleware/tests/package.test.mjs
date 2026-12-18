@@ -33,6 +33,7 @@ test('packed package: every exported declaration and runtime file exists; clean 
       'docs/MW04-CLOSURE.md',
       'docs/MW05-MW06-CLOSURE.md',
       'docs/MW07-MW08-CLOSURE.md',
+      'docs/MW09-MW10-CLOSURE.md',
     ])
       assert.ok(paths.has(path), 'missing package docs: ' + path);
     assert.ok([...paths].every((path) => !path.startsWith('src/') && !path.startsWith('tests/')));
@@ -82,6 +83,8 @@ test('packed package: every exported declaration and runtime file exists; clean 
       assert.equal(typeof root.sendSuccess,'function');
       assert.throws(() => require.resolve('compression'), { code: 'MODULE_NOT_FOUND' });
       assert.throws(() => require.resolve('multer'), { code: 'MODULE_NOT_FOUND' });
+      await assert.rejects(root.compressionMiddleware(), /install compression/);
+      await assert.rejects(root.uploadSingle('file',{maxBytes:1024,allowedMimeTypes:['text/plain']}), /install multer/);
     `;
     writeFileSync(join(temporary, 'verify.mjs'), code);
     execFileSync(process.execPath, ['verify.mjs'], { cwd: temporary, stdio: 'pipe' });

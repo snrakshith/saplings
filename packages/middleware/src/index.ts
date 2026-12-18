@@ -10,3 +10,7 @@ export * from './express/index.js';
 export * from './security/index.js';
 export * from './response/index.js';
 export * from './api/index.js';
+
+export * from './upload/index.js';
+
+export * from './operations/index.js';

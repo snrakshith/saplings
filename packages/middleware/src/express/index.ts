@@ -1,2 +1,6 @@
-export { compressionMiddleware } from '../response/compression.js';
-export { uploadSingle } from '../upload/single.js';
+export {
+  compressionMiddleware,
+  disableCompression,
+  type CompressionOptions,
+} from '../response/compression.js';
+export * from '../upload/index.js';
