@@ -1,5 +1,13 @@
 # @saplings/observability
 
+## 0.3.4
+
+### Patch Changes
+
+- 13b02bd: Add canonical owned idempotency reservations, durable recovery, exact-byte signed webhook policies, safe HTTP response and terminal error helpers, request lifecycle instrumentation and route template logging. Existing request logs now use declared route templates instead of raw URL paths; SDK idempotency stores support owned reservation, committed receipt reconciliation and expired completion cleanup. Observability records one HTTP span/metric set per request.
+- Updated dependencies [b3dd13b]
+  - @saplings/types@1.1.0
+
 ## 0.3.3
 
 ### Patch Changes

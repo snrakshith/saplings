@@ -1,5 +1,38 @@
 # @saplings/sdk
 
+## 0.20.0
+
+### Minor Changes
+
+- b3dd13b: Add reusable authorization-code and managed credential helpers, conflict-aware entitlement updates, flat translation catalog auditing, WCAG contrast calculations, a restricted canonical MCP tool runner and shared console management contracts. The developer console consumes these capabilities without duplicating domain logic.
+- 5d75ead: Consolidate Chance and HTTP errors into Utils, security primitives into Security, and Harbor, Kingsman, and Miner into SDK. Replace retired workspace imports with the new package subpaths and remove the standalone packages. Consolidate the quality contracts, core, backend, frontend, browser runtime and Node diagnostics into Quality, and update CLI consumers. No old package names are published by this workspace.
+- 13b02bd: Add canonical owned idempotency reservations, durable recovery, exact-byte signed webhook policies, safe HTTP response and terminal error helpers, request lifecycle instrumentation and route template logging. Existing request logs now use declared route templates instead of raw URL paths; SDK idempotency stores support owned reservation, committed receipt reconciliation and expired completion cleanup. Observability records one HTTP span/metric set per request.
+- b3dd13b: Coordinate IndexedDB replay across tabs with Web Locks and serialize secure-store writes across instances sharing a storage object and key. IndexedDB flush requires Web Locks support.
+- 1281854: Consolidate 17 Siza Core domains into SDK subpaths. Remove standalone workspace packages; use `@saplings/sdk/<domain>`. Preserve all original implementation files and historical domain guides. No backwards compatibility packages are provided.
+
+### Patch Changes
+
+- 13b02bd: Add verified request identity and tenant/resource guards, request context, gateway raw-body binding, trusted ingress, bounded parsing, typed validation, browser security policies and HTTP method/media negotiation. Connect SDK verified identity to the middleware ledger. Validation errors retain their 422 envelope but intentionally redact arbitrary schema issue messages and field paths unless explicitly allowlisted.
+- 13b02bd: Roll shared middleware into active consumer boundaries, add opt-in Fetch and SSE adapters and named policy profiles, reuse SDK realtime authority, and provide Node HTTP contract/fault/load fixtures. Close the earlier raw-upload test admission gap and document migration, source provenance and release qualification.
+- b3dd13b: Make browser event retries with a reused ID deduplicate across calls and allow callers to provide a stable occurrence timestamp.
+- Updated dependencies [b3dd13b]
+- Updated dependencies [5d75ead]
+- Updated dependencies [6ef5300]
+- Updated dependencies [3fcb7c2]
+- Updated dependencies [13b02bd]
+- Updated dependencies [13b02bd]
+- Updated dependencies [13b02bd]
+- Updated dependencies [13b02bd]
+- Updated dependencies [13b02bd]
+- Updated dependencies [13b02bd]
+  - @saplings/catalog@0.19.0
+  - @saplings/uikit@0.3.0
+  - @saplings/types@1.1.0
+  - @saplings/security@0.18.0
+  - @saplings/quality@0.2.0
+  - @saplings/middleware@0.19.0
+  - @saplings/observability@0.3.4
+
 ## 0.19.4
 
 ### Patch Changes

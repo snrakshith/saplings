@@ -1,5 +1,24 @@
 # @saplings/cli
 
+## 0.21.6
+
+### Patch Changes
+
+- 5d75ead: Consolidate Chance and HTTP errors into Utils, security primitives into Security, and Harbor, Kingsman, and Miner into SDK. Replace retired workspace imports with the new package subpaths and remove the standalone packages. Consolidate the quality contracts, core, backend, frontend, browser runtime and Node diagnostics into Quality, and update CLI consumers. No old package names are published by this workspace.
+- Updated dependencies [b3dd13b]
+- Updated dependencies [5d75ead]
+- Updated dependencies [13b02bd]
+- Updated dependencies [13b02bd]
+- Updated dependencies [13b02bd]
+- Updated dependencies [b3dd13b]
+- Updated dependencies [b3dd13b]
+- Updated dependencies [1281854]
+  - @saplings/catalog@0.19.0
+  - @saplings/sdk@0.20.0
+  - @saplings/mcp@0.6.0
+  - @saplings/security@0.18.0
+  - @saplings/quality@0.2.0
+
 ## 0.21.5
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @saplings/murph-appui
 
+## 0.18.4
+
+### Patch Changes
+
+- 6ef5300: Consolidate the former UI core and search workspaces into UIKit core and Utils search. Use the new subpath exports; the standalone package names are removed. Preserve the existing core and search implementations and share debounce/throttle from Utils without a cyclic dependency.
+- Updated dependencies [b3dd13b]
+- Updated dependencies [6ef5300]
+- Updated dependencies [3fcb7c2]
+  - @saplings/uikit@0.3.0
+
 ## 0.18.3
 
 ### Patch Changes
