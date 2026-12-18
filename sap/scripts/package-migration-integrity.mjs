@@ -90,11 +90,13 @@ export function assertPackageImportRewrite(path, before, after) {
 }
 
 // Separate functional review from import-only migrations. Preserve both the archived
-// original and the exact pre-pilot package rewrite; permit only the two reviewed
-// MW05 starter source/mirror pairs. No generic behavior rewrite exception.
+// original and the exact pre-pilot package rewrite; permit only the four reviewed
+// MW05/MW07 starter source/mirror pairs. No generic behavior rewrite exception.
 const allowedPilots = new Set([
   'src/deployment/providers/routes.ts',
   'test/cashfree.mjs',
+  'src/http/request-policy.ts',
+  'src/server.ts',
 ].map(path => 'platforms/podium/templates/starter/backend/' + path));
 invariant(pilots.snapshotCommit === JSON.parse(read('sap/docs/source-baseline.json')).snapshotCommit, 'Middleware pilot snapshot must match SAP historical baseline');
 invariant(pilots.schemaVersion === 1 && /^[0-9a-f]{40}$/.test(pilots.baselineCommit) && /^[0-9a-f]{40}$/.test(pilots.snapshotCommit), 'Invalid middleware pilot manifest');

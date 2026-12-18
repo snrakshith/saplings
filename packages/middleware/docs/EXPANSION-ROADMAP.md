@@ -4,50 +4,50 @@ Baseline: main at 6ef5300967f35cb6d8b1b6b19c5cac6963d9c074. The roadmap preserve
 
 ## Delivery backlog — 12 batches / 60 independently verifiable tasks
 
-MW01–MW06 have implementation in this PR (30/60 tasks, 50%; 30/35 P0). Of these, 29 have focused verification and the MW06-05 Express 4 runtime qualification remains pending fresh SAP CI. Full workspace CI remains a merge gate. MW07–MW12 are proposed (30 tasks). Existing baseline functions are not counted as completed development tasks. P0 = 35, P1 = 20, P2 = 5. Each batch closes only when implementation, real integration/targeted test evidence and docs are present.
+MW01–MW08 have implementation in this PR (40/60 tasks, 66.7%; all 35 P0 implementation items and 5/20 P1 items). MW07-05 remains qualification pending until the full locked SAP, starter, generated template and workspace checks pass; The previous MW01–MW06 head (5555b76) passed all five GitHub workflows including SAP Qualification; the combined head requires fresh CI. The 20 remaining tasks (MW09–MW12) are proposed. Existing baseline functionality is not counted. P0 = 35, P1 = 20, P2 = 5. Implementation coverage is not production readiness; see [MW07–MW08 closure evidence](./MW07-MW08-CLOSURE.md).
 
 | ID | Priority | Status | Task and acceptance criterion |
 |---|---|---|---|
-| MW01-01 | P0 | Implemented; CI pending | Inventory exported symbols and active consumers at pinned baseline; record baseline regression matrix & intended wire contracts. |
-| MW01-02 | P0 | Implemented; CI pending | Split index into focused modules and remove internal circular import through root; every baseline feature still builds and passes tests. |
-| MW01-03 | P0 | Implemented; CI pending | Define typed Node request/response and principal/schema/error contracts; strict TS compile with representative consumers. |
-| MW01-04 | P0 | Implemented; CI pending | Implement deterministic composition/profile validation and async error propagation; reject unsafe order/missing required dependencies. |
-| MW01-05 | P0 | Implemented; CI pending | Establish root/selected subpath exports, optional peer policy, npm pack/import tests; fix retired validation example and historical docs pointers. |
-| MW02-01 | P0 | Implemented; CI pending | Create normalized request ID/context bridge for SDK, SAP and ALS metadata; IDs consistent in early failures, success and audit. |
-| MW02-02 | P0 | Implemented; CI pending | Inject bearer, session and service/API-key verifier contracts; verify scheme, bound input, reject ambiguous credentials and outages appropriately. |
-| MW02-03 | P0 | Implemented; CI pending | Resolve tenant from trusted identity, active-tenant callback, reserved namespace rejection, strict tenant/resource match; cross-tenant tests. |
-| MW02-04 | P0 | Implemented; CI pending | Generic role/permission/scope/resource guard factories; delegate policy and data invariants to SDK/host, default-deny. |
-| MW02-05 | P0 | Implemented; CI pending | Harden gateway assertion consumer/route mounting, raw target/bytes and shared nonce; forged identity, replays and verifier outages rejected. |
-| MW03-01 | P0 | Implemented; CI pending | Trusted host/proxy/client IP and framing enforcement; reject ambiguous headers and unsafe forwarded identity. |
-| MW03-02 | P0 | Implemented; CI pending | Bounded raw body capture + JSON/form parsing adapters; chunked, malformed, oversize and encoding tests; no double stream consumption. |
-| MW03-03 | P0 | Implemented; CI pending | Typed validation and safe issue mapping for params/query/body/headers; preserve transforms and validated-only values. |
-| MW03-04 | P0 | Implemented; CI pending | Reusable CORS/CSRF/security headers orchestration via Security; distinguish cookie flows and bearer flows; strict trusted origin tests. |
-| MW03-05 | P0 | Implemented; CI pending | Content negotiation/method/size policy, early no-store for sensitive/error routes; prove rejection before handler. |
-| MW04-01 | P0 | Implemented; CI pending | Define atomic rate-store contract and middleware with anonymous IP/verified principal/tenant/route keys, Retry-After and bounded parameters. |
-| MW04-02 | P0 | Implemented; CI pending | Integrate SDK/adapter shared rate implementation and Mongo or SQLite host-backed contract; concurrent two-instance test; memory local only. |
-| MW04-03 | P0 | Implemented; CI pending | Add request timeout/deadline propagation, client disconnect cancellation; timers and listener cleanup under load. |
-| MW04-04 | P0 | Implemented; CI pending | Add request/tenant concurrency admission, bounded queues and load shedding; release permits exactly once on finish/close/error. |
-| MW04-05 | P0 | Implemented; CI pending | Explicit outage/timeouts policy, fail-closed auth/replay/security budgets, observable limits; no mutation auto-retry. |
-| MW05-01 | P0 | Implemented; CI pending | Canonical request fingerprint with tenant/actor/route binding and strict key/size/operation limits. |
-| MW05-02 | P0 | Implemented; CI pending | State machine for reservations, replay, conflicts, retention, ownership and ambiguous-result reconciliation; no silent pending theft. |
-| MW05-03 | P0 | Implemented; CI pending | Reuse SDK TenantIdempotencyStore via injection; demonstrate two replicas and host transaction/reconciliation, including completion failure. |
-| MW05-04 | P0 | Implemented; CI pending | Generic signed-webhook pipeline using bounded exact bytes, injected provider verifier and atomic replay/deduplication port; reject tampering/stale input. |
-| MW05-05 | P0 | Implemented; CI pending | Wire one SAP signed event and one starter payment callback with domain/provider verification unchanged; duplicate event no duplicate business effect. |
-| MW06-01 | P0 | Implemented; CI pending | Define canonical error/response contract with safe SDK/security/parser/upload error mappings; deliberate consumer wire-shape strategy. |
-| MW06-02 | P0 | Implemented; CI pending | Standard not-found, method-not-allowed and async error terminal handlers; verify headers-sent and disconnect behavior. |
-| MW06-03 | P0 | Implemented; CI pending | Request lifecycle hooks incl. aborted requests; bounded route labels, safe logging and redaction. |
-| MW06-04 | P0 | Implemented; CI pending | Plug existing Observability HTTP instrumentation into pipeline; trace correlation, no double spans or IDs in metric labels. |
-| MW06-05 | P0 | Implemented; qualification pending | Build real HTTP contract suite and publish-ready error/response examples; native HTTP and Express 4/5 compatibility. |
-| MW07-01 | P0 | Proposed | Confirm SAP npm/pnpm package delivery strategy with lockfiles/build order, don't introduce non-reproducible local paths. |
-| MW07-02 | P0 | Proposed | Adopt shared context/error/ingress/rate middleware in SAP preserving API contracts and gateway/public/auth route separation. |
-| MW07-03 | P0 | Proposed | Migrate SAP session and resource gates/validation/attachment parsing as appropriate; retain role/tenant repository authority. |
-| MW07-04 | P0 | Proposed | Upgrade Podium starter request-policy and SDK composition; handle raw callbacks and mirrored template generation without drift. |
-| MW07-05 | P0 | Proposed | Run baseline and pilot end-to-end tests, publish/package smoke, typecheck/build and relevant CI; delete replaced generic duplicates only after parity. |
-| MW08-01 | P1 | Proposed | Route-level API version selector/deprecation/sunset headers using Harbor/contract metadata. |
-| MW08-02 | P1 | Proposed | Typed cursor/page input and response metadata; delegate data-layer cursor validation and ownership. |
-| MW08-03 | P1 | Proposed | SDK entitlements/plan and feature-flag guard adapters; consistent denied/disabled responses without overriding domain checks. |
-| MW08-04 | P1 | Proposed | Tenant plan/quota and metering hook ports with atomic authoritative debit delegated to SDK; avoid charging duplicate requests. |
-| MW08-05 | P1 | Proposed | Locale/request negotiation and declarative route manifest/OpenAPI metadata; test drift without creating another registry. |
+| MW01-01 | P0 | Implemented | Inventory exported symbols and active consumers at pinned baseline; record baseline regression matrix & intended wire contracts. |
+| MW01-02 | P0 | Implemented | Split index into focused modules and remove internal circular import through root; every baseline feature still builds and passes tests. |
+| MW01-03 | P0 | Implemented | Define typed Node request/response and principal/schema/error contracts; strict TS compile with representative consumers. |
+| MW01-04 | P0 | Implemented | Implement deterministic composition/profile validation and async error propagation; reject unsafe order/missing required dependencies. |
+| MW01-05 | P0 | Implemented | Establish root/selected subpath exports, optional peer policy, npm pack/import tests; fix retired validation example and historical docs pointers. |
+| MW02-01 | P0 | Implemented | Create normalized request ID/context bridge for SDK, SAP and ALS metadata; IDs consistent in early failures, success and audit. |
+| MW02-02 | P0 | Implemented | Inject bearer, session and service/API-key verifier contracts; verify scheme, bound input, reject ambiguous credentials and outages appropriately. |
+| MW02-03 | P0 | Implemented | Resolve tenant from trusted identity, active-tenant callback, reserved namespace rejection, strict tenant/resource match; cross-tenant tests. |
+| MW02-04 | P0 | Implemented | Generic role/permission/scope/resource guard factories; delegate policy and data invariants to SDK/host, default-deny. |
+| MW02-05 | P0 | Implemented | Harden gateway assertion consumer/route mounting, raw target/bytes and shared nonce; forged identity, replays and verifier outages rejected. |
+| MW03-01 | P0 | Implemented | Trusted host/proxy/client IP and framing enforcement; reject ambiguous headers and unsafe forwarded identity. |
+| MW03-02 | P0 | Implemented | Bounded raw body capture + JSON/form parsing adapters; chunked, malformed, oversize and encoding tests; no double stream consumption. |
+| MW03-03 | P0 | Implemented | Typed validation and safe issue mapping for params/query/body/headers; preserve transforms and validated-only values. |
+| MW03-04 | P0 | Implemented | Reusable CORS/CSRF/security headers orchestration via Security; distinguish cookie flows and bearer flows; strict trusted origin tests. |
+| MW03-05 | P0 | Implemented | Content negotiation/method/size policy, early no-store for sensitive/error routes; prove rejection before handler. |
+| MW04-01 | P0 | Implemented | Define atomic rate-store contract and middleware with anonymous IP/verified principal/tenant/route keys, Retry-After and bounded parameters. |
+| MW04-02 | P0 | Implemented | Integrate SDK/adapter shared rate implementation and Mongo or SQLite host-backed contract; concurrent two-instance test; memory local only. |
+| MW04-03 | P0 | Implemented | Add request timeout/deadline propagation, client disconnect cancellation; timers and listener cleanup under load. |
+| MW04-04 | P0 | Implemented | Add request/tenant concurrency admission, bounded queues and load shedding; release permits exactly once on finish/close/error. |
+| MW04-05 | P0 | Implemented | Explicit outage/timeouts policy, fail-closed auth/replay/security budgets, observable limits; no mutation auto-retry. |
+| MW05-01 | P0 | Implemented | Canonical request fingerprint with tenant/actor/route binding and strict key/size/operation limits. |
+| MW05-02 | P0 | Implemented | State machine for reservations, replay, conflicts, retention, ownership and ambiguous-result reconciliation; no silent pending theft. |
+| MW05-03 | P0 | Implemented | Reuse SDK TenantIdempotencyStore via injection; demonstrate two replicas and host transaction/reconciliation, including completion failure. |
+| MW05-04 | P0 | Implemented | Generic signed-webhook pipeline using bounded exact bytes, injected provider verifier and atomic replay/deduplication port; reject tampering/stale input. |
+| MW05-05 | P0 | Implemented | Wire one SAP signed event and one starter payment callback with domain/provider verification unchanged; duplicate event no duplicate business effect. |
+| MW06-01 | P0 | Implemented | Define canonical error/response contract with safe SDK/security/parser/upload error mappings; deliberate consumer wire-shape strategy. |
+| MW06-02 | P0 | Implemented | Standard not-found, method-not-allowed and async error terminal handlers; verify headers-sent and disconnect behavior. |
+| MW06-03 | P0 | Implemented | Request lifecycle hooks incl. aborted requests; bounded route labels, safe logging and redaction. |
+| MW06-04 | P0 | Implemented | Plug existing Observability HTTP instrumentation into pipeline; trace correlation, no double spans or IDs in metric labels. |
+| MW06-05 | P0 | Implemented | Build real HTTP contract suite and publish-ready error/response examples; native HTTP and Express 4/5 compatibility. |
+| MW07-01 | P0 | Implemented; CI pending | Confirm SAP npm/pnpm package delivery strategy with lockfiles/build order, don't introduce non-reproducible local paths. |
+| MW07-02 | P0 | Implemented; CI pending | Adopt shared context/error/ingress/rate middleware in SAP preserving API contracts and gateway/public/auth route separation. |
+| MW07-03 | P0 | Implemented; CI pending | Migrate SAP session and resource gates/validation/attachment parsing as appropriate; retain role/tenant repository authority. |
+| MW07-04 | P0 | Implemented; CI pending | Upgrade Podium starter request-policy and SDK composition; handle raw callbacks and mirrored template generation without drift. |
+| MW07-05 | P0 | Implemented; qualification pending | Run baseline and pilot end-to-end tests, publish/package smoke, typecheck/build and relevant CI; delete replaced generic duplicates only after parity. |
+| MW08-01 | P1 | Implemented; CI pending | Route-level API version selector/deprecation/sunset headers using Harbor/contract metadata. |
+| MW08-02 | P1 | Implemented; CI pending | Typed cursor/page input and response metadata; delegate data-layer cursor validation and ownership. |
+| MW08-03 | P1 | Implemented; CI pending | SDK entitlements/plan and feature-flag guard adapters; consistent denied/disabled responses without overriding domain checks. |
+| MW08-04 | P1 | Implemented; CI pending | Tenant plan/quota and metering hook ports with atomic authoritative debit delegated to SDK; avoid charging duplicate requests. |
+| MW08-05 | P1 | Implemented; CI pending | Locale/request negotiation and declarative route manifest/OpenAPI metadata; test drift without creating another registry. |
 | MW09-01 | P1 | Proposed | Public cache namespace, vary and cache-control behavior; isolate routes/authority/version/locale; personalized and tenant-bound default no-store. |
 | MW09-02 | P1 | Proposed | RedisCache integration, store outage policy and bounded cache keys/TTL/bytes; conditional GET/ETag correctness. |
 | MW09-03 | P1 | Proposed | Explicit compression policy for safe responses; SSE/stream/sensitive/callback exclusion and missing optional-peer errors. |

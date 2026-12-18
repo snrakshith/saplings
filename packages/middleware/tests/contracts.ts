@@ -158,3 +158,40 @@ const reliability: Middleware[] = [
   },
 ];
 void reliability;
+
+import {
+  type PageInput,
+  type PolicyActor,
+  type RouteContract,
+  getPageInput,
+  meterQuota,
+  pageInput,
+  sendPage,
+  selectApiVersion,
+} from '@saplings/middleware/api';
+
+const routeContract: RouteContract = {
+  method: 'GET',
+  path: '/products/:id',
+  operationId: 'products.get',
+  operation: { responses: { 200: { description: 'Product' } } },
+};
+const apiPolicy: Middleware[] = [
+  selectApiVersion([{ version: '1.0.0' }], '1.0.0'),
+  pageInput(),
+  meterQuota(
+    {
+      async meter(actor: PolicyActor, metric, quantity, period, eventId) {
+        const tenant: string = actor.tenantId;
+        void [tenant, eventId];
+        return { metric, quantity, period, limit: null };
+      },
+    },
+    { operation: 'products.export', metric: 'requests' },
+  ),
+  (req, res) => {
+    const page: PageInput | undefined = getPageInput(req);
+    if (page) sendPage(res, { items: [{ id: 'item' }], nextCursor: null }, page);
+  },
+];
+void [routeContract, apiPolicy];

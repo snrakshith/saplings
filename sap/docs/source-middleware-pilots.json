@@ -26,6 +26,30 @@
       "adaptedSha": "2b282a394d3cb66ac4bdf62316a14c3bc348811a",
       "adaptedSize": 6655,
       "reason": "MW05-05: regress stale signatures, tampered exact bytes and duplicate payment receipt."
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/http/request-policy.ts",
+      "destination": "sap/templates/starter/backend/src/http/request-policy.ts",
+      "originalSha": "7bc8c5815777ebf1c927859f39635a6df34c3dc0",
+      "originalSize": 452,
+      "priorSha": "7bc8c5815777ebf1c927859f39635a6df34c3dc0",
+      "priorSize": 452,
+      "reason": "MW07-04: adopt shared request policy and observability composition while preserving raw provider and identity mounts.",
+      "adaptedSha": "738982b9c0db7877800c4093cffa259931ee9652",
+      "adaptedSize": 1118
+    },
+    {
+      "product": "podium",
+      "source": "platforms/podium/templates/starter/backend/src/server.ts",
+      "destination": "sap/templates/starter/backend/src/server.ts",
+      "originalSha": "4701718baabc600b120932da38d37e8c53392528",
+      "originalSize": 12080,
+      "priorSha": "ab209f3ea6aed48ea5549c34b4553705ac6f096e",
+      "priorSize": 12084,
+      "reason": "MW07-04: adopt shared request policy and observability composition while preserving raw provider and identity mounts.",
+      "adaptedSha": "4378eedb8f0448d9d7e2ed3b1856f47d526978d5",
+      "adaptedSize": 12116
     }
   ]
 }

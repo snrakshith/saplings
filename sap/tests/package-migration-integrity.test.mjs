@@ -36,7 +36,7 @@ test('package migration permits only the pinned imports and workspace dependency
 test('MW05 starter pilot pins historical source, prior import-only migration, reviewed behavior and mirror bytes', () => {
   const root = new URL('../../', import.meta.url);
   const inventory = JSON.parse(readFileSync(new URL('sap/docs/podium-source-import.json', root))).files;
-  assert.equal(middlewarePilotRecords.length, 2);
+  assert.equal(middlewarePilotRecords.length, 4);
   for (const row of middlewarePilotRecords) {
     const input = inventory.find(item => item.source === row.source);
     assert.equal(verifyPackageMigrationSource(row.source, row.priorSha, row.adaptedSha), true);

@@ -78,7 +78,7 @@ This example is a guard chain, not a complete route. Add bounded parsing, DTO va
 - `createMiddleware(config?)` constructs correlation/logging/deadline middleware from configuration. In-memory cache and idempotency stores are local process state; shared implementations are required for multiple replicas.
 - Compression and multipart upload remain lazy, optional Express integrations. Upload MIME must be verified by content in the application, not solely by declared MIME type; the content-length guard does not replace a bounded streaming parser.
 
-Read the [architecture and integration guide](./docs/ARCHITECTURE.md), [engineering roadmap](./docs/EXPANSION-ROADMAP.md), [MW01 closure evidence](./docs/MW01-CLOSURE.md), [MW02–MW03 closure evidence](./docs/MW02-MW03-CLOSURE.md), [MW04 closure evidence](./docs/MW04-CLOSURE.md), and [MW05–MW06 closure evidence and examples](./docs/MW05-MW06-CLOSURE.md).
+Read the [architecture and integration guide](./docs/ARCHITECTURE.md), [engineering roadmap](./docs/EXPANSION-ROADMAP.md), [MW01 closure evidence](./docs/MW01-CLOSURE.md), [MW02–MW03 closure evidence](./docs/MW02-MW03-CLOSURE.md), [MW04 closure evidence](./docs/MW04-CLOSURE.md), [MW05–MW06 closure evidence and examples](./docs/MW05-MW06-CLOSURE.md), and [MW07–MW08 consumer and API policy guide](./docs/MW07-MW08-CLOSURE.md).
 
 ## Trusted identity and HTTP boundaries
 
@@ -203,3 +203,23 @@ pnpm --filter @saplings/middleware test
 ```
 
 The package tests join the root Vitest suite and include a real HTTP regression suite and an offline npm pack / clean consumer test. The root typecheck also verifies the declaration fixture.
+
+
+## API policy middleware
+
+The opt-in `@saplings/middleware/api` subpath exports version selection, cursor input and response metadata, SDK entitlement/flag guards, atomic quota admission, locale negotiation and route/OpenAPI projection.
+
+```ts
+import { selectApiVersion, pageInput, getPageInput, sendPage } from '@saplings/middleware/api';
+
+app.get('/records', selectApiVersion(contracts, '1.0.0'), verifiedSession, pageInput(), async (req, res, next) => {
+  try {
+    const input = getPageInput(req)!;
+    // Repository retains cursor validation, active tenant and resource authorization.
+    const page = await authorizedRecords.list(req, input);
+    sendPage(res, page, input);
+  } catch (error) { next(error); }
+});
+```
+
+Commercial guards consume verified identity and existing SDK billing/flag services. Metering is explicit billable admission with an SDK-owned atomic idempotency receipt; it does not replace business-operation idempotency or charge on every response. See the closure guide for ordering, sandbox delivery, limitations and regression coverage.

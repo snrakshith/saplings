@@ -12,6 +12,8 @@ Use Node 22.13+ (Node 26 recommended to match the repository) and Docker. From s
 4. Run npm run server and, in another terminal, npm run dev. Open http://127.0.0.1:5180.
 5. Run npm run check (typecheck, unit/HTTP tests and build). After building, npm start serves the same UI and API on port 5080.
 
+SAP's locked TypeScript compiler builds the shared middleware source via `npm run build:middleware` before server, typecheck, test and browser scripts. Run from the full repository checkout (not a detached copy of sap/). The generated JS/declarations are ignored Git build output; no workspace dependency, second middleware source copy, or lockfile mutation is needed. The preview ingress accepts loopback Host values at the actual bound socket port; Vite rewrites the proxy Host to that backend address. Its rate state remains local-only, not a distributed production admission policy.
+
 Run npm run test:mongo with SAP_TEST_MONGO_URI pointing to a disposable MongoDB instance. The integration suite creates and drops its own randomly named database. Run npx playwright install chromium followed by npm run test:browser for browser coverage (mocked API). The Mongo Compose service is local development only. Do not expose MongoDB or the single-operator preview publicly. The server refuses non-loopback hosts and production mode until external identity and deployment controls are qualified. Production requires authenticated TLS MongoDB, managed identity, tenant isolation, audit and rate limiting policies, and secret management. Never enter actual secrets or personal data into the preview.
 
 ## Runtime

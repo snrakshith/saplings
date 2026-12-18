@@ -3,24 +3,13 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { createHmac } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import express from 'express';
-import ts from 'typescript';
+import * as m from '../server/app/generated/middleware/dist/index.js';
 import { BusinessEntitlements } from '../server/modules/siza/entitlements.ts';
 import { transactionRunner } from '../server/db/transaction.ts';
 
-const source = fileURLToPath(new URL('../../packages/middleware/src/', import.meta.url));
-test('SAP standalone shares the exact signed webhook core; duplicate entitlement event has one business effect', async () => {
-  assert.equal(
-    readFileSync(join(source, 'reliability/signed-webhook-core.ts'), 'utf8'),
-    readFileSync(
-      new URL('../server/app/generated/signed-webhook-core.ts', import.meta.url),
-      'utf8',
-    ),
-  );
+test('SAP standalone compiled middleware shares signed webhook core; duplicate entitlement event has one business effect', async () => {
+  assert.equal(typeof m.verifySignedWebhook, 'function');
   const rows = new Map();
   let writes = 0;
   const db = {
@@ -95,29 +84,9 @@ test('SAP standalone shares the exact signed webhook core; duplicate entitlement
   assert.equal(rows.get('sap_siza_entitlement_receipts').length, 1);
 });
 test('actual SAP Express runtime mounts current middleware response and async error contracts', async () => {
-  // SAP installs Express 4 independently via npm ci; compile the actual workspace sources
-  // into a temporary ESM fixture, no cross-workspace runtime dependency or lockfile changes.
-  const dir = mkdtempSync(join(tmpdir(), 'sap-mw-http-'));
   let server;
+  const events = [];
   try {
-    const compile = (from, to) => {
-      mkdirSync(to, { recursive: true });
-      for (const entry of readdirSync(from, { withFileTypes: true })) {
-        const input = join(from, entry.name);
-        if (entry.isDirectory()) compile(input, join(to, entry.name));
-        else if (entry.name.endsWith('.ts'))
-          writeFileSync(
-            join(to, entry.name.replace(/\.ts$/, '.js')),
-            ts.transpileModule(readFileSync(input, 'utf8'), {
-              compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-            }).outputText,
-          );
-      }
-    };
-    compile(source, dir);
-    writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
-    const m = await import(pathToFileURL(join(dir, 'index.js')).href),
-      events = [];
     const app = express();
     app.use(m.requestContext(), m.requestLifecycle({ onComplete: (event) => events.push(event) }));
     app.get(
@@ -147,6 +116,49 @@ test('actual SAP Express runtime mounts current middleware response and async er
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));
     }
-    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('SAP native adapters share ingress, JSON limits and preserve the legacy error envelope', async () => {
+  const { requestContext, ingress, sapRateLimit, boundedJson } =
+    await import('../server/app/middleware.ts');
+  const { errorHandler } = await import('../server/app/errors.ts');
+  const app = express();
+  app.use(requestContext, ingress, sapRateLimit(new m.MemoryRateLimitStore(), 'fixture', 5));
+  app.post('/attachment', boundedJson(360 * 1024), boundedJson(256 * 1024), (req, res) =>
+    res.json({ length: req.body.data.length }),
+  );
+  app.post('/ordinary', boundedJson(256 * 1024), (req, res) => res.json(req.body));
+  app.use(errorHandler);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  try {
+    const forged = await fetch(base + '/ordinary', {
+      method: 'POST',
+      headers: { 'x-tenant-id': 'forged' },
+    });
+    assert.equal(forged.status, 400);
+    assert.deepEqual(await forged.json(), {
+      error: 'invalid_request',
+      requestId: forged.headers.get('x-request-id'),
+    });
+    const send = (path, body) =>
+      fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    const valid = JSON.stringify({ data: 'x'.repeat(300 * 1024) });
+    assert.equal((await send('/ordinary', valid)).status, 413);
+    const attachment = await send('/attachment', valid);
+    assert.equal(attachment.status, 200);
+    assert.equal((await attachment.json()).length, 300 * 1024);
+    assert.equal((await send('/ordinary', '{"__proto__":{}}')).status, 400);
+    assert.equal((await send('/ordinary', '{"ok":true}')).status, 200);
+    assert.equal((await send('/ordinary', '{"ok":true}')).status, 200);
+    const limited = await send('/ordinary', '{"ok":true}');
+    assert.equal(limited.status, 429);
+    assert.equal((await limited.json()).error, 'rate_limited');
+    assert.ok(limited.headers.get('retry-after'));
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
   }
 });

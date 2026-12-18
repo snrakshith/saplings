@@ -1,4 +1,6 @@
 import express from 'express';
+import type { Request, Response } from 'express';
+import { instrumentRequest } from '@saplings/middleware';
 import { createIdentityHttpHandler } from '@saplings/sdk/kingsman';
 import { InMemoryStore, StoreRateState } from '@saplings/sdk';
 
@@ -42,14 +44,16 @@ async function main(telemetry: StarterTelemetry) {
   let localReleaseTimer: ReturnType<typeof setInterval> | undefined;
   let localReleaseTick: Promise<void> | undefined;
   app.disable('x-powered-by');
-  app.use(...requestPolicy(settings?.origin), telemetry.http);
+  const [context, browser] = requestPolicy(settings?.origin);
+  app.use(
+    context,
+    instrumentRequest((req, res, next) => telemetry.http(req as Request, res as Response, next)),
+    browser,
+  );
   app.use((req, res, next) => {
     totalRequests++;
-    res.set('X-Content-Type-Options', 'nosniff');
-    res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.set('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'");
     if (profile === 'local') {
-      res.set('Access-Control-Allow-Origin', process.env.CORS_ORIGIN ?? 'http://localhost:5173');
       if (req.method === 'OPTIONS') return res.sendStatus(204);
     }
     next();

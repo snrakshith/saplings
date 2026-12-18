@@ -1,4 +1,4 @@
-import {dispatchVerifiedWebhook, verifySignedWebhook, SignedWebhookError} from '../../app/generated/signed-webhook-core.ts';
+import {dispatchVerifiedWebhook, verifySignedWebhook, SignedWebhookError} from '../../app/generated/middleware/dist/reliability/signed-webhook-core.js';
 import {verifySignedEvent} from '../../app/signed-event.ts';
 import type {Collection,Db} from 'mongodb';
 import type {Principal} from '../../../shared/identity.ts';

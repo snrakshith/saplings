@@ -48,6 +48,20 @@ test('HTTP contract: authorization, native routes, errors, config, scoped events
     ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
   });
   assert.equal((await request('/api/health', undefined, false)).status, 200);
+  // The preview ingress rejects caller identity and forwarding before any API auth/repository work.
+  for (const headers of [{ 'x-tenant-id': 'forged' }, { 'x-forwarded-for': '127.0.0.1' }, { host: 'evil.invalid' }]) {
+    const rejected = await fetch(origin + '/api/health', { headers });
+    assert.equal(rejected.status, 400);
+    assert.deepEqual(await rejected.json(), { error: 'invalid_request', requestId: rejected.headers.get('x-request-id') });
+  }
+  const malformed = await fetch(origin + '/api/siza/config', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: '{' });
+  assert.equal(malformed.status, 400);
+  assert.equal((await malformed.json()).error, 'invalid_request');
+  const unsafe = await fetch(origin + '/api/siza/config', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: '{"__proto__":{}}' });
+  assert.equal(unsafe.status, 400);
+  const oversized = await request('/api/siza/config', { data: 'x'.repeat(257 * 1024) });
+  assert.equal(oversized.status, 413);
+
   assert.equal((await request('/api/ready', undefined, false)).status, 200);
   ready = false;
   assert.equal((await request('/api/ready', undefined, false)).status, 503);

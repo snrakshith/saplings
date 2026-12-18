@@ -44,6 +44,10 @@
     "./response": {
       "types": "./dist/response/index.d.ts",
       "default": "./dist/response/index.js"
+    },
+    "./api": {
+      "types": "./dist/api/index.d.ts",
+      "default": "./dist/api/index.js"
     }
   },
   "files": [

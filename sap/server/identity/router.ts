@@ -7,6 +7,7 @@ import { businessGrantKeys } from '../../shared/business.ts';
 import { jsonObject, validName } from '../../shared/validation.ts';
 import { asyncRoute, HttpError } from '../app/errors.ts';
 import type { IdentityRepository } from './repository.ts';
+import { authenticate, requireVerifiedPermissions } from '../app/generated/middleware/dist/index.js';
 
 export function principal(res: Response): Principal {
   const actor = res.locals.principal as Principal | undefined;
@@ -14,21 +15,39 @@ export function principal(res: Response): Principal {
   return actor;
 }
 export function requirePermission(permission: Permission): RequestHandler {
-  return (_req, res, next) => {
-    try { if (!permits(principal(res).role, permission)) throw new HttpError(403, 'forbidden'); next(); }
-    catch (error) { next(error); }
-  };
+  const gate = requireVerifiedPermissions(permission);
+  return (req, res, next) => gate(req, res, error => {
+    if (error) return next(error);
+    try { if (!permits(principal(res).role, permission)) throw new HttpError(403, 'forbidden'); }
+    catch (failure) { return next(failure); }
+    next();
+  });
 }
 export function sessionAuth(repo: IdentityRepository): RequestHandler {
+  const resolved = new WeakMap<object, Principal>();
+  const permissions: Permission[] = ['read', 'write', 'members', 'audit'];
+  const verify = authenticate({
+    maxCredentialBytes: 43,
+    bearer: async (token, req, signal) => {
+      if (!/^Bearer [A-Za-z0-9_-]{43}$/.test(req.headers.authorization ?? '')) return;
+      const actor = await repo.resolve(token);
+      if (!actor || signal.aborted) return;
+      resolved.set(req, actor);
+      return { tenantId: actor.tenantId, userId: actor.userId, roles: [actor.role],
+        permissions: permissions.filter(permission => permits(actor.role, permission)) };
+    },
+  });
   return (req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.get('authorization') ?? '');
-    if (!match) return next(new HttpError(401, 'unauthorized'));
-    void repo.resolve(match[1]).then((actor) => {
+    delete res.locals.principal;
+    resolved.delete(req);
+    return verify(req, res, error => {
+      const actor = resolved.get(req);
+      resolved.delete(req);
+      if (error) return next(error);
       if (!actor) return next(new HttpError(401, 'unauthorized'));
       res.locals.principal = actor;
       next();
-    }).catch(next);
+    });
   };
 }
 import type { Transaction } from '../db/transaction.ts';

@@ -19,7 +19,16 @@
     "check": "npm run typecheck && npm test && npm run build",
     "tenant:admin": "node --experimental-strip-types --env-file-if-exists=.env server/identity/tenant-admin.ts",
     "test:browser:real": "playwright test --config=playwright.real.config.ts",
-    "verify:disposition": "node scripts/verify-disposition.mjs"
+    "verify:disposition": "node scripts/verify-disposition.mjs",
+    "build:middleware": "node scripts/build-middleware.mjs",
+    "preserver": "npm run build:middleware",
+    "prestart": "npm run build:middleware",
+    "pretypecheck": "npm run build:middleware",
+    "pretest": "npm run build:middleware",
+    "pretest:mongo": "npm run build:middleware",
+    "pretest:browser": "npm run build:middleware",
+    "pretest:browser:real": "npm run build:middleware",
+    "predev": "npm run build:middleware"
   },
   "dependencies": {
     "express": "^4.21.2",
