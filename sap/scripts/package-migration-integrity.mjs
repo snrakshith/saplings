@@ -1,4 +1,5 @@
 /** Narrow, hash-pinned source adaptation for the greenfield SDK package consolidation. */
+import { previousMiddlewareAdoptionBytes } from './middleware-adoption-integrity.mjs';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -137,7 +138,7 @@ export function verifyPackageMigrationSource(path, beforeSha, afterSha) {
     const prior = execFileSync('git', ['show', manifest.priorCommit + ':' + path], { cwd: fileURLToPath(root), maxBuffer: 10 * 1024 * 1024 });
     invariant(hash(prior) === entry.priorAdaptedSha && prior.length === entry.priorAdaptedSize, 'Prior migration source mismatch: ' + path);
   }
-  const original = archived(path), adapted = read(path);
+  const original = archived(path), adapted = previousMiddlewareAdoptionBytes(path,entry.adaptedSha) ?? read(path);
   invariant(hash(original) === entry.originalSha && original.length === entry.originalSize, 'Package migration original missing: ' + path);
   invariant(hash(adapted) === entry.adaptedSha && adapted.length === entry.adaptedSize, 'Package migration adapted source mismatch: ' + path);
   assertPackageImportRewrite(path, original, adapted);

@@ -75,3 +75,16 @@ Create one fixture per simulated browser. Invalid credentials return HTTP 401. T
 1. Create a fresh mock fixture per test. Match exact routes and methods, return representative JSON and assert request headers and payloads using synthetic data.
 2. Exercise malformed payloads, errors, cancellation and session changes. Reset call history between cases to avoid accidental coupling.
 3. Keep these tests distinct from actual browser, database and provider tests; a mock success cannot establish network or production behavior.
+
+## Node HTTP integration and regression fixtures
+
+Import `withHttpFixture`, `measureHttpBatch`, `assertHttpBudget` and `faultProvider` from `@saplings/testing/http`. The Node-only subpath does not change the browser-safe root exports. Fixtures bind an ephemeral loopback listener, close active sockets on cleanup, bound request/concurrency budgets, and measure p50/p95/p99 and errors. Use synthetic traffic; this is a regression tool, not a production capacity or SLA benchmark.
+
+```ts
+import { withHttpFixture, measureHttpBatch, assertHttpBudget } from '@saplings/testing/http';
+
+await withHttpFixture((_req, res) => res.end('ok'), async (origin) => {
+  const baseline = await measureHttpBatch(origin, { requests: 100, concurrency: 8 });
+  assertHttpBudget(baseline, { maxP95Ms: 250, maxErrorRate: 0 });
+});
+```

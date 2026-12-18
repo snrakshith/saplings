@@ -4,7 +4,7 @@ Baseline: main at 6ef5300967f35cb6d8b1b6b19c5cac6963d9c074. The roadmap preserve
 
 ## Delivery backlog — 12 batches / 60 independently verifiable tasks
 
-MW01–MW10 have implementation in this PR (50/60 tasks, 83.3%; all 35 P0 and 15/20 P1 implementation items). The MW01–MW08 head aadf9d7 passed all five GitHub workflows (CI, DevSecOps, SAP Qualification, documentation, consolidation lockfile), closing the earlier MW07-05 qualification pending status. MW09–MW10 are locally verified; fresh combined-head CI is required. The 10 remaining tasks (MW11–MW12) are proposed. Existing baseline functionality is not counted. P0 = 35, P1 = 20, P2 = 5. Implementation coverage is not production readiness; see [MW07–MW08 closure evidence](./MW07-MW08-CLOSURE.md) and [MW09–MW10 closure evidence](./MW09-MW10-CLOSURE.md).
+MW01–MW12 have implementation in this PR (60/60 tasks, 100% implementation coverage; all 35 P0, 20 P1 and 5 P2). The MW01–MW08 head aadf9d7 passed all five GitHub workflows. MW09–MW10 head b7380bf passed CI, SAP Qualification, documentation and lockfile verification; DevSecOps failed two test upload route admission findings, addressed in MW11–MW12. Fresh combined-head CI/DevSecOps qualification is pending. Implementation is distinct from release and live production qualification; see [MW11–MW12 closure evidence](./MW11-MW12-CLOSURE.md).
 
 | ID | Priority | Status | Task and acceptance criterion |
 |---|---|---|---|
@@ -58,16 +58,16 @@ MW01–MW10 have implementation in this PR (50/60 tasks, 83.3%; all 35 P0 and 15
 | MW10-03 | P1 | Implemented; CI pending | Health/liveness/readiness factories with bounded probe deadlines and safe public summaries. |
 | MW10-04 | P1 | Implemented; CI pending | Draining/in-flight admission, readiness false on shutdown, request finish/abort cleanup; host owns server close. |
 | MW10-05 | P1 | Implemented; CI pending | Add operational runbook, redacted diagnostics and configurable alert/metric recommendations; provider outage and slow consumer exercises. |
-| MW11-01 | P1 | Proposed | Adopt generic middleware in active Podium console; preserve trusted ingress, operator/customer separation, approvals/audit and SQLite state. |
-| MW11-02 | P1 | Proposed | Adopt Martin control-plane and service profiles; keep their different origin and auth boundaries; migration tests. |
-| MW11-03 | P1 | Proposed | Migrate active Siza domains/K12 generic middleware or document why archive/standalone excluded; preserve application-owned rules. |
-| MW11-04 | P1 | Proposed | Assess active standalone Harbor, Kingsmen, Pulse, Kubera, Atlas and ecommerce surfaces; adopt shared generic functions only for justified active code. |
-| MW11-05 | P1 | Proposed | Verify all adopted consumer locks, build/test and response contracts; enforce duplicate/retired imports check scoped to active code (exclude historical evidence). |
-| MW12-01 | P2 | Proposed | Optional Fetch-style adapter for genuinely needed non-Express runtimes, separate subpath with compatibility tests; no forced framework migration. |
-| MW12-02 | P2 | Proposed | SSE/stream lifecycle adapter for long-lived routes; wire SDK realtime transport, no duplicate hub. |
-| MW12-03 | P2 | Proposed | Profile presets for public APIs, machine APIs, admin, event ingestion and uploads; CLI/MCP/template scaffolding where justified. |
-| MW12-04 | P2 | Proposed | Add reusable middleware contract/fault/load fixtures under Testing/Quality; performance baseline and regression budget chosen from measured results. |
-| MW12-05 | P2 | Proposed | Migration and onboarding docs, publish review, release notes, complete evidence tracker and remove unjustified presets/duplicates. |
+| MW11-01 | P1 | Implemented | Adopt generic middleware in active Podium console; preserve trusted ingress, operator/customer separation, approvals/audit and SQLite state. |
+| MW11-02 | P1 | Implemented | Adopt Martin control-plane and service profiles; keep their different origin and auth boundaries; migration tests. |
+| MW11-03 | P1 | Implemented | Migrate active Siza domains/K12 generic middleware or document why archive/standalone excluded; preserve application-owned rules. |
+| MW11-04 | P1 | Implemented | Assess active standalone Harbor, Kingsmen, Pulse, Kubera, Atlas and ecommerce surfaces; adopt shared generic functions only for justified active code. |
+| MW11-05 | P1 | Implemented | Verify all adopted consumer locks, build/test and response contracts; enforce duplicate/retired imports check scoped to active code (exclude historical evidence). |
+| MW12-01 | P2 | Implemented | Optional Fetch-style adapter for genuinely needed non-Express runtimes, separate subpath with compatibility tests; no forced framework migration. |
+| MW12-02 | P2 | Implemented | SSE/stream lifecycle adapter for long-lived routes; wire SDK realtime transport, no duplicate hub. |
+| MW12-03 | P2 | Implemented | Profile presets for public APIs, machine APIs, admin, event ingestion and uploads; CLI/MCP/template scaffolding where justified. |
+| MW12-04 | P2 | Implemented | Add reusable middleware contract/fault/load fixtures under Testing/Quality; performance baseline and regression budget chosen from measured results. |
+| MW12-05 | P2 | Implemented | Migration and onboarding docs, publish review, release notes, complete evidence tracker and remove unjustified presets/duplicates. |
 
 ### Sequencing and workstreams
 

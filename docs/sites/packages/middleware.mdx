@@ -244,3 +244,9 @@ Commercial guards consume verified identity and existing SDK billing/flag servic
 `auditMutation` records an authoritative intent through an injected audit sink before mutation and supplies a single transport outcome; required intents fail closed. The domain owns business commit evidence. `createHealthChecks` exposes safe liveness/readiness and bounded dependency probes. `createDrainController` stops new admission, reports in-flight requests and supports a bounded wait; the server owner closes its listeners and stores. `createPolicyTelemetry` maps existing policy-budget events into the Observability meter via an explicit bounded operation allowlist. Reuse `instrumentRequest` and Observability HTTP instrumentation for route metrics and tracing.
 
 The [operational runbook](https://github.com/snrakshith/saplings/blob/main/packages/middleware/docs/MW09-MW10-CLOSURE.md) contains examples, failure policy, cleanup requirements, diagnostics and rollout checks.
+
+## Consumer rollout and additional transports (MW11–MW12)
+
+Use named `publicApiProfile`, `machineApiProfile`, `adminApiProfile`, `gatewayApiProfile`, `webhookProfile` and `uploadProfile` compositions from the root or `@saplings/middleware/profiles`. Supply real host admission, verification, authorization and handler functions; profiles do not create identity, persistence, or policy decisions.
+
+For Fetch-native Request/Response runtimes only, use `@saplings/middleware/fetch` (independent of Node HTTP and Express). For Node server-sent events, `@saplings/middleware/stream` provides bounded frames, heartbeat and cleanup; SDK RealtimeHub still owns authentication, channels, journals and subscription state. See the [adoption, onboarding and verification guide](https://github.com/snrakshith/saplings/blob/main/packages/middleware/docs/MW11-MW12-CLOSURE.md).

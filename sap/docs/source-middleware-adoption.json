@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "b7380bf09bd72f967a39c434a8b9acd6fa399597",
+  "comparisonCommit": "3fcb7c21227de2b7927d614652c0b55ee2ffb7e1",
+  "records": [
+    {
+      "product": "podium",
+      "path": "platforms/podium/package.json",
+      "priorSha": "151973e1b7957a67be30b6f939aeaad5d1c143a0",
+      "priorSize": 6169,
+      "baseSha": "151973e1b7957a67be30b6f939aeaad5d1c143a0",
+      "adaptedSha": "ab18aa073803aa2a8ebbb540d34c315235640c90",
+      "adaptedSize": 6212,
+      "reason": "Declare shared middleware workspace dependency"
+    },
+    {
+      "product": "podium",
+      "path": "platforms/podium/src/server/app.ts",
+      "priorSha": "33eb0e7830b234263ce6817cafafafa0144b73bc",
+      "priorSize": 33636,
+      "baseSha": "33eb0e7830b234263ce6817cafafafa0144b73bc",
+      "adaptedSha": "ac836e797f86798613cfb8fa46bad55fc2879bfa",
+      "adaptedSize": 33884,
+      "reason": "Use shared correlation, cache boundary and instrumentation bridge"
+    },
+    {
+      "product": "podium",
+      "path": "platforms/podium/src/server/hosting-security.ts",
+      "priorSha": "b30c900dcf50b5019f516d88dc8346bc282b119b",
+      "priorSize": 9068,
+      "baseSha": "b30c900dcf50b5019f516d88dc8346bc282b119b",
+      "adaptedSha": "d5d1efe1267596a2133fa51e7bfec7eaf38adaa0",
+      "adaptedSize": 8731,
+      "reason": "Reuse request lifecycle logging, preserve admission and drain"
+    },
+    {
+      "product": "siza",
+      "path": "apps/siza/server/package.json",
+      "priorSha": "2847ecd13fe44570b35d42b14be619dbfd763512",
+      "priorSize": 611,
+      "baseSha": "2847ecd13fe44570b35d42b14be619dbfd763512",
+      "adaptedSha": "103b9f2c0dcaa67386ca1976cf43d7fd1b997dd3",
+      "adaptedSize": 846,
+      "reason": "Standalone shared source build lifecycle"
+    },
+    {
+      "product": "siza",
+      "path": "apps/siza/server/package-lock.json",
+      "priorSha": "2fe152b78318719bf38aa012a246ae685b5c0771",
+      "priorSize": 81267,
+      "baseSha": "2fe152b78318719bf38aa012a246ae685b5c0771",
+      "adaptedSha": "3d02db230abdf0da91e609dc0e1b357c8d9e401a",
+      "adaptedSize": 82477,
+      "reason": "Pin standalone build toolchain"
+    },
+    {
+      "product": "siza",
+      "path": "apps/siza/server/src/server.js",
+      "priorSha": "fe6cbc8ea344d17af614ca72d46e890c10e12077",
+      "priorSize": 1297,
+      "baseSha": "fe6cbc8ea344d17af614ca72d46e890c10e12077",
+      "adaptedSha": "ee7e885a902101972897facb4bcce456bf92b082",
+      "adaptedSize": 1614,
+      "reason": "Shared context and no-store for platform API"
+    },
+    {
+      "product": "siza",
+      "path": "apps/siza/server/src/siza.mjs",
+      "priorSha": "b923cd35c0da704c38c5a8a6f31147f77e50bf4e",
+      "priorSize": 6132,
+      "baseSha": "b923cd35c0da704c38c5a8a6f31147f77e50bf4e",
+      "adaptedSha": "8d48aa9b2911d842a05d98d6323802350c7c9726",
+      "adaptedSize": 6665,
+      "reason": "Shared context and sanitize proxy correlation and cache headers"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { requestContext, noStore, getRequestContext } from '../generated/middleware/dist/index.js';
 import rateLimit from 'express-rate-limit';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
@@ -11,6 +12,8 @@ import {safeProxyPath,readiness,scopedEnvironment} from './release-policy.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = path.resolve(root, '../ui/dist');
 const app = express();
+app.use(requestContext());
+app.use(/^\/(?:api|typeform\/api|lms\/api|notes\/api|content-studio\/api|web-builder\/api|business-suite\/api|(?:business-suite\/)?governance\/(?:consent|compliance)\/(?:v1|health))(?:\/|$)/, noStore());
 app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }));
 
 // Governance retains development-only tenant headers: never enable it in production.
@@ -64,12 +67,16 @@ app.use((req, res, next) => {
     return res.status(503).json({ error: 'Governance is disabled: local development only; verified identity is required for production' });
   }
   const headers = cleanHeaders(req.headers);
+  headers['x-request-id'] = getRequestContext(req).requestId;
   for (const key of Object.keys(headers)) if (key === 'forwarded' || key.startsWith('x-forwarded-')) delete headers[key];
   headers['x-forwarded-for'] = req.socket.remoteAddress || '';
   headers['x-forwarded-proto'] = req.socket.encrypted ? 'https' : 'http';
   headers['x-forwarded-host'] = req.headers.host || '';
   const upstream = http.request({ hostname: '127.0.0.1', port: match.domain.port, method: req.method, path: match.path, headers }, response => {
-    res.writeHead(response.statusCode || 502, cleanHeaders(response.headers));
+    const outgoing = cleanHeaders(response.headers);
+    outgoing['x-request-id'] = getRequestContext(req).requestId;
+    outgoing['cache-control'] = 'no-store';
+    res.writeHead(response.statusCode || 502, outgoing);
     response.pipe(res);
   });
   upstream.setTimeout(30000,()=>upstream.destroy(new Error('upstream timeout')));

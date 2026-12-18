@@ -1,3 +1,4 @@
+import { requestContext, noStore, instrumentRequest } from '@saplings/middleware';
 import { environments } from '../environments.js';
 import type { ScmProvider } from './projects/provisioning/github.js';
 import type { Qualification } from './projects/provisioning/live.js';
@@ -165,11 +166,13 @@ export function createConsoleApp({
   app.disable('x-powered-by');
   app.set('etag', false);
   // Protect sensitive responses even when ingress, rate limiting or auth rejects early.
-  app.use(['/api', '/auth', '/customer-api'], (_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    next();
-  });
-  app.use(consoleTracing);
+  app.use(requestContext());
+  app.use(['/api', '/auth', '/customer-api'], noStore());
+  app.use(
+    instrumentRequest((req, res, next) => {
+      consoleTracing(req as express.Request, res as express.Response, next);
+    }),
+  );
   if (log) app.use(requestLogs(log));
   if (hosting) {
     const config = hostingConfig(hosting.origin, hosting.proxies);
@@ -785,7 +788,16 @@ export function createConsoleApp({
     operatorGrantRoutes(store.managedGrants),
     emergencyAccessRoutes(store.managedGrants, browser, emergencyApprovers),
     projectRoutes(drafts, discover),
-    deliveryPlatformRoutes(drafts, store.websites, store.runtimeOperations,postgresDeliveryHealth,deliveryReconciliation,deliveryObservation,deliveryDiagnostics,deliveryOtaRollout),
+    deliveryPlatformRoutes(
+      drafts,
+      store.websites,
+      store.runtimeOperations,
+      postgresDeliveryHealth,
+      deliveryReconciliation,
+      deliveryObservation,
+      deliveryDiagnostics,
+      deliveryOtaRollout,
+    ),
     projectProvisioningRoutes(
       store.projectProvisioning,
       configuredOwners(projectProvisioningOwners),
@@ -795,12 +807,15 @@ export function createConsoleApp({
       projectProvisioningBackground,
     ),
     softwareReleaseRoutes(store, store.softwareReleases),
-    catalogComponentRoutes({
-      project: drafts.project,
-      catalogComponents: store.catalogComponents,
-      developerTeams: store.developerTeams,
-      appendConsoleAudit: (event) => auditRepository.appendConsoleAudit(event),
-    }, catalogDecisionStore),
+    catalogComponentRoutes(
+      {
+        project: drafts.project,
+        catalogComponents: store.catalogComponents,
+        developerTeams: store.developerTeams,
+        appendConsoleAudit: (event) => auditRepository.appendConsoleAudit(event),
+      },
+      catalogDecisionStore,
+    ),
     developerTeamRoutes(
       {
         project: drafts.project,

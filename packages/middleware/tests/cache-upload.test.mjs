@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import { RedisCache } from '../../adapters/dist/cache/redis.js';
 import {
   cachedPublicJson,
@@ -313,6 +314,7 @@ test('stream quarantine: scan then storage, rejected and interrupted uploads rem
     let stored = 0;
     app.post(
       '/raw',
+      rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }),
       streamUpload(
         {
           maxBytes: 32,
@@ -452,6 +454,7 @@ test('stream scan timeout fails before storage and releases quarantine', async (
     let stored = 0;
     app.post(
       '/raw',
+      rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }),
       streamUpload(
         {
           maxBytes: 32,

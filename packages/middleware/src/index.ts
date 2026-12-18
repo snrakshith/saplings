@@ -14,3 +14,6 @@ export * from './api/index.js';
 export * from './upload/index.js';
 
 export * from './operations/index.js';
+
+export * from './stream/index.js';
+export * from './profiles/index.js';

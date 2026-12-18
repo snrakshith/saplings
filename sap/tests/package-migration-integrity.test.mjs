@@ -45,3 +45,14 @@ test('MW05 starter pilot pins historical source, prior import-only migration, re
     assert.throws(() => verifyPackageMigrationDestination(row.product, input, Buffer.from('unreviewed')), /pilot destination hash mismatch/);
   }
 });
+
+test('MW11 active source adaptation is restricted to pinned sources, original bytes and exact output', async () => {
+  const { middlewareAdoptionRecords, verifyMiddlewareAdoptionSource } = await import('../scripts/middleware-adoption-integrity.mjs');
+  assert.equal(middlewareAdoptionRecords.length,7);
+  for(const row of middlewareAdoptionRecords) {
+    assert.equal(verifyMiddlewareAdoptionSource(row.path,row.baseSha,row.adaptedSha),true);
+    assert.equal(verifyMiddlewareAdoptionSource(row.path,row.priorSha,row.adaptedSha),true);
+    assert.throws(()=>verifyMiddlewareAdoptionSource(row.path,row.priorSha,'0'.repeat(40)),/source hash mismatch/);
+  }
+  assert.equal(verifyMiddlewareAdoptionSource('platforms/atlas/src/index.ts','a','b'),false);
+});

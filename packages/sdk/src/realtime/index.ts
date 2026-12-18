@@ -1,3 +1,4 @@
+import { createSseTransport } from '@saplings/middleware/stream';
 import { AckWindow } from './ack.js';
 export * from './ack.js';
 import type { EventJournal } from './journal.js';
@@ -553,21 +554,25 @@ export class RealtimeHub {
       return;
     }
     let session: Connection | undefined;
-    let heartbeat: ReturnType<typeof setInterval> | undefined;
     let started = false;
     let pending: RealtimeEvent[] = [];
-    const stop = () => {
-      if (heartbeat) clearInterval(heartbeat);
-      if (!res.writableEnded) res.end();
-    };
-    const send = (frame: string) => {
-      if (res.writableEnded || res.destroyed) return;
-      res.write(frame);
-      if (res.writableLength > 1024 * 1024) void session?.close('backpressure');
-    };
+    const transport = createSseTransport(req, res, {
+      heartbeatMs: Math.min(this.settings.heartbeatMs, 300000),
+      maxFrameBytes: Math.min(1024 * 1024, this.settings.maxMessageBytes + 512),
+      onEnd: (reason) => {
+        void session?.close(
+          reason === 'backpressure'
+            ? 'backpressure'
+            : reason === 'delivery'
+              ? 'delivery'
+              : 'closed',
+        );
+      },
+    });
+    const send = (event: RealtimeEvent) => transport.send({ id: event.id, data: event });
     try {
       const principal = await this.authenticate(req);
-      if (res.destroyed) return;
+      if (transport.closed) return;
       session = await this.open(
         principal,
         (event) => {
@@ -577,40 +582,27 @@ export class RealtimeHub {
             pending.push(event);
             return;
           }
-          send(`id: ${event.id}\nevent: message\ndata: ${JSON.stringify(event)}\n\n`);
+          send(event);
         },
-        stop,
+        () => transport.close(),
       );
-      res.once('close', () => {
-        void session?.close();
-      });
-      const last = this.config.journal ? req.headers['last-event-id'] : undefined;
-      if (Array.isArray(last)) throw Error('Invalid replay cursor');
-      await session.subscribe(channel, last || undefined);
-      if (res.destroyed || res.writableEnded) {
+      if (transport.closed) {
         await session.close();
         return;
       }
-      res.writeHead(200, {
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'Cache-Control': 'no-cache, no-transform',
-        'X-Accel-Buffering': 'no',
-        Connection: 'keep-alive',
-      });
-      res.flushHeaders();
-      started = true;
-      res.write(': connected\n\n');
-      for (const e of pending) send(`id: ${e.id}\nevent: message\ndata: ${JSON.stringify(e)}\n\n`);
-      pending = [];
-      if (!res.writableEnded) {
-        heartbeat = setInterval(() => {
-          send(': heartbeat\n\n');
-        }, this.settings.heartbeatMs);
-        heartbeat.unref();
+      const last = this.config.journal ? req.headers['last-event-id'] : undefined;
+      if (Array.isArray(last)) throw Error('Invalid replay cursor');
+      await session.subscribe(channel, last || undefined);
+      if (transport.closed || !transport.start()) {
+        await session.close();
+        return;
       }
+      started = true;
+      for (const event of pending) if (!send(event)) break;
+      pending = [];
     } catch (e) {
       this.config.onError?.(e);
-      if (!res.headersSent && !res.writableEnded) {
+      if (!res.headersSent && !res.writableEnded && !res.destroyed) {
         res.statusCode = e instanceof ReplayGapError ? 409 : 403;
         res.end(
           e instanceof ReplayGapError
@@ -619,6 +611,7 @@ export class RealtimeHub {
         );
       }
       await session?.close(e instanceof ReplayGapError ? 'replay-gap' : 'authorization');
+      transport.close();
     }
   }
   async close() {
