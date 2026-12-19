@@ -16,24 +16,24 @@ const defaultCompare = <T>(a: T, b: T): number => {
   return 0;
 };
 
-export class ArrayList<T> implements Iterable<T> {
+export class ArrayList<T> implements Iterable<T> {\n  private version = 0;
   private items: T[];
   constructor(values: Iterable<T> = []) { this.items = Array.from(values); }
   get size(): number { return this.items.length; }
   get isEmpty(): boolean { return this.size === 0; }
-  add(value: T): boolean { this.items.push(value); return true; }
-  addAt(index: number, value: T): void { this.checkInsertIndex(index); this.items.splice(index, 0, value); }
+  add(value: T): boolean { this.items.push(value); this.version++; return true; }
+  addAt(index: number, value: T): void { this.checkInsertIndex(index); this.items.splice(index, 0, value); this.version++; }
   addAll(values: Iterable<T>): boolean { const next = Array.from(values); this.items.push(...next); return next.length > 0; }
   get(index: number): T { this.checkIndex(index); return this.items[index]!; }
-  set(index: number, value: T): T { this.checkIndex(index); const old = this.items[index]!; this.items[index] = value; return old; }
-  removeAt(index: number): T { this.checkIndex(index); return this.items.splice(index, 1)[0]!; }
-  remove(value: T): boolean { const i = this.items.indexOf(value); if (i < 0) return false; this.items.splice(i, 1); return true; }
+  set(index: number, value: T): T { this.checkIndex(index); const old = this.items[index]!; this.items[index] = value; this.version++; return old; }
+  removeAt(index: number): T { this.checkIndex(index); const value = this.items.splice(index, 1)[0]!; this.version++; return value; }
+  remove(value: T): boolean { const i = this.items.indexOf(value); if (i < 0) return false; this.items.splice(i, 1); this.version++; return true; }
   contains(value: T): boolean { return this.items.includes(value); }
   indexOf(value: T): number { return this.items.indexOf(value); }
-  clear(): void { this.items = []; }
+  clear(): void { if (this.items.length) { this.items = []; this.version++; } }
   toArray(): T[] { return [...this.items]; }
   forEach(callback: (value: T, index: number) => void): void { this.items.forEach(callback); }
-  listIterator(startIndex = 0): ArrayListIterator<T> { return new ArrayListIterator(this.items, startIndex); }
+  listIterator(startIndex = 0): MutableListIterator<T> { return new MutableListIterator({ size: () => this.size, version: () => this.version, get: i => this.get(i), add: (i, v) => this.addAt(i, v), set: (i, v) => this.set(i, v), remove: i => this.removeAt(i) }, startIndex); }
   [Symbol.iterator](): Iterator<T> { return this.items[Symbol.iterator](); }
   private checkIndex(i: number): void { if (!Number.isInteger(i) || i < 0 || i >= this.size) throw new RangeError(`Index out of bounds: ${i}`); }
   private checkInsertIndex(i: number): void { if (!Number.isInteger(i) || i < 0 || i > this.size) throw new RangeError(`Index out of bounds: ${i}`); }
@@ -46,7 +46,7 @@ class LinkedNode<T> {
 }
 
 /** Doubly linked list with O(1) insertion/removal at either end. */
-export class LinkedList<T> implements Iterable<T> {
+export class LinkedList<T> implements Iterable<T> {\n  private version = 0;
   private head?: LinkedNode<T>;
   private tail?: LinkedNode<T>;
   private length = 0;
@@ -58,13 +58,13 @@ export class LinkedList<T> implements Iterable<T> {
     const node = new LinkedNode(value);
     node.next = this.head;
     if (this.head) this.head.previous = node; else this.tail = node;
-    this.head = node; this.length++;
+    this.head = node; this.length++; this.version++;
   }
   addLast(value: T): void {
     const node = new LinkedNode(value);
     node.previous = this.tail;
     if (this.tail) this.tail.next = node; else this.head = node;
-    this.tail = node; this.length++;
+    this.tail = node; this.length++; this.version++;
   }
   getFirst(): T | undefined { return this.head?.value; }
   getLast(): T | undefined { return this.tail?.value; }
@@ -73,7 +73,7 @@ export class LinkedList<T> implements Iterable<T> {
     const value = this.head.value;
     this.head = this.head.next;
     if (this.head) this.head.previous = undefined; else this.tail = undefined;
-    this.length--; return value;
+    this.length--; this.version++; return value;
   }
   removeLast(): T | undefined {
     if (!this.tail) return undefined;
@@ -85,9 +85,9 @@ export class LinkedList<T> implements Iterable<T> {
   peek(): T | undefined { return this.getFirst(); }
   poll(): T | undefined { return this.removeFirst(); }
   contains(value: T): boolean { for (const item of this) if (Object.is(item, value) || item === value) return true; return false; }
-  clear(): void { this.head = undefined; this.tail = undefined; this.length = 0; }
+  clear(): void { if (this.length) { this.head = undefined; this.tail = undefined; this.length = 0; this.version++; } }
   toArray(): T[] { return [...this]; }
-  listIterator(startIndex = 0): ArrayListIterator<T> { return new ArrayListIterator(this.toArray(), startIndex); }
+  listIterator(startIndex = 0): MutableListIterator<T> { return new MutableListIterator({ size: () => this.size, version: () => this.version, get: i => this.getAt(i), add: (i, v) => this.addAt(i, v), set: (i, v) => this.setAt(i, v), remove: i => this.removeAt(i) }, startIndex); }\n  getAt(index: number): T { return this.nodeAt(index).value; }\n  setAt(index: number, value: T): T { const node = this.nodeAt(index); const old = node.value; node.value = value; this.version++; return old; }\n  addAt(index: number, value: T): void { if (!Number.isInteger(index) || index < 0 || index > this.length) throw new RangeError(`Index out of bounds: ${index}`); if (index === 0) return this.addFirst(value); if (index === this.length) return this.addLast(value); const next = this.nodeAt(index); const node = new LinkedNode(value); const prev = next.previous; node.previous = prev; node.next = next; if (prev) prev.next = node; next.previous = node; this.length++; this.version++; }\n  removeAt(index: number): T { const node = this.nodeAt(index); if (node === this.head) return this.removeFirst()!; if (node === this.tail) return this.removeLast()!; node.previous!.next = node.next; node.next!.previous = node.previous; this.length--; this.version++; return node.value; }\n  private nodeAt(index: number): LinkedNode<T> { if (!Number.isInteger(index) || index < 0 || index >= this.length) throw new RangeError(`Index out of bounds: ${index}`); let node: LinkedNode<T> | undefined; if (index < this.length / 2) { node = this.head; for (let i=0;i<index;i++) node=node!.next; } else { node = this.tail; for (let i=this.length-1;i>index;i--) node=node!.previous; } return node!; }
   *[Symbol.iterator](): Iterator<T> { let node = this.head; while (node) { yield node.value; node = node.next; } }
 }
 
