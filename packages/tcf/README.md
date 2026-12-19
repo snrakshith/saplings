@@ -65,7 +65,7 @@ pnpm --filter @saplings/tcf run typecheck
 
 ### Contracts and iterators
 
-The package exports structural contracts: `IterableCollection`, `List`, `SetCollection`, `MapCollection`, `QueueCollection`, and `DequeCollection`. `ArrayListIterator` provides bidirectional traversal over a supplied array snapshot. `ArrayList.listIterator()` and `LinkedList.listIterator()` provide mutable, fail-fast iterators with `add`, `set`, and `remove`:
+The package exports structural contracts: `IterableCollection`, `List`, `SetCollection`, `MapCollection`, `QueueCollection`, and `DequeCollection`, plus reusable `AbstractCollection`, `AbstractList`, `AbstractSet`, and `AbstractMap` base classes. `ArrayListIterator` provides bidirectional traversal over a supplied array snapshot. `ArrayList.listIterator()` and `LinkedList.listIterator()` provide mutable, fail-fast iterators with `add`, `set`, and `remove`:
 
 ```ts
 import { ArrayListIterator } from "@saplings/tcf";
@@ -80,7 +80,7 @@ iterator.next();     // "b"
 
 ### Stream pipelines
 
-`stream(iterable)` creates a lazy, single-use pipeline. Intermediate operations include `map`, `filter`, `flatMap`, `distinct`, `sorted`, `take`, and `skip`. Terminal operations include `toArray`, `reduce`, `forEach`, `findFirst`, `anyMatch`, `allMatch`, `count`, and `groupBy`.
+`stream(iterable)` creates a lazy, single-use pipeline. Intermediate operations include `map`, `filter`, `flatMap`, `distinct`, `sorted`, `take`, and `skip`. Terminal operations include `toArray`, `toSet`, `toMap`, `partition`, `joining`, `min`, `max`, `reduce`, `forEach`, `findFirst`, `anyMatch`, `allMatch`, `count`, and `groupBy`.
 
 ```ts
 import { stream } from "@saplings/tcf";
@@ -97,11 +97,11 @@ A stream is consumed once. Calling another terminal operation on the same stream
 
 `naturalOrder`, `reverseOrder`, `comparing`, `thenComparing`, `nullsFirst`, and `nullsLast` help compose deterministic sort rules. Supply explicit comparators for domain objects and values that do not share JavaScript's primitive ordering semantics.
 
-## Complexity and semantic notes
+`MultiMap<K, V>` stores unique values per key; `BiMap<K, V>` enforces unique values and supports reverse lookup with `getKey`. `TreeMap.subMap` and `TreeSet.range` return inclusive range snapshots.\n\n## Complexity and semantic notes
 
 - Array-backed list insertion/removal at arbitrary positions is O(n).
 - Queue head removal is amortized O(1); the deque uses a circular buffer with amortized O(1) operations at both ends. The linked list uses doubly linked nodes with O(1) end operations.
 - Hash-based collections delegate equality and key semantics to native `Map`/`Set` (SameValueZero; object keys use identity).
-- Tree collections maintain sorted views using comparators; their current array/sort-based implementation is not intended for high-volume O(log n) workloads.
+- TreeSet and TreeMap use AVL trees, providing O(log n) lookup, insertion and deletion while retaining comparator-sorted iteration. Range queries currently return snapshots rather than live backed views.
 - Immutable wrappers protect collection structure, not nested objects.
 - Streams are lazy between intermediate operations and single-use; `sorted` and `groupBy` necessarily materialize data.
