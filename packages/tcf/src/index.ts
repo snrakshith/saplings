@@ -1,3 +1,4 @@
+import type { List, SetCollection, MapCollection, QueueCollection, DequeCollection } from "./contracts.js";
 import { MutableListIterator } from "./iterators.js";
 /**
  * TypeScript collection primitives inspired by Java's Collection Framework.
@@ -17,7 +18,7 @@ const defaultCompare = <T>(a: T, b: T): number => {
   return 0;
 };
 
-export class ArrayList<T> implements Iterable<T> {
+export class ArrayList<T> implements List<T> {
   private version = 0;
   private items: T[];
   constructor(values: Iterable<T> = []) { this.items = Array.from(values); }
@@ -48,7 +49,7 @@ class LinkedNode<T> {
 }
 
 /** Doubly linked list with O(1) insertion/removal at either end. */
-export class LinkedList<T> implements Iterable<T> {
+export class LinkedList<T> implements List<T> {
   private version = 0;
   private head?: LinkedNode<T>;
   private tail?: LinkedNode<T>;
@@ -91,6 +92,9 @@ export class LinkedList<T> implements Iterable<T> {
   clear(): void { if (this.length) { this.head = undefined; this.tail = undefined; this.length = 0; this.version++; } }
   toArray(): T[] { return [...this]; }
   listIterator(startIndex = 0): MutableListIterator<T> { return new MutableListIterator({ size: () => this.size, version: () => this.version, get: i => this.getAt(i), add: (i, v) => this.addAt(i, v), set: (i, v) => this.setAt(i, v), remove: i => this.removeAt(i) }, startIndex); }
+  get(index: number): T { return this.getAt(index); }
+  set(index: number, value: T): T { return this.setAt(index,value); }
+  indexOf(value: T): number { let i=0; for(const item of this){if(Object.is(item,value)||item===value)return i;i++;}return -1; }
   getAt(index: number): T { return this.nodeAt(index).value; }
   setAt(index: number, value: T): T { const node = this.nodeAt(index); const old = node.value; node.value = value; this.version++; return old; }
   addAt(index: number, value: T): void { if (!Number.isInteger(index) || index < 0 || index > this.length) throw new RangeError(`Index out of bounds: ${index}`); if (index === 0) return this.addFirst(value); if (index === this.length) return this.addLast(value); const next = this.nodeAt(index); const node = new LinkedNode(value); const prev = next.previous; node.previous = prev; node.next = next; if (prev) prev.next = node; next.previous = node; this.length++; this.version++; }
@@ -111,7 +115,7 @@ export class Stack<T> implements Iterable<T> {
   [Symbol.iterator](): Iterator<T> { return this.items[Symbol.iterator](); }
 }
 
-export class Queue<T> implements Iterable<T> {
+export class Queue<T> implements QueueCollection<T> {
   private readonly items: T[] = [];
   private head = 0;
   get size(): number { return this.items.length - this.head; }
@@ -121,13 +125,14 @@ export class Queue<T> implements Iterable<T> {
   dequeue(): T | undefined { if (this.isEmpty) return undefined; const value = this.items[this.head++]; if (this.head > 64 && this.head * 2 >= this.items.length) { this.items.splice(0, this.head); this.head = 0; } return value; }
   poll(): T | undefined { return this.dequeue(); }
   peek(): T | undefined { return this.items[this.head]; }
+  contains(value:T):boolean { for(const item of this) if(Object.is(item,value)||item===value)return true; return false; }
   clear(): void { this.items.length = 0; this.head = 0; }
   toArray(): T[] { return this.items.slice(this.head); }
   *[Symbol.iterator](): Iterator<T> { for (let i = this.head; i < this.items.length; i++) yield this.items[i]!; }
 }
 
 /** Circular-buffer deque. Both-end insertion and removal are amortized O(1). */
-export class Deque<T> implements Iterable<T> {
+export class Deque<T> implements DequeCollection<T> {
   private buffer: (T | undefined)[] = new Array(16);
   private head = 0;
   private length = 0;
@@ -135,6 +140,12 @@ export class Deque<T> implements Iterable<T> {
   get isEmpty(): boolean { return this.length === 0; }
   addFirst(value: T): void { this.ensureCapacity(); this.head = (this.head - 1 + this.buffer.length) % this.buffer.length; this.buffer[this.head] = value; this.length++; }
   addLast(value: T): void { this.ensureCapacity(); this.buffer[(this.head + this.length) % this.buffer.length] = value; this.length++; }
+  offer(value:T):boolean { this.addLast(value); return true; }
+  poll():T|undefined { return this.removeFirst(); }
+  peek():T|undefined { return this.peekFirst(); }
+  pollFirst():T|undefined { return this.removeFirst(); }
+  pollLast():T|undefined { return this.removeLast(); }
+  contains(value:T):boolean { for(const item of this) if(Object.is(item,value)||item===value)return true; return false; }
   offerFirst(value: T): boolean { this.addFirst(value); return true; }
   offerLast(value: T): boolean { this.addLast(value); return true; }
   removeFirst(): T | undefined {
@@ -164,7 +175,7 @@ export class Deque<T> implements Iterable<T> {
   }
 }
 
-export class HashSet<T> implements Iterable<T> {
+export class HashSet<T> implements SetCollection<T> {
   protected readonly values: Set<T>;
   constructor(items: Iterable<T> = []) { this.values = new Set(items); }
   get size(): number { return this.values.size; }
@@ -206,7 +217,7 @@ export class AvlTreeMap<K, V> implements Iterable<[K, V]> {
   private removeSuccessor(n:Node<K,V>,key:K):Node<K,V>|undefined{const c=this.compare(key,n.key);if(c<0)n.left=this.removeSuccessor(n.left!,key);else if(c>0)n.right=this.removeSuccessor(n.right!,key);else return n.right;return this.balance(n);}
 }
 interface Node<K,V>{key:K;value:V;height:number;left?:Node<K,V>;right?:Node<K,V>;}
-export class TreeSet<T> implements Iterable<T> {
+export class TreeSet<T> implements SetCollection<T> {
   private readonly tree: AvlTreeMap<T, true>;
   constructor(private readonly compare: Comparator<T> = defaultCompare, items: Iterable<T> = []) { this.tree = new AvlTreeMap(compare); for (const item of items) this.add(item); }
   get size(): number { return this.tree.size; }
@@ -223,7 +234,7 @@ export class TreeSet<T> implements Iterable<T> {
   [Symbol.iterator](): Iterator<T> { return this.toArray()[Symbol.iterator](); }
 }
 
-export class HashMap<K, V> implements Iterable<[K, V]> {
+export class HashMap<K, V> implements MapCollection<K,V> {
   protected readonly values: Map<K, V>;
   constructor(entries: Iterable<readonly [K, V]> = []) { this.values = new Map(entries); }
   get size(): number { return this.values.size; }
@@ -245,7 +256,7 @@ export class HashMap<K, V> implements Iterable<[K, V]> {
 }
 export class LinkedHashMap<K, V> extends HashMap<K, V> {}
 
-export class TreeMap<K, V> implements Iterable<[K, V]> {
+export class TreeMap<K, V> implements MapCollection<K,V> {
   private readonly tree: AvlTreeMap<K,V>;
   constructor(private readonly compare: Comparator<K> = defaultCompare, entries: Iterable<readonly [K, V]> = []) { this.tree = new AvlTreeMap(compare,entries); }
   get size(): number { return this.tree.size; }
