@@ -60,3 +60,48 @@ console.log(queue.poll()); // first
 pnpm --filter @saplings/collections run build
 pnpm --filter @saplings/collections run typecheck
 ```
+
+## Extended APIs
+
+### Contracts and iterators
+
+The package exports structural contracts: `IterableCollection`, `List`, `SetCollection`, `MapCollection`, `QueueCollection`, and `DequeCollection`. `ArrayListIterator` provides bidirectional traversal over a supplied array snapshot:
+
+```ts
+import { ArrayListIterator } from "@saplings/collections";
+const iterator = new ArrayListIterator(["a", "b", "c"], 2);
+iterator.previous(); // "b"
+iterator.next();     // "b"
+```
+
+### Immutable snapshots
+
+`ImmutableList`, `ImmutableSet`, and `ImmutableMap` expose read-only operations and copy their input at construction. They do not deep-freeze objects stored as values; object references remain the caller's objects.
+
+### Stream pipelines
+
+`stream(iterable)` creates a lazy, single-use pipeline. Intermediate operations include `map`, `filter`, `flatMap`, `distinct`, `sorted`, `take`, and `skip`. Terminal operations include `toArray`, `reduce`, `forEach`, `findFirst`, `anyMatch`, `allMatch`, `count`, and `groupBy`.
+
+```ts
+import { stream } from "@saplings/collections";
+const total = stream([1, 2, 2, 3, 4])
+  .filter(value => value % 2 === 0)
+  .distinct()
+  .map(value => value * 10)
+  .reduce((sum, value) => sum + value, 0); // 60
+```
+
+A stream is consumed once. Calling another terminal operation on the same stream throws, preventing accidental reuse of exhausted iterators.
+
+### Comparator helpers
+
+`naturalOrder`, `reverseOrder`, `comparing`, `thenComparing`, `nullsFirst`, and `nullsLast` help compose deterministic sort rules. Supply explicit comparators for domain objects and values that do not share JavaScript's primitive ordering semantics.
+
+## Complexity and semantic notes
+
+- Array-backed list insertion/removal at arbitrary positions is O(n).
+- Queue head removal is amortized O(1); the current deque and linked-list implementations are array-backed and end operations that shift the array are O(n).
+- Hash-based collections delegate equality and key semantics to native `Map`/`Set` (SameValueZero; object keys use identity).
+- Tree collections maintain sorted views using comparators; their current array/sort-based implementation is not intended for high-volume O(log n) workloads.
+- Immutable wrappers protect collection structure, not nested objects.
+- Streams are lazy between intermediate operations and single-use; `sorted` and `groupBy` necessarily materialize data.
