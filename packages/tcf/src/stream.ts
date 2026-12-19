@@ -49,6 +49,12 @@ export class CollectionStream<T> implements Iterable<T> {
   allMatch(predicate: (value: T) => boolean): boolean { for (const value of this.iterate()) if (!predicate(value)) return false; return true; }
   count(): number { let n = 0; for (const _ of this.iterate()) n++; return n; }
   toArray(): T[] { return Array.from(this.iterate()); }
+  toSet(): Set<T> { return new Set(this.iterate()); }
+  toMap<K, V>(keySelector: (value: T) => K, valueSelector: (value: T) => V): Map<K, V> { const result = new Map<K,V>(); for (const value of this.iterate()) result.set(keySelector(value), valueSelector(value)); return result; }
+  partition(predicate: (value: T) => boolean): [T[], T[]] { const yes:T[]=[]; const no:T[]=[]; for (const value of this.iterate()) (predicate(value)?yes:no).push(value); return [yes,no]; }
+  joining(separator = "", prefix = "", suffix = ""): string { return prefix + Array.from(this.iterate(), value => String(value)).join(separator) + suffix; }
+  min(compare: Comparator<T>): T | undefined { let found=false; let result:T|undefined; for (const value of this.iterate()) if(!found||compare(value,result as T)<0){found=true;result=value;} return result; }
+  max(compare: Comparator<T>): T | undefined { let found=false; let result:T|undefined; for (const value of this.iterate()) if(!found||compare(value,result as T)>0){found=true;result=value;} return result; }
   groupBy<K>(keySelector: (value: T) => K): Map<K, T[]> {
     const groups = new Map<K, T[]>();
     for (const value of this.iterate()) { const key = keySelector(value); const group = groups.get(key) ?? []; group.push(value); groups.set(key, group); }

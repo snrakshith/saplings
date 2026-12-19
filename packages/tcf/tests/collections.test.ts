@@ -181,3 +181,54 @@ describe("TCF abstract collection foundations", () => {
     expect(values.toArray()).toEqual([3]);
   });
 });
+
+
+describe("TCF ordered AVL collections", () => {
+  it("keeps sorted order and supports replacement and deletion", () => {
+    const map = new TreeMap<number,string>((a,b)=>a-b);
+    for (const key of [40,20,60,10,30,50,70,25,35,45,55]) map.set(key,String(key));
+    expect(map.keys()).toEqual([10,20,25,30,35,40,45,50,55,60,70]);
+    expect(map.put(30,"thirty")).toBe("30");
+    expect(map.delete(40)).toBe(true);
+    expect(map.keys()).toEqual([10,20,25,30,35,45,50,55,60,70]);
+    expect(map.firstKey()).toBe(10);
+    expect(map.lastKey()).toBe(70);
+  });
+  it("keeps TreeSet unique and comparator ordered", () => {
+    const set=new TreeSet<number>((a,b)=>a-b,[9,2,7,1,8,3,2]);
+    expect(set.toArray()).toEqual([1,2,3,7,8,9]);
+    expect(set.delete(7)).toBe(true);
+    expect(set.toArray()).toEqual([1,2,3,8,9]);
+  });
+});
+describe("TCF map extensions", () => {
+  it("supports MultiMap value sets and key cleanup", async () => {
+    const {MultiMap}=await import("../src/index.js");
+    const map=new MultiMap<string,number>();
+    map.add("a",1);map.add("a",2);map.add("a",2);
+    expect(map.get("a")).toEqual([1,2]);
+    expect(map.delete("a",1)).toBe(true);
+    expect(map.delete("a",2)).toBe(true);
+    expect(map.has("a")).toBe(false);
+  });
+  it("enforces BiMap reverse uniqueness", async () => {
+    const {BiMap}=await import("../src/index.js");
+    const map=new BiMap<string,number>();map.set("one",1).set("two",2);
+    expect(map.getKey(2)).toBe("two");
+    expect(()=>map.set("three",2)).toThrow("BiMap value already belongs to another key");
+    map.set("one",3);
+    expect(map.getKey(1)).toBeUndefined();
+    expect(map.getKey(3)).toBe("one");
+  });
+});
+describe("TCF stream collectors", () => {
+  it("supports partition, map, set, joining and extrema terminals", async () => {
+    const {stream}=await import("../src/index.js");
+    expect(stream([1,2,3,4]).partition(n=>n%2===0)).toEqual([[2,4],[1,3]]);
+    expect([...stream(["a","bb"]).toMap(v=>v.length,v=>v)]).toEqual([[1,"a"],[2,"bb"]]);
+    expect([...stream([1,1,2]).toSet()]).toEqual([1,2]);
+    expect(stream(["a","b"]).joining(",","[","]")).toBe("[a,b]");
+    expect(stream([4,2,9]).min((a,b)=>a-b)).toBe(2);
+    expect(stream([4,2,9]).max((a,b)=>a-b)).toBe(9);
+  });
+});
