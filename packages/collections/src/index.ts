@@ -33,29 +33,61 @@ export class ArrayList<T> implements Iterable<T> {
   clear(): void { this.items = []; }
   toArray(): T[] { return [...this.items]; }
   forEach(callback: (value: T, index: number) => void): void { this.items.forEach(callback); }
+  listIterator(startIndex = 0): ArrayListIterator<T> { return new ArrayListIterator(this.items, startIndex); }
   [Symbol.iterator](): Iterator<T> { return this.items[Symbol.iterator](); }
   private checkIndex(i: number): void { if (!Number.isInteger(i) || i < 0 || i >= this.size) throw new RangeError(`Index out of bounds: ${i}`); }
   private checkInsertIndex(i: number): void { if (!Number.isInteger(i) || i < 0 || i > this.size) throw new RangeError(`Index out of bounds: ${i}`); }
 }
 
+class LinkedNode<T> {
+  next?: LinkedNode<T>;
+  previous?: LinkedNode<T>;
+  constructor(public value: T) {}
+}
+
+/** Doubly linked list with O(1) insertion/removal at either end. */
 export class LinkedList<T> implements Iterable<T> {
-  private items: T[];
-  constructor(values: Iterable<T> = []) { this.items = Array.from(values); }
-  get size(): number { return this.items.length; }
-  get isEmpty(): boolean { return !this.size; }
-  add(value: T): void { this.items.push(value); }
-  addFirst(value: T): void { this.items.unshift(value); }
-  addLast(value: T): void { this.items.push(value); }
-  getFirst(): T | undefined { return this.items[0]; }
-  getLast(): T | undefined { return this.items.at(-1); }
-  removeFirst(): T | undefined { return this.items.shift(); }
-  removeLast(): T | undefined { return this.items.pop(); }
+  private head?: LinkedNode<T>;
+  private tail?: LinkedNode<T>;
+  private length = 0;
+  constructor(values: Iterable<T> = []) { for (const value of values) this.addLast(value); }
+  get size(): number { return this.length; }
+  get isEmpty(): boolean { return this.length === 0; }
+  add(value: T): boolean { this.addLast(value); return true; }
+  addFirst(value: T): void {
+    const node = new LinkedNode(value);
+    node.next = this.head;
+    if (this.head) this.head.previous = node; else this.tail = node;
+    this.head = node; this.length++;
+  }
+  addLast(value: T): void {
+    const node = new LinkedNode(value);
+    node.previous = this.tail;
+    if (this.tail) this.tail.next = node; else this.head = node;
+    this.tail = node; this.length++;
+  }
+  getFirst(): T | undefined { return this.head?.value; }
+  getLast(): T | undefined { return this.tail?.value; }
+  removeFirst(): T | undefined {
+    if (!this.head) return undefined;
+    const value = this.head.value;
+    this.head = this.head.next;
+    if (this.head) this.head.previous = undefined; else this.tail = undefined;
+    this.length--; return value;
+  }
+  removeLast(): T | undefined {
+    if (!this.tail) return undefined;
+    const value = this.tail.value;
+    this.tail = this.tail.previous;
+    if (this.tail) this.tail.next = undefined; else this.head = undefined;
+    this.length--; return value;
+  }
   peek(): T | undefined { return this.getFirst(); }
   poll(): T | undefined { return this.removeFirst(); }
-  contains(value: T): boolean { return this.items.includes(value); }
-  clear(): void { this.items = []; }
-  toArray(): T[] { return [...this.items]; }
-  [Symbol.iterator](): Iterator<T> { return this.items[Symbol.iterator](); }
+  contains(value: T): boolean { for (const item of this) if (Object.is(item, value) || item === value) return true; return false; }
+  clear(): void { this.head = undefined; this.tail = undefined; this.length = 0; }
+  toArray(): T[] { return [...this]; }
+  *[Symbol.iterator](): Iterator<T> { let node = this.head; while (node) { yield node.value; node = node.next; } }
 }
 
 export class Stack<T> implements Iterable<T> {
