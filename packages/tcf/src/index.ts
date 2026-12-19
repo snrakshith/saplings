@@ -25,7 +25,7 @@ export class ArrayList<T> implements Iterable<T> {
   get isEmpty(): boolean { return this.size === 0; }
   add(value: T): boolean { this.items.push(value); this.version++; return true; }
   addAt(index: number, value: T): void { this.checkInsertIndex(index); this.items.splice(index, 0, value); this.version++; }
-  addAll(values: Iterable<T>): boolean { const next = Array.from(values); this.items.push(...next); return next.length > 0; }
+  addAll(values: Iterable<T>): boolean { const next = Array.from(values); this.items.push(...next); if (next.length) this.version++; return next.length > 0; }
   get(index: number): T { this.checkIndex(index); return this.items[index]!; }
   set(index: number, value: T): T { this.checkIndex(index); const old = this.items[index]!; this.items[index] = value; this.version++; return old; }
   removeAt(index: number): T { this.checkIndex(index); const value = this.items.splice(index, 1)[0]!; this.version++; return value; }
@@ -83,7 +83,7 @@ export class LinkedList<T> implements Iterable<T> {
     const value = this.tail.value;
     this.tail = this.tail.previous;
     if (this.tail) this.tail.next = undefined; else this.head = undefined;
-    this.length--; return value;
+    this.length--; this.version++; return value;
   }
   peek(): T | undefined { return this.getFirst(); }
   poll(): T | undefined { return this.removeFirst(); }

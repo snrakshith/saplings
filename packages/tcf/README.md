@@ -65,7 +65,7 @@ pnpm --filter @saplings/tcf run typecheck
 
 ### Contracts and iterators
 
-The package exports structural contracts: `IterableCollection`, `List`, `SetCollection`, `MapCollection`, `QueueCollection`, and `DequeCollection`. `ArrayListIterator` provides bidirectional traversal over a supplied array snapshot:
+The package exports structural contracts: `IterableCollection`, `List`, `SetCollection`, `MapCollection`, `QueueCollection`, and `DequeCollection`. `ArrayListIterator` provides bidirectional traversal over a supplied array snapshot. `ArrayList.listIterator()` and `LinkedList.listIterator()` provide mutable, fail-fast iterators with `add`, `set`, and `remove`:
 
 ```ts
 import { ArrayListIterator } from "@saplings/tcf";

@@ -123,3 +123,61 @@ describe("TCF ring-buffer deque", () => {
     expect(deque.removeFirst()).toBe(-17);
   });
 });
+
+
+describe("TCF mutable fail-fast list iterators", () => {
+  it("supports cursor-aware add, set and remove on ArrayList", () => {
+    const list = new ArrayList([1, 2, 3]);
+    const it = list.listIterator(1);
+    expect(it.next().value).toBe(2);
+    it.set(20);
+    it.add(25);
+    expect(it.previous().value).toBe(25);
+    it.remove();
+    expect(list.toArray()).toEqual([1, 20, 3]);
+    expect(it.nextIndex()).toBe(2);
+  });
+  it("mutates LinkedList nodes through its iterator", () => {
+    const list = new LinkedList([1, 3]);
+    const it = list.listIterator(1);
+    it.add(2);
+    expect(it.previous().value).toBe(2);
+    it.set(22);
+    expect(it.next().value).toBe(22);
+    it.remove();
+    expect(list.toArray()).toEqual([1, 3]);
+  });
+  it("rejects illegal iterator mutation and external structural changes", () => {
+    const list = new ArrayList([1, 2]);
+    const it = list.listIterator();
+    expect(() => it.remove()).toThrow();
+    it.next();
+    list.add(3);
+    expect(() => it.next()).toThrow("Concurrent modification detected");
+  });
+});
+
+describe("TCF abstract collection foundations", () => {
+  it("provides reusable bulk operations through an abstract list", async () => {
+    const { AbstractList } = await import("../src/index.js");
+    class TinyList<T> extends AbstractList<T> {
+      private values: T[] = [];
+      get size() { return this.values.length; }
+      get(index: number) { if(index<0||index>=this.size) throw new RangeError(); return this.values[index]!; }
+      set(index: number, value: T) { const old=this.get(index); this.values[index]=value; return old; }
+      addAt(index: number, value: T) { this.values.splice(index,0,value); }
+      removeAt(index: number) { return this.values.splice(index,1)[0]!; }
+      indexOf(value: T) { return this.values.indexOf(value); }
+      clear() { this.values=[]; }
+      toArray() { return [...this.values]; }
+      [Symbol.iterator]() { return this.values[Symbol.iterator](); }
+    }
+    const values = new TinyList<number>();
+    values.addAll([1, 2, 3]);
+    expect(values.containsAll([1, 3])).toBe(true);
+    values.retainAll([2, 3]);
+    expect(values.toArray()).toEqual([2, 3]);
+    values.removeAll([2]);
+    expect(values.toArray()).toEqual([3]);
+  });
+});
