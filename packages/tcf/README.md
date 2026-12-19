@@ -1,4 +1,6 @@
-# TCF — TypeScript Collection Framework
+# @saplings/tcf
+
+TCF — TypeScript Collection Framework
 
 A dependency-free, TypeScript-first collection library inspired by Java's Collection Framework. It provides familiar data structures with generic types, iterability, predictable semantics, and no runtime dependencies.
 

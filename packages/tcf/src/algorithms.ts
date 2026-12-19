@@ -1,20 +1,25 @@
-import type { Comparator } from "./index.js";
+import type { Comparator } from './index.js';
 
 /** Common in-place and aggregate algorithms for ordinary arrays and iterables. */
 export class CollectionAlgorithms {
   static binarySearch<T>(values: readonly T[], target: T, compare: Comparator<T>): number {
-    let low = 0, high = values.length - 1;
+    let low = 0,
+      high = values.length - 1;
     while (low <= high) {
       const mid = low + Math.floor((high - low) / 2);
       const order = compare(values[mid]!, target);
       if (order === 0) return mid;
-      if (order < 0) low = mid + 1; else high = mid - 1;
+      if (order < 0) low = mid + 1;
+      else high = mid - 1;
     }
     return -(low + 1);
   }
-  static reverse<T>(values: T[]): T[] { values.reverse(); return values; }
+  static reverse<T>(values: T[]): T[] {
+    values.reverse();
+    return values;
+  }
   static rotate<T>(values: T[], distance: number): T[] {
-    if (!Number.isInteger(distance)) throw new RangeError("Rotation distance must be an integer");
+    if (!Number.isInteger(distance)) throw new RangeError('Rotation distance must be an integer');
     if (!values.length) return values;
     const shift = ((distance % values.length) + values.length) % values.length;
     if (shift) values.unshift(...values.splice(values.length - shift, shift));
@@ -23,7 +28,8 @@ export class CollectionAlgorithms {
   static shuffle<T>(values: T[], random: () => number = Math.random): T[] {
     for (let i = values.length - 1; i > 0; i--) {
       const sample = random();
-      if (!(sample >= 0 && sample < 1)) throw new RangeError("Random source must return a value in [0, 1)");
+      if (!(sample >= 0 && sample < 1))
+        throw new RangeError('Random source must return a value in [0, 1)');
       const j = Math.floor(sample * (i + 1));
       [values[i], values[j]] = [values[j]!, values[i]!];
     }
@@ -37,14 +43,21 @@ export class CollectionAlgorithms {
   static min<T>(values: Iterable<T>, compare: Comparator<T>): T | undefined {
     let result: T | undefined;
     let found = false;
-    for (const value of values) if (!found || compare(value, result as T) < 0) { result = value; found = true; }
+    for (const value of values)
+      if (!found || compare(value, result as T) < 0) {
+        result = value;
+        found = true;
+      }
     return result;
   }
   static max<T>(values: Iterable<T>, compare: Comparator<T>): T | undefined {
     let result: T | undefined;
     let found = false;
-    for (const value of values) if (!found || compare(value, result as T) > 0) { result = value; found = true; }
+    for (const value of values)
+      if (!found || compare(value, result as T) > 0) {
+        result = value;
+        found = true;
+      }
     return result;
   }
 }
-
