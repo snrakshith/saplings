@@ -1,3 +1,5 @@
+import type { Comparator } from "./index.js";
+
 /** Common in-place and aggregate algorithms for ordinary arrays and iterables. */
 export class CollectionAlgorithms {
   static binarySearch<T>(values: readonly T[], target: T, compare: Comparator<T>): number {
