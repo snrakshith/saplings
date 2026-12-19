@@ -107,3 +107,19 @@ describe("linked list node invariants", () => {
     expect(array.listIterator(1).previous().value).toBe(7);
   });
 });
+
+
+describe("TCF ring-buffer deque", () => {
+  it("preserves order across wraparound, growth and both-end removals", () => {
+    const deque = new Deque<number>();
+    for (let i = 0; i < 40; i++) deque.addLast(i);
+    for (let i = 0; i < 17; i++) expect(deque.removeFirst()).toBe(i);
+    for (let i = 40; i < 70; i++) deque.addLast(i);
+    for (let i = 16; i >= 0; i--) deque.addFirst(-i - 1);
+    expect(deque.peekFirst()).toBe(-17);
+    expect(deque.peekLast()).toBe(69);
+    expect(deque.toArray()).toHaveLength(70);
+    expect(deque.removeLast()).toBe(69);
+    expect(deque.removeFirst()).toBe(-17);
+  });
+});

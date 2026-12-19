@@ -118,21 +118,42 @@ export class Queue<T> implements Iterable<T> {
   *[Symbol.iterator](): Iterator<T> { for (let i = this.head; i < this.items.length; i++) yield this.items[i]!; }
 }
 
+/** Circular-buffer deque. Both-end insertion and removal are amortized O(1). */
 export class Deque<T> implements Iterable<T> {
-  private readonly items: T[] = [];
-  get size(): number { return this.items.length; }
-  get isEmpty(): boolean { return !this.size; }
-  addFirst(value: T): void { this.items.unshift(value); }
-  addLast(value: T): void { this.items.push(value); }
+  private buffer: (T | undefined)[] = new Array(16);
+  private head = 0;
+  private length = 0;
+  get size(): number { return this.length; }
+  get isEmpty(): boolean { return this.length === 0; }
+  addFirst(value: T): void { this.ensureCapacity(); this.head = (this.head - 1 + this.buffer.length) % this.buffer.length; this.buffer[this.head] = value; this.length++; }
+  addLast(value: T): void { this.ensureCapacity(); this.buffer[(this.head + this.length) % this.buffer.length] = value; this.length++; }
   offerFirst(value: T): boolean { this.addFirst(value); return true; }
   offerLast(value: T): boolean { this.addLast(value); return true; }
-  removeFirst(): T | undefined { return this.items.shift(); }
-  removeLast(): T | undefined { return this.items.pop(); }
-  peekFirst(): T | undefined { return this.items[0]; }
-  peekLast(): T | undefined { return this.items.at(-1); }
-  clear(): void { this.items.length = 0; }
-  toArray(): T[] { return [...this.items]; }
-  [Symbol.iterator](): Iterator<T> { return this.items[Symbol.iterator](); }
+  removeFirst(): T | undefined {
+    if (!this.length) return undefined;
+    const value = this.buffer[this.head]; this.buffer[this.head] = undefined;
+    this.head = (this.head + 1) % this.buffer.length; this.length--;
+    if (!this.length) this.head = 0;
+    return value;
+  }
+  removeLast(): T | undefined {
+    if (!this.length) return undefined;
+    const index = (this.head + this.length - 1) % this.buffer.length;
+    const value = this.buffer[index]; this.buffer[index] = undefined; this.length--;
+    if (!this.length) this.head = 0;
+    return value;
+  }
+  peekFirst(): T | undefined { return this.length ? this.buffer[this.head] : undefined; }
+  peekLast(): T | undefined { return this.length ? this.buffer[(this.head + this.length - 1) % this.buffer.length] : undefined; }
+  clear(): void { this.buffer = new Array(16); this.head = 0; this.length = 0; }
+  toArray(): T[] { return Array.from({ length: this.length }, (_, i) => this.buffer[(this.head + i) % this.buffer.length] as T); }
+  *[Symbol.iterator](): Iterator<T> { for (let i = 0; i < this.length; i++) yield this.buffer[(this.head + i) % this.buffer.length] as T; }
+  private ensureCapacity(): void {
+    if (this.length < this.buffer.length) return;
+    const next: (T | undefined)[] = new Array(this.buffer.length * 2);
+    for (let i = 0; i < this.length; i++) next[i] = this.buffer[(this.head + i) % this.buffer.length];
+    this.buffer = next; this.head = 0;
+  }
 }
 
 export class HashSet<T> implements Iterable<T> {
@@ -237,6 +258,7 @@ export class Optional<T> {
 }
 
 export type { IterableCollection, List, SetCollection, MapCollection, QueueCollection, DequeCollection } from "./contracts.js";
+export { CollectionAlgorithms } from "./algorithms.js";
 export { ArrayListIterator } from "./iterators.js";
 export type { ListIterator } from "./iterators.js";
 export { ImmutableList, ImmutableSet, ImmutableMap } from "./immutable.js";
