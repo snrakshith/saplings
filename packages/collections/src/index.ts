@@ -9,8 +9,8 @@ const defaultCompare = <T>(a: T, b: T): number => {
   if (a === b) return 0;
   if (a == null) return -1;
   if (b == null) return 1;
-  if (a < b) return -1;
-  if (a > b) return 1;
+  if ((a as any) < (b as any)) return -1;
+  if ((a as any) > (b as any)) return 1;
   return 0;
 };
 
