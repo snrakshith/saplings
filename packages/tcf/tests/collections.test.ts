@@ -232,3 +232,22 @@ describe("TCF stream collectors", () => {
     expect(stream([4,2,9]).max((a,b)=>a-b)).toBe(9);
   });
 });
+
+
+describe("TCF Optional completion", () => {
+  it("supports filter, flatMap, or, stream and typed throw", () => {
+    expect(Optional.of(4).filter(v=>v>2).get()).toBe(4);
+    expect(Optional.of(4).filter(v=>v>5).isEmpty).toBe(true);
+    expect(Optional.of(4).flatMap(v=>Optional.of(String(v))).get()).toBe("4");
+    expect(Optional.empty<number>().or(()=>Optional.of(9)).get()).toBe(9);
+    expect([...Optional.of("x").stream()]).toEqual(["x"]);
+    expect(()=>Optional.empty().orElseThrow(()=>new TypeError("missing"))).toThrow(TypeError);
+  });
+});
+describe("TCF randomized AVL consistency", () => {
+  it("matches sorted native Map state through deterministic insert/delete cycles", () => {
+    const tree=new TreeMap<number,number>((a,b)=>a-b);const reference=new Map<number,number>();
+    let seed=71;const random=()=>{seed=(seed*48271)%2147483647;return seed;};
+    for(let i=0;i<600;i++){const key=random()%130;if(random()%3===0){tree.delete(key);reference.delete(key);}else{tree.set(key,i);reference.set(key,i);}expect(tree.keys()).toEqual([...reference.keys()].sort((a,b)=>a-b));}
+  });
+});

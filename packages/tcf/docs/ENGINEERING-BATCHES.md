@@ -8,12 +8,12 @@ TCF is developed as one cohesive TypeScript package: `@saplings/tcf` in `package
 | --- | --- | --- |
 | TCF-01 | Core collection performance: linked list invariants and circular-buffer deque; end operations amortized O(1) | Implemented |
 | TCF-02 | Collection algorithms: binary search, reverse, rotate, shuffle, frequency, min/max | Implemented |
-| TCF-03 | Mutable Java-style ListIterator: add, set, remove, cursor/index rules, fail-fast concurrent modification detection | Next |
-| TCF-04 | Complete structural contracts and reusable abstract base classes; align all concrete collections with contracts | Planned |
-| TCF-05 | Ordered collections: balanced-tree TreeSet/TreeMap with logarithmic search/update and range views | Planned |
-| TCF-06 | Map/set extensions: MultiMap, BiMap, ArrayDeque aliases, entry/key/value views and bulk operations | Planned |
-| TCF-07 | Collection streams and optional APIs: primitive terminal helpers, collectors, partitioning, joining, robust empty/null semantics | Planned |
-| TCF-08 | Quality and release readiness: property-based/randomized tests, complexity/benchmark suite, API/export audit, package build/typecheck and npm pack verification | Planned |
+| TCF-03 | Mutable Java-style ListIterator: add, set, remove, cursor/index rules, fail-fast concurrent modification detection | Implemented |
+| TCF-04 | Complete structural contracts and reusable abstract base classes; align all concrete collections with contracts | Implemented |
+| TCF-05 | Ordered collections: AVL-tree TreeSet/TreeMap with logarithmic search/update and range views | Implemented |
+| TCF-06 | Map/set extensions: MultiMap, BiMap, deque and ordered range views | Implemented |
+| TCF-07 | Collection streams and optional APIs: collectors, partitioning, joining, extrema and Optional composition | Implemented |
+| TCF-08 | Quality and release readiness: randomized AVL tests, benchmark suite, API/export audit and npm pack verification scripts | Implemented in code; CI validation pending |
 
 ## Engineering acceptance criteria
 

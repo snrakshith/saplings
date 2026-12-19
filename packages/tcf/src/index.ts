@@ -219,6 +219,7 @@ export class TreeSet<T> implements Iterable<T> {
   last(): T | undefined { return this.tree.lastKey(); }
   clear(): void { this.tree.clear(); }
   toArray(): T[] { return this.tree.keys(); }
+  range(from: T, to: T): T[] { return this.toArray().filter(value => this.tree["compare"](value, from) >= 0 && this.tree["compare"](value, to) <= 0); }
   [Symbol.iterator](): Iterator<T> { return this.toArray()[Symbol.iterator](); }
 }
 
@@ -258,6 +259,7 @@ export class TreeMap<K, V> implements Iterable<[K, V]> {
   lastKey(): K | undefined { return this.tree.lastKey(); }
   keys(): K[] { return this.tree.keys(); }
   entries(): [K,V][] { return this.tree.entries(); }
+  subMap(from: K, to: K): [K,V][] { if(this.compare(from,to)>0) throw new RangeError("from key must not exceed to key"); return this.entries().filter(([key])=>this.compare(key,from)>=0&&this.compare(key,to)<=0); }
   clear(): void { this.tree.clear(); }
   [Symbol.iterator](): Iterator<[K,V]> { return this.tree[Symbol.iterator](); }
 }
@@ -290,6 +292,11 @@ export class Optional<T> {
   orElseGet(factory: () => T): T { return this.value === undefined ? factory() : this.value; }
   map<U>(fn: (value: T) => U): Optional<U> { return this.value === undefined ? Optional.empty() : Optional.ofNullable(fn(this.value)); }
   ifPresent(fn: (value: T) => void): void { if (this.value !== undefined) fn(this.value); }
+  filter(predicate: (value: T) => boolean): Optional<T> { return this.value === undefined || predicate(this.value) ? this : Optional.empty<T>(); }
+  flatMap<U>(fn: (value: T) => Optional<U>): Optional<U> { return this.value === undefined ? Optional.empty<U>() : fn(this.value); }
+  or(supplier: () => Optional<T>): Optional<T> { return this.value === undefined ? supplier() : this; }
+  orElseThrow<E extends Error>(factory: () => E = (() => new Error("No value present") as E)): T { if (this.value === undefined) throw factory(); return this.value; }
+  stream(): Iterable<T> { return this.value === undefined ? [] : [this.value]; }
 }
 
 export type { IterableCollection, List, SetCollection, MapCollection, QueueCollection, DequeCollection } from "./contracts.js";
@@ -301,3 +308,4 @@ export type { ListIterator, SnapshotListIterator } from "./iterators.js";
 export { ImmutableList, ImmutableSet, ImmutableMap } from "./immutable.js";
 export { CollectionStream, stream } from "./stream.js";
 export { naturalOrder, reverseOrder, comparing, thenComparing, nullsFirst, nullsLast } from "./comparators.js";
+export { MultiMap, BiMap } from "./maps.js";

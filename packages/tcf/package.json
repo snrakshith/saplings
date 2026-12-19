@@ -19,7 +19,9 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "benchmark": "node ./benchmarks/collections.bench.mjs",
+    "pack:check": "npm pack --dry-run"
   },
   "license": "MIT",
   "repository": {
