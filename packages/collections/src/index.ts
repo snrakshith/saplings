@@ -202,3 +202,10 @@ export class Optional<T> {
   map<U>(fn: (value: T) => U): Optional<U> { return this.value === undefined ? Optional.empty() : Optional.ofNullable(fn(this.value)); }
   ifPresent(fn: (value: T) => void): void { if (this.value !== undefined) fn(this.value); }
 }
+
+export type { IterableCollection, List, SetCollection, MapCollection, QueueCollection, DequeCollection } from "./contracts.js";
+export { ArrayListIterator } from "./iterators.js";
+export type { ListIterator } from "./iterators.js";
+export { ImmutableList, ImmutableSet, ImmutableMap } from "./immutable.js";
+export { CollectionStream, stream } from "./stream.js";
+export { naturalOrder, reverseOrder, comparing, thenComparing, nullsFirst, nullsLast } from "./comparators.js";
