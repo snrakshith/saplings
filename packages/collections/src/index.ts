@@ -1,0 +1,202 @@
+/**
+ * TypeScript collection primitives inspired by Java's Collection Framework.
+ * The classes use native TypeScript/JavaScript values and preserve insertion
+ * order unless their contract explicitly defines a different ordering.
+ */
+
+export type Comparator<T> = (a: T, b: T) => number;
+const defaultCompare = <T>(a: T, b: T): number => {
+  if (a === b) return 0;
+  if (a == null) return -1;
+  if (b == null) return 1;
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+};
+
+export class ArrayList<T> implements Iterable<T> {
+  private items: T[];
+  constructor(values: Iterable<T> = []) { this.items = Array.from(values); }
+  get size(): number { return this.items.length; }
+  get isEmpty(): boolean { return this.size === 0; }
+  add(value: T): boolean { this.items.push(value); return true; }
+  addAt(index: number, value: T): void { this.checkInsertIndex(index); this.items.splice(index, 0, value); }
+  addAll(values: Iterable<T>): boolean { const next = Array.from(values); this.items.push(...next); return next.length > 0; }
+  get(index: number): T { this.checkIndex(index); return this.items[index]!; }
+  set(index: number, value: T): T { this.checkIndex(index); const old = this.items[index]!; this.items[index] = value; return old; }
+  removeAt(index: number): T { this.checkIndex(index); return this.items.splice(index, 1)[0]!; }
+  remove(value: T): boolean { const i = this.items.indexOf(value); if (i < 0) return false; this.items.splice(i, 1); return true; }
+  contains(value: T): boolean { return this.items.includes(value); }
+  indexOf(value: T): number { return this.items.indexOf(value); }
+  clear(): void { this.items = []; }
+  toArray(): T[] { return [...this.items]; }
+  forEach(callback: (value: T, index: number) => void): void { this.items.forEach(callback); }
+  [Symbol.iterator](): Iterator<T> { return this.items[Symbol.iterator](); }
+  private checkIndex(i: number): void { if (!Number.isInteger(i) || i < 0 || i >= this.size) throw new RangeError(`Index out of bounds: ${i}`); }
+  private checkInsertIndex(i: number): void { if (!Number.isInteger(i) || i < 0 || i > this.size) throw new RangeError(`Index out of bounds: ${i}`); }
+}
+
+export class LinkedList<T> implements Iterable<T> {
+  private items: T[];
+  constructor(values: Iterable<T> = []) { this.items = Array.from(values); }
+  get size(): number { return this.items.length; }
+  get isEmpty(): boolean { return !this.size; }
+  add(value: T): void { this.items.push(value); }
+  addFirst(value: T): void { this.items.unshift(value); }
+  addLast(value: T): void { this.items.push(value); }
+  getFirst(): T | undefined { return this.items[0]; }
+  getLast(): T | undefined { return this.items.at(-1); }
+  removeFirst(): T | undefined { return this.items.shift(); }
+  removeLast(): T | undefined { return this.items.pop(); }
+  peek(): T | undefined { return this.getFirst(); }
+  poll(): T | undefined { return this.removeFirst(); }
+  contains(value: T): boolean { return this.items.includes(value); }
+  clear(): void { this.items = []; }
+  toArray(): T[] { return [...this.items]; }
+  [Symbol.iterator](): Iterator<T> { return this.items[Symbol.iterator](); }
+}
+
+export class Stack<T> implements Iterable<T> {
+  private readonly items: T[] = [];
+  get size(): number { return this.items.length; }
+  get isEmpty(): boolean { return !this.size; }
+  push(value: T): number { return this.items.push(value); }
+  pop(): T | undefined { return this.items.pop(); }
+  peek(): T | undefined { return this.items.at(-1); }
+  clear(): void { this.items.length = 0; }
+  toArray(): T[] { return [...this.items]; }
+  [Symbol.iterator](): Iterator<T> { return this.items[Symbol.iterator](); }
+}
+
+export class Queue<T> implements Iterable<T> {
+  private readonly items: T[] = [];
+  private head = 0;
+  get size(): number { return this.items.length - this.head; }
+  get isEmpty(): boolean { return this.size === 0; }
+  enqueue(value: T): number { return this.items.push(value); }
+  offer(value: T): boolean { this.enqueue(value); return true; }
+  dequeue(): T | undefined { if (this.isEmpty) return undefined; const value = this.items[this.head++]; if (this.head > 64 && this.head * 2 >= this.items.length) { this.items.splice(0, this.head); this.head = 0; } return value; }
+  poll(): T | undefined { return this.dequeue(); }
+  peek(): T | undefined { return this.items[this.head]; }
+  clear(): void { this.items.length = 0; this.head = 0; }
+  toArray(): T[] { return this.items.slice(this.head); }
+  *[Symbol.iterator](): Iterator<T> { for (let i = this.head; i < this.items.length; i++) yield this.items[i]!; }
+}
+
+export class Deque<T> implements Iterable<T> {
+  private readonly items: T[] = [];
+  get size(): number { return this.items.length; }
+  get isEmpty(): boolean { return !this.size; }
+  addFirst(value: T): void { this.items.unshift(value); }
+  addLast(value: T): void { this.items.push(value); }
+  offerFirst(value: T): boolean { this.addFirst(value); return true; }
+  offerLast(value: T): boolean { this.addLast(value); return true; }
+  removeFirst(): T | undefined { return this.items.shift(); }
+  removeLast(): T | undefined { return this.items.pop(); }
+  peekFirst(): T | undefined { return this.items[0]; }
+  peekLast(): T | undefined { return this.items.at(-1); }
+  clear(): void { this.items.length = 0; }
+  toArray(): T[] { return [...this.items]; }
+  [Symbol.iterator](): Iterator<T> { return this.items[Symbol.iterator](); }
+}
+
+export class HashSet<T> implements Iterable<T> {
+  protected readonly values: Set<T>;
+  constructor(items: Iterable<T> = []) { this.values = new Set(items); }
+  get size(): number { return this.values.size; }
+  get isEmpty(): boolean { return !this.size; }
+  add(value: T): boolean { const n = this.size; this.values.add(value); return this.size !== n; }
+  delete(value: T): boolean { return this.values.delete(value); }
+  remove(value: T): boolean { return this.delete(value); }
+  has(value: T): boolean { return this.values.has(value); }
+  contains(value: T): boolean { return this.has(value); }
+  clear(): void { this.values.clear(); }
+  toArray(): T[] { return [...this.values]; }
+  [Symbol.iterator](): Iterator<T> { return this.values[Symbol.iterator](); }
+}
+export class LinkedHashSet<T> extends HashSet<T> {}
+
+export class TreeSet<T> implements Iterable<T> {
+  private readonly values: T[] = [];
+  constructor(private readonly compare: Comparator<T> = defaultCompare, items: Iterable<T> = []) { for (const item of items) this.add(item); }
+  get size(): number { return this.values.length; }
+  get isEmpty(): boolean { return !this.size; }
+  add(value: T): boolean { if (this.has(value)) return false; this.values.push(value); this.values.sort(this.compare); return true; }
+  has(value: T): boolean { return this.values.some(v => this.compare(v, value) === 0); }
+  contains(value: T): boolean { return this.has(value); }
+  delete(value: T): boolean { const i = this.values.findIndex(v => this.compare(v, value) === 0); if (i < 0) return false; this.values.splice(i, 1); return true; }
+  first(): T | undefined { return this.values[0]; }
+  last(): T | undefined { return this.values.at(-1); }
+  clear(): void { this.values.length = 0; }
+  toArray(): T[] { return [...this.values]; }
+  [Symbol.iterator](): Iterator<T> { return this.values[Symbol.iterator](); }
+}
+
+export class HashMap<K, V> implements Iterable<[K, V]> {
+  protected readonly values: Map<K, V>;
+  constructor(entries: Iterable<readonly [K, V]> = []) { this.values = new Map(entries); }
+  get size(): number { return this.values.size; }
+  get isEmpty(): boolean { return !this.size; }
+  set(key: K, value: V): this { this.values.set(key, value); return this; }
+  put(key: K, value: V): V | undefined { const old = this.values.get(key); this.values.set(key, value); return old; }
+  get(key: K): V | undefined { return this.values.get(key); }
+  getOrDefault(key: K, fallback: V): V { return this.values.has(key) ? this.values.get(key)! : fallback; }
+  has(key: K): boolean { return this.values.has(key); }
+  containsKey(key: K): boolean { return this.has(key); }
+  delete(key: K): boolean { return this.values.delete(key); }
+  remove(key: K): V | undefined { const old = this.values.get(key); this.values.delete(key); return old; }
+  keys(): IterableIterator<K> { return this.values.keys(); }
+  valuesIterator(): IterableIterator<V> { return this.values.values(); }
+  entries(): IterableIterator<[K, V]> { return this.values.entries(); }
+  forEach(callback: (value: V, key: K) => void): void { this.values.forEach((v, k) => callback(v, k)); }
+  clear(): void { this.values.clear(); }
+  [Symbol.iterator](): Iterator<[K, V]> { return this.values[Symbol.iterator](); }
+}
+export class LinkedHashMap<K, V> extends HashMap<K, V> {}
+
+export class TreeMap<K, V> implements Iterable<[K, V]> {
+  private readonly values = new Map<K, V>();
+  constructor(private readonly compare: Comparator<K> = defaultCompare, entries: Iterable<readonly [K, V]> = []) { for (const [k, v] of entries) this.set(k, v); }
+  get size(): number { return this.values.size; }
+  set(key: K, value: V): this { this.values.set(key, value); return this; }
+  put(key: K, value: V): V | undefined { const old = this.values.get(key); this.values.set(key, value); return old; }
+  get(key: K): V | undefined { return this.values.get(key); }
+  has(key: K): boolean { return this.values.has(key); }
+  delete(key: K): boolean { return this.values.delete(key); }
+  firstKey(): K | undefined { return this.keys()[0]; }
+  lastKey(): K | undefined { return this.keys().at(-1); }
+  keys(): K[] { return [...this.values.keys()].sort(this.compare); }
+  entries(): [K, V][] { return this.keys().map(k => [k, this.values.get(k)!]); }
+  clear(): void { this.values.clear(); }
+  [Symbol.iterator](): Iterator<[K, V]> { return this.entries()[Symbol.iterator](); }
+}
+
+export class PriorityQueue<T> implements Iterable<T> {
+  private heap: T[] = [];
+  constructor(private readonly compare: Comparator<T> = defaultCompare, values: Iterable<T> = []) { for (const v of values) this.offer(v); }
+  get size(): number { return this.heap.length; }
+  get isEmpty(): boolean { return !this.size; }
+  offer(value: T): boolean { this.heap.push(value); this.up(this.size - 1); return true; }
+  add(value: T): boolean { return this.offer(value); }
+  peek(): T | undefined { return this.heap[0]; }
+  poll(): T | undefined { if (!this.size) return undefined; const top = this.heap[0]!; const last = this.heap.pop()!; if (this.size) { this.heap[0] = last; this.down(0); } return top; }
+  clear(): void { this.heap = []; }
+  toArray(): T[] { return [...this.heap]; }
+  *[Symbol.iterator](): Iterator<T> { const copy = new PriorityQueue(this.compare, this.heap); while (!copy.isEmpty) yield copy.poll()!; }
+  private up(i: number): void { while (i > 0) { const p = Math.floor((i - 1) / 2); if (this.compare(this.heap[i]!, this.heap[p]!) >= 0) break; [this.heap[i], this.heap[p]] = [this.heap[p]!, this.heap[i]!]; i = p; } }
+  private down(i: number): void { for (;;) { let s = i; const l = i * 2 + 1, r = l + 1; if (l < this.size && this.compare(this.heap[l]!, this.heap[s]!) < 0) s = l; if (r < this.size && this.compare(this.heap[r]!, this.heap[s]!) < 0) s = r; if (s === i) return; [this.heap[i], this.heap[s]] = [this.heap[s]!, this.heap[i]!]; i = s; } }
+}
+
+export class Optional<T> {
+  private constructor(private readonly value: T | undefined) {}
+  static of<T>(value: T): Optional<T> { if (value == null) throw new TypeError("Optional.of requires a non-null value"); return new Optional(value); }
+  static ofNullable<T>(value: T | null | undefined): Optional<T> { return new Optional(value ?? undefined); }
+  static empty<T>(): Optional<T> { return new Optional<T>(undefined); }
+  get isPresent(): boolean { return this.value !== undefined; }
+  get isEmpty(): boolean { return !this.isPresent; }
+  get(): T { if (!this.isPresent) throw new Error("No value present"); return this.value as T; }
+  orElse(other: T): T { return this.value === undefined ? other : this.value; }
+  orElseGet(factory: () => T): T { return this.value === undefined ? factory() : this.value; }
+  map<U>(fn: (value: T) => U): Optional<U> { return this.value === undefined ? Optional.empty() : Optional.ofNullable(fn(this.value)); }
+  ifPresent(fn: (value: T) => void): void { if (this.value !== undefined) fn(this.value); }
+}
