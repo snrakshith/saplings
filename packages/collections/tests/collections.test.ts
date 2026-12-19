@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ArrayList, Deque, HashMap, HashSet, LinkedList, Optional, PriorityQueue, Queue, Stack, TreeMap, TreeSet } from "../src/index.js";
 
-describe("@saplings/collections", () => {
+describe("@saplings/tcf", () => {
   it("supports indexed ArrayList operations and bounds checks", () => {
     const list = new ArrayList([1, 3]);
     list.addAt(1, 2);
@@ -81,5 +81,29 @@ describe("extended collection APIs", () => {
     const values = stream([1, 2]);
     expect(values.toArray()).toEqual([1, 2]);
     expect(() => values.toArray()).toThrow("Stream has already been consumed");
+  });
+});
+
+describe("linked list node invariants", () => {
+  it("maintains correct head and tail through mixed operations", () => {
+    const list = new LinkedList<number>([2, 3]);
+    list.addFirst(1);
+    list.addLast(4);
+    expect(list.getFirst()).toBe(1);
+    expect(list.getLast()).toBe(4);
+    expect(list.removeFirst()).toBe(1);
+    expect(list.removeLast()).toBe(4);
+    expect(list.toArray()).toEqual([2, 3]);
+    list.clear();
+    expect(list.isEmpty).toBe(true);
+    expect(list.getFirst()).toBeUndefined();
+  });
+  it("exposes bidirectional iterator snapshots from list types", () => {
+    const list = new LinkedList([4, 5, 6]);
+    const iterator = list.listIterator(2);
+    expect(iterator.previous().value).toBe(5);
+    expect(iterator.next().value).toBe(5);
+    const array = new ArrayList([7, 8]);
+    expect(array.listIterator(1).previous().value).toBe(7);
   });
 });
