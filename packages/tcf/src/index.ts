@@ -208,7 +208,7 @@ export class AvlTreeMap<K, V> implements Iterable<[K, V]> {
 interface Node<K,V>{key:K;value:V;height:number;left?:Node<K,V>;right?:Node<K,V>;}
 export class TreeSet<T> implements Iterable<T> {
   private readonly tree: AvlTreeMap<T, true>;
-  constructor(compare: Comparator<T> = defaultCompare, items: Iterable<T> = []) { this.tree = new AvlTreeMap(compare); for (const item of items) this.add(item); }
+  constructor(private readonly compare: Comparator<T> = defaultCompare, items: Iterable<T> = []) { this.tree = new AvlTreeMap(compare); for (const item of items) this.add(item); }
   get size(): number { return this.tree.size; }
   get isEmpty(): boolean { return !this.size; }
   add(value: T): boolean { if(this.has(value))return false;this.tree.set(value,true);return true; }
@@ -219,7 +219,7 @@ export class TreeSet<T> implements Iterable<T> {
   last(): T | undefined { return this.tree.lastKey(); }
   clear(): void { this.tree.clear(); }
   toArray(): T[] { return this.tree.keys(); }
-  range(from: T, to: T): T[] { return this.toArray().filter(value => this.tree["compare"](value, from) >= 0 && this.tree["compare"](value, to) <= 0); }
+  range(from: T, to: T): T[] { return this.toArray().filter(value => this.compare(value, from) >= 0 && this.compare(value, to) <= 0); }
   [Symbol.iterator](): Iterator<T> { return this.toArray()[Symbol.iterator](); }
 }
 
