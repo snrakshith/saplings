@@ -87,6 +87,7 @@ export class LinkedList<T> implements Iterable<T> {
   contains(value: T): boolean { for (const item of this) if (Object.is(item, value) || item === value) return true; return false; }
   clear(): void { this.head = undefined; this.tail = undefined; this.length = 0; }
   toArray(): T[] { return [...this]; }
+  listIterator(startIndex = 0): ArrayListIterator<T> { return new ArrayListIterator(this.toArray(), startIndex); }
   *[Symbol.iterator](): Iterator<T> { let node = this.head; while (node) { yield node.value; node = node.next; } }
 }
 
