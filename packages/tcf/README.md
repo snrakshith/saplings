@@ -100,7 +100,7 @@ A stream is consumed once. Calling another terminal operation on the same stream
 ## Complexity and semantic notes
 
 - Array-backed list insertion/removal at arbitrary positions is O(n).
-- Queue head removal is amortized O(1); the current deque and linked-list implementations are array-backed and end operations that shift the array are O(n).
+- Queue head removal is amortized O(1); the deque uses a circular buffer with amortized O(1) operations at both ends. The linked list uses doubly linked nodes with O(1) end operations.
 - Hash-based collections delegate equality and key semantics to native `Map`/`Set` (SameValueZero; object keys use identity).
 - Tree collections maintain sorted views using comparators; their current array/sort-based implementation is not intended for high-volume O(log n) workloads.
 - Immutable wrappers protect collection structure, not nested objects.
