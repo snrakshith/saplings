@@ -1,4 +1,4 @@
-# @saplings/collections
+# TCF — TypeScript Collection Framework
 
 A dependency-free, TypeScript-first collection library inspired by Java's Collection Framework. It provides familiar data structures with generic types, iterability, predictable semantics, and no runtime dependencies.
 
@@ -23,7 +23,7 @@ A dependency-free, TypeScript-first collection library inspired by Java's Collec
 ## Usage
 
 ```ts
-import { ArrayList, HashMap, PriorityQueue, Queue, TreeSet } from "@saplings/collections";
+import { ArrayList, HashMap, PriorityQueue, Queue, TreeSet } from "@saplings/tcf";
 
 const names = new ArrayList(["Ada", "Grace"]);
 names.add("Linus");
@@ -57,8 +57,8 @@ console.log(queue.poll()); // first
 ## Development
 
 ```sh
-pnpm --filter @saplings/collections run build
-pnpm --filter @saplings/collections run typecheck
+pnpm --filter @saplings/tcf run build
+pnpm --filter @saplings/tcf run typecheck
 ```
 
 ## Extended APIs
@@ -68,7 +68,7 @@ pnpm --filter @saplings/collections run typecheck
 The package exports structural contracts: `IterableCollection`, `List`, `SetCollection`, `MapCollection`, `QueueCollection`, and `DequeCollection`. `ArrayListIterator` provides bidirectional traversal over a supplied array snapshot:
 
 ```ts
-import { ArrayListIterator } from "@saplings/collections";
+import { ArrayListIterator } from "@saplings/tcf";
 const iterator = new ArrayListIterator(["a", "b", "c"], 2);
 iterator.previous(); // "b"
 iterator.next();     // "b"
@@ -83,7 +83,7 @@ iterator.next();     // "b"
 `stream(iterable)` creates a lazy, single-use pipeline. Intermediate operations include `map`, `filter`, `flatMap`, `distinct`, `sorted`, `take`, and `skip`. Terminal operations include `toArray`, `reduce`, `forEach`, `findFirst`, `anyMatch`, `allMatch`, `count`, and `groupBy`.
 
 ```ts
-import { stream } from "@saplings/collections";
+import { stream } from "@saplings/tcf";
 const total = stream([1, 2, 2, 3, 4])
   .filter(value => value % 2 === 0)
   .distinct()
