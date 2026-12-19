@@ -47,3 +47,39 @@ describe("@saplings/collections", () => {
     expect(Optional.ofNullable(null).isEmpty).toBe(true);
   });
 });
+
+describe("extended collection APIs", () => {
+  it("supports bidirectional snapshot iteration", async () => {
+    const { ArrayListIterator } = await import("../src/index.js");
+    const iterator = new ArrayListIterator([10, 20, 30], 2);
+    expect(iterator.previous()).toEqual({ done: false, value: 20 });
+    expect(iterator.next()).toEqual({ done: false, value: 20 });
+    expect(iterator.nextIndex()).toBe(2);
+  });
+  it("provides defensive immutable collection snapshots", async () => {
+    const { ImmutableList, ImmutableSet, ImmutableMap } = await import("../src/index.js");
+    const source = [1, 2];
+    const list = new ImmutableList(source);
+    source.push(3);
+    expect(list.toArray()).toEqual([1, 2]);
+    expect(new ImmutableSet([1, 1, 2]).toArray()).toEqual([1, 2]);
+    expect(new ImmutableMap([["a", 1]]).get("a")).toBe(1);
+  });
+  it("runs lazy single-use stream pipelines", async () => {
+    const { stream } = await import("../src/index.js");
+    expect(stream([1, 2, 2, 3, 4]).filter(n => n % 2 === 0).distinct().map(n => n * 10).toArray()).toEqual([20, 40]);
+    expect(stream([1, 2, 3]).reduce((sum, n) => sum + n, 0)).toBe(6);
+    expect(stream(["ant", "ape", "bee"]).groupBy(v => v[0]).get("a")).toEqual(["ant", "ape"]);
+  });
+  it("composes comparators", async () => {
+    const { comparing, thenComparing } = await import("../src/index.js");
+    const compare = thenComparing(comparing<{ name: string; age: number }, string>(x => x.name), comparing(x => x.age, (a, b) => a - b));
+    expect([{ name: "Ada", age: 40 }, { name: "Ada", age: 30 }].sort(compare).map(x => x.age)).toEqual([30, 40]);
+  });
+  it("rejects reuse of consumed streams", async () => {
+    const { stream } = await import("../src/index.js");
+    const values = stream([1, 2]);
+    expect(values.toArray()).toEqual([1, 2]);
+    expect(() => values.toArray()).toThrow("Stream has already been consumed");
+  });
+});
