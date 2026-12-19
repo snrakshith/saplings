@@ -1,3 +1,4 @@
+import { MutableListIterator } from "./iterators.js";
 /**
  * TypeScript collection primitives inspired by Java's Collection Framework.
  * The classes use native TypeScript/JavaScript values and preserve insertion
@@ -16,7 +17,8 @@ const defaultCompare = <T>(a: T, b: T): number => {
   return 0;
 };
 
-export class ArrayList<T> implements Iterable<T> {\n  private version = 0;
+export class ArrayList<T> implements Iterable<T> {
+  private version = 0;
   private items: T[];
   constructor(values: Iterable<T> = []) { this.items = Array.from(values); }
   get size(): number { return this.items.length; }
@@ -46,7 +48,8 @@ class LinkedNode<T> {
 }
 
 /** Doubly linked list with O(1) insertion/removal at either end. */
-export class LinkedList<T> implements Iterable<T> {\n  private version = 0;
+export class LinkedList<T> implements Iterable<T> {
+  private version = 0;
   private head?: LinkedNode<T>;
   private tail?: LinkedNode<T>;
   private length = 0;
@@ -87,7 +90,12 @@ export class LinkedList<T> implements Iterable<T> {\n  private version = 0;
   contains(value: T): boolean { for (const item of this) if (Object.is(item, value) || item === value) return true; return false; }
   clear(): void { if (this.length) { this.head = undefined; this.tail = undefined; this.length = 0; this.version++; } }
   toArray(): T[] { return [...this]; }
-  listIterator(startIndex = 0): MutableListIterator<T> { return new MutableListIterator({ size: () => this.size, version: () => this.version, get: i => this.getAt(i), add: (i, v) => this.addAt(i, v), set: (i, v) => this.setAt(i, v), remove: i => this.removeAt(i) }, startIndex); }\n  getAt(index: number): T { return this.nodeAt(index).value; }\n  setAt(index: number, value: T): T { const node = this.nodeAt(index); const old = node.value; node.value = value; this.version++; return old; }\n  addAt(index: number, value: T): void { if (!Number.isInteger(index) || index < 0 || index > this.length) throw new RangeError(`Index out of bounds: ${index}`); if (index === 0) return this.addFirst(value); if (index === this.length) return this.addLast(value); const next = this.nodeAt(index); const node = new LinkedNode(value); const prev = next.previous; node.previous = prev; node.next = next; if (prev) prev.next = node; next.previous = node; this.length++; this.version++; }\n  removeAt(index: number): T { const node = this.nodeAt(index); if (node === this.head) return this.removeFirst()!; if (node === this.tail) return this.removeLast()!; node.previous!.next = node.next; node.next!.previous = node.previous; this.length--; this.version++; return node.value; }\n  private nodeAt(index: number): LinkedNode<T> { if (!Number.isInteger(index) || index < 0 || index >= this.length) throw new RangeError(`Index out of bounds: ${index}`); let node: LinkedNode<T> | undefined; if (index < this.length / 2) { node = this.head; for (let i=0;i<index;i++) node=node!.next; } else { node = this.tail; for (let i=this.length-1;i>index;i--) node=node!.previous; } return node!; }
+  listIterator(startIndex = 0): MutableListIterator<T> { return new MutableListIterator({ size: () => this.size, version: () => this.version, get: i => this.getAt(i), add: (i, v) => this.addAt(i, v), set: (i, v) => this.setAt(i, v), remove: i => this.removeAt(i) }, startIndex); }
+  getAt(index: number): T { return this.nodeAt(index).value; }
+  setAt(index: number, value: T): T { const node = this.nodeAt(index); const old = node.value; node.value = value; this.version++; return old; }
+  addAt(index: number, value: T): void { if (!Number.isInteger(index) || index < 0 || index > this.length) throw new RangeError(`Index out of bounds: ${index}`); if (index === 0) return this.addFirst(value); if (index === this.length) return this.addLast(value); const next = this.nodeAt(index); const node = new LinkedNode(value); const prev = next.previous; node.previous = prev; node.next = next; if (prev) prev.next = node; next.previous = node; this.length++; this.version++; }
+  removeAt(index: number): T { const node = this.nodeAt(index); if (node === this.head) return this.removeFirst()!; if (node === this.tail) return this.removeLast()!; node.previous!.next = node.next; node.next!.previous = node.previous; this.length--; this.version++; return node.value; }
+  private nodeAt(index: number): LinkedNode<T> { if (!Number.isInteger(index) || index < 0 || index >= this.length) throw new RangeError(`Index out of bounds: ${index}`); let node: LinkedNode<T> | undefined; if (index < this.length / 2) { node = this.head; for (let i=0;i<index;i++) node=node!.next; } else { node = this.tail; for (let i=this.length-1;i>index;i--) node=node!.previous; } return node!; }
   *[Symbol.iterator](): Iterator<T> { let node = this.head; while (node) { yield node.value; node = node.next; } }
 }
 
@@ -259,8 +267,8 @@ export class Optional<T> {
 
 export type { IterableCollection, List, SetCollection, MapCollection, QueueCollection, DequeCollection } from "./contracts.js";
 export { CollectionAlgorithms } from "./algorithms.js";
-export { ArrayListIterator } from "./iterators.js";
-export type { ListIterator } from "./iterators.js";
+export { ArrayListIterator, MutableListIterator } from "./iterators.js";
+export type { ListIterator, SnapshotListIterator } from "./iterators.js";
 export { ImmutableList, ImmutableSet, ImmutableMap } from "./immutable.js";
 export { CollectionStream, stream } from "./stream.js";
 export { naturalOrder, reverseOrder, comparing, thenComparing, nullsFirst, nullsLast } from "./comparators.js";
