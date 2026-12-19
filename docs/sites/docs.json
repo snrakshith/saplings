@@ -132,7 +132,8 @@
       {
         "group": "Quality libraries",
         "pages": [
-          "packages/quality"
+          "packages/quality",
+          "packages/tcf"
         ]
       },
       {
