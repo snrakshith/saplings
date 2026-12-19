@@ -54,6 +54,18 @@ console.log(queue.poll()); // first
 - Empty queue/stack/deque reads return `undefined`; use `Optional` when an explicit optional abstraction is preferred.
 - This is a TypeScript-native API inspired by Java, not a drop-in implementation of every Java interface or concurrency contract.
 
+## Install
+
+```sh
+pnpm add @saplings/tcf
+```
+
+For npm users:
+
+```sh
+npm install @saplings/tcf
+```
+
 ## Development
 
 ```sh
@@ -97,7 +109,9 @@ A stream is consumed once. Calling another terminal operation on the same stream
 
 `naturalOrder`, `reverseOrder`, `comparing`, `thenComparing`, `nullsFirst`, and `nullsLast` help compose deterministic sort rules. Supply explicit comparators for domain objects and values that do not share JavaScript's primitive ordering semantics.
 
-`MultiMap<K, V>` stores unique values per key; `BiMap<K, V>` enforces unique values and supports reverse lookup with `getKey`. `TreeMap.subMap` and `TreeSet.range` return inclusive range snapshots.\n\n## Complexity and semantic notes
+`MultiMap<K, V>` stores unique values per key; `BiMap<K, V>` enforces unique values and supports reverse lookup with `getKey`. `TreeMap.subMap` and `TreeSet.range` return inclusive range snapshots.
+
+## Complexity and semantic notes
 
 - Array-backed list insertion/removal at arbitrary positions is O(n).
 - Queue head removal is amortized O(1); the deque uses a circular buffer with amortized O(1) operations at both ends. The linked list uses doubly linked nodes with O(1) end operations.
