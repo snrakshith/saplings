@@ -1,0 +1,35 @@
+name: Browser E2E
+on:
+  workflow_dispatch: {}
+  pull_request: {}
+permissions: {contents: read}
+jobs:
+  cypress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      NODE_ENV: test
+      MONGODB_URI: mongodb://localhost:27017/sapling_test
+      JWT_SECRET: only-ci-test-password-not-for-production-0123456789
+      METRICS_TOKEN: only-ci-metrics-token-not-for-production-0123456789
+      WEB_ORIGIN: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-audit --no-fund
+      - run: npx wait-on tcp:127.0.0.1:27017 tcp:127.0.0.1:6379
+      - run: npm run build -w @sapling/contracts
+      - run: npm run dev -w @sapling/api > /tmp/api.log 2>&1 &
+      - run: npm run dev -w @sapling/web > /tmp/web.log 2>&1 &
+      - run: npx wait-on http://localhost:5173/login http://localhost:4000/health/ready
+      - run: npm run e2e
+      - if: failure()
+        run: cat /tmp/api.log /tmp/web.log

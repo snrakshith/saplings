@@ -1,0 +1,18 @@
+{
+  "name": "Sapling Fullstack Template",
+  "generated": "2026-11-10",
+  "file_count": 167,
+  "source_repositories": [
+    "https://github.com/snrakshith/node-template",
+    "https://github.com/snrakshith/react-template"
+  ],
+  "authoring_note": "New consolidated implementation; original GitHub archives could not be cloned in offline environment. Runtime dependencies are not bundled.",
+  "checks": [
+    "TypeScript syntax parsed",
+    "non-Helm YAML parsed",
+    "JSON parsed",
+    "relative imports verified",
+    "Node JavaScript syntax checked"
+  ],
+  "runtime_tested": false
+}

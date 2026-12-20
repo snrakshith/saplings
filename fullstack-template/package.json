@@ -1,0 +1,36 @@
+{
+  "name": "sapling-fullstack-template",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "npm run build -w @sapling/contracts && concurrently -k -n api,web \"npm run dev -w @sapling/api\" \"npm run dev -w @sapling/web\"",
+    "build": "npm run build -w @sapling/contracts && npm run build -w @sapling/api && npm run build -w @sapling/web",
+    "typecheck": "npm run build -w @sapling/contracts && npm run typecheck -w @sapling/api && npm run typecheck -w @sapling/web",
+    "test": "npm run build -w @sapling/contracts && npm run test -w @sapling/api && npm run test -w @sapling/web",
+    "lint": "npm run lint -w @sapling/api && npm run lint -w @sapling/web",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "e2e": "npm run e2e -w @sapling/web",
+    "docker:up": "docker compose -f docker/compose.yaml up -d --build",
+    "docker:down": "docker compose -f docker/compose.yaml down",
+    "infra:up": "docker compose -f docker/compose.yaml up -d mongo redis",
+    "verify": "npm run typecheck && npm run test && npm run build",
+    "smoke:integration": "node tests/integration/fullstack-smoke.mjs",
+    "smoke:contract": "node tests/contract/openapi-smoke.mjs",
+    "perf:k6": "k6 run tests/performance/k6-smoke.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.5.3",
+    "typescript": "^5.9.2",
+    "wait-on": "^8.0.2"
+  }
+}

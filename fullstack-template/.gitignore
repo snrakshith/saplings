@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.vite/
+.env
+.env.*
+!.env.example
+!.env.test.example
+*.tsbuildinfo
+.DS_Store
+cypress/videos/
+cypress/screenshots/
+test-results/
+playwright-report/
+*.log

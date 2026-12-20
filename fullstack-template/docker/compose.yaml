@@ -1,0 +1,74 @@
+name: sapling-fullstack
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      retries: 8
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 8
+  api:
+    build:
+      context: ..
+      dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      API_PORT: "4000"
+      WEB_ORIGIN: http://localhost:8080
+      MONGODB_URI: mongodb://mongo:27017/sapling
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      COOKIE_SECURE: "false"
+      REDIS_URL: redis://redis:6379
+      CACHE_ENABLED: "true"
+      QUEUE_ENABLED: "true"
+      OTEL_ENABLED: "false"
+      METRICS_TOKEN: ${METRICS_TOKEN:?Set METRICS_TOKEN in .env}
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on:
+      mongo: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+  worker:
+    build:
+      context: ..
+      dockerfile: docker/api.Dockerfile
+    command: ["node", "apps/api/dist/workers/worker.js"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      MONGODB_URI: mongodb://mongo:27017/sapling
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      METRICS_TOKEN: ${METRICS_TOKEN:?Set METRICS_TOKEN in .env}
+      COOKIE_SECURE: "false"
+      REDIS_URL: redis://redis:6379
+      QUEUE_ENABLED: "true"
+    depends_on:
+      redis: {condition: service_healthy}
+  web:
+    build:
+      context: ..
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  mongo-data:
+  redis-data:
