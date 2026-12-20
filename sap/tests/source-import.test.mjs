@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
-import {verifySourceBytes} from '../scripts/source-integrity.mjs';
+import {verifySourceBytes} from '../tooling/integrity/source-integrity.mjs';
 const root=new URL('../../',import.meta.url);
 const products=['siza','podium','harbor','kingsman','pigeon','pulse','kubera'];
 const all=new Set();

@@ -114,7 +114,7 @@ export function categoryTemplates(catalog: Catalog) {
           catalog.get('@saplings/observability');
           catalog.get('@saplings/adapters');
         }
-        assets(catalog, 'saas-category-shared', 'templates/_shared/', [
+        assets(catalog, 'saas-category-shared', 'templates/shared/', [
           ...value.shared.common,
           ...value.shared[category.layout],
         ]);
@@ -157,14 +157,14 @@ export function categoryApplication(
     if (!category.foundations.some((item) => item === 'starter'))
       throw Error('Starter foundation is unavailable for this category or catalog');
     return starterCategoryApplication(catalog, name, category, [
-      ...assets(catalog, 'saas-category-shared', 'templates/_shared/', value.shared.common),
+      ...assets(catalog, 'saas-category-shared', 'templates/shared/', value.shared.common),
       ...assets(catalog, 'category-' + id, 'templates/' + id + '/', category.files),
     ]);
   }
   const version = catalog.get('@saplings/sdk').version;
   if (!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(version)) throw Error('Invalid SDK version');
   const files = [
-    ...assets(catalog, 'saas-category-shared', 'templates/_shared/', [
+    ...assets(catalog, 'saas-category-shared', 'templates/shared/', [
       ...value.shared.common,
       ...value.shared[category.layout],
     ]),
