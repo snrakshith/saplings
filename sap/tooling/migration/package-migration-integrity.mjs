@@ -1,11 +1,11 @@
 /** Narrow, hash-pinned source adaptation for the greenfield SDK package consolidation. */
-import { previousMiddlewareAdoptionBytes } from './middleware-adoption-integrity.mjs';
+import { previousMiddlewareAdoptionBytes } from '../integrity/middleware-adoption-integrity.mjs';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-const root = new URL('../../', import.meta.url);
+const root = new URL('../../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root));
 const manifest = JSON.parse(read('sap/docs/source-package-migration.json'));
 const pilots = JSON.parse(read('sap/docs/source-middleware-pilots.json'));

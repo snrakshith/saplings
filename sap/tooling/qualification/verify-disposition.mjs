@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { verifySourceBytes, verificationAdaptations } from './source-integrity.mjs';
-import { middlewarePilotRecords, packageMigrationRecords } from './package-migration-integrity.mjs';
+import { verifySourceBytes, verificationAdaptations } from '../integrity/source-integrity.mjs';
+import { middlewarePilotRecords, packageMigrationRecords } from '../migration/package-migration-integrity.mjs';
 
-const root = new URL('../../', import.meta.url);
+const root = new URL('../../../', import.meta.url);
 const bytes = path => readFileSync(new URL(path, root));
 const json = path => JSON.parse(bytes(path));
 const products = ['siza', 'podium', 'harbor', 'kingsman', 'pigeon', 'pulse', 'kubera'];

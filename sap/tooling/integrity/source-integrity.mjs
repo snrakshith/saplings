@@ -2,9 +2,9 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {verifyPackageMigrationDestination} from './package-migration-integrity.mjs';
+import {verifyPackageMigrationDestination} from '../migration/package-migration-integrity.mjs';
 
-const root=new URL('../../',import.meta.url);
+const root=new URL('../../../',import.meta.url);
 const bytes=path=>readFileSync(new URL(path,root));
 const json=path=>JSON.parse(bytes(path));
 const baseline=json('sap/docs/source-baseline.json');

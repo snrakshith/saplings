@@ -2,8 +2,8 @@ import {readFileSync,readdirSync,mkdirSync,existsSync,writeFileSync} from 'node:
 import {resolve,join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {generateTemplate} from '../server/modules/podium/templates/generate.ts';
-import {existingCategories} from '../shared/podium.ts';
+import {generateTemplate} from '../../server/modules/podium/templates/generate.ts';
+import {existingCategories} from '../../shared/podium.ts';
 const root=resolve(import.meta.dirname,'../..'),out=resolve(process.argv[2]??'');
 if(!process.argv[2]||!out.startsWith('/tmp/')&&!out.startsWith('/home/runner/work/_temp/'))throw Error('Use a disposable runner temp directory');
 mkdirSync(out,{recursive:true});

@@ -2,10 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { verifyMiddlewareAdoptionSource } from './middleware-adoption-integrity.mjs';
-import { verifyPackageMigrationSource } from './package-migration-integrity.mjs';
+import { verifyPackageMigrationSource } from '../migration/package-migration-integrity.mjs';
 
-const cwd = fileURLToPath(new URL('../../', import.meta.url));
-const manifest = JSON.parse(readFileSync(new URL('../docs/source-baseline.json', import.meta.url), 'utf8'));
+const cwd = fileURLToPath(new URL('../../../', import.meta.url));
+const manifest = JSON.parse(readFileSync(new URL('../../docs/source-baseline.json', import.meta.url), 'utf8'));
 const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const invariant = (condition, message) => { if (!condition) throw new Error(message); };
 const entries = (revision, recursive = false) => new Map(git('ls-tree', ...(recursive ? ['-r'] : []), '-z', revision).split('\0').filter(Boolean).map((line) => {

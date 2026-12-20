@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-const root = new URL('../../',import.meta.url);
+const root = new URL('../../../',import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('sap/docs/source-middleware-adoption.json',root)));
 const allowed = new Set([
   'platforms/podium/package.json','platforms/podium/src/server/app.ts','platforms/podium/src/server/hosting-security.ts',
