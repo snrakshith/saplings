@@ -21,7 +21,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@modelcontextprotocol/express": "^2.0.2",
+    "@modelcontextprotocol/express": "^2.0.3",
     "@modelcontextprotocol/node": "^2.0.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "@saplings/catalog": "workspace:*",
