@@ -21,7 +21,7 @@ In this Markdown-first curriculum, sections are labelled **JavaScript (default)*
 
 ## Structure
 
-- `blind-75/` — problem checklist grouped by topic, with pattern and learning-objective metadata.
+- `blind-75/` — problem checklist, machine-readable catalog, and JavaScript solutions for all 75 problems grouped by topic.
 - `patterns/` — reusable algorithmic techniques and recognition cues.
 - `languages/` — language-specific conventions and implementation guidance.
 - `STUDY-GUIDE.md` — repeatable problem-solving workflow and suggested schedule.
