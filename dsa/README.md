@@ -1,11 +1,11 @@
 # Data Structures & Algorithms
 
-A focused, self-paced DSA curriculum built around the **Blind 75** interview problem set. JavaScript is the first complete implementation track; Python remains the alternate track.
+A focused, self-paced DSA curriculum built around the **Blind 75** interview problem set. JavaScript (ES6+ / ES modules) is the default implementation track, with Python 3 available as the alternate.
 
 ## Language selection
 
 - **JavaScript is the default active language.** Start with the JavaScript solution.
-- Switch to **Python** when its implementation track is added.
+- Switch to **Python** whenever you want to practise the same problem in Python.
 - A language switch should change only code and language-specific notes; shared problem explanations and learner progress remain the same.
 - If rendered in a learning UI later, implement mutually exclusive language tabs with JavaScript selected initially.
 
@@ -19,8 +19,8 @@ A focused, self-paced DSA curriculum built around the **Blind 75** interview pro
 
 ## Structure
 
-- `blind-75/` — problem checklist, machine-readable catalog, and reference solutions for all 75 problems.
-- `blind-75/solutions/javascript/` — dependency-free JavaScript implementations and complexity reference.
+- `blind-75/` — problem checklist, machine-readable catalog, and reference solutions for all 75 problems in both languages.
+- `blind-75/solutions/javascript/` — dependency-free ES-module JavaScript implementations and complexity reference.
 - `patterns/` — reusable algorithmic techniques and recognition cues.
 - `languages/` — language-specific conventions and implementation guidance.
 - `STUDY-GUIDE.md` — repeatable problem-solving workflow and suggested schedule.
@@ -31,4 +31,4 @@ Blind 75 is a curated set of interview practice problems. This folder provides a
 
 ## Contribution convention
 
-The current JavaScript solutions are centralized in `blind-75/solutions/javascript/index.js` so learners can run them from one entry point. Keep shared explanations and complexity notes separate from language implementations. When the Python track is implemented, keep its algorithm and edge-case behavior equivalent to JavaScript.
+The JavaScript solutions are centralized in `blind-75/solutions/javascript/index.mjs` so learners can run them from one entry point. Keep shared explanations and complexity notes separate from language implementations. When the Python track is implemented, keep its algorithm and edge-case behavior equivalent to JavaScript.

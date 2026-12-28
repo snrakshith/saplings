@@ -114,7 +114,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "containsDuplicate"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "containsDuplicate"
           ],
@@ -137,7 +144,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "isAnagram"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "isAnagram"
           ],
@@ -160,7 +174,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "twoSum"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "twoSum"
           ],
@@ -183,7 +204,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "groupAnagrams"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "groupAnagrams"
           ],
@@ -206,7 +234,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "topKFrequent"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "topKFrequent"
           ],
@@ -229,7 +264,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "productExceptSelf"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "productExceptSelf"
           ],
@@ -252,7 +294,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "isValidSudoku"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "isValidSudoku"
           ],
@@ -275,7 +324,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "longestConsecutive"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "longestConsecutive"
           ],
@@ -298,7 +354,15 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "encode",
+            "decode"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "encode",
             "decode"
@@ -322,7 +386,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "threeSum"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "threeSum"
           ],
@@ -345,7 +416,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "maxArea"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "maxArea"
           ],
@@ -368,7 +446,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "isPalindrome"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "isPalindrome"
           ],
@@ -391,7 +476,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "maxProfit"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "maxProfit"
           ],
@@ -414,7 +506,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "lengthOfLongestSubstring"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "lengthOfLongestSubstring"
           ],
@@ -437,7 +536,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "characterReplacement"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "characterReplacement"
           ],
@@ -460,7 +566,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "minWindow"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "minWindow"
           ],
@@ -483,7 +596,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "isValid"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "isValid"
           ],
@@ -506,7 +626,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "findMin"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "findMin"
           ],
@@ -529,7 +656,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "search"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "search"
           ],
@@ -552,7 +686,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "reverseList"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "reverseList"
           ],
@@ -575,7 +716,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "mergeTwoLists"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "mergeTwoLists"
           ],
@@ -598,7 +746,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "reorderList"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "reorderList"
           ],
@@ -621,7 +776,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "removeNthFromEnd"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "removeNthFromEnd"
           ],
@@ -644,7 +806,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "hasCycle"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "hasCycle"
           ],
@@ -667,7 +836,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "mergeKLists"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "mergeKLists"
           ],
@@ -690,7 +866,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "invertTree"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "invertTree"
           ],
@@ -713,7 +896,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "maxDepth"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "maxDepth"
           ],
@@ -736,7 +926,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "isSameTree"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "isSameTree"
           ],
@@ -759,7 +956,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "isSubtree"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "isSubtree"
           ],
@@ -782,7 +986,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "lowestCommonAncestor"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "lowestCommonAncestor"
           ],
@@ -805,7 +1016,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "levelOrder"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "levelOrder"
           ],
@@ -828,7 +1046,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "rightSideView"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "rightSideView"
           ],
@@ -851,7 +1076,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "goodNodes"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "goodNodes"
           ],
@@ -874,7 +1106,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "isValidBST"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "isValidBST"
           ],
@@ -897,7 +1136,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "kthSmallest"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "kthSmallest"
           ],
@@ -920,7 +1166,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "buildTree"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "buildTree"
           ],
@@ -943,7 +1196,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "Trie"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "Trie"
           ],
@@ -966,7 +1226,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "WordDictionary"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "WordDictionary"
           ],
@@ -989,7 +1256,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "findWords"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "findWords"
           ],
@@ -1012,7 +1286,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "MedianFinder"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "MedianFinder"
           ],
@@ -1035,7 +1316,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "leastInterval"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "leastInterval"
           ],
@@ -1058,7 +1346,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "combinationSum"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "combinationSum"
           ],
@@ -1081,7 +1376,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "exist"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "exist"
           ],
@@ -1104,7 +1406,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "partition"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "partition"
           ],
@@ -1127,7 +1436,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "letterCombinations"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "letterCombinations"
           ],
@@ -1150,7 +1466,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "numIslands"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "numIslands"
           ],
@@ -1173,7 +1496,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "cloneGraph"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "cloneGraph"
           ],
@@ -1196,7 +1526,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "pacificAtlantic"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "pacificAtlantic"
           ],
@@ -1219,7 +1556,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "canFinish"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "canFinish"
           ],
@@ -1242,7 +1586,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "findOrder"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "findOrder"
           ],
@@ -1265,7 +1616,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "validTree"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "validTree"
           ],
@@ -1288,7 +1646,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "countComponents"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "countComponents"
           ],
@@ -1311,7 +1676,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "alienOrder"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "alienOrder"
           ],
@@ -1334,7 +1706,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "findItinerary"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "findItinerary"
           ],
@@ -1357,7 +1736,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "minCostConnectPoints"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "minCostConnectPoints"
           ],
@@ -1380,7 +1766,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "climbStairs"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "climbStairs"
           ],
@@ -1403,7 +1796,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "coinChange"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "coinChange"
           ],
@@ -1426,7 +1826,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "lengthOfLIS"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "lengthOfLIS"
           ],
@@ -1449,7 +1856,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "longestCommonSubsequence"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "longestCommonSubsequence"
           ],
@@ -1472,7 +1886,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "wordBreak"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "wordBreak"
           ],
@@ -1495,7 +1916,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "combinationSum4"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "combinationSum4"
           ],
@@ -1518,7 +1946,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "rob"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "rob"
           ],
@@ -1541,7 +1976,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "rob2"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "rob2"
           ],
@@ -1564,7 +2006,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "numDecodings"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "numDecodings"
           ],
@@ -1587,7 +2036,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "canJump"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "canJump"
           ],
@@ -1610,7 +2066,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "canCompleteCircuit"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "canCompleteCircuit"
           ],
@@ -1633,7 +2096,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "insert"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "insert"
           ],
@@ -1656,7 +2126,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "merge"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "merge"
           ],
@@ -1679,7 +2156,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "eraseOverlapIntervals"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "eraseOverlapIntervals"
           ],
@@ -1702,7 +2186,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "canAttendMeetings"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "canAttendMeetings"
           ],
@@ -1725,7 +2216,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "minMeetingRooms"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "minMeetingRooms"
           ],
@@ -1748,7 +2246,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "rotate"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "rotate"
           ],
@@ -1771,7 +2276,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "spiralOrder"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "spiralOrder"
           ],
@@ -1794,7 +2306,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "hammingWeight"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "hammingWeight"
           ],
@@ -1817,7 +2336,14 @@
       "status": "not-started",
       "solutions": {
         "javascript": {
-          "path": "solutions/javascript/index.js",
+          "path": "solutions/javascript/index.mjs",
+          "exports": [
+            "countBits"
+          ],
+          "status": "implemented"
+        },
+        "python": {
+          "path": "solutions/python/solutions.py",
           "exports": [
             "countBits"
           ],

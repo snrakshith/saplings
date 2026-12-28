@@ -8,7 +8,7 @@ The 75 problems below are grouped by their primary interview pattern. The order 
 
 The machine-readable [problems.json](./problems.json) catalog contains all 75 titles, topic assignments, pattern labels, learning objectives, and solution-export mappings.
 
-The [JavaScript solutions](./solutions/javascript/README.md) cover all 75 problems. See the [time and space complexity reference](./solutions/javascript/COMPLEXITY.md) alongside the code.
+Both [JavaScript (ES6+)](./solutions/javascript/README.md) and [Python](./solutions/python/README.md) solutions cover all 75 problems. See the [time and space complexity reference](./solutions/javascript/COMPLEXITY.md) alongside the code.
 
 ## How to use the index
 

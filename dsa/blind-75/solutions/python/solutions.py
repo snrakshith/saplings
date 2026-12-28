@@ -768,7 +768,7 @@ def canAttendMeetings(intervals):
 def minMeetingRooms(intervals):
     heap = []
     for start, end in sorted(intervals):
-        if heap and heap[0] <= start: heapq.heappop(heap)
+        while heap and heap[0] <= start: heapq.heappop(heap)
         heapq.heappush(heap, end)
     return len(heap)
 
