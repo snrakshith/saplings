@@ -1,0 +1,1153 @@
+{
+  "name": "Blind 75",
+  "version": 1,
+  "defaultLanguage": "javascript",
+  "availableLanguages": [
+    "javascript",
+    "python"
+  ],
+  "topics": [
+    {
+      "id": "arrays-hashing",
+      "name": "Arrays & hashing",
+      "count": 9
+    },
+    {
+      "id": "two-pointers",
+      "name": "Two pointers",
+      "count": 3
+    },
+    {
+      "id": "sliding-window",
+      "name": "Sliding window",
+      "count": 4
+    },
+    {
+      "id": "stack",
+      "name": "Stack",
+      "count": 1
+    },
+    {
+      "id": "binary-search",
+      "name": "Binary search",
+      "count": 2
+    },
+    {
+      "id": "linked-list",
+      "name": "Linked list",
+      "count": 6
+    },
+    {
+      "id": "trees",
+      "name": "Trees",
+      "count": 11
+    },
+    {
+      "id": "tries",
+      "name": "Tries",
+      "count": 3
+    },
+    {
+      "id": "heap",
+      "name": "Heap / priority queue",
+      "count": 2
+    },
+    {
+      "id": "backtracking",
+      "name": "Backtracking",
+      "count": 4
+    },
+    {
+      "id": "graphs",
+      "name": "Graphs",
+      "count": 6
+    },
+    {
+      "id": "advanced-graphs",
+      "name": "Advanced graphs",
+      "count": 4
+    },
+    {
+      "id": "dp-1d",
+      "name": "1-D dynamic programming",
+      "count": 5
+    },
+    {
+      "id": "dp-2d",
+      "name": "2-D dynamic programming",
+      "count": 4
+    },
+    {
+      "id": "greedy",
+      "name": "Greedy",
+      "count": 2
+    },
+    {
+      "id": "intervals",
+      "name": "Intervals",
+      "count": 5
+    },
+    {
+      "id": "math-geometry",
+      "name": "Math & geometry",
+      "count": 2
+    },
+    {
+      "id": "bit-manipulation",
+      "name": "Bit manipulation",
+      "count": 2
+    }
+  ],
+  "problems": [
+    {
+      "id": 1,
+      "slug": "contains-duplicate",
+      "title": "Contains Duplicate",
+      "topicId": "arrays-hashing",
+      "topic": "Arrays & hashing",
+      "pattern": "Hash set",
+      "objective": "Detect repeated values with one pass and membership tracking.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 2,
+      "slug": "valid-anagram",
+      "title": "Valid Anagram",
+      "topicId": "arrays-hashing",
+      "topic": "Arrays & hashing",
+      "pattern": "Frequency counting",
+      "objective": "Compare character frequencies rather than sorting when linear time is desired.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 3,
+      "slug": "two-sum",
+      "title": "Two Sum",
+      "topicId": "arrays-hashing",
+      "topic": "Arrays & hashing",
+      "pattern": "Complement lookup",
+      "objective": "Use a map from seen value to index to find a complement in one pass.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 4,
+      "slug": "group-anagrams",
+      "title": "Group Anagrams",
+      "topicId": "arrays-hashing",
+      "topic": "Arrays & hashing",
+      "pattern": "Canonical key",
+      "objective": "Map words to a frequency signature or sorted-character key.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 5,
+      "slug": "top-k-frequent-elements",
+      "title": "Top K Frequent Elements",
+      "topicId": "arrays-hashing",
+      "topic": "Arrays & hashing",
+      "pattern": "Frequency map + bucket/heap",
+      "objective": "Separate counting from selecting the most frequent values.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 6,
+      "slug": "product-of-array-except-self",
+      "title": "Product of Array Except Self",
+      "topicId": "arrays-hashing",
+      "topic": "Arrays & hashing",
+      "pattern": "Prefix and suffix products",
+      "objective": "Build each answer without division using products on either side.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 7,
+      "slug": "valid-sudoku",
+      "title": "Valid Sudoku",
+      "topicId": "arrays-hashing",
+      "topic": "Arrays & hashing",
+      "pattern": "Constraint sets",
+      "objective": "Validate row, column, and box uniqueness with compact keys.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 8,
+      "slug": "longest-consecutive-sequence",
+      "title": "Longest Consecutive Sequence",
+      "topicId": "arrays-hashing",
+      "topic": "Arrays & hashing",
+      "pattern": "Set expansion",
+      "objective": "Start sequences only at values with no predecessor for linear expected time.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 9,
+      "slug": "encode-and-decode-strings",
+      "title": "Encode and Decode Strings",
+      "topicId": "arrays-hashing",
+      "topic": "Arrays & hashing",
+      "pattern": "Length-prefix encoding",
+      "objective": "Design an unambiguous reversible format for arbitrary strings.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 10,
+      "slug": "3sum",
+      "title": "3Sum",
+      "topicId": "two-pointers",
+      "topic": "Two pointers",
+      "pattern": "Sort + two pointers",
+      "objective": "Fix one value, then scan the remaining sorted range while skipping duplicates.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 11,
+      "slug": "container-with-most-water",
+      "title": "Container With Most Water",
+      "topicId": "two-pointers",
+      "topic": "Two pointers",
+      "pattern": "Opposing pointers",
+      "objective": "Move the shorter boundary because it limits the current area.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 12,
+      "slug": "valid-palindrome",
+      "title": "Valid Palindrome",
+      "topicId": "two-pointers",
+      "topic": "Two pointers",
+      "pattern": "Two pointers",
+      "objective": "Compare normalized characters from both ends while skipping irrelevant characters.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 13,
+      "slug": "best-time-to-buy-and-sell-stock",
+      "title": "Best Time to Buy and Sell Stock",
+      "topicId": "sliding-window",
+      "topic": "Sliding window",
+      "pattern": "Running minimum",
+      "objective": "Track the cheapest prior price while scanning once.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 14,
+      "slug": "longest-substring-without-repeating-characters",
+      "title": "Longest Substring Without Repeating Characters",
+      "topicId": "sliding-window",
+      "topic": "Sliding window",
+      "pattern": "Variable window + last seen",
+      "objective": "Move the left boundary past a repeated character.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 15,
+      "slug": "longest-repeating-character-replacement",
+      "title": "Longest Repeating Character Replacement",
+      "topicId": "sliding-window",
+      "topic": "Sliding window",
+      "pattern": "Variable window + frequency",
+      "objective": "Maintain a window whose non-majority characters fit within the replacement budget.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 16,
+      "slug": "minimum-window-substring",
+      "title": "Minimum Window Substring",
+      "topicId": "sliding-window",
+      "topic": "Sliding window",
+      "pattern": "Variable window + frequency",
+      "objective": "Shrink a window to find the shortest range covering all required characters.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 17,
+      "slug": "valid-parentheses",
+      "title": "Valid Parentheses",
+      "topicId": "stack",
+      "topic": "Stack",
+      "pattern": "Stack",
+      "objective": "Match each closing delimiter with the most recent unmatched opener.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 18,
+      "slug": "find-minimum-in-rotated-sorted-array",
+      "title": "Find Minimum in Rotated Sorted Array",
+      "topicId": "binary-search",
+      "topic": "Binary search",
+      "pattern": "Binary search",
+      "objective": "Use the sorted half to discard part of the rotated array.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 19,
+      "slug": "search-in-rotated-sorted-array",
+      "title": "Search in Rotated Sorted Array",
+      "topicId": "binary-search",
+      "topic": "Binary search",
+      "pattern": "Modified binary search",
+      "objective": "Identify the sorted half at each step and decide whether the target lies within it.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 20,
+      "slug": "reverse-linked-list",
+      "title": "Reverse Linked List",
+      "topicId": "linked-list",
+      "topic": "Linked list",
+      "pattern": "Pointer reversal",
+      "objective": "Reverse links iteratively while preserving the next node.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 21,
+      "slug": "merge-two-sorted-lists",
+      "title": "Merge Two Sorted Lists",
+      "topicId": "linked-list",
+      "topic": "Linked list",
+      "pattern": "Two-list merge",
+      "objective": "Build a sorted result by repeatedly choosing the smaller head.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 22,
+      "slug": "reorder-list",
+      "title": "Reorder List",
+      "topicId": "linked-list",
+      "topic": "Linked list",
+      "pattern": "Middle + reverse + merge",
+      "objective": "Split the list, reverse the second half, then weave the halves.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 23,
+      "slug": "remove-nth-node-from-end-of-list",
+      "title": "Remove Nth Node From End of List",
+      "topicId": "linked-list",
+      "topic": "Linked list",
+      "pattern": "Fast and slow pointers",
+      "objective": "Keep a fixed gap between pointers and use a sentinel node.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 24,
+      "slug": "linked-list-cycle",
+      "title": "Linked List Cycle",
+      "topicId": "linked-list",
+      "topic": "Linked list",
+      "pattern": "Floyd cycle detection",
+      "objective": "A fast pointer eventually meets a slow pointer if a cycle exists.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 25,
+      "slug": "merge-k-sorted-lists",
+      "title": "Merge K Sorted Lists",
+      "topicId": "linked-list",
+      "topic": "Linked list",
+      "pattern": "Min-heap / divide and conquer",
+      "objective": "Repeatedly select the smallest current list head.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 26,
+      "slug": "invert-binary-tree",
+      "title": "Invert Binary Tree",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "DFS / BFS",
+      "objective": "Swap left and right children at every node.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 27,
+      "slug": "maximum-depth-of-binary-tree",
+      "title": "Maximum Depth of Binary Tree",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "Tree DFS",
+      "objective": "The depth is one plus the larger child depth.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 28,
+      "slug": "same-tree",
+      "title": "Same Tree",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "Paired DFS",
+      "objective": "Compare node values and corresponding child structure recursively.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 29,
+      "slug": "subtree-of-another-tree",
+      "title": "Subtree of Another Tree",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "Tree matching",
+      "objective": "Try structural equality at each candidate root.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 30,
+      "slug": "lowest-common-ancestor-of-a-binary-search-tree",
+      "title": "Lowest Common Ancestor of a BST",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "BST property",
+      "objective": "Use value ordering to find where the two search paths diverge.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 31,
+      "slug": "binary-tree-level-order-traversal",
+      "title": "Binary Tree Level Order Traversal",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "BFS",
+      "objective": "Process the queue one level at a time.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 32,
+      "slug": "binary-tree-right-side-view",
+      "title": "Binary Tree Right Side View",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "BFS / DFS",
+      "objective": "Capture the last node at each level or the first node in right-first DFS.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 33,
+      "slug": "count-good-nodes-in-binary-tree",
+      "title": "Count Good Nodes in Binary Tree",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "DFS with path maximum",
+      "objective": "Carry the maximum value seen from the root.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 34,
+      "slug": "validate-binary-search-tree",
+      "title": "Validate Binary Search Tree",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "DFS with bounds",
+      "objective": "Propagate exclusive lower and upper bounds through the tree.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 35,
+      "slug": "kth-smallest-element-in-a-bst",
+      "title": "Kth Smallest Element in a BST",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "Inorder traversal",
+      "objective": "Inorder traversal visits BST values in ascending order.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 36,
+      "slug": "construct-binary-tree-from-preorder-and-inorder-traversal",
+      "title": "Construct Binary Tree from Preorder and Inorder Traversal",
+      "topicId": "trees",
+      "topic": "Trees",
+      "pattern": "Recursive decomposition",
+      "objective": "Use preorder to choose roots and inorder positions to split subtrees.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 37,
+      "slug": "implement-trie-prefix-tree",
+      "title": "Implement Trie (Prefix Tree)",
+      "topicId": "tries",
+      "topic": "Tries",
+      "pattern": "Trie",
+      "objective": "Store character paths to support word and prefix lookup.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 38,
+      "slug": "design-add-and-search-words-data-structure",
+      "title": "Design Add and Search Words Data Structure",
+      "topicId": "tries",
+      "topic": "Tries",
+      "pattern": "Trie + DFS",
+      "objective": "Branch during search when a wildcard can match multiple children.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 39,
+      "slug": "word-search-ii",
+      "title": "Word Search II",
+      "topicId": "tries",
+      "topic": "Tries",
+      "pattern": "Trie + backtracking",
+      "objective": "Prune board searches using a trie of candidate words.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 40,
+      "slug": "find-median-from-data-stream",
+      "title": "Find Median from Data Stream",
+      "topicId": "heap",
+      "topic": "Heap / priority queue",
+      "pattern": "Two heaps",
+      "objective": "Keep the lower half in a max-heap and upper half in a min-heap.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 41,
+      "slug": "task-scheduler",
+      "title": "Task Scheduler",
+      "topicId": "heap",
+      "topic": "Heap / priority queue",
+      "pattern": "Greedy + frequency counts",
+      "objective": "Use the most frequent tasks to reason about the minimum schedule length.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 42,
+      "slug": "combination-sum",
+      "title": "Combination Sum",
+      "topicId": "backtracking",
+      "topic": "Backtracking",
+      "pattern": "Backtracking",
+      "objective": "Explore reusable candidate choices while respecting the remaining target.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 43,
+      "slug": "word-search",
+      "title": "Word Search",
+      "topicId": "backtracking",
+      "topic": "Backtracking",
+      "pattern": "Grid DFS + backtracking",
+      "objective": "Explore neighbors and restore visited state when returning.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 44,
+      "slug": "palindrome-partitioning",
+      "title": "Palindrome Partitioning",
+      "topicId": "backtracking",
+      "topic": "Backtracking",
+      "pattern": "Backtracking + palindrome check",
+      "objective": "Choose each possible palindromic prefix and recurse on the suffix.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 45,
+      "slug": "letter-combinations-of-a-phone-number",
+      "title": "Letter Combinations of a Phone Number",
+      "topicId": "backtracking",
+      "topic": "Backtracking",
+      "pattern": "Cartesian-product backtracking",
+      "objective": "Build one choice per digit and backtrack after each branch.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 46,
+      "slug": "number-of-islands",
+      "title": "Number of Islands",
+      "topicId": "graphs",
+      "topic": "Graphs",
+      "pattern": "Grid DFS / BFS",
+      "objective": "Count connected land components while marking visited cells.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 47,
+      "slug": "clone-graph",
+      "title": "Clone Graph",
+      "topicId": "graphs",
+      "topic": "Graphs",
+      "pattern": "DFS + hash map",
+      "objective": "Map each original node to exactly one cloned node to preserve cycles.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 48,
+      "slug": "pacific-atlantic-water-flow",
+      "title": "Pacific Atlantic Water Flow",
+      "topicId": "graphs",
+      "topic": "Graphs",
+      "pattern": "Reverse graph traversal",
+      "objective": "Search uphill from each ocean boundary and intersect reachable cells.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 49,
+      "slug": "course-schedule",
+      "title": "Course Schedule",
+      "topicId": "graphs",
+      "topic": "Graphs",
+      "pattern": "Cycle detection / topological sort",
+      "objective": "A valid course order exists exactly when the prerequisite graph is acyclic.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 50,
+      "slug": "course-schedule-ii",
+      "title": "Course Schedule II",
+      "topicId": "graphs",
+      "topic": "Graphs",
+      "pattern": "Topological sort",
+      "objective": "Return a dependency-respecting order or an empty result when a cycle exists.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 51,
+      "slug": "graph-valid-tree",
+      "title": "Graph Valid Tree",
+      "topicId": "graphs",
+      "topic": "Graphs",
+      "pattern": "Union-Find / DFS",
+      "objective": "A connected undirected graph is a tree when it has no cycle.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 52,
+      "slug": "number-of-connected-components-in-an-undirected-graph",
+      "title": "Number of Connected Components in an Undirected Graph",
+      "topicId": "advanced-graphs",
+      "topic": "Advanced graphs",
+      "pattern": "Union-Find / DFS",
+      "objective": "Count components while joining or traversing connected vertices.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 53,
+      "slug": "alien-dictionary",
+      "title": "Alien Dictionary",
+      "topicId": "advanced-graphs",
+      "topic": "Advanced graphs",
+      "pattern": "Topological sort",
+      "objective": "Derive character precedence constraints from adjacent sorted words.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 54,
+      "slug": "reconstruct-itinerary",
+      "title": "Reconstruct Itinerary",
+      "topicId": "advanced-graphs",
+      "topic": "Advanced graphs",
+      "pattern": "Eulerian path",
+      "objective": "Use ordered adjacency and DFS to construct the itinerary while consuming edges.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 55,
+      "slug": "min-cost-to-connect-all-points",
+      "title": "Min Cost to Connect All Points",
+      "topicId": "advanced-graphs",
+      "topic": "Advanced graphs",
+      "pattern": "Minimum spanning tree",
+      "objective": "Connect every point with minimum total Manhattan distance using Prim or Kruskal.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 56,
+      "slug": "climbing-stairs",
+      "title": "Climbing Stairs",
+      "topicId": "dp-1d",
+      "topic": "1-D dynamic programming",
+      "pattern": "Fibonacci-style DP",
+      "objective": "The ways to reach a step depend on the previous two steps.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 57,
+      "slug": "coin-change",
+      "title": "Coin Change",
+      "topicId": "dp-1d",
+      "topic": "1-D dynamic programming",
+      "pattern": "Unbounded knapsack DP",
+      "objective": "Build the minimum number of coins for every amount from smaller amounts.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 58,
+      "slug": "longest-increasing-subsequence",
+      "title": "Longest Increasing Subsequence",
+      "topicId": "dp-1d",
+      "topic": "1-D dynamic programming",
+      "pattern": "DP / patience sorting",
+      "objective": "Track the best increasing subsequence ending at each value or maintain tails.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 59,
+      "slug": "longest-common-subsequence",
+      "title": "Longest Common Subsequence",
+      "topicId": "dp-1d",
+      "topic": "1-D dynamic programming",
+      "pattern": "Sequence DP",
+      "objective": "Compare prefixes of two strings and reuse results for smaller prefixes.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 60,
+      "slug": "word-break",
+      "title": "Word Break",
+      "topicId": "dp-1d",
+      "topic": "1-D dynamic programming",
+      "pattern": "Prefix DP",
+      "objective": "A prefix is segmentable when a dictionary word ends at a previously reachable position.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 61,
+      "slug": "combination-sum-iv",
+      "title": "Combination Sum IV",
+      "topicId": "dp-2d",
+      "topic": "2-D dynamic programming",
+      "pattern": "Counting DP",
+      "objective": "Count ordered combinations by building totals from smaller targets.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 62,
+      "slug": "house-robber",
+      "title": "House Robber",
+      "topicId": "dp-2d",
+      "topic": "2-D dynamic programming",
+      "pattern": "Rolling DP",
+      "objective": "At each house choose between skipping it or taking it plus the best non-adjacent result.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 63,
+      "slug": "house-robber-ii",
+      "title": "House Robber II",
+      "topicId": "dp-2d",
+      "topic": "2-D dynamic programming",
+      "pattern": "Circular DP",
+      "objective": "Solve two linear ranges because the first and last houses cannot both be chosen.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 64,
+      "slug": "decode-ways",
+      "title": "Decode Ways",
+      "topicId": "dp-2d",
+      "topic": "2-D dynamic programming",
+      "pattern": "String DP",
+      "objective": "Count valid decodings by considering one-digit and two-digit prefixes.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 65,
+      "slug": "jump-game",
+      "title": "Jump Game",
+      "topicId": "greedy",
+      "topic": "Greedy",
+      "pattern": "Greedy reachability",
+      "objective": "Track the farthest reachable index and stop when progress becomes impossible.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 66,
+      "slug": "gas-station",
+      "title": "Gas Station",
+      "topicId": "greedy",
+      "topic": "Greedy",
+      "pattern": "Greedy reset",
+      "objective": "Use total surplus for feasibility and reset the candidate start when the running tank is negative.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 67,
+      "slug": "insert-interval",
+      "title": "Insert Interval",
+      "topicId": "intervals",
+      "topic": "Intervals",
+      "pattern": "Interval merge",
+      "objective": "Insert a range into sorted disjoint intervals and merge overlaps.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 68,
+      "slug": "merge-intervals",
+      "title": "Merge Intervals",
+      "topicId": "intervals",
+      "topic": "Intervals",
+      "pattern": "Sort + sweep",
+      "objective": "Merge each interval into the last output interval when they overlap.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 69,
+      "slug": "non-overlapping-intervals",
+      "title": "Non-overlapping Intervals",
+      "topicId": "intervals",
+      "topic": "Intervals",
+      "pattern": "Greedy interval scheduling",
+      "objective": "Sort by end time and keep the maximum compatible set.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 70,
+      "slug": "meeting-rooms",
+      "title": "Meeting Rooms",
+      "topicId": "intervals",
+      "topic": "Intervals",
+      "pattern": "Interval sorting",
+      "objective": "Sort by start time and check adjacent meetings for overlap.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 71,
+      "slug": "meeting-rooms-ii",
+      "title": "Meeting Rooms II",
+      "topicId": "intervals",
+      "topic": "Intervals",
+      "pattern": "Min-heap of end times",
+      "objective": "Track the earliest room to become free.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 72,
+      "slug": "rotate-image",
+      "title": "Rotate Image",
+      "topicId": "math-geometry",
+      "topic": "Math & geometry",
+      "pattern": "Matrix transformation",
+      "objective": "Transpose the matrix and reverse rows (or map coordinates in place).",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 73,
+      "slug": "spiral-matrix",
+      "title": "Spiral Matrix",
+      "topicId": "math-geometry",
+      "topic": "Math & geometry",
+      "pattern": "Boundary simulation",
+      "objective": "Shrink top, bottom, left, and right boundaries after each traversal.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 74,
+      "slug": "number-of-1-bits",
+      "title": "Number of 1 Bits",
+      "topicId": "bit-manipulation",
+      "topic": "Bit manipulation",
+      "pattern": "Bit counting",
+      "objective": "Clear the lowest set bit repeatedly or inspect each bit.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    },
+    {
+      "id": 75,
+      "slug": "counting-bits",
+      "title": "Counting Bits",
+      "topicId": "bit-manipulation",
+      "topic": "Bit manipulation",
+      "pattern": "Bit DP",
+      "objective": "Derive each count from a smaller integer by removing or shifting a bit.",
+      "languages": [
+        "javascript",
+        "python"
+      ],
+      "status": "not-started"
+    }
+  ]
+}
