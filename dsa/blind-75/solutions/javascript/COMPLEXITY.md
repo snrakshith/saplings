@@ -33,7 +33,7 @@ The bounds below describe the standard implementations in \`index.js\`. Let \(n\
 | 27 | Same Tree | O(n) | O(h) recursion |
 | 28 | Invert Binary Tree | O(n) | O(h) recursion |
 | 29 | Subtree of Another Tree | O(n · m) worst case | O(h) recursion |
-| 30 | Lowest Common Ancestor of a Binary Tree | O(n) | O(h) recursion |
+| 30 | Lowest Common Ancestor of a Binary Search Tree | O(h) | O(1) |
 | 31 | Binary Tree Level Order Traversal | O(n) | O(n) |
 | 32 | Binary Tree Right Side View | O(n) | O(n) |
 | 33 | Count Good Nodes in Binary Tree | O(n) | O(h) recursion |

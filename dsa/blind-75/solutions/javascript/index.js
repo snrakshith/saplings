@@ -303,9 +303,13 @@ function isSubtree(root, subRoot) {
   return isSameTree(root, subRoot) || isSubtree(root.left, subRoot) || isSubtree(root.right, subRoot);
 }
 function lowestCommonAncestor(root, p, q) {
-  if (!root || root === p || root === q) return root;
-  const left = lowestCommonAncestor(root.left, p, q), right = lowestCommonAncestor(root.right, p, q);
-  return left && right ? root : left || right;
+  let node = root;
+  while (node) {
+    if (p.val < node.val && q.val < node.val) node = node.left;
+    else if (p.val > node.val && q.val > node.val) node = node.right;
+    else return node;
+  }
+  return null;
 }
 function levelOrder(root) {
   if (!root) return [];
