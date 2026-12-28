@@ -13,7 +13,7 @@ A focused, self-paced DSA curriculum built around the **Blind 75** interview pro
 
 1. Read the [study guide](./STUDY-GUIDE.md).
 2. Work through the [Blind 75 index](./blind-75/README.md) in topic order.
-3. Attempt each problem before opening the [JavaScript reference solutions](./blind-75/solutions/javascript/README.md).
+3. Attempt each problem before opening the [JavaScript solution](./blind-75/solutions/javascript/README.md) or its [Python equivalent](./blind-75/solutions/python/README.md).
 4. Learn reusable techniques in [Patterns](./patterns/README.md).
 5. Refer to the [JavaScript guide](./languages/javascript/README.md) or [Python guide](./languages/python/README.md).
 
@@ -31,4 +31,4 @@ Blind 75 is a curated set of interview practice problems. This folder provides a
 
 ## Contribution convention
 
-The JavaScript solutions are centralized in `blind-75/solutions/javascript/index.mjs` so learners can run them from one entry point. Keep shared explanations and complexity notes separate from language implementations. When the Python track is implemented, keep its algorithm and edge-case behavior equivalent to JavaScript.
+The JavaScript solutions are centralized in `blind-75/solutions/javascript/index.mjs` so learners can run them from one entry point. Keep shared explanations and complexity notes separate from language implementations. Keep both language implementations aligned in algorithm choice, edge-case behavior, and problem coverage.
