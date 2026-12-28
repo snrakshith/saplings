@@ -214,7 +214,7 @@ function isValid(s) {
   const pairs = { ')': '(', ']': '[', '}': '{' }, stack = [];
   for (const ch of s) {
     if (ch === '(' || ch === '[' || ch === '{') stack.push(ch);
-    else if (stack.pop() !== pairs[ch]) return false;
+    else if (!(ch in pairs) || stack.pop() !== pairs[ch]) return false;
   }
   return stack.length === 0;
 }
@@ -716,7 +716,7 @@ function canAttendMeetings(intervals) {
 function minMeetingRooms(intervals) {
   const sorted = [...intervals].sort((a, b) => a[0] - b[0]), heap = new MinHeap();
   for (const [start, end] of sorted) {
-    if (heap.size && heap.peek() <= start) heap.pop();
+    while (heap.size && heap.peek() <= start) heap.pop();
     heap.push(end);
   }
   return heap.size;
